@@ -1,0 +1,48 @@
+H1	tNetKit – Bản dòng lệnh
+P	`tNetKit-cli` (Windows: `tNetKit-cli.exe` cạnh `tNetKit.exe`; Linux: `tnkcli`) chạy không mở cửa sổ: dùng cho máy chủ, lịch quét định kỳ (cron, Task Scheduler), hoặc ghép vào script. Dữ liệu (kho thiết bị, lịch sử, nhật ký) dùng chung với bản giao diện.
+Q	w	Chỉ quét mạng bạn quản lý hoặc được cho phép bằng văn bản. Địa chỉ công cộng bị chặn (mã thóat 3) trừ khi thêm `--allow-public` hoặc đã cho phép trong Cài đặt. Mọi lần quét được ghi vào `audit.log`.
+H2	1-lệnh	1. Lệnh
+TR	Lệnh	Việc làm
+TR	`--ifaces`	Liệt kê card mạng: IP, mặt nạ, gateway, MAC, dải quét gợi ý
+TR	`--scan <dải>`	Quét dải: `192.168.1.0/24`, `192.168.1.10-50`, `10.0.0.5`, nhiều dải cách dấu phẩy
+TR	`--ports <máy> [--port-list cổng]`	Quét cổng một máy (`common` mặc định, `quick`, `all`, `22,80,8000-8100`)
+TR	`--ping <máy> [-n số]`	Ping (mặc định 4 lần)
+TR	`--subnet <ip/prefix>`	Máy tính subnet
+TR	`--wol <MAC> [--bcast ip]`	Gửi gói Wake-on-LAN
+TR	`--vendor <MAC>`	Tra nhà sản xuất theo MAC
+TR	`--history`	Các lần quét đã lưu
+TR	`--diff`	So sánh 2 lần quét gần nhất cùng dải
+TR	`--inventory`	Kho thiết bị
+TR	`--check-update`	Kiểm tra bản mới
+TR	`--version`, `--help`	Phiên bản, trợ giúp
+/T
+H2	2-tùy-chọn-khi-quét	2. Tùy chọn khi quét
+TR	Tùy chọn	Ý nghĩa
+TR	`--port-list quick|common|all|none|<danh sách>`	Cổng quét trên mỗi máy (mặc định `quick`)
+TR	`--threads N`	Số luồng (1–256)
+TR	`--timeout ms`	Thời gian chờ mỗi lần thăm dò
+TR	`--no-dns`, `--no-netbios`	Bỏ tra tên
+TR	`--banners`	Đọc banner dịch vụ
+TR	`--csv f`, `--json f`, `--html f`	Xuất kết quả
+TR	`--no-save`	Không lưu lịch sử / kho thiết bị
+TR	`--allow-public`	Cho quét địa chỉ công cộng (chỉ khi đã được phép)
+TR	`--lang vi|en`	Ngôn ngữ đầu ra
+/T
+P	Biến môi trường `TNK_DATA` đổi thư mục dữ liệu.
+H2	3-ví-dụ	3. Ví dụ
+C	tNetKit-cli --ifaces
+C	tNetKit-cli --scan 192.168.1.0/24 --port-list quick --html bao-cao.html
+C	tNetKit-cli --ports 192.168.1.10 --port-list 22,80,443,3389 --banners
+C	tNetKit-cli --ping router.lan -n 10
+C	tNetKit-cli --wol AA:BB:CC:DD:EE:FF --bcast 192.168.1.255
+/C
+P	Quét định kỳ mỗi sáng 7:30 (Linux, cron):
+C	30 7 * * 1-5  /opt/tnetkit/tNetKit-cli --scan 192.168.1.0/24 --html /srv/bao-cao/mang-$(date +\%F).html
+/C
+H2	4-mã-thóat	4. Mã thóat
+TR	Mã	Ý nghĩa
+TR	0	Thành công
+TR	1	Lỗi khác (không có trả lời, không kiểm tra được bản mới…)
+TR	2	Tham số sai / không tìm thấy máy
+TR	3	Bị chặn vì ngoài phạm vi được phép
+/T

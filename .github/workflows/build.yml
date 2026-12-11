@@ -1,0 +1,232 @@
+# tNetKit (Lazarus / Free Pascal) – giai đoạn 1: bản máy tính (chỉ phát hành bản Windows).
+#  - Tự chạy mỗi lần push / Pull Request, hoặc bấm "Run workflow" (tab Actions › tNetKit).
+#  - linux-test: kiểm tra bản dịch + hướng dẫn, build, chạy thử bản dòng lệnh với dịch vụ giả trên 127.0.0.1, chụp ảnh giao diện.
+#  - windows: build exe portable, chạy thử dòng lệnh (IcmpSendEcho / SendARP thật), chụp ảnh giao diện, đóng gói zip, Release.
+name: tNetKit
+on:
+  push:
+    branches: ['**']
+    tags: ['v*']
+  pull_request:
+  workflow_dispatch:
+    inputs:
+      release:
+        description: 'Phát hành bản mới (số tự tăng: VERSION + .n → v0.1.0, v0.1.1…)'
+        type: boolean
+        default: false
+
+permissions:
+  contents: write
+
+concurrency:
+  group: tnk-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  version:
+    runs-on: ubuntu-24.04
+    outputs:
+      ver: ${{ steps.v.outputs.ver }}
+      release: ${{ steps.v.outputs.release }}
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+      - id: v
+        run: |
+          base=$(tr -d ' \r\n' < VERSION)
+          if [[ "$GITHUB_REF" == refs/tags/v* ]]; then
+            ver="${GITHUB_REF_NAME#v}"; rel=true
+          elif [ "${{ inputs.release }}" = "true" ]; then
+            git fetch --tags -q
+            last=$(git tag -l "v$base.*" | sed "s/^v$base\.//" | grep -E '^[0-9]+$' | sort -n | tail -1 || true)
+            if [ -z "$last" ]; then n=0; else n=$((last + 1)); fi
+            ver="$base.$n"; rel=true
+          else
+            ver=$(sed -n "s/.*AppVersion *= *'\([^']*\)'.*/\1/p" src/tnk_brand.pas); rel=false
+          fi
+          echo "ver=$ver" >> "$GITHUB_OUTPUT"
+          echo "release=$rel" >> "$GITHUB_OUTPUT"
+          echo "### Phiên bản: $ver · phát hành: $rel" >> "$GITHUB_STEP_SUMMARY"
+
+  linux-test:
+    runs-on: ubuntu-24.04
+    steps:
+      - uses: actions/checkout@v4
+      - name: Cài Lazarus
+        run: |
+          sudo apt-get update -q
+          sudo DEBIAN_FRONTEND=noninteractive apt-get install -y -q --no-install-recommends lazarus-3.0 lcl-gtk2-3.0 lcl-units-3.0 fpc xvfb imagemagick
+      - name: Kiểm tra bản dịch (i18n)
+        run: python3 scripts/i18n.py --check
+      - name: Hướng dẫn trong app khớp docs/*.md
+        run: python3 scripts/gen_guide.py --check
+      - name: Build
+        run: |
+          lazbuild --ws=gtk2 tnk.lpi
+          mkdir -p lib/cli && fpc -O2 -dTNK_CONSOLE -Fusrc -FUlib/cli -FEbin tnkcli.lpr
+      - name: Chạy thử bản dòng lệnh (dịch vụ giả trên 127.0.0.1)
+        run: |
+          sudo sysctl -w net.ipv4.ping_group_range="0 2147483647" || true
+          bash tests/e2e.sh
+      - name: Chụp ảnh giao diện
+        continue-on-error: true
+        run: |
+          mkdir -p shots
+          export TNK_DATA=$RUNNER_TEMP/tnkdata TNK_DEMO=1
+          for t in 0 1 2 3 4; do
+            TNK_TAB=$t timeout 15 xvfb-run -a -s "-screen 0 1360x860x24" bash -c "./bin/tNetKit & sleep 6; import -window root shots/tab$t.png; kill %1" || true
+          done
+          for d in about edit; do
+            TNK_DLG=$d timeout 15 xvfb-run -a -s "-screen 0 1360x860x24" bash -c "./bin/tNetKit & sleep 6; import -window root shots/dlg-$d.png; kill %1" || true
+          done
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: tNetKit-linux-anh-chup
+          path: shots/
+          if-no-files-found: ignore
+
+  windows:
+    needs: version
+    runs-on: windows-latest
+    defaults:
+      run:
+        shell: pwsh
+    steps:
+      - uses: actions/checkout@v4
+      - name: Ghi số phiên bản ${{ needs.version.outputs.ver }}
+        shell: bash
+        run: sed -i "s/AppVersion *= *'[^']*'/AppVersion   = '${{ needs.version.outputs.ver }}'/" src/tnk_brand.pas && grep AppVersion src/tnk_brand.pas | head -1
+      - uses: gcarreno/setup-lazarus@v3
+        with:
+          lazarus-version: stable
+          with-cache: true
+      - name: Build tNetKit.exe (giao diện)
+        run: |
+          lazbuild --build-all tnk.lpi
+          if (-not (Test-Path bin/tNetKit.exe)) { throw 'Không có bin/tNetKit.exe' }
+      - name: Build tNetKit-cli.exe (dòng lệnh)
+        run: |
+          New-Item -ItemType Directory -Force lib/cli | Out-Null
+          fpc -O2 -Xs -dTNK_CONSOLE -Fusrc -FUlib/cli -FEbin tnkcli.lpr
+          if ($LASTEXITCODE -ne 0) { throw 'fpc lỗi' }
+          Move-Item -Force bin/tnkcli.exe bin/tNetKit-cli.exe
+      - name: Chạy thử dòng lệnh
+        run: |
+          [Console]::OutputEncoding = [Text.Encoding]::UTF8
+          $env:TNK_DATA = "$PWD\out\data"
+          $srv = Start-Process python -ArgumentList '-m', 'http.server', '18080', '--bind', '127.0.0.1' -PassThru
+          Start-Sleep -Seconds 2
+          ./bin/tNetKit-cli.exe --version
+          ./bin/tNetKit-cli.exe --ifaces
+          if ($LASTEXITCODE -ne 0) { throw "--ifaces mã thoát $LASTEXITCODE" }
+          ./bin/tNetKit-cli.exe --ping 127.0.0.1 -n 2
+          if ($LASTEXITCODE -ne 0) { throw "--ping mã thoát $LASTEXITCODE" }
+          ./bin/tNetKit-cli.exe --scan 127.0.0.1-3 --port-list 18080 --html out/r.html --csv out/r.csv
+          if ($LASTEXITCODE -ne 0) { throw "--scan mã thoát $LASTEXITCODE" }
+          if (-not (Select-String -Path out/r.csv -Pattern '18080')) { throw 'CSV thiếu cổng 18080' }
+          ./bin/tNetKit-cli.exe --vendor B8:27:EB:00:00:01
+          ./bin/tNetKit-cli.exe --scan 8.8.8.8 --no-save
+          if ($LASTEXITCODE -ne 3) { throw "địa chỉ công cộng phải bị chặn (mã 3), được $LASTEXITCODE" }
+          Stop-Process -Id $srv.Id -Force -ErrorAction SilentlyContinue
+          $global:LASTEXITCODE = 0
+      - name: Quét mạng của máy CI (ARP / ICMP thật – không bắt buộc)
+        continue-on-error: true
+        run: |
+          [Console]::OutputEncoding = [Text.Encoding]::UTF8
+          $env:TNK_DATA = "$PWD\out\data"
+          $r = (./bin/tNetKit-cli.exe --ifaces | Select-String -Pattern '\d+\.\d+\.\d+\.\d+/\d+' | Select-Object -First 1).Matches.Value
+          if ($r) { ./bin/tNetKit-cli.exe --scan $r --port-list none --timeout 500 }
+      - name: Chụp ảnh giao diện
+        continue-on-error: true
+        run: |
+          Add-Type -AssemblyName System.Windows.Forms, System.Drawing
+          New-Item -ItemType Directory -Force shots | Out-Null
+          $env:TNK_DATA = "$PWD\out\gui"
+          $env:TNK_DEMO = '1'
+          function Shot($name) {
+            $p = Start-Process ./bin/tNetKit.exe -PassThru
+            Start-Sleep -Seconds 8
+            $b = [System.Windows.Forms.Screen]::PrimaryScreen.Bounds
+            $bmp = New-Object System.Drawing.Bitmap $b.Width, $b.Height
+            $g = [System.Drawing.Graphics]::FromImage($bmp)
+            $g.CopyFromScreen($b.Location, [System.Drawing.Point]::Empty, $b.Size)
+            $bmp.Save("shots/$name.png", [System.Drawing.Imaging.ImageFormat]::Png)
+            $g.Dispose(); $bmp.Dispose()
+            Stop-Process -Id $p.Id -Force -ErrorAction SilentlyContinue
+            Start-Sleep -Seconds 1
+          }
+          foreach ($t in 0, 1, 2, 3, 4) { $env:TNK_TAB = "$t"; Shot "tab$t" }
+          $env:TNK_TAB = ''
+          foreach ($d in 'about', 'edit') { $env:TNK_DLG = $d; Shot "dlg-$d" }
+      - name: Đóng gói portable
+        run: |
+          New-Item -ItemType Directory -Force pkg | Out-Null
+          Copy-Item bin/tNetKit.exe, bin/tNetKit-cli.exe, README.md, docs/huong-dan-su-dung.md, docs/user-guide.md, docs/huong-dan-dong-lenh.md pkg/
+          Copy-Item assets/fonts/OFL-*.txt pkg/
+          Compress-Archive -Path pkg/* -DestinationPath tNetKit-win64.zip -Force
+      - name: GitHub Release
+        if: needs.version.outputs.release == 'true'
+        env:
+          GH_TOKEN: ${{ github.token }}
+          RELEASES_TOKEN: ${{ secrets.RELEASES_TOKEN }}
+        run: |
+          $ver = '${{ needs.version.outputs.ver }}'
+          $tag = "v$ver"
+          $zip = 'tNetKit-win64.zip'
+          $notes = "tNetKit $tag – bản Windows 64-bit portable. Giải nén, chạy tNetKit.exe (không cần Npcap, không cần quyền quản trị)."
+          $sha = (Get-FileHash $zip -Algorithm SHA256).Hash.ToLower()
+          $size = (Get-Item $zip).Length
+          function Write-Manifest($repo) {
+            @{ app = 'tNetKit'; version = $ver; page = "https://github.com/$repo/releases/tag/$tag"; notes = $notes;
+               assets = @(@{ name = $zip; url = "https://github.com/$repo/releases/download/$tag/$zip"; size = $size; sha256 = $sha }) } |
+              ConvertTo-Json -Depth 5 | Out-File -Encoding utf8NoBOM tNetKit-update.json
+          }
+          Write-Manifest '${{ github.repository }}'
+          gh release create $tag $zip tNetKit-update.json --title "tNetKit $tag" --notes $notes --latest --target $env:GITHUB_SHA
+          if ($LASTEXITCODE -ne 0) { gh release upload $tag $zip tNetKit-update.json --clobber }
+          # kho chỉ chứa bản phát hành, luôn công khai – cần secret RELEASES_TOKEN (fine-grained, Contents: write cho tinsoftware/tNetKit-releases)
+          if (-not $env:RELEASES_TOKEN) {
+            Write-Warning 'Chưa có secret RELEASES_TOKEN – bỏ qua kho tinsoftware/tNetKit-releases'
+            exit 0
+          }
+          $env:GH_TOKEN = $env:RELEASES_TOKEN
+          $rel = 'tinsoftware/tNetKit-releases'
+          gh api "repos/$rel/commits?per_page=1" --silent 2>$null
+          if ($LASTEXITCODE -ne 0) {
+            $readme = "# tNetKit – bản phát hành`n`nKho này chỉ chứa bản cài tNetKit (Windows) để app tự cập nhật.`nTrang sản phẩm: https://tinsoftware.net/app/tnetkit`n"
+            $b64 = [Convert]::ToBase64String([Text.Encoding]::UTF8.GetBytes($readme))
+            gh api -X PUT "repos/$rel/contents/README.md" -f message='README' -f content=$b64 --silent
+            if ($LASTEXITCODE -ne 0) { throw "Không tạo được README trong $rel (kiểm tra quyền của RELEASES_TOKEN)" }
+          }
+          Write-Manifest $rel
+          gh release create $tag $zip tNetKit-update.json --repo $rel --title "tNetKit $tag" --notes $notes --latest
+          if ($LASTEXITCODE -ne 0) { gh release upload $tag $zip tNetKit-update.json --repo $rel --clobber }
+          if ($LASTEXITCODE -ne 0) { throw "Không đăng được lên $rel" }
+          foreach ($g in 'huong-dan-su-dung.md', 'user-guide.md', 'huong-dan-dong-lenh.md') {
+            $path = "docs/$g"
+            $b64 = [Convert]::ToBase64String([IO.File]::ReadAllBytes($path))
+            $raw = gh api "repos/$rel/contents/$path" 2>$null
+            $old = if ($LASTEXITCODE -eq 0) { $raw | ConvertFrom-Json } else { $null }
+            $body = @{ message = "Hướng dẫn sử dụng $tag"; content = $b64 }
+            if ($old) {
+              if (($old.content -replace '\s', '') -eq $b64) { continue }
+              $body.sha = $old.sha
+            }
+            $jf = Join-Path $env:RUNNER_TEMP 'put.json'
+            [IO.File]::WriteAllText($jf, ($body | ConvertTo-Json -Compress), (New-Object Text.UTF8Encoding $false))
+            gh api -X PUT "repos/$rel/contents/$path" --input $jf --silent
+            if ($LASTEXITCODE -ne 0) { Write-Warning "Không đăng được $path lên $rel" }
+          }
+          $global:LASTEXITCODE = 0
+      - uses: actions/upload-artifact@v4
+        with:
+          name: tNetKit-win64
+          path: tNetKit-win64.zip
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: tNetKit-win-anh-chup
+          path: shots/
+          if-no-files-found: ignore

@@ -1,0 +1,210 @@
+<!DOCTYPE html>
+<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>tNetKit User Guide</title><style>
+@font-face{font-family:'Exo 2';src:url('Exo2-Regular.ttf');font-weight:400}
+@font-face{font-family:'Exo 2';src:url('Exo2-Bold.ttf');font-weight:700}
+@font-face{font-family:'Chakra Petch';src:url('ChakraPetch-SemiBold.ttf');font-weight:600}
+@font-face{font-family:'Chakra Petch';src:url('ChakraPetch-Bold.ttf');font-weight:700}
+:root{--ink:#0F172A;--text:#1E293B;--muted:#64748B;--line:#E2E8F0;--soft:#F1F5F9;--pri:#2563EB;--blue:#3d9bff;--red:#F87171;--yel:#FDE047;--live:#E11D48}
+*{box-sizing:border-box}
+html{scroll-behavior:smooth;scroll-padding-top:76px}
+body{margin:0;padding-top:60px;font:15px/1.6 'Exo 2','Segoe UI',system-ui,sans-serif;color:var(--text);background:#fff}
+header{position:fixed;top:0;left:0;right:0;z-index:5;display:flex;align-items:center;gap:12px;height:60px;padding:0 20px;background:var(--ink);color:#fff}
+header svg{width:36px;height:36px;flex:none}
+.brand{font:700 22px 'Chakra Petch',sans-serif;color:var(--blue);white-space:nowrap}.brand b{color:var(--yel)}
+.sub{color:#94A3B8;font-size:13px;margin-top:2px}
+header .sp{flex:1}
+header input{width:240px;max-width:32vw;padding:7px 12px;border-radius:8px;border:1px solid #334155;background:#1E293B;color:#fff;font:inherit;font-size:14px}
+header a.lang{color:#fff;text-decoration:none;border:1px solid #334155;border-radius:8px;padding:6px 12px;font:600 14px 'Chakra Petch',sans-serif;white-space:nowrap}
+header a.lang:hover{background:#1E293B}
+.wrap{display:flex;align-items:flex-start}
+nav{position:sticky;top:60px;flex:none;width:280px;height:calc(100vh - 60px);overflow:auto;padding:16px 10px 24px;border-right:1px solid var(--line);background:var(--soft)}
+nav a{display:block;padding:6px 10px;border-radius:6px;color:var(--text);text-decoration:none;font-size:14px;line-height:1.35}
+nav a:hover{background:#E2E8F0}
+nav a.on{background:var(--pri);color:#fff}
+nav a.hide{display:none}
+main{flex:1;min-width:0;max-width:980px;padding:8px 40px 80px}
+h1{font:700 30px 'Chakra Petch',sans-serif;color:var(--ink);margin:20px 0 6px}
+h2{font:700 22px 'Chakra Petch',sans-serif;color:var(--ink);margin:40px 0 10px;padding-top:14px;border-top:1px solid var(--line)}
+h3{font:600 18px 'Chakra Petch',sans-serif;color:var(--ink);margin:24px 0 8px}
+h4{font-size:16px;margin:18px 0 6px}
+h1+p,h1+p+p{color:var(--muted)}
+a{color:var(--pri)}a.ext::after{content:' ↗';font-size:.8em}
+code{font:13px Consolas,'Cascadia Mono',monospace;background:var(--soft);border:1px solid var(--line);border-radius:4px;padding:1px 5px}
+pre{background:var(--ink);color:#E2E8F0;border-radius:10px;padding:14px 16px;overflow:auto}
+pre code{background:none;border:0;color:inherit;padding:0}
+.tbl{overflow-x:auto;margin:12px 0}
+table{border-collapse:collapse;width:100%;font-size:14px}
+th,td{border:1px solid var(--line);padding:7px 10px;text-align:left;vertical-align:top}
+th{background:var(--soft);font-family:'Chakra Petch',sans-serif;font-weight:600}
+tr:nth-child(even) td{background:#FAFBFC}
+blockquote{margin:14px 0;padding:10px 16px;border-left:4px solid var(--pri);background:#EFF6FF;border-radius:0 8px 8px 0}
+blockquote.warn{border-color:#D97706;background:#FFFBEB}
+blockquote p{margin:4px 0}
+hr{border:0;border-top:1px solid var(--line);margin:24px 0}
+li{margin:3px 0}
+mark{background:#FEF08A;padding:0 1px}
+.top{position:fixed;right:22px;bottom:22px;width:42px;height:42px;border-radius:50%;border:0;background:var(--pri);color:#fff;font-size:20px;cursor:pointer;box-shadow:0 4px 12px rgba(15,23,42,.25);display:none}
+footer{margin-top:48px;padding-top:14px;border-top:1px solid var(--line);color:var(--muted);font-size:13px}
+.tin{color:var(--red)}.sw{color:var(--blue)}
+@media (max-width:860px){nav{display:none}main{padding:8px 18px 60px}}
+@media print{header,nav,.top{display:none}main{max-width:none;padding:0}}
+</style></head>
+<body>
+<header><!-- tNetKit – logo chính thức (bản nền sáng) -->
+<svg width="850.4" height="850.4" xmlns="http://www.w3.org/2000/svg" viewBox="0 0 850.4 850.4"><defs><linearGradient id="tnk1" gradientUnits="userSpaceOnUse" x1="237.6595" y1="749.9621" x2="612.6929" y2="100.4062" gradientTransform="matrix(1 0 0 -1 0 850.39)"> <stop offset="0" stop-color="#FFFB59"/> <stop offset="0.05" stop-color="#EFF16A"/> <stop offset="0.21" stop-color="#C6D697"/> <stop offset="0.38" stop-color="#A3C0BD"/> <stop offset="0.54" stop-color="#88AFDA"/> <stop offset="0.69" stop-color="#75A3EE"/> <stop offset="0.85" stop-color="#6A9BFB"/> <stop offset="1" stop-color="#6699FF"/> </linearGradient><linearGradient id="tnk2" gradientUnits="userSpaceOnUse" x1="377.3944" y1="506.4909" x2="536.4953" y2="230.9093" gradientTransform="matrix(1 0 0 -1 0 850.39)"> <stop offset="0" stop-color="#FFFB59"/> <stop offset="0.05" stop-color="#EFF16A"/> <stop offset="0.21" stop-color="#C6D697"/> <stop offset="0.38" stop-color="#A3C0BD"/> <stop offset="0.54" stop-color="#88AFDA"/> <stop offset="0.69" stop-color="#75A3EE"/> <stop offset="0.85" stop-color="#6A9BFB"/> <stop offset="1" stop-color="#6699FF"/> </linearGradient></defs><path fill="url(#tnk1)" d="M748.3,178.7L477.1,22.1c-32.2-18.5-71.7-18.5-103.9,0L102.1,178.7c-32.1,18.6-51.9,52.9-51.9,90v313.1 c0,37.1,19.8,71.4,51.9,90l271.2,156.5c32.2,18.5,71.7,18.5,103.9,0l271.2-156.5c32.1-18.6,51.9-52.9,51.9-90V268.6 C800.2,231.5,780.4,197.3,748.3,178.7z M734.2,581.8c0,13.5-7.2,26-18.9,32.8L444.1,771.1c-11.7,6.7-26.1,6.7-37.9,0L208.4,656.9 h-0.9l0.1-0.4l-72.6-41.9c-11.7-6.8-18.9-19.3-18.9-32.8V268.6c0-13.5,7.2-26,18.9-32.8L406.3,79.3c11.7-6.7,26.1-6.7,37.9,0 l195.8,113l0.2-0.1l-0.1,0.2l75.2,43.4c11.7,6.8,18.9,19.3,18.9,32.8L734.2,581.8z"/><path fill="url(#tnk2)" d="M587.1,339.8l53-147.4l-0.2-0.1L483.2,283c9.9,23.5,15,48.8,15,74.3c0,105.6-85.6,191.1-191.1,191.1 c-19.4,0-38.7-2.9-57.2-8.7l-42.1,116.8l0.7,0.4h263.3l72-199.6H599l114.2-117.4H587.1z"/><circle fill="#FF6666" cx="307" cy="357.3" r="191.1"/><g fill="none" stroke="#FFFFFF" stroke-width="20" stroke-linecap="round" stroke-linejoin="round"><rect x="262" y="236" width="90" height="62" rx="12"/><path d="M307,298v52M207,350h200M207,350v44M307,350v44M407,350v44"/><rect x="179" y="394" width="56" height="48" rx="10"/><rect x="279" y="394" width="56" height="48" rx="10"/><rect x="379" y="394" width="56" height="48" rx="10"/></g><g fill="#FFFFFF"><circle cx="285" cy="267" r="9"/><circle cx="329" cy="267" r="9"/></g></svg><div><div class="brand"><b>t</b>VideoAuto</div><div class="sub">User guide</div></div>
+<span class="sp"></span><input id="q" type="search" placeholder="Search the guide…" aria-label="Search the guide…"><a class="lang" href="huong-dan-su-dung.html">Tiếng Việt</a></header>
+<div class="wrap"><nav aria-label="Contents"><a href="#1-install--first-run">1. Install &amp; first run</a>
+<a href="#2-main-window">2. Main window</a>
+<a href="#3-scanning">3. Scanning</a>
+<a href="#4-reading-the-results">4. Reading the results</a>
+<a href="#5-device-inventory">5. Device inventory</a>
+<a href="#6-tools">6. Tools</a>
+<a href="#7-history--comparison">7. History &amp; comparison</a>
+<a href="#8-settings">8. Settings</a>
+<a href="#9-scan-scope--audit-log">9. Scan scope &amp; audit log</a>
+<a href="#10-reports">10. Reports</a>
+<a href="#11-command-line">11. Command line</a>
+<a href="#12-troubleshooting">12. Troubleshooting</a>
+<a href="#13-faq">13. FAQ</a></nav>
+<main><h1 id="tnetkit-user-guide">tNetKit User Guide</h1>
+<p><strong>tNetKit</strong> scans your local network to see <strong>which devices are online</strong>: IP address, host name, MAC address, vendor, device type (router, PC, printer, camera, NAS…) and <strong>open service ports</strong>. Every scan is saved so you can <strong>compare it with the previous one</strong>: new devices, devices gone, IP changes, port changes. Results export to an <strong>HTML report</strong> you can print or send.</p>
+<p>No extra drivers (Npcap, WinPcap) and no administrator rights are needed.</p>
+<p>Product page: <a href="https://tinsoftware.net/app/tnetkit" class="ext" target="_blank">https://tinsoftware.net/app/tnetkit</a> · Support: tinsoftware89@gmail.com</p>
+<blockquote class="warn"><p>⚠️ <strong>Authorised scope:</strong> only scan networks <strong>you manage</strong> or <strong>have written permission</strong> to test. Scanning other people's systems without permission may be illegal. By default tNetKit only scans private ranges and logs every scan (section 9).</p></blockquote>
+<h2 id="1-install--first-run">1. Install &amp; first run</h2>
+<ul>
+<li><strong>Windows 10/11:</strong> unzip and run <code>tNetKit.exe</code>. No installer, no admin rights.</li>
+<li><strong>Linux:</strong> unzip and run <code>tNetKit</code>. ICMP ping (latency, TTL) needs unprivileged ping (<code>net.ipv4.ping_group_range</code>); otherwise tNetKit falls back to TCP probes.</li>
+<li>Windows Defender or your antivirus may ask on the first scan because the app sends many packets – choose <strong>Allow</strong>.</li>
+</ul>
+<p>On first run the <strong>Range</strong> box already holds your network (e.g. <code>192.168.1.0/24</code>). Press <strong>SCAN</strong>.</p>
+<h2 id="2-main-window">2. Main window</h2>
+<ul>
+<li><strong>Header</strong> (right): Language · Text size · Guide (F1) · About · Settings. When an update exists, <strong>Update available</strong> appears first.</li>
+<li><strong>Scan bar:</strong> <strong>Range</strong>, <strong>Ports</strong>, <strong>SCAN</strong> (press again to stop), <strong>Export report</strong>, <strong>Network adapters</strong>.</li>
+<li><strong>Tabs:</strong> Scan · Inventory · Tools · History · Settings.</li>
+<li><strong>Status bar:</strong> status text and progress while scanning.</li>
+</ul>
+<p>Shortcuts: <strong>F5</strong> scan · <strong>Esc</strong> stop · <strong>Ctrl+F</strong> filter · <strong>F2</strong> name a device · <strong>F1</strong> guide for the current tab · <strong>Ctrl+,</strong> settings.</p>
+<h2 id="3-scanning">3. Scanning</h2>
+<ol>
+<li>Pick or type a <strong>Range</strong>:<ul>
+<li><code>192.168.1.0/24</code> – a whole network (254 addresses).</li>
+<li><code>192.168.1.10-50</code> or <code>192.168.1.10-192.168.1.50</code> – a span.</li>
+<li><code>10.0.0.5</code> or <code>nas01.company.local</code> – one host.</li>
+<li>Several ranges separated by commas.</li>
+</ul></li>
+<li>Pick <strong>Ports</strong>: <em>No port scan</em> (fastest) · <em>Quick ports (16)</em> · <em>Common ports (64)</em> · <em>All 1–65535</em> (very slow).</li>
+<li>Press <strong>SCAN</strong> (F5). Devices appear as they are found. Press <strong>STOP</strong> (Esc) to stop early.</li>
+</ol>
+<p>Up to 65,536 addresses per scan. A /24 usually finishes in 5–15 seconds.</p>
+<p><strong>How devices are found:</strong> ICMP ping → TCP connect to a few common ports (finds hosts that block ping) → ARP table for MAC addresses (same LAN only) → NetBIOS and DNS names → vendor lookup by MAC.</p>
+<p>Right-click a device to open its web admin page, Remote Desktop, SSH, its shared folders, scan its ports, ping it, wake it (Wake-on-LAN), name it, or copy IP / MAC / the whole row.</p>
+<h2 id="4-reading-the-results">4. Reading the results</h2>
+<div class="tbl"><table><thead><tr><th>Column</th><th>Meaning</th></tr></thead><tbody>
+<tr><td>IP address</td><td><strong>Blue</strong> = seen for the first time (not yet in the Inventory)</td></tr>
+<tr><td>Name</td><td>Your own name (green) · <em>this computer</em> · <em>Default gateway</em></td></tr>
+<tr><td>Host name</td><td>DNS or NetBIOS name reported by the device</td></tr>
+<tr><td>MAC</td><td>Only for devices on the same LAN. Devices behind a router have no MAC here</td></tr>
+<tr><td>Vendor</td><td>Looked up from the first 6 hex digits of the MAC. <strong>Random MAC</strong> = phone / laptop using Wi-Fi privacy addresses</td></tr>
+<tr><td>Device type</td><td>Guessed from open ports, vendor and TTL – may be wrong; fix it in the Inventory</td></tr>
+<tr><td>Open ports</td><td><strong>Orange</strong> = remote administration (RDP, SSH, SMB, VNC…) · <strong>Red</strong> = legacy cleartext (Telnet, FTP…)</td></tr>
+<tr><td>Latency</td><td>Response time</td></tr>
+</tbody></table></div>
+<blockquote><p>💡 <strong>Red</strong> ports should be closed or replaced by encrypted protocols (Telnet → SSH, FTP → SFTP). <strong>Orange</strong> ports should only be reachable from the admin network, never from the Internet.</p></blockquote>
+<h2 id="5-device-inventory">5. Device inventory</h2>
+<p>The Inventory remembers <strong>every device ever seen</strong> (keyed by MAC; by IP for routed hosts): first seen, last seen, last IP and the <strong>name, group and note</strong> you give it.</p>
+<ul>
+<li><strong>Name &amp; note</strong> (F2 or double-click): a friendly name, a group, a note and the <strong>Approved</strong> flag.</li>
+<li><strong>Status</strong> column: <em>Online</em> (in the latest scan) · <em>Not approved</em> (unknown device you have not confirmed yet).</li>
+<li><strong>Export CSV</strong> for Excel.</li>
+</ul>
+<blockquote><p>💡 Tip: after the first scan, approve all known devices. From then on every new <em>Not approved</em> device deserves a look.</p></blockquote>
+<h2 id="6-tools">6. Tools</h2>
+<ul>
+<li><strong>Ping</strong> – continuous ping with loss and latency statistics; falls back to TCP for hosts that block ping.</li>
+<li><strong>Port scan</strong> – one host with a custom list: <code>common</code>, <code>quick</code>, <code>all</code> or <code>22,80,443,8000-8100</code>. <strong>Read banners</strong> shows service versions.</li>
+<li><strong>Subnet calculator</strong> – <code>192.168.1.10/24</code> or <code>10.0.0.1 255.255.0.0</code>: network, broadcast, host range, host count.</li>
+<li><strong>Wake-on-LAN</strong> – power on a PC by MAC. It must be wired and have Wake-on-LAN enabled in BIOS.</li>
+<li><strong>Network adapters</strong> – IP, mask, gateway and MAC of this computer's adapters.</li>
+</ul>
+<h2 id="7-history--comparison">7. History &amp; comparison</h2>
+<p>Each finished scan is saved (can be turned off in Settings). Select a scan to see <strong>changes since the previous scan of the same range</strong>:</p>
+<ul>
+<li><strong>New device</strong> – not present last time.</li>
+<li><strong>Not seen</strong> – present last time, silent now.</li>
+<li><strong>IP changed</strong> – same MAC, different IP.</li>
+<li><strong>Ports changed</strong> – ports opened or closed.</li>
+</ul>
+<p><strong>Open result</strong> brings that scan back to the Scan tab; <strong>HTML report</strong> builds a report including the changes.</p>
+<h2 id="8-settings">8. Settings</h2>
+<ul>
+<li><strong>General:</strong> language, text size, tinsoftware app promo, automatic update check, proxy.</li>
+<li><strong>Scan:</strong> threads (default 64), timeout (default 700 ms), DNS names, NetBIOS names, banners, save history. Weak Wi-Fi: use 32 threads; VPN / remote branches: raise the timeout to 1500–3000 ms.</li>
+<li><strong>Scope &amp; audit:</strong> see section 9.</li>
+</ul>
+<p>Press <strong>SAVE SETTINGS</strong> to apply. Changing language or text size asks to restart the app.</p>
+<h2 id="9-scan-scope--audit-log">9. Scan scope &amp; audit log</h2>
+<ul>
+<li>By default tNetKit <strong>only scans private ranges</strong>: 10.0.0.0/8, 172.16.0.0/12, 192.168.0.0/16, 100.64.0.0/10, 169.254.0.0/16, 127.0.0.0/8.</li>
+<li>To scan public addresses (e.g. your company's static IPs) add them to <strong>Extra allowed public ranges</strong>, or enable <strong>Allow public IP addresses</strong> – only with written permission.</li>
+<li>The <strong>audit log</strong> (<code>audit.log</code> in the data folder) records time, OS account and range of every scan, port scan, Wake-on-LAN and scope change.</li>
+</ul>
+<h2 id="10-reports">10. Reports</h2>
+<p><strong>Export report</strong> (scan bar) offers:</p>
+<ul>
+<li><strong>HTML report</strong> – overview (devices, new devices, risky ports), change table and device table. Open in a browser, <strong>Ctrl+P</strong> to print or save as PDF.</li>
+<li><strong>CSV</strong> – opens in Excel.</li>
+<li><strong>JSON</strong> – for other software.</li>
+</ul>
+<h2 id="11-command-line">11. Command line</h2>
+<p><code>tNetKit-cli</code> (Linux: <code>tnkcli</code>) runs without a window – for servers and scheduled scans. See <a href="huong-dan-dong-lenh.html">huong-dan-dong-lenh.md</a> or the <strong>Command line</strong> button in the Guide window.</p>
+<h2 id="12-troubleshooting">12. Troubleshooting</h2>
+<ul>
+<li><strong>No devices found:</strong> check the range (<strong>Network adapters</strong> button); an active VPN may route traffic elsewhere; raise the timeout.</li>
+<li><strong>A device you know is on is missing:</strong> it blocks ping and closes every port (sleeping phone, strict firewall) – on Windows, same-LAN devices are still found via ARP. Scan again.</li>
+<li><strong>No MAC:</strong> the device is behind a router – a network limitation, not a bug.</li>
+<li><strong>Vendor is "Random MAC":</strong> Wi-Fi privacy address. Name it in the Inventory.</li>
+<li><strong>Blocked as "public address":</strong> see section 9.</li>
+</ul>
+<h2 id="13-faq">13. FAQ</h2>
+<p><strong>Does scanning slow the network?</strong> Barely: a few small packets per address. Scanning <em>All 1–65535</em> ports on many hosts is best done after hours.</p>
+<p><strong>Do I need Npcap / WinPcap?</strong> No. tNetKit uses the operating system's built-in networking.</p>
+<p><strong>Where is data stored?</strong> In the data folder (Settings › Scope &amp; audit › Data folder): <code>settings.json</code>, <code>inventory.json</code>, <code>history/</code>, <code>audit.log</code>. Nothing is sent anywhere.</p>
+<p><strong>Wrong device type?</strong> Types are guessed from ports and vendor – set a name and group in the Inventory.</p>
+<footer>Developed by <b><span class="tin">tin</span><span class="sw">software</span></b> ·
+<a href="https://tinsoftware.net" class="ext" target="_blank">tinsoftware.net</a> · tinsoftware89@gmail.com</footer>
+</main></div><button class="top" title="↑">↑</button>
+<script>
+(function(){
+  var links=[].slice.call(document.querySelectorAll('nav a'));
+  var heads=links.map(function(a){return document.getElementById(a.getAttribute('href').slice(1));});
+  function spy(){var y=window.scrollY+90,k=0;for(var i=0;i<heads.length;i++){if(heads[i]&&heads[i].offsetTop<=y)k=i;}
+    links.forEach(function(a,i){a.classList.toggle('on',i===k);});
+    document.querySelector('.top').style.display=window.scrollY>600?'block':'none';}
+  window.addEventListener('scroll',spy);spy();
+  document.querySelector('.top').onclick=function(){window.scrollTo(0,0);};
+  // tìm trong hướng dẫn: ẩn mục lục không khớp, tô vàng chữ khớp, nhảy tới chỗ đầu tiên
+  var box=document.getElementById('q'),main=document.querySelector('main');
+  function norm(t){return t.normalize('NFD').replace(/[\u0300-\u036f]/g,'').replace(/đ/g,'d').replace(/Đ/g,'D').toLowerCase();}
+  function clear(){[].slice.call(main.querySelectorAll('mark')).forEach(function(m){m.replaceWith(document.createTextNode(m.textContent));});main.normalize();}
+  var timer;
+  box.addEventListener('input',function(){clearTimeout(timer);timer=setTimeout(run,200);});
+  box.addEventListener('keydown',function(e){if(e.key==='Escape'){box.value='';run();}});
+  function run(){
+    clear();var q=norm(box.value.trim());
+    if(!q){links.forEach(function(a){a.classList.remove('hide');});return;}
+    var first=null;
+    var walk=document.createTreeWalker(main,NodeFilter.SHOW_TEXT,null),nodes=[],n;
+    while((n=walk.nextNode()))nodes.push(n);
+    nodes.forEach(function(t){var s=norm(t.data),i=s.indexOf(q);if(i<0)return;
+      var r=document.createRange();r.setStart(t,i);r.setEnd(t,i+q.length);var m=document.createElement('mark');
+      try{r.surroundContents(m);if(!first)first=m;}catch(e){}});
+    links.forEach(function(a,i){var h=heads[i],ok=false,e=h;
+      while(e){if(e!==h&&e.tagName==='H2')break;if(e.querySelector&&e.querySelector('mark')||e.tagName==='MARK')ok=true;e=e.nextElementSibling;}
+      a.classList.toggle('hide',!ok);});
+    if(first)first.scrollIntoView({block:'center'});
+  }
+})();
+</script></body></html>

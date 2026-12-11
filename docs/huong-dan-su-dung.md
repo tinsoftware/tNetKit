@@ -1,0 +1,169 @@
+# Hướng dẫn sử dụng tNetKit
+
+*English: [user-guide.md](user-guide.md)*
+
+**tNetKit** quét mạng nội bộ để biết **có những thiết bị nào đang bật**: địa chỉ IP, tên máy, địa chỉ MAC, nhà sản xuất, loại
+thiết bị (router, máy tính, máy in, camera, NAS…) và **cổng dịch vụ đang mở**. Mỗi lần quét được lưu lại để **so sánh với lần
+trước**: thiết bị mới xuất hiện, thiết bị biến mất, đổi IP, đổi cổng. Kết quả xuất ra **báo cáo HTML tiếng Việt** để in hoặc gửi
+quản lý.
+
+Không cần cài thêm trình điều khiển (Npcap, WinPcap), không cần quyền quản trị.
+
+Trang sản phẩm: https://tinsoftware.net/app/tnetkit · Hỗ trợ: tinsoftware89@gmail.com
+
+> ⚠️ **Phạm vi được phép:** chỉ quét mạng **bạn quản lý** hoặc **được chủ hệ thống cho phép bằng văn bản**. Quét hệ thống của
+> người khác khi chưa được phép có thể vi phạm pháp luật. Mặc định tNetKit chỉ quét dải mạng nội bộ và ghi mọi lần quét vào
+> nhật ký (mục 9).
+
+## Mục lục
+
+1. [Cài đặt & mở lần đầu](#1-cài-đặt--mở-lần-đầu)
+2. [Màn hình chính](#2-màn-hình-chính)
+3. [Quét mạng](#3-quét-mạng)
+4. [Đọc kết quả quét](#4-đọc-kết-quả-quét)
+5. [Kho thiết bị](#5-kho-thiết-bị)
+6. [Công cụ](#6-công-cụ)
+7. [Lịch sử & so sánh](#7-lịch-sử--so-sánh)
+8. [Cài đặt](#8-cài-đặt)
+9. [Phạm vi quét & nhật ký](#9-phạm-vi-quét--nhật-ký)
+10. [Báo cáo](#10-báo-cáo)
+11. [Bản dòng lệnh](#11-bản-dòng-lệnh)
+12. [Xử lý sự cố](#12-xử-lý-sự-cố)
+13. [Câu hỏi thường gặp](#13-câu-hỏi-thường-gặp)
+
+## 1. Cài đặt & mở lần đầu
+
+- **Windows 10/11:** giải nén file zip rồi chạy `tNetKit.exe`. Không cần cài đặt, không cần quyền quản trị.
+- **Linux:** giải nén rồi chạy `tNetKit`. Để dùng ping ICMP (đo độ trễ, đọc TTL), hệ thống cần cho phép ping không cần root
+  (`net.ipv4.ping_group_range`); nếu không, tNetKit tự chuyển sang dò bằng cổng TCP.
+- Windows Defender / phần mềm diệt virus có thể hỏi khi quét lần đầu vì app gửi nhiều gói tin trong mạng – chọn **Cho phép**.
+
+Lần đầu mở, ô **Dải quét** đã điền sẵn dải mạng của máy bạn (VD `192.168.1.0/24`). Bấm **QUÉT** là chạy.
+
+## 2. Màn hình chính
+
+- **Thanh đầu** (góc phải): Ngôn ngữ · Cỡ chữ · Hướng dẫn (F1) · Giới thiệu · Cài đặt. Khi có bản mới, nút **Có bản mới** hiện
+  ở đầu dãy nút.
+- **Thanh quét:** ô **Dải quét**, ô **Cổng**, nút **QUÉT** (bấm lần nữa để dừng), **Xuất báo cáo**, nút **Card mạng**.
+- **Hàng thẻ:** Quét mạng · Kho thiết bị · Công cụ · Lịch sử · Cài đặt.
+- **Thanh trạng thái** (dưới cùng): trạng thái, thanh tiến độ khi đang quét.
+
+Phím tắt: **F5** quét · **Esc** dừng · **Ctrl+F** lọc · **F2** đặt tên thiết bị · **F1** hướng dẫn mục đang xem · **Ctrl+,** cài đặt.
+
+## 3. Quét mạng
+
+1. Chọn hoặc gõ **Dải quét**. Các cách viết:
+   - `192.168.1.0/24` – cả mạng (254 địa chỉ).
+   - `192.168.1.10-50` hoặc `192.168.1.10-192.168.1.50` – một khoảng.
+   - `10.0.0.5` hoặc `nas01.congty.local` – một máy.
+   - Nhiều dải cách nhau dấu phẩy: `192.168.1.0/24, 192.168.2.0/24`.
+2. Chọn **Cổng**: *Không quét cổng* (nhanh nhất) · *Cổng nhanh (16)* · *Cổng phổ biến (64)* · *Tất cả 1–65535* (rất lâu).
+3. Bấm **QUÉT** (F5). Thiết bị hiện dần trong bảng khi được tìm thấy. Bấm **DỪNG** (Esc) để dừng giữa chừng.
+
+Mỗi lần quét tối đa 65.536 địa chỉ. Mạng /24 thường quét xong trong 5–15 giây.
+
+**Cách tNetKit tìm thiết bị:** ping ICMP → thử kết nối một số cổng TCP thông dụng (máy chặn ping vẫn tìm được) → đọc bảng ARP để
+lấy địa chỉ MAC (chỉ máy cùng mạng LAN) → hỏi tên NetBIOS (máy Windows, NAS) và tên DNS → tra nhà sản xuất theo MAC.
+
+Nhấp phải vào một thiết bị để: mở trang quản trị web, Remote Desktop, SSH, mở thư mục chia sẻ, quét cổng, ping liên tục, bật máy
+từ xa (Wake-on-LAN), đặt tên & ghi chú, sao chép IP / MAC / cả dòng.
+
+## 4. Đọc kết quả quét
+
+| Cột | Ý nghĩa |
+|---|---|
+| Địa chỉ IP | **Màu xanh** = thiết bị lần đầu thấy (chưa có trong Kho thiết bị) |
+| Tên | Tên bạn tự đặt (chữ xanh lá) · *máy này* · *Cổng mặc định (gateway)* |
+| Tên máy | Tên DNS hoặc NetBIOS do thiết bị tự khai báo |
+| MAC | Chỉ có với máy cùng mạng LAN. Máy ở mạng khác (sau router) không lấy được MAC |
+| Nhà sản xuất | Tra theo 6 ký tự đầu của MAC. **MAC ngẫu nhiên** = điện thoại / máy tính bật chế độ riêng tư Wi-Fi |
+| Loại thiết bị | Đoán theo cổng mở, nhà sản xuất và TTL – có thể sai, bạn sửa được trong Kho thiết bị |
+| Cổng mở | **Cam** = có cổng quản trị từ xa (RDP, SSH, SMB, VNC…) · **Đỏ** = giao thức cũ không mã hóa (Telnet, FTP…) |
+| Độ trễ | Thời gian trả lời |
+
+> 💡 Cổng **đỏ** nên được tắt hoặc thay bằng giao thức mã hóa (Telnet → SSH, FTP → SFTP). Cổng **cam** chỉ nên mở cho mạng
+> quản trị, không mở ra Internet.
+
+## 5. Kho thiết bị
+
+Kho thiết bị ghi nhớ **mọi thiết bị đã từng thấy** (nhận theo MAC; máy khác mạng nhận theo IP): lần đầu thấy, lần cuối thấy, IP
+gần nhất, cùng **tên, nhóm, ghi chú** bạn đặt.
+
+- **Đặt tên & ghi chú** (F2 hoặc nhấp đúp): đặt tên dễ hiểu (VD *Máy in phòng kế toán*), xếp nhóm (Hạ tầng, Camera, Văn phòng…),
+  ghi chú, đánh dấu **Đã duyệt**.
+- Cột **Trạng thái**: *Đang bật* (có trong lần quét gần nhất) · *Chưa duyệt* (thiết bị lạ chưa được bạn xác nhận).
+- **Xuất CSV** để mở bằng Excel.
+
+> 💡 Mẹo kiểm kê: sau lần quét đầu, duyệt hết thiết bị quen. Từ đó mỗi thiết bị **Chưa duyệt** mới xuất hiện là thứ cần kiểm tra.
+
+## 6. Công cụ
+
+- **Ping** – ping liên tục một máy, thống kê mất gói và độ trễ. Máy chặn ping: tự thử bằng cổng TCP.
+- **Quét cổng** – quét một máy với danh sách cổng tùy chọn: `common`, `quick`, `all`, hoặc `22,80,443,8000-8100`. Bật **Đọc
+  banner** để xem phiên bản dịch vụ (SSH, máy chủ web…).
+- **Máy tính subnet** – nhập `192.168.1.10/24` hoặc `10.0.0.1 255.255.0.0`: địa chỉ mạng, broadcast, dải máy, số máy.
+- **Wake-on-LAN** – bật máy tính từ xa bằng MAC. Máy cần cắm dây mạng và bật Wake-on-LAN trong BIOS.
+- **Card mạng** – IP, mặt nạ, gateway, MAC của các card mạng trên máy này.
+
+## 7. Lịch sử & so sánh
+
+Mỗi lần quét xong được lưu (tắt được trong Cài đặt). Chọn một lần quét để xem **thay đổi so với lần trước cùng dải**:
+
+- **Thiết bị mới** – lần trước chưa có.
+- **Không còn thấy** – lần trước có, lần này không trả lời (tắt máy, rút mạng, hoặc bị đổi).
+- **Đổi IP** – cùng MAC nhưng IP khác (DHCP cấp lại).
+- **Đổi cổng** – có cổng mới mở hoặc cổng cũ đóng.
+
+Nút **Mở kết quả** đưa lần quét đó về thẻ Quét mạng; **Báo cáo HTML** tạo báo cáo kèm phần thay đổi.
+
+## 8. Cài đặt
+
+- **Chung:** ngôn ngữ, cỡ chữ, ô giới thiệu app tinsoftware, tự kiểm tra bản mới, proxy.
+- **Quét:** số luồng (mặc định 64), thời gian chờ (mặc định 700 ms), tra tên DNS, hỏi tên NetBIOS, đọc banner, lưu lịch sử.
+  Mạng Wi-Fi yếu nên giảm còn 32 luồng; quét qua VPN / chi nhánh xa nên tăng thời gian chờ lên 1500–3000 ms.
+- **Phạm vi & nhật ký:** xem mục 9.
+
+Bấm **LƯU CÀI ĐẶT** để áp dụng. Đổi ngôn ngữ / cỡ chữ: app hỏi mở lại.
+
+## 9. Phạm vi quét & nhật ký
+
+- Mặc định tNetKit **chỉ quét dải nội bộ**: 10.0.0.0/8, 172.16.0.0/12, 192.168.0.0/16, 100.64.0.0/10, 169.254.0.0/16, 127.0.0.0/8.
+- Cần quét địa chỉ công cộng (VD IP tĩnh của công ty): thêm dải vào **Dải công cộng được phép thêm**, hoặc bật **Cho quét địa chỉ
+  IP công cộng** – chỉ khi đã có văn bản cho phép.
+- **Nhật ký kiểm toán** (`audit.log` trong thư mục dữ liệu) ghi thời gian, tài khoản máy tính và dải của mọi lần quét, quét cổng,
+  Wake-on-LAN, đổi phạm vi – để chứng minh khi cần.
+
+## 10. Báo cáo
+
+**Xuất báo cáo** (thanh quét) có 3 dạng:
+
+- **Báo cáo HTML** – trang tiếng Việt có tổng quan (số thiết bị, thiết bị mới, cổng rủi ro), bảng thay đổi và bảng thiết bị. Mở bằng
+  trình duyệt, **Ctrl+P** để in hoặc lưu PDF.
+- **CSV** – mở bằng Excel (đúng dấu tiếng Việt).
+- **JSON** – cho phần mềm khác đọc.
+
+## 11. Bản dòng lệnh
+
+`tNetKit-cli` (Linux: `tnkcli`) chạy không cần cửa sổ – dùng cho máy chủ, lịch quét định kỳ. Xem
+[huong-dan-dong-lenh.md](huong-dan-dong-lenh.md) hoặc nút **Dòng lệnh** trong cửa sổ Hướng dẫn.
+
+## 12. Xử lý sự cố
+
+- **Không thấy thiết bị nào:** kiểm tra đúng dải mạng (nút **Card mạng**); máy đang dùng VPN có thể đi sai đường; tăng thời gian chờ.
+- **Thiếu thiết bị biết chắc đang bật:** thiết bị chặn ping và đóng mọi cổng (điện thoại ngủ, máy bật tường lửa chặt) – trên
+  Windows, thiết bị cùng mạng LAN vẫn được tìm qua ARP. Thử quét lại.
+- **Không có MAC:** thiết bị ở mạng khác (sau router) – đây là giới hạn của mạng, không phải lỗi.
+- **Nhà sản xuất là "MAC ngẫu nhiên":** điện thoại / laptop bật địa chỉ riêng tư Wi-Fi. Đặt tên trong Kho thiết bị để nhận ra.
+- **Bị chặn "địa chỉ công cộng":** xem mục 9.
+
+## 13. Câu hỏi thường gặp
+
+**Quét có làm chậm mạng không?** Không đáng kể: mỗi địa chỉ chỉ vài gói tin nhỏ. Quét *Tất cả 1–65535* cổng trên nhiều máy thì
+nên làm ngoài giờ.
+
+**Có cần Npcap / WinPcap không?** Không. tNetKit dùng chức năng mạng có sẵn của Windows / Linux.
+
+**Dữ liệu lưu ở đâu?** Trong thư mục dữ liệu (Cài đặt › Phạm vi & nhật ký › Thư mục dữ liệu): `settings.json`, `inventory.json`
+(kho thiết bị), `history/` (các lần quét), `audit.log`. Không gửi đi đâu.
+
+**Loại thiết bị đoán sai?** Việc đoán dựa trên cổng mở và nhà sản xuất nên có thể sai – đặt tên và nhóm trong Kho thiết bị.

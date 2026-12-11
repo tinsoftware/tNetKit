@@ -1,0 +1,471 @@
+{ tNetKit – hộp thoại theo mẫu tGKIT (docs/tGKIT.md mục 7): thanh đầu · nội dung cuộn · chân cố định.
+  - Giới thiệu (phiên bản, tác giả 1 dòng, quyền riêng tư, phạm vi được phép quét, phím tắt) – nút Kiểm tra bản mới · ĐÓNG
+  - Đặt tên & ghi chú thiết bị (dữ liệu cá nhân – tô xanh lá #3E8C66) }
+unit tnk_dialogs;
+
+{$mode objfpc}{$H+}
+
+interface
+
+uses
+  Classes, SysUtils, Forms, Controls, Graphics, StdCtrls, ExtCtrls, tnk_field;
+
+procedure ShowAbout(AOwner: TComponent; OnUpdate: TNotifyEvent = nil; OnGuide: TNotifyEvent = nil);
+{ trả về True nếu người dùng bấm LƯU }
+function EditDeviceInfo(AOwner: TComponent; const Title, Info: string; var AName, AGroup, ANote: string;
+  var AApproved: Boolean; Groups: TStrings): Boolean;
+
+implementation
+
+uses
+  Math, StrUtils, LCLIntf, tnk_brand, tnk_ui, tnk_i18n, tnk_sys, tnk_combo, tnk_oui;
+
+{ độ rộng chữ theo phông của nhãn (nhãn chưa hiện thì AutoSize chưa tính được) }
+function TextW(const Txt: string; AFont: TFont): Integer;
+var
+  b: TBitmap;
+begin
+  b := TBitmap.Create;
+  try
+    b.Canvas.Font.Assign(AFont);
+    if b.Canvas.Font.Size = 0 then
+      b.Canvas.Font.Size := FS(9);
+    Result := b.Canvas.TextWidth(Txt);
+  finally
+    b.Free;
+  end;
+end;
+
+{ chiều cao thật của đoạn chữ khi ngắt dòng theo độ rộng W }
+function WrapH(const Txt: string; AFont: TFont; W: Integer): Integer;
+var
+  b: TBitmap;
+  words: TStringArray;
+  line, t: string;
+  i, n, lh: Integer;
+begin
+  b := TBitmap.Create;
+  try
+    b.Canvas.Font.Assign(AFont);
+    if b.Canvas.Font.Size = 0 then
+      b.Canvas.Font.Size := FS(9);
+    lh := b.Canvas.TextHeight('ÁgỹQ') + S(1);  {noi18n}
+    words := Txt.Split([' ']);
+    n := 1;
+    line := '';
+    for i := 0 to High(words) do
+    begin
+      if line = '' then
+        t := words[i]
+      else
+        t := line + ' ' + words[i];
+      if (line <> '') and (b.Canvas.TextWidth(t) > W - S(4)) then
+      begin
+        Inc(n);
+        line := words[i];
+      end
+      else
+        line := t;
+    end;
+    Result := n * lh + S(2);
+  finally
+    b.Free;
+  end;
+end;
+
+type
+  { chân hộp thoại: nút có Tag = 1 xếp sát lề phải trong Resize (không neo akRight lúc tạo – tGKIT, co giãn DPI Windows) }
+  TFooterPanel = class(TPanel)
+  protected
+    procedure Resize; override;
+  end;
+
+procedure TFooterPanel.Resize;
+var
+  i: Integer;
+  c: TControl;
+begin
+  inherited Resize;
+  for i := 0 to ControlCount - 1 do
+  begin
+    c := Controls[i];
+    if c.Tag = 1 then
+      c.Left := ClientWidth - S(24) - c.Width;
+  end;
+end;
+
+{ chân hộp thoại cố định: nền Soft, kẻ 1px Line }
+function MakeFooter(F: TForm; W: Integer): TPanel;
+var
+  ln: TPanel;
+begin
+  Result := TFooterPanel.Create(F);
+  Result.Parent := F;
+  Result.Align := alBottom;
+  Result.SetBounds(0, 0, W, S(60));
+  Result.BevelOuter := bvNone;
+  Result.Color := ClrSoft;
+  Result.ParentColor := False;
+  ln := TPanel.Create(F);
+  ln.Parent := Result;
+  ln.Align := alTop;
+  ln.Height := 1;
+  ln.BevelOuter := bvNone;
+  ln.Color := ClrLine;
+  ln.ParentColor := False;
+end;
+
+function MakeScroll(F: TForm): TScrollBox;
+begin
+  Result := TScrollBox.Create(F);
+  Result.Parent := F;
+  Result.Align := alClient;
+  Result.BorderStyle := bsNone;
+  Result.Color := clWhite;
+  Result.HorzScrollBar.Visible := False;
+  Result.VertScrollBar.Tracking := True;
+  Result.VertScrollBar.Increment := S(24);
+end;
+
+{ ---------- Giới thiệu ---------- }
+
+type
+  TAboutForm = class(TForm)
+  private
+    FOnUpdate, FOnGuide: TNotifyEvent;
+    procedure UpdClick(Sender: TObject);
+    procedure GuideClick(Sender: TObject);
+    procedure LinkClick(Sender: TObject);
+    procedure MailClick(Sender: TObject);
+    procedure CloseClick(Sender: TObject);
+  public
+    constructor CreateDlg(AOwner: TComponent);
+  end;
+
+constructor TAboutForm.CreateDlg(AOwner: TComponent);
+var
+  hd: TTnkHeader;
+  sb: TScrollBox;
+  ft: TPanel;
+  x, y, w, tw: Integer;
+  btn: TTnkButton;
+
+  function L(const Cap: string; Bold: Boolean; Clr: TColor; H: Integer): TLabel;
+  begin
+    Result := TLabel.Create(Self);
+    Result.Parent := sb;
+    Result.AutoSize := False;
+    Result.WordWrap := True;
+    Result.ShowAccelChar := False;
+    Result.Caption := Cap;
+    Result.Font.Color := Clr;
+    if Bold then
+    begin
+      Result.Font.Name := UIFontHead;
+      Result.Font.Style := [fsBold];
+    end;
+    H := Max(H, WrapH(Cap, Result.Font, tw));
+    Result.SetBounds(S(24), y, tw, H);
+    Inc(y, H + S(4));
+  end;
+
+  { mục trên một dòng: đặt nối tiếp từ x }
+  function R(const Cap: string; Bold: Boolean; Clr: TColor; Click: TNotifyEvent): TLabel;
+  begin
+    Result := TLabel.Create(Self);
+    Result.Parent := sb;
+    Result.ShowAccelChar := False;
+    Result.Caption := Cap;
+    Result.Font.Color := Clr;
+    if Bold then
+    begin
+      Result.Font.Name := UIFontHead;
+      Result.Font.Style := [fsBold];
+    end;
+    if Assigned(Click) then
+    begin
+      Result.Cursor := crHandPoint;
+      Result.Font.Style := Result.Font.Style + [fsUnderline];
+      Result.OnClick := Click;
+    end;
+    Result.AutoSize := False;
+    Result.SetBounds(x, y, TextW(Cap, Result.Font) + S(10), S(22));
+    Inc(x, Result.Width);
+  end;
+
+  procedure Sep;
+  begin
+    R(' · ', False, ClrMuted, nil);
+  end;
+
+  procedure Gap;
+  begin
+    Inc(y, S(10));
+  end;
+
+begin
+  inherited CreateNew(AOwner, 1);
+  Caption := _('Giới thiệu ') + AppName;
+  BorderStyle := bsDialog;
+  Position := poOwnerFormCenter;
+  Font.Name := UIFontBody;
+  Font.Size := FS(9);
+  Color := clWhite;
+  w := S(580);
+  tw := w - S(48) - S(16);   // chừa chỗ thanh cuộn
+  ClientWidth := w;
+  hd := TTnkHeader.Create(Self);
+  hd.Parent := Self;
+  hd.Align := alTop;
+  hd.Height := S(60);
+
+  ft := MakeFooter(Self, w);
+  btn := TTnkButton.Create(Self);
+  btn.Parent := ft;
+  btn.Caption := _('Kiểm tra bản mới');
+  btn.Icon := 'refresh-cw';
+  btn.Height := S(36);
+  btn.FitWidth;
+  btn.SetBounds(S(24), S(12), btn.Width, S(36));
+  btn.OnClick := @UpdClick;
+  btn := TTnkButton.Create(Self);
+  btn.Parent := ft;
+  btn.Kind := bkPrimary;
+  btn.Upper := True;
+  btn.Caption := _('Đóng');
+  btn.SetBounds(w - S(24) - S(110), S(12), S(110), S(36));
+  btn.Tag := 1;   // lề phải – TFooterPanel.Resize
+  btn.OnClick := @CloseClick;
+
+  sb := MakeScroll(Self);
+  y := S(14);
+  L(_('Phiên bản ') + AppVersion + ' · ' + OSName, True, ClrInk, S(20));
+  L(_('Quét mạng tìm thiết bị (IP, MAC, nhà sản xuất, tên máy), quét cổng dịch vụ, kho thiết bị có tên & ghi chú.') + ' ' +
+    _('So sánh giữa các lần quét, công cụ mạng (ping, subnet, Wake-on-LAN) và báo cáo HTML / CSV.'), False, ClrText, S(20));
+  // tác giả: một dòng
+  x := S(24);
+  R(_('Phát triển bởi ') + Developer, True, ClrInk, nil);
+  Sep;
+  R(StringReplace(DeveloperUrl, 'https://', '', []), False, ClrPrimary, @LinkClick);
+  Sep;
+  R(DeveloperEmail, False, ClrPrimary, @MailClick);
+  Inc(y, S(24));
+  x := S(24);
+  R(_('Hướng dẫn sử dụng (F1)'), False, ClrPrimary, @GuideClick);
+  Inc(y, S(24));
+  Gap;
+  L(_('Quyền riêng tư'), True, ClrInk, S(20));
+  L(_(PrivacyNote), False, ClrText, S(20));
+  L(_('Dữ liệu lưu tại: ') + DataDir + IfThen(IsPortable, _('  (portable – cạnh file exe)'), ''), False, ClrMuted, S(20));
+  Gap;
+  L(_('Phạm vi được phép quét'), True, ClrInk, S(20));
+  L(_(ScopeNote), False, ClrWarn, S(20));
+  L(_('Mặc định chỉ quét dải mạng nội bộ; mọi lần quét được ghi vào nhật ký kiểm toán (audit.log).'), False, ClrText, S(20));
+  Gap;
+  L(_('Phím tắt'), True, ClrInk, S(20));
+  L(_('F5 quét · Esc dừng · Ctrl+F lọc · F2 đặt tên thiết bị · F1 hướng dẫn · Ctrl+, cài đặt'), False, ClrText, S(20));
+  Gap;
+  L(_('Dòng lệnh: tNetKit-cli --help · Quét bằng API thường của hệ điều hành – không cần Npcap, không cần quyền quản trị.'),
+    False, ClrMuted, S(18));
+  L(Format(_('Dữ liệu nhà sản xuất: IEEE OUI (%d mục, gói oui-data – BSD-2-Clause).'), [OuiCount]), False, ClrMuted, S(18));
+  L(_('Phông Chakra Petch, Exo 2 (SIL OFL) · biểu tượng Lucide (ISC).'), False, ClrMuted, S(18));
+  Inc(y, S(6));
+  // cao vừa nội dung, tối đa 85% vùng làm việc của màn hình – phần còn lại cuộn
+  ClientHeight := Min(hd.Height + y + ft.Height, Screen.WorkAreaHeight * 85 div 100 - S(40));
+end;
+
+procedure TAboutForm.UpdClick(Sender: TObject);
+begin
+  if Assigned(FOnUpdate) then
+    FOnUpdate(Self);
+end;
+
+procedure TAboutForm.GuideClick(Sender: TObject);
+begin
+  if Assigned(FOnGuide) then
+    FOnGuide(Self);
+end;
+
+procedure TAboutForm.LinkClick(Sender: TObject);
+begin
+  OpenURL(DeveloperUrl);
+end;
+
+procedure TAboutForm.MailClick(Sender: TObject);
+begin
+  OpenURL('mailto:' + DeveloperEmail + '?subject=' + AppName + '%20' + AppVersion);
+end;
+
+procedure TAboutForm.CloseClick(Sender: TObject);
+begin
+  ModalResult := mrOk;
+end;
+
+procedure ShowAbout(AOwner: TComponent; OnUpdate: TNotifyEvent; OnGuide: TNotifyEvent);
+var
+  f: TAboutForm;
+begin
+  f := TAboutForm.CreateDlg(AOwner);
+  f.FOnUpdate := OnUpdate;
+  f.FOnGuide := OnGuide;
+  try
+    f.ShowModal;
+  finally
+    f.Free;
+  end;
+end;
+
+{ ---------- Đặt tên & ghi chú thiết bị ---------- }
+
+type
+  TDevForm = class(TForm)
+  private
+    procedure SaveClick(Sender: TObject);
+    procedure CancelClick(Sender: TObject);
+  end;
+
+procedure TDevForm.SaveClick(Sender: TObject);
+begin
+  ModalResult := mrOk;
+end;
+
+procedure TDevForm.CancelClick(Sender: TObject);
+begin
+  ModalResult := mrCancel;
+end;
+
+function EditDeviceInfo(AOwner: TComponent; const Title, Info: string; var AName, AGroup, ANote: string;
+  var AApproved: Boolean; Groups: TStrings): Boolean;
+var
+  f: TDevForm;
+  hd: TTnkHeader;
+  sb: TScrollBox;
+  ft: TPanel;
+  w, y, lx, fx, fw: Integer;
+  eName: TEdit;
+  cGroup: TTnkCombo;
+  mNote: TMemo;
+  xOk: TCheckBox;
+  btn: TTnkButton;
+  lb: TLabel;
+
+  procedure Lbl(const T: string);
+  begin
+    with TLabel.Create(f) do
+    begin
+      Parent := sb;
+      ShowAccelChar := False;
+      Caption := T;
+      Font.Color := ClrText;
+      SetBounds(lx, y + S(5), fx - lx - S(8), S(22));
+    end;
+  end;
+
+begin
+  f := TDevForm.CreateNew(AOwner, 1);
+  try
+    f.Caption := _('Đặt tên & ghi chú thiết bị');
+    f.BorderStyle := bsDialog;
+    f.Position := poOwnerFormCenter;
+    f.Font.Name := UIFontBody;
+    f.Font.Size := FS(9);
+    f.Color := clWhite;
+    w := S(560);
+    f.ClientWidth := w;
+    hd := TTnkHeader.Create(f);
+    hd.Parent := f;
+    hd.Align := alTop;
+    hd.Height := S(60);
+    hd.SubTitle := _('Đặt tên & ghi chú thiết bị');
+    ft := MakeFooter(f, w);
+    btn := TTnkButton.Create(f);
+    btn.Parent := ft;
+    btn.Caption := _('Hủy');
+    btn.Kind := bkLight;
+    btn.Height := S(36);
+    btn.FitWidth;
+    btn.SetBounds(S(24), S(12), btn.Width, S(36));
+    btn.OnClick := @f.CancelClick;
+    btn := TTnkButton.Create(f);
+    btn.Parent := ft;
+    btn.Kind := bkPrimary;
+    btn.Upper := True;
+    btn.Icon := 'check';
+    btn.Caption := _('Lưu');
+    btn.Height := S(36);
+    btn.FitWidth;
+    btn.SetBounds(w - S(24) - Max(S(110), btn.Width), S(12), Max(S(110), btn.Width), S(36));
+    btn.Tag := 1;   // lề phải – TFooterPanel.Resize
+    btn.OnClick := @f.SaveClick;
+    sb := MakeScroll(f);
+    lx := S(24);
+    fx := S(150);
+    fw := w - fx - S(40);
+    y := S(14);
+    lb := TLabel.Create(f);
+    lb.Parent := sb;
+    lb.AutoSize := False;
+    lb.WordWrap := True;
+    lb.ShowAccelChar := False;
+    lb.Font.Name := UIFontHead;
+    lb.Font.Style := [fsBold];
+    lb.Font.Color := ClrInk;
+    lb.Caption := Title;
+    lb.SetBounds(lx, y, w - S(64), S(22));
+    Inc(y, S(24));
+    lb := TLabel.Create(f);
+    lb.Parent := sb;
+    lb.AutoSize := False;
+    lb.WordWrap := True;
+    lb.ShowAccelChar := False;
+    lb.Font.Color := ClrMuted;
+    lb.Caption := Info;
+    lb.SetBounds(lx, y, w - S(64), WrapH(Info, lb.Font, w - S(64)));
+    Inc(y, lb.Height + S(12));
+
+    Lbl(_('Tên'));
+    eName := TEdit.Create(f);
+    eName.Parent := sb;
+    eName.SetBounds(fx, y, fw, S(28));
+    eName.Text := AName;
+    eName.TextHint := _('VD Máy in tầng 2, Camera cổng chính');
+    eName.Font.Color := HexToColor(HexMy);
+    Inc(y, S(38));
+    Lbl(_('Nhóm'));
+    cGroup := TTnkCombo.Create(f);
+    cGroup.Parent := sb;
+    cGroup.Style := csDropDown;
+    if Groups <> nil then
+      cGroup.Items.Assign(Groups);
+    cGroup.SetBounds(fx, y, fw, S(28));
+    cGroup.Text := AGroup;
+    Inc(y, S(38));
+    Lbl(_('Ghi chú'));
+    mNote := TMemo.Create(f);
+    mNote.Parent := sb;
+    mNote.SetBounds(fx, y, fw, S(84));
+    mNote.Text := ANote;
+    mNote.ScrollBars := ssAutoVertical;
+    Inc(y, S(96));
+    xOk := TCheckBox.Create(f);
+    xOk.Parent := sb;
+    xOk.Caption := _('Đã duyệt – thiết bị được phép trong mạng');
+    xOk.Checked := AApproved;
+    xOk.SetBounds(fx, y, fw, S(24));
+    Inc(y, S(40));
+    f.ClientHeight := Min(hd.Height + y + ft.Height, Screen.WorkAreaHeight * 85 div 100 - S(40));
+    f.ActiveControl := eName;
+    Result := f.ShowModal = mrOk;
+    if Result then
+    begin
+      AName := Trim(eName.Text);
+      AGroup := Trim(cGroup.Text);
+      ANote := Trim(mNote.Text);
+      AApproved := xOk.Checked;
+    end;
+  finally
+    f.Free;
+  end;
+end;
+
+end.
