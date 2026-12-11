@@ -29,6 +29,27 @@ type
     AllowPublic: Boolean;
     ExtraScope: string;        // dải công cộng được phép thêm, VD "203.0.113.0/28"
     SaveHistory: Boolean;
+    { cảnh báo (tnk_watch): bật chung, từng loại }
+    AlertOn, AlertNew, AlertArp, AlertPorts, AlertGone: Boolean;
+    { kênh gửi: Telegram (bot), email (SMTP qua curl), webhook (POST JSON) – mật khẩu / mã lưu dạng Protect }
+    TgToken, TgChat: string;
+    SmtpHost, SmtpUser, SmtpPass, SmtpFrom, SmtpTo: string;
+    SmtpPort, SmtpSec: Integer;   // SmtpSec: 0 không mã hóa · 1 STARTTLS · 2 SSL/TLS
+    Webhook: string;
+    { lịch quét trong app: dải, mỗi N phút }
+    SchedOn: Boolean;
+    SchedTarget: string;
+    SchedEvery: Integer;
+    TrayClose: Boolean;           // bấm đóng = ẩn xuống khay (để lịch quét / giám sát chạy tiếp)
+    GatewayMacs: TStringList;     // ip=mac router đã thấy – phát hiện đổi MAC / giả mạo ARP
+    { nhận diện sâu khi quét: mDNS / SSDP (UPnP); SNMP v2c chỉ khi người dùng nhập community }
+    DeepIdentify: Boolean;
+    SnmpCommunity: string;
+    { trợ lý AI qua MCP: cho phép công cụ quét (vẫn theo phạm vi được phép) }
+    McpScan: Boolean;
+    { bảng điều khiển web (--serve): cổng, mã truy cập }
+    ServePort: Integer;
+    ServeToken: string;
     constructor Create;
     destructor Destroy; override;
     procedure Remember(const Target: string);
@@ -107,8 +128,16 @@ procedure ExportJson(const FileName, Target: string; When: TDateTime; const Devs
 procedure ExportHtml(const FileName, Target: string; When: TDateTime; const Devs: TDeviceArray;
   const Diff: TDiffArray);
 function DevicesToJson(const Devs: TDeviceArray): TJSONArray;
+{ kho thiết bị ↔ CSV (Excel): key, mac, ip, tên máy, nhà sản xuất, tên, nhóm, ghi chú, đã duyệt, lần đầu, lần cuối }
+procedure ExportInventoryCsv(const FileName: string);
+{ nhập CSV (cùng cột; tối thiểu cột mac hoặc ip) – cập nhật tên / nhóm / ghi chú / duyệt, thêm thiết bị chưa có }
+function ImportInventoryCsv(const FileName: string; out Added, Updated: Integer; out Err: string): Boolean;
+function ReadText(const FN: string): string;
+procedure WriteText(const FN, S: string);
 
 var
+  nNote, nGroup: string;
+  nAppr: Boolean;
   Store: TStore;
 
 implementation
@@ -198,11 +227,24 @@ begin
   Banners := False;
   SaveHistory := True;
   RecentTargets := TStringList.Create;
+  AlertOn := True;
+  AlertNew := True;
+  AlertArp := True;
+  AlertPorts := False;
+  AlertGone := False;
+  SmtpPort := 587;
+  SmtpSec := 1;
+  SchedEvery := 60;
+  GatewayMacs := TStringList.Create;
+  DeepIdentify := True;
+  McpScan := True;
+  ServePort := 8765;
 end;
 
 destructor TSettings.Destroy;
 begin
   RecentTargets.Free;
+  GatewayMacs.Free;
   inherited Destroy;
 end;
 
@@ -295,6 +337,31 @@ begin
       AllowPublic := o.Get('allowPublic', AllowPublic);
       ExtraScope := o.Get('extraScope', ExtraScope);
       SaveHistory := o.Get('saveHistory', SaveHistory);
+      AlertOn := o.Get('alertOn', AlertOn);
+      AlertNew := o.Get('alertNew', AlertNew);
+      AlertArp := o.Get('alertArp', AlertArp);
+      AlertPorts := o.Get('alertPorts', AlertPorts);
+      AlertGone := o.Get('alertGone', AlertGone);
+      TgToken := o.Get('tgToken', TgToken);
+      TgChat := o.Get('tgChat', TgChat);
+      SmtpHost := o.Get('smtpHost', SmtpHost);
+      SmtpPort := o.Get('smtpPort', SmtpPort);
+      SmtpSec := o.Get('smtpSec', SmtpSec);
+      SmtpUser := o.Get('smtpUser', SmtpUser);
+      SmtpPass := o.Get('smtpPass', SmtpPass);
+      SmtpFrom := o.Get('smtpFrom', SmtpFrom);
+      SmtpTo := o.Get('smtpTo', SmtpTo);
+      Webhook := o.Get('webhook', Webhook);
+      SchedOn := o.Get('schedOn', SchedOn);
+      SchedTarget := o.Get('schedTarget', SchedTarget);
+      SchedEvery := Max(5, o.Get('schedEvery', SchedEvery));
+      TrayClose := o.Get('trayClose', TrayClose);
+      DeepIdentify := o.Get('deepIdentify', DeepIdentify);
+      SnmpCommunity := o.Get('snmpCommunity', SnmpCommunity);
+      McpScan := o.Get('mcpScan', McpScan);
+      ServePort := o.Get('servePort', ServePort);
+      ServeToken := o.Get('serveToken', ServeToken);
+      GatewayMacs.CommaText := o.Get('gatewayMacs', '');
       a := o.Find('recent') as TJSONArray;
       if a <> nil then
         for i := 0 to a.Count - 1 do
@@ -362,6 +429,31 @@ begin
         o.Add('allowPublic', AllowPublic);
         o.Add('extraScope', ExtraScope);
         o.Add('saveHistory', SaveHistory);
+        o.Add('alertOn', AlertOn);
+        o.Add('alertNew', AlertNew);
+        o.Add('alertArp', AlertArp);
+        o.Add('alertPorts', AlertPorts);
+        o.Add('alertGone', AlertGone);
+        o.Add('tgToken', TgToken);
+        o.Add('tgChat', TgChat);
+        o.Add('smtpHost', SmtpHost);
+        o.Add('smtpPort', SmtpPort);
+        o.Add('smtpSec', SmtpSec);
+        o.Add('smtpUser', SmtpUser);
+        o.Add('smtpPass', SmtpPass);
+        o.Add('smtpFrom', SmtpFrom);
+        o.Add('smtpTo', SmtpTo);
+        o.Add('webhook', Webhook);
+        o.Add('schedOn', SchedOn);
+        o.Add('schedTarget', SchedTarget);
+        o.Add('schedEvery', SchedEvery);
+        o.Add('trayClose', TrayClose);
+        o.Add('deepIdentify', DeepIdentify);
+        o.Add('snmpCommunity', SnmpCommunity);
+        o.Add('mcpScan', McpScan);
+        o.Add('servePort', ServePort);
+        o.Add('serveToken', ServeToken);
+        o.Add('gatewayMacs', GatewayMacs.CommaText);
         a := TJSONArray.Create;
         for i := 0 to RecentTargets.Count - 1 do
           a.Add(RecentTargets[i]);
@@ -1020,6 +1112,196 @@ begin
     WriteText(FileName, sb.Text);
   finally
     sb.Free;
+  end;
+end;
+
+{ ---------- kho thiết bị ↔ CSV ---------- }
+
+const
+  INV_COLS: array[0..10] of string = ('key', 'mac', 'ip', 'host', 'vendor', 'name', 'group', 'note', 'approved',  {noi18n}
+    'first', 'last');  {noi18n}
+
+procedure ExportInventoryCsv(const FileName: string);
+var
+  sl: TStringList;
+  i: Integer;
+  k: TKnown;
+begin
+  sl := TStringList.Create;
+  try
+    sl.Add(string.Join(',', INV_COLS));
+    Store.Lock;
+    try
+      for i := 0 to Store.KnownCount - 1 do
+      begin
+        k := Store.KnownAt(i);
+        sl.Add(CsvCell(k.Key) + ',' + CsvCell(k.Mac) + ',' + CsvCell(k.LastIp) + ',' + CsvCell(k.LastName) + ',' +
+          CsvCell(k.LastVendor) + ',' + CsvCell(k.Name) + ',' + CsvCell(k.Group) + ',' + CsvCell(k.Note) + ',' +
+          IfThen(k.Approved, '1', '0') + ',' + DtToStr(k.FirstSeen) + ',' + DtToStr(k.LastSeen));
+      end;
+    finally
+      Store.Unlock;
+    end;
+    WriteText(FileName, #$EF#$BB#$BF + sl.Text);
+  finally
+    sl.Free;
+  end;
+end;
+
+{ tách một dòng CSV (dấu phẩy hoặc chấm phẩy – Excel tiếng Việt hay lưu bằng ";"), hỗ trợ ngoặc kép }
+function SplitCsv(const Line: string; Sep: Char): TStringArray;
+var
+  i: Integer;
+  cur: string;
+  q: Boolean;
+begin
+  Result := nil;
+  cur := '';
+  q := False;
+  i := 1;
+  while i <= Length(Line) do
+  begin
+    if q then
+    begin
+      if Line[i] = '"' then
+      begin
+        if (i < Length(Line)) and (Line[i + 1] = '"') then
+        begin
+          cur := cur + '"';
+          Inc(i);
+        end
+        else
+          q := False;
+      end
+      else
+        cur := cur + Line[i];
+    end
+    else if Line[i] = '"' then
+      q := True
+    else if Line[i] = Sep then
+    begin
+      SetLength(Result, Length(Result) + 1);
+      Result[High(Result)] := Trim(cur);
+      cur := '';
+    end
+    else
+      cur := cur + Line[i];
+    Inc(i);
+  end;
+  SetLength(Result, Length(Result) + 1);
+  Result[High(Result)] := Trim(cur);
+end;
+
+function ImportInventoryCsv(const FileName: string; out Added, Updated: Integer; out Err: string): Boolean;
+var
+  sl: TStringList;
+  hdr, row: TStringArray;
+  col: array[0..10] of Integer;
+  i, j: Integer;
+  sep: Char;
+  txt, key, mac, ip, v: string;
+  k: TKnown;
+
+  function Cell(C: Integer): string;
+  begin
+    if (col[C] >= 0) and (col[C] <= High(row)) then
+      Result := row[col[C]]
+    else
+      Result := '';
+  end;
+
+begin
+  Added := 0;
+  Updated := 0;
+  Err := '';
+  Result := False;
+  txt := ReadText(FileName);
+  if Copy(txt, 1, 3) = #$EF#$BB#$BF then
+    Delete(txt, 1, 3);
+  sl := TStringList.Create;
+  try
+    sl.Text := txt;
+    if sl.Count < 2 then
+    begin
+      Err := _('Tệp CSV trống hoặc không có dòng dữ liệu.');
+      Exit;
+    end;
+    if (Pos(';', sl[0]) > 0) and (Pos(',', sl[0]) = 0) then
+      sep := ';'
+    else
+      sep := ',';
+    hdr := SplitCsv(LowerCase(sl[0]), sep);
+    for j := 0 to High(col) do
+    begin
+      col[j] := -1;
+      for i := 0 to High(hdr) do
+        if hdr[i] = INV_COLS[j] then
+          col[j] := i;
+    end;
+    if (col[1] < 0) and (col[2] < 0) and (col[0] < 0) then
+    begin
+      Err := _('Không thấy cột "mac" hoặc "ip" ở dòng tiêu đề (xuất thử kho thiết bị để xem mẫu).');
+      Exit;
+    end;
+    for i := 1 to sl.Count - 1 do
+    begin
+      if Trim(sl[i]) = '' then
+        Continue;
+      row := SplitCsv(sl[i], sep);
+      mac := NormMac(Cell(1));
+      ip := Cell(2);
+      key := Cell(0);
+      if key = '' then
+        if mac <> '' then
+          key := mac
+        else if IsIpText(ip) then
+          key := 'ip:' + ip
+        else
+          Continue;
+      // SetUserInfo tự khóa – gọi ngoài khóa
+      k := Store.FindKnown(key);
+      if k = nil then
+      begin
+        Store.SetUserInfo(key, Cell(5), Cell(7), Cell(6), Cell(8) = '1');
+        k := Store.FindKnown(key);
+        Inc(Added);
+      end
+      else
+      begin
+        v := IfThen(Cell(5) <> '', Cell(5), k.Name);
+        nNote := IfThen(Cell(7) <> '', Cell(7), k.Note);
+        nGroup := IfThen(Cell(6) <> '', Cell(6), k.Group);
+        nAppr := (Cell(8) = '1') or ((col[8] < 0) and k.Approved);
+        // chỉ đếm dòng thực sự thay đổi
+        if (v <> k.Name) or (nNote <> k.Note) or (nGroup <> k.Group) or (nAppr <> k.Approved) then
+        begin
+          Store.SetUserInfo(key, v, nNote, nGroup, nAppr);
+          Inc(Updated);
+        end;
+      end;
+      Store.Lock;
+      try
+        if k <> nil then
+        begin
+          if mac <> '' then
+            k.Mac := mac;
+          if IsIpText(ip) then
+            k.LastIp := ip;
+          v := Cell(3);
+          if v <> '' then
+            k.LastName := v;
+          v := Cell(4);
+          if v <> '' then
+            k.LastVendor := v;
+        end;
+      finally
+        Store.Unlock;
+      end;
+    end;
+    Store.SaveInventory;
+    Result := True;
+  finally
+    sl.Free;
   end;
 end;
 

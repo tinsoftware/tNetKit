@@ -28,6 +28,9 @@ Product page: https://tinsoftware.net/app/tnetkit · Support: tinsoftware89@gmai
 11. [Command line](#11-command-line)
 12. [Troubleshooting](#12-troubleshooting)
 13. [FAQ](#13-faq)
+14. [Monitoring & alerts](#14-monitoring--alerts)
+15. [Security check](#15-security-check)
+16. [AI assistant, MCP & server](#16-ai-assistant-mcp--server)
 
 ## 1. Install & first run
 
@@ -42,7 +45,7 @@ On first run the **Range** box already holds your network (e.g. `192.168.1.0/24`
 
 - **Header** (right): Language · Text size · Guide (F1) · About · Settings. When an update exists, **Update available** appears first.
 - **Scan bar:** **Range**, **Ports**, **SCAN** (press again to stop), **Export report**, **Network adapters**.
-- **Tabs:** Scan · Inventory · Tools · History · Settings.
+- **Tabs:** Scan · Inventory · Monitoring · Security · Tools · History · Settings.
 - **Status bar:** status text and progress while scanning.
 
 Shortcuts: **F5** scan · **Esc** stop · **Ctrl+F** filter · **F2** name a device · **F1** guide for the current tab · **Ctrl+,** settings.
@@ -88,7 +91,8 @@ The Inventory remembers **every device ever seen** (keyed by MAC; by IP for rout
 
 - **Name & note** (F2 or double-click): a friendly name, a group, a note and the **Approved** flag.
 - **Status** column: *Online* (in the latest scan) · *Not approved* (unknown device you have not confirmed yet).
-- **Export CSV** for Excel.
+- **Export CSV** for Excel; **Import CSV** loads prepared names / groups / notes (same columns as the export – only changed
+  rows are updated, unknown devices are added).
 
 > 💡 Tip: after the first scan, approve all known devices. From then on every new *Not approved* device deserves a look.
 
@@ -100,6 +104,13 @@ The Inventory remembers **every device ever seen** (keyed by MAC; by IP for rout
 - **Subnet calculator** – `192.168.1.10/24` or `10.0.0.1 255.255.0.0`: network, broadcast, host range, host count.
 - **Wake-on-LAN** – power on a PC by MAC. It must be wired and have Wake-on-LAN enabled in BIOS.
 - **Network adapters** – IP, mask, gateway and MAC of this computer's adapters.
+- **Traceroute / MTR** – the path to a host router by router (hops); MTR measures loss and latency per hop over several rounds.
+- **DNS lookup** – A, AAAA, MX, TXT, NS, CNAME, SOA, SRV, CAA records (enter an IP for a reverse lookup); optional custom DNS server.
+- **SSL/TLS** – certificate (issuer, expiry, name match) and TLS version. From the Scan tab: right-click › Check SSL/TLS.
+- **HTTP headers** – status code, redirect chain, missing security headers (HSTS, CSP, X-Frame-Options…).
+- **WHOIS · Public IP** – owner of an IP / domain / AS number (RDAP) and your network's public IP. Needs Internet.
+- **Device identification** – listens to mDNS & SSDP/UPnP for names, makes and models (TVs, printers, NAS…); reads SNMP v2c
+  (name, description, uptime) when you enter the community of a device you manage.
 
 ## 7. History & comparison
 
@@ -119,6 +130,8 @@ range**:
 - **Scan:** threads (default 64), timeout (default 700 ms), DNS names, NetBIOS names, banners, save history. Weak Wi-Fi: use 32
   threads; VPN / remote branches: raise the timeout to 1500–3000 ms.
 - **Scope & audit:** see section 9.
+- **Alerts & scheduled scans:** see section 14.
+- **AI assistant & server:** MCP, web dashboard port, access token, mDNS (.local) names while scanning, SNMP community – see section 16.
 
 Press **SAVE SETTINGS** to apply. Changing language or text size asks to restart the app.
 
@@ -139,6 +152,8 @@ Press **SAVE SETTINGS** to apply. Changing language or text size asks to restart
   print or save as PDF.
 - **CSV** – opens in Excel.
 - **JSON** – for other software.
+- **Network map (HTML)** – Internet › router › devices by type, opens in a browser (the HTML report includes the map too).
+- **Copy summary for AI assistant** – see section 16.
 
 ## 11. Command line
 
@@ -165,3 +180,55 @@ after hours.
 `history/`, `audit.log`. Nothing is sent anywhere.
 
 **Wrong device type?** Types are guessed from ports and vendor – set a name and group in the Inventory.
+
+## 14. Monitoring & alerts
+
+The **Monitoring** tab keeps watching important hosts (router, servers, cameras, intranet sites):
+
+- Enter a **target**: `192.168.1.1` (ping) · `192.168.1.10:3389` (TCP port) · `https://intranet.example.local` (web page), a
+  name and a check interval (seconds), then **Add**. From the Scan tab: right-click a device › **Add to monitoring**.
+- The list shows *Up* / *Down*, recent latency and uptime. **Check now**, **Pause / resume**, **Delete**.
+- A target is only reported down after **several failures in a row** (fewer false alarms) and is up again on the first reply.
+
+**Alerts** (Settings › Alerts & scheduled scans) are sent by **Telegram** (bot token + chat id), **email** (SMTP server) or **webhook**
+(JSON POST to your own system – Slack, Teams, n8n…). Every channel has a **Send test** button. Choose what to alert on:
+
+- **Unknown device** – a device not in the Inventory appears.
+- **Router MAC changed** – the default gateway changed MAC, or one MAC holds several IPs: replaced hardware or **ARP spoofing**.
+- **Open ports changed** · **Approved device no longer seen** · a monitor going **down** / back up.
+
+**Schedule:** enable *Scan periodically while the app is open*, pick a range and an interval (minutes) – the app scans while open and sends alerts.
+Enable **Closing the window minimises to the tray** so scheduled scans and monitors keep running after closing the window (to quit: right-click the tray
+icon › Quit). To run even when nobody is signed in, use the command-line `--agent` (section 16).
+
+Email passwords and Telegram bot tokens are encrypted in `settings.json` (Windows: DPAPI, per OS account).
+
+## 15. Security check
+
+The **Security** tab reviews the latest scan for risky configurations – **read-only**: no logins, no password attempts, no
+exploits, nothing is changed on any device.
+
+- Press **SECURITY CHECK**. Each finding has a severity (*High / Medium / Low / Info*), an explanation and **how to fix**;
+  each address gets a 0–100 score and an A–F grade.
+- What is checked: legacy unencrypted protocols (Telnet, FTP…), exposed remote-admin ports (RDP, SMB, VNC…), databases listening
+  on the network, expired / self-signed SSL/TLS certificates and old TLS versions, possibly outdated software from banners
+  (*suspected – check patches*).
+- **Confirmation probes** (optional): sends a few harmless extra packets to confirm – SMB1, VNC without password, Redis / Docker /
+  Elasticsearch / Memcached open without authentication, UPnP. Confirmed findings say *Confirmed*, the rest *Suspected*.
+- **HTML report** exports the findings for your IT team. The scan report (section 10) includes the security check too.
+
+High findings are sent as alerts (when a channel is enabled).
+
+## 16. AI assistant, MCP & server
+
+- **Copy summary for AI assistant** (Export report): copies a plain-text network summary (devices, risky ports, changes,
+  findings) to paste into ChatGPT, Claude, Gemini… and keep asking. Review it first if it contains internal host names.
+- **MCP** (Settings › AI assistant & server): tNetKit is an **MCP** (Model Context Protocol) server so an AI assistant on your
+  computer (Claude Desktop, Cursor, VS Code…) can ask tNetKit: inventory, latest scan, diff, DNS lookup, TLS check, security
+  check… Press **Copy** for the sample config and paste it into the assistant's MCP config. Scan tools are only enabled with
+  **Allow the AI assistant to scan**, still within the allowed scope (section 9) and logged. tNetKit never sends data to any AI service itself.
+- **Web dashboard** (read-only): `tNetKit-cli --serve` serves `http://127.0.0.1:8765` – monitors, recent alerts, latest scan,
+  network map. Exposing it to other hosts (`--bind 0.0.0.0`) requires an **access token** (Settings › AI assistant & server ›
+  New token; open `…/?token=<token>` once).
+- **Background on a server:** `tNetKit-cli --agent --target 192.168.1.0/24 --every 60` = scheduled scans + monitors + alerts,
+  run as a service (Task Scheduler / systemd). Add `--serve` for the dashboard. See [huong-dan-dong-lenh.md](huong-dan-dong-lenh.md).

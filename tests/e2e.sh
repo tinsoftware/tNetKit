@@ -1,7 +1,8 @@
 #!/usr/bin/env bash
 # tNetKit – chạy thử bản dòng lệnh trên máy cục bộ (không cần mạng ngoài, không cần quyền quản trị):
 # dựng 2 dịch vụ giả trên 127.0.0.1 (web 18080, "SSH" 12222) → quét dải 127.0.0.1-3 → quét cổng có banner →
-# xuất HTML / CSV / JSON → quét lần 2 so sánh → chặn địa chỉ công cộng (mã thoát 3) → subnet, MAC, Wake-on-LAN.
+# xuất HTML / CSV / JSON → quét lần 2 so sánh → chặn địa chỉ công cộng (mã thoát 3) → subnet, MAC, Wake-on-LAN →
+# cảnh báo qua webhook giả · giám sát · nhập/xuất kho CSV · máy chủ MCP · bảng điều khiển web · tiêu đề HTTP · kiểm tra an toàn.
 # Chạy sau khi build: fpc -O2 -dTNK_CONSOLE -Fusrc -FUlib/cli -FEbin tnkcli.lpr
 set -uo pipefail
 cd "$(dirname "$0")/.."
@@ -63,6 +64,96 @@ $CLI --vendor B8:27:EB:00:00:01 > $T/o.txt; check "nhà sản xuất" "Raspberry
 $CLI --vendor DA:A1:19:00:00:01 > $T/o.txt; check "MAC ngẫu nhiên" "ngẫu nhiên\|Random" $T/o.txt
 $CLI --wol AA:BB:CC:DD:EE:FF --bcast 127.255.255.255 > $T/o.txt; check "Wake-on-LAN" "AA:BB:CC:DD:EE:FF" $T/o.txt
 $CLI --ping 127.0.0.1 -n 2 > $T/o.txt; check "ping" "127.0.0.1" $T/o.txt
+
+echo "== cảnh báo (webhook giả trên 127.0.0.1:18090)"
+python3 - "$T/hook.txt" <<'PY' &
+import sys, http.server
+out = sys.argv[1]
+class H(http.server.BaseHTTPRequestHandler):
+    def do_POST(self):
+        n = int(self.headers.get('Content-Length', 0)); open(out, 'ab').write(self.rfile.read(n) + b'\n')
+        self.send_response(200); self.end_headers(); self.wfile.write(b'ok')
+    def log_message(self, *a): pass
+http.server.HTTPServer(('127.0.0.1', 18090), H).serve_forever()
+PY
+P3=$!
+trap 'kill $P1 $P2 $P3 2>/dev/null; rm -rf "$T"' EXIT
+sleep 0.5
+python3 - "$TNK_DATA/settings.json" <<'PY'
+import json, sys
+f = sys.argv[1]; d = json.load(open(f, encoding='utf-8'))
+d['webhook'] = 'http://127.0.0.1:18090/hook'; d['alertPorts'] = True
+json.dump(d, open(f, 'w', encoding='utf-8'))
+PY
+export NO_PROXY=127.0.0.1,localhost no_proxy=127.0.0.1,localhost
+$CLI --test-alert webhook > $T/o.txt; rc=$?
+[ $rc -eq 0 ] && ok "--test-alert webhook" || { bad "--test-alert webhook (mã $rc)"; cat $T/o.txt; }
+python3 -m http.server 18080 --bind 127.0.0.1 --directory "$T" >/dev/null 2>&1 &
+P1=$!
+sleep 0.5
+$CLI --scan 127.0.0.1-3 --port-list 18080,12222 --alert --topology $T/map.html > $T/o.txt
+check "cảnh báo đổi cổng" "18080" $T/o.txt
+sleep 0.5
+check "webhook nhận JSON cảnh báo" '"alerts"' $T/hook.txt
+check "nhật ký cảnh báo" "127.0.0" $TNK_DATA/alerts.log
+$CLI --alerts > $T/o.txt; check "--alerts" "127.0.0" $T/o.txt
+check "sơ đồ mạng" "<svg" $T/map.html
+
+echo "== giám sát"
+$CLI --monitor add 127.0.0.1:18080 --name web > $T/o.txt; check "--monitor add" "" $T/o.txt
+$CLI --monitor add http://127.0.0.1:18080/ --name http > /dev/null
+$CLI --monitor check > $T/o.txt; rc=$?
+[ $rc -eq 0 ] && ok "--monitor check (cả 2 hoạt động)" || { bad "--monitor check mã $rc"; cat $T/o.txt; }
+$CLI --monitor add 127.0.0.1:1 --name chet > /dev/null
+$CLI --monitor check > $T/o.txt; rc=$?
+[ $rc -eq 1 ] && ok "--monitor check báo mất kết nối (mã 1)" || bad "--monitor check mã $rc (cần 1)"
+ID=$(grep -o '^[0-9a-f]\{8,\}' $T/o.txt | tail -1)
+$CLI --monitor del "$ID" > /dev/null; $CLI --monitor list > $T/o.txt
+grep -q "chet" $T/o.txt && bad "--monitor del" || ok "--monitor del"
+
+echo "== kho thiết bị CSV"
+$CLI --export-inventory $T/inv.csv > /dev/null
+python3 - "$T/inv.csv" <<'PY'
+import sys
+f = sys.argv[1]; L = open(f, encoding='utf-8-sig').read().splitlines()
+c = L[1].split(','); c[5] = 'May chu thu'; c[8] = '1'; L[1] = ','.join(c)
+open(f, 'w', encoding='utf-8').write('\n'.join(L) + '\n')
+PY
+$CLI --import-inventory $T/inv.csv > $T/o.txt; check "--import-inventory (1 cập nhật)" "0 thêm mới, 1 cập nhật\|0 added, 1 updated" $T/o.txt
+$CLI --inventory > $T/o.txt; check "tên nhập từ CSV" "May chu thu" $T/o.txt
+
+echo "== máy chủ MCP"
+printf '%s\n' '{"jsonrpc":"2.0","id":1,"method":"initialize","params":{"protocolVersion":"2025-06-18","capabilities":{},"clientInfo":{"name":"t","version":"1"}}}' \
+  '{"jsonrpc":"2.0","method":"notifications/initialized"}' '{"jsonrpc":"2.0","id":2,"method":"tools/list"}' \
+  '{"jsonrpc":"2.0","id":3,"method":"tools/call","params":{"name":"get_last_scan","arguments":{}}}' \
+  '{"jsonrpc":"2.0","id":4,"method":"tools/call","params":{"name":"port_scan","arguments":{"host":"8.8.8.8"}}}' | $CLI --mcp > $T/o.txt 2>/dev/null
+check "MCP initialize" '"protocolVersion"' $T/o.txt
+check "MCP tools/list" '"security_audit"' $T/o.txt
+check "MCP get_last_scan" '127.0.0.1' $T/o.txt
+python3 -c "import json,sys;r=[json.loads(l) for l in open(sys.argv[1])];x=[o for o in r if o.get('id')==4][0];sys.exit(0 if x['result'].get('isError') else 1)" $T/o.txt \
+  && ok "MCP chặn quét ngoài phạm vi" || bad "MCP port_scan 8.8.8.8 không bị chặn"
+
+echo "== bảng điều khiển web"
+$CLI --serve --port 18765 > /dev/null 2>&1 &
+P4=$!
+sleep 1.5
+curl -s --noproxy '*' http://127.0.0.1:18765/api/devices > $T/o.txt; check "/api/devices" "127.0.0.1" $T/o.txt
+code=$(curl -s --noproxy '*' -o /dev/null -w '%{http_code}' -X POST http://127.0.0.1:18765/)
+[ "$code" = 405 ] && ok "chỉ đọc (POST → 405)" || bad "POST trả $code"
+kill $P4 2>/dev/null
+$CLI --serve --port 18766 --bind 127.0.0.2 > /dev/null 2>&1 &
+P4=$!
+sleep 1.5
+code=$(curl -s --noproxy '*' -o /dev/null -w '%{http_code}' http://127.0.0.2:18766/)
+[ "$code" = 401 ] && ok "mở ra mạng cần mã truy cập (401)" || bad "không mã truy cập trả $code"
+code=$(curl -s --noproxy '*' -o /dev/null -w '%{http_code}' "http://127.0.0.2:18766/?token=$($CLI --serve-token)")
+[ "$code" = 200 ] && ok "đúng mã truy cập (200)" || bad "đúng mã trả $code"
+kill $P4 2>/dev/null
+
+echo "== công cụ chẩn đoán"
+$CLI --http http://127.0.0.1:18080/ > $T/o.txt; check "--http" "200" $T/o.txt
+$CLI --audit > $T/o.txt; rc=$?
+[ $rc -eq 0 ] && ok "--audit chạy" || bad "--audit mã $rc"
 
 [ $fail -eq 0 ] && echo "== TẤT CẢ ĐẠT" || echo "== CÓ LỖI"
 exit $fail

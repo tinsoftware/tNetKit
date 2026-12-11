@@ -12,8 +12,9 @@ function RunCli: Integer;
 implementation
 
 uses
-  Classes, SysUtils, StrUtils, Math, tnk_brand, tnk_sys, tnk_i18n, tnk_net, tnk_sock, tnk_ports, tnk_scan,
-  tnk_model, tnk_oui, tnk_update;
+  {$IFDEF UNIX}BaseUnix,{$ENDIF} Classes, SysUtils, StrUtils, Math, tnk_brand, tnk_sys, tnk_i18n, tnk_types, tnk_net,
+  tnk_sock, tnk_ports, tnk_scan, tnk_model, tnk_oui, tnk_update, tnk_watch, tnk_jobs, tnk_monitor, tnk_topo, tnk_mcp,
+  tnk_serve, tnk_clitools;
 
 function HasOpt(const Name: string): Boolean;
 var
@@ -39,7 +40,10 @@ function IsCliMode: Boolean;
 begin
   Result := HasOpt('--scan') or HasOpt('--ports') or HasOpt('--ping') or HasOpt('--ifaces') or HasOpt('--subnet') or
     HasOpt('--wol') or HasOpt('--vendor') or HasOpt('--history') or HasOpt('--diff') or HasOpt('--inventory') or
-    HasOpt('--version') or HasOpt('--help') or HasOpt('-h') or HasOpt('--check-update');
+    HasOpt('--version') or HasOpt('--help') or HasOpt('-h') or HasOpt('--check-update') or HasOpt('--mcp') or
+    HasOpt('--mcp-config') or HasOpt('--test-alert') or HasOpt('--monitor') or HasOpt('--agent') or HasOpt('--serve') or
+    HasOpt('--topology') or HasOpt('--export-inventory') or HasOpt('--import-inventory') or HasOpt('--serve-token') or
+    HasOpt('--alerts') or ExtraCliMode;
 end;
 
 procedure Help;
@@ -55,6 +59,20 @@ begin
   WriteLn('  tNetKit-cli --wol AA:BB:CC:DD:EE:FF [--bcast <ip>]     ' + _('gửi gói Wake-on-LAN'));  {noi18n}
   WriteLn('  tNetKit-cli --vendor AA:BB:CC:DD:EE:FF                 ' + _('tra nhà sản xuất theo MAC'));  {noi18n}
   WriteLn('  tNetKit-cli --history | --diff | --inventory           ' + _('lịch sử quét, so sánh 2 lần gần nhất, kho thiết bị'));  {noi18n}
+  WriteLn;
+  WriteLn(_('Cảnh báo, giám sát, máy chủ:'));
+  WriteLn('  --scan <dải> --alert                       ' + _('quét rồi gửi cảnh báo (Telegram / email / webhook)'));  {noi18n}
+  WriteLn('  --test-alert telegram|email|webhook       ' + _('gửi thử một kênh cảnh báo'));  {noi18n}
+  WriteLn('  --alerts [30]                             ' + _('các cảnh báo gần đây'));  {noi18n}
+  WriteLn('  --monitor list|check|add <mục tiêu>|del <mã> [--name x] [--every 60]');  {noi18n}
+  WriteLn('                                            ' + _('giám sát ping / cổng TCP / web'));  {noi18n}
+  WriteLn('  --agent [--target <dải>] [--every 60]     ' + _('chạy nền: lịch quét + giám sát + cảnh báo'));  {noi18n}
+  WriteLn('  --serve [--port 8765] [--bind 127.0.0.1]  ' + _('bảng điều khiển web chỉ xem (kèm --agent được)'));  {noi18n}
+  WriteLn('  --serve-token                             ' + _('mã truy cập khi mở bảng điều khiển ra mạng'));  {noi18n}
+  WriteLn('  --mcp  |  --mcp-config                    ' + _('máy chủ MCP cho trợ lý AI (stdio) / cấu hình mẫu'));  {noi18n}
+  WriteLn('  --topology <file.html> [--target <dải>]   ' + _('sơ đồ mạng từ lần quét gần nhất'));  {noi18n}
+  WriteLn('  --export-inventory <file.csv> | --import-inventory <file.csv>  ' + _('xuất / nhập kho thiết bị'));  {noi18n}
+  ExtraHelp;
   WriteLn;
   WriteLn(_('Tùy chọn khi quét:'));
   WriteLn('  --port-list quick|common|all|22,80,443   ' + _('cổng cần quét (mặc định quick; none = không quét cổng)'));  {noi18n}
@@ -124,110 +142,419 @@ begin
   Result := 0;
 end;
 
-function CmdScan: Integer;
+{ ---------- 0.2 → 0.6: cảnh báo, giám sát, máy chủ, MCP ---------- }
+
+type
+  TCliOut = class
+    procedure Emit(const S: string);
+  end;
+
+procedure TCliOut.Emit(const S: string);
+begin
+  WriteLn(S);
+end;
+
 var
-  opt: TScanOptions;
-  sc: TScanner;
-  devs, old: TDeviceArray;
-  n, lastPct, newCnt: Integer;
-  err, blocked, f, oldTarget: string;
-  hist: THistArray;
-  oldWhen: TDateTime;
-  diff: TDiffArray;
+  CliOut: TCliOut;
+
+function Emitter: TEmitProc;
+begin
+  if CliOut = nil then
+    CliOut := TCliOut.Create;
+  Result := @CliOut.Emit;
+end;
+
+procedure PrintAlerts(const A: TAlertArray);
+var
   i: Integer;
 begin
-  opt := DefaultScanOptions;
-  opt.Targets := OptVal('--scan');
-  opt.Threads := StrToIntDef(OptVal('--threads'), Store.Settings.Threads);
-  opt.TimeoutMs := StrToIntDef(OptVal('--timeout'), Store.Settings.TimeoutMs);
-  opt.PortSpec := OptVal('--port-list', 'quick');
-  if SameText(opt.PortSpec, 'none') then
-    opt.PortSpec := '';
-  opt.Resolve := not HasOpt('--no-dns');
-  opt.NetBios := not HasOpt('--no-netbios');
-  opt.Banners := HasOpt('--banners');
-  if not TScanner.Validate(opt, n, err) then
+  if Length(A) = 0 then
+    Exit;
+  WriteLn;
+  WriteLn(Format(_('%d cảnh báo:'), [Length(A)]));
+  for i := 0 to High(A) do
+    WriteLn('  [' + LevelName(A[i].Level) + '] ' + A[i].Title + IfThen(A[i].Detail <> '', ' – ' + A[i].Detail, ''));
+end;
+
+function CmdTestAlert: Integer;
+var
+  ch: Integer;
+  err: string;
+begin
+  ch := AnsiIndexText(OptVal('--test-alert', 'telegram'), ['telegram', 'email', 'webhook']);
+  if ch < 0 then
   begin
-    if err = 'too-many' then
-      WriteLn(Format(_('Dải quá lớn – tối đa %d địa chỉ mỗi lần quét.'), [MAX_SCAN_HOSTS]))
-    else
-      WriteLn(_('Không hiểu dải / cổng: ') + err);
+    WriteLn(_('Kênh: telegram | email | webhook'));
     Exit(2);
   end;
-  if not HasOpt('--allow-public') and not CheckScope(opt.Targets, Store.Settings, blocked) then
+  if SendTestAlert(ch, Store.Settings, err) then
   begin
-    WriteLn(Format(_('%s là địa chỉ công cộng (ngoài mạng nội bộ).'), [blocked]));
-    WriteLn(_(ScopeNote));
-    WriteLn(_('Nếu đã được phép, thêm --allow-public.'));
-    Exit(3);
+    WriteLn(_('Đã gửi thử.'));
+    Result := 0;
+  end
+  else
+  begin
+    WriteLn(_('Gửi không được: ') + err);
+    Result := 1;
   end;
-  AuditLog('scan', opt.Targets + ' ports=' + opt.PortSpec + ' (cli)');
-  WriteLn(Format(_('Đang quét %d địa chỉ (%s)…'), [n, opt.Targets]));
-  sc := TScanner.Create(opt);
+end;
+
+function CmdAlerts: Integer;
+var
+  sl: TStringList;
+  i: Integer;
+begin
+  sl := RecentAlertLines(StrToIntDef(OptVal('--alerts'), 30));
   try
-    lastPct := -1;
-    while not sc.Finished do
+    for i := 0 to sl.Count - 1 do
+      WriteLn(StringReplace(sl[i], #9, '  ', [rfReplaceAll]));
+    if sl.Count = 0 then
+      WriteLn(_('Chưa có cảnh báo nào.'));
+  finally
+    sl.Free;
+  end;
+  Result := 0;
+end;
+
+function CmdTopology: Integer;
+var
+  devs: TDeviceArray;
+  t: string;
+  w: TDateTime;
+begin
+  devs := LoadLastScan(OptVal('--target'), t, w);
+  if devs = nil then
+  begin
+    WriteLn(_('Chưa có lần quét nào được lưu.'));
+    Exit(1);
+  end;
+  try
+    ExportTopology(OptVal('--topology'), devs, t, w);
+    WriteLn(Format(_('Đã lưu sơ đồ mạng: %s'), [OptVal('--topology')]));
+  finally
+    FreeDevices(devs);
+  end;
+  Result := 0;
+end;
+
+function CmdInvExport: Integer;
+begin
+  ExportInventoryCsv(OptVal('--export-inventory'));
+  WriteLn(Format(_('Đã xuất %d thiết bị: %s'), [Store.KnownCount, OptVal('--export-inventory')]));
+  Result := 0;
+end;
+
+function CmdInvImport: Integer;
+var
+  a, u: Integer;
+  err: string;
+begin
+  if not ImportInventoryCsv(OptVal('--import-inventory'), a, u, err) then
+  begin
+    WriteLn(err);
+    Exit(2);
+  end;
+  WriteLn(Format(_('Đã nhập: %d thêm mới, %d cập nhật.'), [a, u]));
+  Result := 0;
+end;
+
+procedure PrintMonitors;
+var
+  i: Integer;
+  t: TMonTarget;
+begin
+  Monitors.Lock;
+  try
+    for i := 0 to Monitors.Count - 1 do
     begin
-      Sleep(250);
-      if (sc.Total > 0) and (sc.DoneCount * 10 div sc.Total <> lastPct) then
-      begin
-        lastPct := sc.DoneCount * 10 div sc.Total;
-        Write(Format(#13'  %d / %d · %s: %d   ', [sc.DoneCount, sc.Total, _('đang bật'), sc.AliveCount]));
-      end;
+      t := Monitors[i];
+      WriteLn(Pad(t.Id, 14) + Pad(Copy(t.Name, 1, 21), 22) + Pad(Copy(t.TargetText, 1, 35), 36) +
+        Pad(MonStateName(t.State), 16) + IfThen(t.LastMs >= 0, IntToStr(t.LastMs) + ' ms', '') +
+        IfThen(t.LastErr <> '', '  ' + t.LastErr, ''));
     end;
-    WriteLn;
-    if sc.Error <> '' then
+    if Monitors.Count = 0 then
+      WriteLn(_('Chưa có mục giám sát nào.'));
+  finally
+    Monitors.Unlock;
+  end;
+end;
+
+{ --monitor list | add <mục tiêu> [--name x] [--every 60] | del <mã> | check }
+function CmdMonitor: Integer;
+var
+  sub, tgt: string;
+  t: TMonTarget;
+  k: TMonKind;
+  h, u: string;
+  p: Word;
+  i, ms: Integer;
+  err: string;
+begin
+  Result := 0;
+  sub := LowerCase(OptVal('--monitor', 'list'));
+  if sub = 'add' then
+  begin
+    tgt := OptVal('add');
+    if not ParseMonTarget(tgt, k, h, p, u) then
     begin
-      WriteLn(sc.Error);
+      WriteLn(_('Mục tiêu: tên máy / IP (ping), máy:cổng (TCP) hoặc http(s)://…'));
       Exit(2);
     end;
-    devs := sc.Snapshot;
-  finally
-    sc.Free;
-  end;
-  try
-    WriteLn;
-    PrintDevices(devs);
-    WriteLn;
-    WriteLn(Format(_('%d thiết bị đang bật.'), [Length(devs)]));
-    // so sánh với lần quét gần nhất cùng dải
-    hist := ListHistory;
-    old := nil;
-    for i := 0 to High(hist) do
-      if hist[i].Target = opt.Targets then
-      begin
-        old := LoadScan(hist[i].FileName, oldTarget, oldWhen);
-        Break;
-      end;
-    diff := nil;
-    if Length(hist) > 0 then
+    t := TMonTarget.Create;
+    t.Name := OptVal('--name', tgt);
+    t.Host := h;
+    t.Kind := k;
+    t.Port := p;
+    t.Url := u;
+    t.Interval := StrToIntDef(OptVal('--every'), 60);
+    t.Enabled := True;
+    Monitors.Add(t);
+    Monitors.Save;
+    AuditLog('monitor-add', tgt + ' (cli)');
+    WriteLn(Format(_('Đã thêm mục giám sát %s.'), [t.Id]));
+  end
+  else if (sub = 'del') or (sub = 'delete') then
+  begin
+    if Monitors.Find(OptVal(sub)) = nil then
     begin
-      diff := DiffScans(old, devs);
-      if old <> nil then
-        for i := 0 to High(diff) do
-          WriteLn('  ' + Pad(DiffKindName(diff[i].Kind), 18) + Pad(diff[i].Ip, 16) + diff[i].Name + '  ' + diff[i].Detail);
+      WriteLn(_('Không có mục giám sát này.'));
+      Exit(2);
     end;
-    FreeDevices(old);
-    if not HasOpt('--no-save') then
+    Monitors.Delete(OptVal(sub));
+    Monitors.Save;
+    WriteLn(_('Đã xóa.'));
+  end
+  else if sub = 'check' then
+  begin
+    // kiểm tra trực tiếp từng mục (không chờ đủ số lần lỗi liền như khi chạy nền)
+    Monitors.Lock;
+    try
+      for i := 0 to Monitors.Count - 1 do
+      begin
+        t := Monitors[i];
+        if CheckTarget(t, ms, err) then
+          WriteLn(Pad(t.Id, 14) + Pad(Copy(t.Name, 1, 21), 22) + Pad(Copy(t.TargetText, 1, 35), 36) +
+            Pad(MonStateName(msUp), 16) + IntToStr(ms) + ' ms')
+        else
+        begin
+          Result := 1;
+          WriteLn(Pad(t.Id, 14) + Pad(Copy(t.Name, 1, 21), 22) + Pad(Copy(t.TargetText, 1, 35), 36) +
+            Pad(MonStateName(msDown), 16) + err);
+        end;
+      end;
+      if Monitors.Count = 0 then
+        WriteLn(_('Chưa có mục giám sát nào.'));
+    finally
+      Monitors.Unlock;
+    end;
+  end
+  else
+    PrintMonitors;
+end;
+
+{ đổi sự kiện giám sát thành cảnh báo }
+function MonitorAlerts: TAlertArray;
+var
+  ev: TMonEventArray;
+  i: Integer;
+begin
+  Result := nil;
+  ev := Monitors.TakeEvents;
+  for i := 0 to High(ev) do
+    if ev[i].Up then
+      AddAlert(Result, akMonitorUp, 0, ev[i].Id, ev[i].Target, Format(_('%s đã hoạt động lại'), [ev[i].Name]), ev[i].Detail)
+    else
+      AddAlert(Result, akMonitorDown, 2, ev[i].Id, ev[i].Target, Format(_('%s mất kết nối'), [ev[i].Name]), ev[i].Detail);
+end;
+
+var
+  CliStop: Boolean = False;
+
+{$IFDEF UNIX}
+procedure OnSignal(Sig: cint); cdecl;
+begin
+  CliStop := True;
+end;
+{$ENDIF}
+
+procedure HookStop;
+begin
+  {$IFDEF UNIX}
+  FpSignal(SIGINT, @OnSignal);
+  FpSignal(SIGTERM, @OnSignal);
+  {$ENDIF}
+end;
+
+function StartServe(out Th: TServeThread): Boolean;
+var
+  port: Integer;
+  bind: string;
+begin
+  port := StrToIntDef(OptVal('--port'), Store.Settings.ServePort);
+  bind := OptVal('--bind', '127.0.0.1');
+  Th := TServeThread.Create(port, bind);
+  Sleep(400);
+  if Th.Err <> '' then
+  begin
+    WriteLn(_('Không mở được cổng web: ') + Th.Err);
+    Exit(False);
+  end;
+  AuditLog('serve', bind + ':' + IntToStr(port) + ' (cli)');
+  if (bind = '127.0.0.1') or (bind = 'localhost') then
+    WriteLn(Format(_('Bảng điều khiển (chỉ xem): http://127.0.0.1:%d/'), [port]))
+  else
+  begin
+    WriteLn(Format(_('Bảng điều khiển (chỉ xem): http://%s:%d/?token=%s'), [bind, port, ServeToken]));
+    WriteLn(_('Chỉ mở cổng này trong mạng nội bộ – không đưa ra Internet.'));
+  end;
+  Result := True;
+end;
+
+{ --serve: chỉ bảng điều khiển · --agent: lịch quét + giám sát + cảnh báo (+ --serve nếu kèm) }
+function CmdAgent(Serve, Agent: Boolean): Integer;
+var
+  th: TServeThread;
+  next: TDateTime;
+  every: Integer;
+  target, err: string;
+  j: TScanJob;
+  r: TScanResult;
+  al: TAlertArray;
+begin
+  HookStop;
+  th := nil;
+  if Serve and not StartServe(th) then
+  begin
+    th.Free;
+    Exit(1);
+  end;
+  target := OptVal('--scan-every-target', OptVal('--target', Store.Settings.SchedTarget));
+  every := Max(5, StrToIntDef(OptVal('--every'), Store.Settings.SchedEvery));
+  next := Now;
+  if Agent then
+  begin
+    Monitors.Start;
+    WriteLn(Format(_('Đang chạy nền: giám sát %d mục'), [Monitors.Count]) +
+      IfThen(target <> '', Format(_(', quét %s mỗi %d phút'), [target, every]), '') + '. ' + _('Ctrl+C để dừng.'));
+    AuditLog('agent', target + ' every=' + IntToStr(every) + ' (cli)');
+  end
+  else
+    WriteLn(_('Ctrl+C để dừng.'));
+  try
+    while not CliStop do
     begin
-      newCnt := Store.MergeScan(devs, Now);
-      Store.SaveInventory;
-      if Store.Settings.SaveHistory then
-        SaveScan(opt.Targets, Now, devs);
-      if newCnt > 0 then
-        WriteLn(Format(_('%d thiết bị lần đầu thấy (đã thêm vào kho thiết bị).'), [newCnt]));
+      Sleep(500);
+      if not Agent then
+        Continue;
+      al := MonitorAlerts;
+      if Length(al) > 0 then
+      begin
+        PrintAlerts(al);
+        SendAlerts(al, _('Giám sát'), Store.Settings, err);
+        Monitors.Save;
+      end;
+      if (target <> '') and (Now >= next) then
+      begin
+        next := Now + every / (24 * 60);
+        j := DefaultScanJob(target);
+        j.Source := 'agent';
+        r := RunScanJob(j, nil, @CliStop);
+        try
+          if r.Code = 0 then
+          begin
+            WriteLn(FormatDateTime('hh:nn', Now) + '  ' + Format(_('Lần quét %s: %d thiết bị đang bật.'),
+              [target, Length(r.Devs)]));
+            PrintAlerts(r.Alerts);
+            if Length(r.Alerts) > 0 then
+              SendAlerts(r.Alerts, target, Store.Settings, err);
+          end
+          else if r.Code <> 1 then
+          begin
+            WriteLn(r.Err);
+            if r.Code = 3 then
+              target := '';   // ngoài phạm vi – không thử lại
+          end;
+        finally
+          FreeDevices(r.Devs);
+        end;
+      end;
+    end;
+  finally
+    if Agent then
+    begin
+      Monitors.Stop;
+      Monitors.Save;
+    end;
+    if th <> nil then
+    begin
+      // máy chủ HTTP chặn trong Accept – kết thúc cùng tiến trình
+      th.FreeOnTerminate := True;
+    end;
+  end;
+  WriteLn(_('Đã dừng.'));
+  Result := 0;
+end;
+
+function CmdScan: Integer;
+var
+  j: TScanJob;
+  r: TScanResult;
+  f, err: string;
+  i: Integer;
+begin
+  j := DefaultScanJob(OptVal('--scan'));
+  j.Threads := StrToIntDef(OptVal('--threads'), Store.Settings.Threads);
+  j.TimeoutMs := StrToIntDef(OptVal('--timeout'), Store.Settings.TimeoutMs);
+  j.PortSpec := OptVal('--port-list', 'quick');
+  j.Banners := HasOpt('--banners');
+  j.AllowPublic := HasOpt('--allow-public');
+  j.Save := not HasOpt('--no-save');
+  j.Source := 'cli';
+  if HasOpt('--no-dns') then
+    Store.Settings.Resolve := False;
+  if HasOpt('--no-netbios') then
+    Store.Settings.NetBios := False;
+  r := RunScanJob(j, Emitter, nil);
+  try
+    if r.Code <> 0 then
+    begin
+      WriteLn(r.Err);
+      if r.Code = 3 then
+        WriteLn(_('Nếu đã được phép, thêm --allow-public.'));
+      Exit(r.Code);
+    end;
+    WriteLn;
+    PrintDevices(r.Devs);
+    WriteLn;
+    WriteLn(Format(_('%d thiết bị đang bật.'), [Length(r.Devs)]));
+    if r.HasPrev then
+      for i := 0 to High(r.Diff) do
+        WriteLn('  ' + Pad(DiffKindName(r.Diff[i].Kind), 18) + Pad(r.Diff[i].Ip, 16) + r.Diff[i].Name + '  ' +
+          r.Diff[i].Detail);
+    if r.NewCount > 0 then
+      WriteLn(Format(_('%d thiết bị lần đầu thấy (đã thêm vào kho thiết bị).'), [r.NewCount]));
+    PrintAlerts(r.Alerts);
+    if HasOpt('--alert') and (Length(r.Alerts) > 0) then
+    begin
+      if SendAlerts(r.Alerts, j.Target, Store.Settings, err) and (err = '') then
+        WriteLn(_('Đã gửi cảnh báo.'))
+      else
+        WriteLn(_('Gửi không được: ') + err);
     end;
     f := OptVal('--csv');
     if f <> '' then
-      ExportCsv(f, devs);
+      ExportCsv(f, r.Devs);
     f := OptVal('--json');
     if f <> '' then
-      ExportJson(f, opt.Targets, Now, devs);
+      ExportJson(f, j.Target, r.When, r.Devs);
     f := OptVal('--html');
     if f <> '' then
-      ExportHtml(f, opt.Targets, Now, devs, diff);
+      ExportHtml(f, j.Target, r.When, r.Devs, r.Diff);
+    f := OptVal('--topology');
+    if f <> '' then
+      ExportTopology(f, r.Devs, j.Target, r.When);
   finally
-    FreeDevices(devs);
+    FreeDevices(r.Devs);
   end;
   Result := 0;
 end;
@@ -420,6 +747,7 @@ begin
   else
     I18nInit(Store.Settings.Lang);
   SockInit;
+  Monitors.Load;
   if HasOpt('--version') then
     WriteLn(AppName + ' ' + AppVersion)
   else if HasOpt('--help') or HasOpt('-h') then
@@ -444,6 +772,28 @@ begin
     Result := CmdDiff
   else if HasOpt('--inventory') then
     Result := CmdInventory
+  else if HasOpt('--mcp-config') then
+    WriteLn(McpConfigSnippet)
+  else if HasOpt('--mcp') then
+    Result := RunMcpServer
+  else if HasOpt('--test-alert') then
+    Result := CmdTestAlert
+  else if HasOpt('--monitor') then
+    Result := CmdMonitor
+  else if HasOpt('--agent') or HasOpt('--serve') then
+    Result := CmdAgent(HasOpt('--serve'), HasOpt('--agent'))
+  else if HasOpt('--serve-token') then
+    WriteLn(ServeToken)
+  else if HasOpt('--alerts') then
+    Result := CmdAlerts
+  else if HasOpt('--topology') then
+    Result := CmdTopology
+  else if HasOpt('--export-inventory') then
+    Result := CmdInvExport
+  else if HasOpt('--import-inventory') then
+    Result := CmdInvImport
+  else if ExtraCliMode then
+    Result := RunExtraCli
   else if HasOpt('--check-update') then
   begin
     u := CheckForUpdate;

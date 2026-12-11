@@ -66,7 +66,10 @@ footer{margin-top:48px;padding-top:14px;border-top:1px solid var(--line);color:v
 <a href="#10-báo-cáo">10. Báo cáo</a>
 <a href="#11-bản-dòng-lệnh">11. Bản dòng lệnh</a>
 <a href="#12-xử-lý-sự-cố">12. Xử lý sự cố</a>
-<a href="#13-câu-hỏi-thường-gặp">13. Câu hỏi thường gặp</a></nav>
+<a href="#13-câu-hỏi-thường-gặp">13. Câu hỏi thường gặp</a>
+<a href="#14-giám-sát--cảnh-báo">14. Giám sát &amp; cảnh báo</a>
+<a href="#15-kiểm-tra-an-toàn">15. Kiểm tra an toàn</a>
+<a href="#16-trợ-lý-ai-mcp--máy-chủ">16. Trợ lý AI, MCP &amp; máy chủ</a></nav>
 <main><h1 id="hướng-dẫn-sử-dụng-tnetkit">Hướng dẫn sử dụng tNetKit</h1>
 <p><strong>tNetKit</strong> quét mạng nội bộ để biết <strong>có những thiết bị nào đang bật</strong>: địa chỉ IP, tên máy, địa chỉ MAC, nhà sản xuất, loại thiết bị (router, máy tính, máy in, camera, NAS…) và <strong>cổng dịch vụ đang mở</strong>. Mỗi lần quét được lưu lại để <strong>so sánh với lần trước</strong>: thiết bị mới xuất hiện, thiết bị biến mất, đổi IP, đổi cổng. Kết quả xuất ra <strong>báo cáo HTML tiếng Việt</strong> để in hoặc gửi quản lý.</p>
 <p>Không cần cài thêm trình điều khiển (Npcap, WinPcap), không cần quyền quản trị.</p>
@@ -83,7 +86,7 @@ footer{margin-top:48px;padding-top:14px;border-top:1px solid var(--line);color:v
 <ul>
 <li><strong>Thanh đầu</strong> (góc phải): Ngôn ngữ · Cỡ chữ · Hướng dẫn (F1) · Giới thiệu · Cài đặt. Khi có bản mới, nút <strong>Có bản mới</strong> hiện ở đầu dãy nút.</li>
 <li><strong>Thanh quét:</strong> ô <strong>Dải quét</strong>, ô <strong>Cổng</strong>, nút <strong>QUÉT</strong> (bấm lần nữa để dừng), <strong>Xuất báo cáo</strong>, nút <strong>Card mạng</strong>.</li>
-<li><strong>Hàng thẻ:</strong> Quét mạng · Kho thiết bị · Công cụ · Lịch sử · Cài đặt.</li>
+<li><strong>Hàng thẻ:</strong> Quét mạng · Kho thiết bị · Giám sát · An toàn · Công cụ · Lịch sử · Cài đặt.</li>
 <li><strong>Thanh trạng thái</strong> (dưới cùng): trạng thái, thanh tiến độ khi đang quét.</li>
 </ul>
 <p>Phím tắt: <strong>F5</strong> quét · <strong>Esc</strong> dừng · <strong>Ctrl+F</strong> lọc · <strong>F2</strong> đặt tên thiết bị · <strong>F1</strong> hướng dẫn mục đang xem · <strong>Ctrl+,</strong> cài đặt.</p>
@@ -118,7 +121,7 @@ footer{margin-top:48px;padding-top:14px;border-top:1px solid var(--line);color:v
 <ul>
 <li><strong>Đặt tên &amp; ghi chú</strong> (F2 hoặc nhấp đúp): đặt tên dễ hiểu (VD <em>Máy in phòng kế toán</em>), xếp nhóm (Hạ tầng, Camera, Văn phòng…), ghi chú, đánh dấu <strong>Đã duyệt</strong>.</li>
 <li>Cột <strong>Trạng thái</strong>: <em>Đang bật</em> (có trong lần quét gần nhất) · <em>Chưa duyệt</em> (thiết bị lạ chưa được bạn xác nhận).</li>
-<li><strong>Xuất CSV</strong> để mở bằng Excel.</li>
+<li><strong>Xuất CSV</strong> để mở bằng Excel; <strong>Nhập CSV</strong> để nạp tên / nhóm / ghi chú soạn sẵn (cùng cột với tệp xuất – chỉ cập nhật dòng có thay đổi, thêm thiết bị chưa có).</li>
 </ul>
 <blockquote><p>💡 Mẹo kiểm kê: sau lần quét đầu, duyệt hết thiết bị quen. Từ đó mỗi thiết bị <strong>Chưa duyệt</strong> mới xuất hiện là thứ cần kiểm tra.</p></blockquote>
 <h2 id="6-công-cụ">6. Công cụ</h2>
@@ -128,6 +131,12 @@ footer{margin-top:48px;padding-top:14px;border-top:1px solid var(--line);color:v
 <li><strong>Máy tính subnet</strong> – nhập <code>192.168.1.10/24</code> hoặc <code>10.0.0.1 255.255.0.0</code>: địa chỉ mạng, broadcast, dải máy, số máy.</li>
 <li><strong>Wake-on-LAN</strong> – bật máy tính từ xa bằng MAC. Máy cần cắm dây mạng và bật Wake-on-LAN trong BIOS.</li>
 <li><strong>Card mạng</strong> – IP, mặt nạ, gateway, MAC của các card mạng trên máy này.</li>
+<li><strong>Traceroute / MTR</strong> – đường đi tới một máy qua từng router (chặng), MTR đo mất gói &amp; độ trễ từng chặng qua nhiều vòng.</li>
+<li><strong>Tra DNS</strong> – bản ghi A, AAAA, MX, TXT, NS, CNAME, SOA, SRV, CAA (gõ IP để tra tên ngược); chọn máy chủ DNS riêng nếu cần.</li>
+<li><strong>SSL/TLS</strong> – chứng chỉ (ai cấp, hết hạn ngày nào, tên miền khớp chưa), phiên bản TLS. Từ thẻ Quét mạng: nhấp phải › Kiểm tra SSL/TLS.</li>
+<li><strong>Tiêu đề HTTP</strong> – mã trả lời, chuỗi chuyển hướng, tiêu đề bảo mật còn thiếu (HSTS, CSP, X-Frame-Options…).</li>
+<li><strong>WHOIS · IP công cộng</strong> – tra chủ sở hữu IP / tên miền / số AS (RDAP) và xem IP công cộng của mạng bạn. Cần Internet.</li>
+<li><strong>Nhận diện thiết bị</strong> – nghe mDNS &amp; SSDP/UPnP để biết tên, hãng, model (TV, máy in, NAS…); đọc SNMP v2c (tên, mô tả, thời gian chạy) khi bạn nhập community của thiết bị mình quản lý.</li>
 </ul>
 <h2 id="7-lịch-sử--so-sánh">7. Lịch sử &amp; so sánh</h2>
 <p>Mỗi lần quét xong được lưu (tắt được trong Cài đặt). Chọn một lần quét để xem <strong>thay đổi so với lần trước cùng dải</strong>:</p>
@@ -143,6 +152,8 @@ footer{margin-top:48px;padding-top:14px;border-top:1px solid var(--line);color:v
 <li><strong>Chung:</strong> ngôn ngữ, cỡ chữ, ô giới thiệu app tinsoftware, tự kiểm tra bản mới, proxy.</li>
 <li><strong>Quét:</strong> số luồng (mặc định 64), thời gian chờ (mặc định 700 ms), tra tên DNS, hỏi tên NetBIOS, đọc banner, lưu lịch sử. Mạng Wi-Fi yếu nên giảm còn 32 luồng; quét qua VPN / chi nhánh xa nên tăng thời gian chờ lên 1500–3000 ms.</li>
 <li><strong>Phạm vi &amp; nhật ký:</strong> xem mục 9.</li>
+<li><strong>Cảnh báo &amp; lịch quét:</strong> xem mục 14.</li>
+<li><strong>Trợ lý AI &amp; máy chủ:</strong> MCP, cổng bảng điều khiển web, mã truy cập, hỏi tên mDNS (.local) khi quét, SNMP community – xem mục 16.</li>
 </ul>
 <p>Bấm <strong>LƯU CÀI ĐẶT</strong> để áp dụng. Đổi ngôn ngữ / cỡ chữ: app hỏi mở lại.</p>
 <h2 id="9-phạm-vi-quét--nhật-ký">9. Phạm vi quét &amp; nhật ký</h2>
@@ -157,6 +168,8 @@ footer{margin-top:48px;padding-top:14px;border-top:1px solid var(--line);color:v
 <li><strong>Báo cáo HTML</strong> – trang tiếng Việt có tổng quan (số thiết bị, thiết bị mới, cổng rủi ro), bảng thay đổi và bảng thiết bị. Mở bằng trình duyệt, <strong>Ctrl+P</strong> để in hoặc lưu PDF.</li>
 <li><strong>CSV</strong> – mở bằng Excel (đúng dấu tiếng Việt).</li>
 <li><strong>JSON</strong> – cho phần mềm khác đọc.</li>
+<li><strong>Sơ đồ mạng (HTML)</strong> – sơ đồ Internet › router › thiết bị theo loại, mở bằng trình duyệt (báo cáo HTML cũng kèm sơ đồ).</li>
+<li><strong>Sao chép tóm tắt cho trợ lý AI</strong> – xem mục 16.</li>
 </ul>
 <h2 id="11-bản-dòng-lệnh">11. Bản dòng lệnh</h2>
 <p><code>tNetKit-cli</code> (Linux: <code>tnkcli</code>) chạy không cần cửa sổ – dùng cho máy chủ, lịch quét định kỳ. Xem <a href="huong-dan-dong-lenh.html">huong-dan-dong-lenh.md</a> hoặc nút <strong>Dòng lệnh</strong> trong cửa sổ Hướng dẫn.</p>
@@ -173,6 +186,37 @@ footer{margin-top:48px;padding-top:14px;border-top:1px solid var(--line);color:v
 <p><strong>Có cần Npcap / WinPcap không?</strong> Không. tNetKit dùng chức năng mạng có sẵn của Windows / Linux.</p>
 <p><strong>Dữ liệu lưu ở đâu?</strong> Trong thư mục dữ liệu (Cài đặt › Phạm vi &amp; nhật ký › Thư mục dữ liệu): <code>settings.json</code>, <code>inventory.json</code> (kho thiết bị), <code>history/</code> (các lần quét), <code>audit.log</code>. Không gửi đi đâu.</p>
 <p><strong>Loại thiết bị đoán sai?</strong> Việc đoán dựa trên cổng mở và nhà sản xuất nên có thể sai – đặt tên và nhóm trong Kho thiết bị.</p>
+<h2 id="14-giám-sát--cảnh-báo">14. Giám sát &amp; cảnh báo</h2>
+<p><strong>Thẻ Giám sát</strong> theo dõi liên tục những máy quan trọng (router, máy chủ, camera, trang web nội bộ):</p>
+<ul>
+<li>Gõ <strong>mục tiêu</strong>: <code>192.168.1.1</code> (ping) · <code>192.168.1.10:3389</code> (cổng TCP) · <code>https://intranet.congty.local</code> (trang web), đặt tên và chu kỳ kiểm tra (giây) rồi bấm <strong>Thêm</strong>. Từ thẻ Quét mạng: nhấp phải thiết bị › <strong>Thêm vào giám sát</strong>.</li>
+<li>Bảng hiện trạng thái <em>Hoạt động</em> / <em>Mất kết nối</em>, độ trễ gần đây, tỉ lệ hoạt động. <strong>Kiểm tra ngay</strong>, <strong>Tạm dừng / chạy</strong>, <strong>Xóa</strong>.</li>
+<li>Một mục chỉ bị coi là mất kết nối khi lỗi <strong>nhiều lần liền</strong> (tránh báo nhầm), có lại ngay lần đầu trả lời.</li>
+</ul>
+<p><strong>Cảnh báo</strong> (Cài đặt › Cảnh báo &amp; lịch quét) gửi qua <strong>Telegram</strong> (mã bot + chat id), <strong>email</strong> (máy chủ SMTP) hoặc <strong>webhook</strong> (POST JSON tới hệ thống của bạn – Slack, Teams, n8n…). Mỗi kênh có nút <strong>Gửi thử</strong>. Chọn loại cảnh báo:</p>
+<ul>
+<li><strong>Thiết bị lạ</strong> – thiết bị chưa có trong Kho thiết bị xuất hiện.</li>
+<li><strong>MAC router thay đổi</strong> – cổng mặc định đổi địa chỉ MAC, hoặc một MAC mang nhiều IP: có thể bị thay thiết bị hoặc <strong>giả mạo ARP</strong>.</li>
+<li><strong>Thiết bị đổi cổng mở</strong> · <strong>Thiết bị đã duyệt không còn thấy</strong> · <strong>Mất kết nối</strong> / có lại của mục giám sát.</li>
+</ul>
+<p><strong>Lịch quét:</strong> bật <em>Tự quét định kỳ</em>, chọn dải và chu kỳ (phút) – app tự quét khi đang mở và gửi cảnh báo. Bật <strong>Bấm đóng cửa sổ = thu nhỏ xuống khay</strong> để lịch quét và giám sát chạy tiếp khi đóng cửa sổ (thoát hẳn: nhấp phải biểu tượng ở khay › Thoát). Muốn chạy cả khi không đăng nhập máy: dùng bản dòng lệnh <code>--agent</code> (mục 16).</p>
+<p>Mật khẩu email, mã bot Telegram được mã hóa trong <code>settings.json</code> (Windows: DPAPI theo tài khoản máy tính).</p>
+<h2 id="15-kiểm-tra-an-toàn">15. Kiểm tra an toàn</h2>
+<p><strong>Thẻ An toàn</strong> rà kết quả quét gần nhất để tìm cấu hình rủi ro – <strong>chỉ đọc</strong>: không đăng nhập, không thử mật khẩu, không khai thác lỗ hổng, không thay đổi gì trên thiết bị.</p>
+<ul>
+<li>Bấm <strong>KIỂM TRA AN TOÀN</strong>. Mỗi phát hiện có mức (<em>Cao / Trung bình / Thấp / Thông tin</em>), giải thích và <strong>cách khắc phục</strong>; mỗi địa chỉ có điểm 0–100 và hạng A–F.</li>
+<li>Những gì được kiểm tra: giao thức cũ không mã hóa (Telnet, FTP…), cổng quản trị lộ (RDP, SMB, VNC…), cơ sở dữ liệu mở cổng ra mạng, chứng chỉ SSL/TLS hết hạn / tự ký / phiên bản TLS cũ, phần mềm có thể cũ theo banner (<em>nghi ngờ – cần kiểm tra bản vá</em>).</li>
+<li><strong>Thăm dò xác nhận</strong> (tùy chọn): gửi thêm gói vô hại để xác nhận – SMB1, VNC không mật khẩu, Redis / Docker / Elasticsearch / Memcached mở không xác thực, UPnP. Phát hiện đã xác nhận ghi <em>Đã xác nhận</em>, còn lại là <em>Nghi ngờ</em>.</li>
+<li><strong>Báo cáo HTML</strong> xuất danh sách phát hiện để gửi bộ phận IT. Báo cáo quét (mục 10) cũng kèm phần kiểm tra an toàn.</li>
+</ul>
+<p>Phát hiện mức Cao được gửi như cảnh báo (nếu đã bật kênh gửi).</p>
+<h2 id="16-trợ-lý-ai-mcp--máy-chủ">16. Trợ lý AI, MCP &amp; máy chủ</h2>
+<ul>
+<li><strong>Sao chép tóm tắt cho trợ lý AI</strong> (Xuất báo cáo): chép tóm tắt mạng (thiết bị, cổng rủi ro, thay đổi, phát hiện) dạng văn bản để dán vào ChatGPT, Claude, Gemini… và hỏi tiếp. Xem lại trước khi gửi nếu có tên máy nội bộ.</li>
+<li><strong>MCP</strong> (Cài đặt › Trợ lý AI &amp; máy chủ): tNetKit là máy chủ <strong>MCP</strong> (Model Context Protocol) để trợ lý AI trên máy bạn (Claude Desktop, Cursor, VS Code…) tự hỏi tNetKit: kho thiết bị, lần quét gần nhất, so sánh, tra DNS, kiểm tra TLS, kiểm tra an toàn… Bấm <strong>Sao chép</strong> cấu hình mẫu rồi dán vào cấu hình MCP của trợ lý. Công cụ quét chỉ bật khi tích <strong>Cho trợ lý AI quét mạng</strong>, và vẫn theo phạm vi được phép (mục 9), ghi nhật ký. tNetKit không tự gửi dữ liệu cho dịch vụ AI nào.</li>
+<li><strong>Bảng điều khiển web</strong> (chỉ xem): <code>tNetKit-cli --serve</code> mở trang tại <code>http://127.0.0.1:8765</code> – giám sát, cảnh báo gần đây, lần quét gần nhất, sơ đồ mạng. Mở cho máy khác (<code>--bind 0.0.0.0</code>) thì bắt buộc <strong>mã truy cập</strong> (Cài đặt › Trợ lý AI &amp; máy chủ › Tạo mã mới; mở <code>…/?token=&lt;mã&gt;</code> một lần).</li>
+<li><strong>Chạy nền trên máy chủ:</strong> <code>tNetKit-cli --agent --target 192.168.1.0/24 --every 60</code> = lịch quét + giám sát + gửi cảnh báo, chạy như dịch vụ (Task Scheduler / systemd). Thêm <code>--serve</code> để có bảng điều khiển. Xem <a href="huong-dan-dong-lenh.html">huong-dan-dong-lenh.md</a>.</li>
+</ul>
 <footer>Phát triển bởi <b><span class="tin">tin</span><span class="sw">software</span></b> ·
 <a href="https://tinsoftware.net" class="ext" target="_blank">tinsoftware.net</a> · tinsoftware89@gmail.com</footer>
 </main></div><button class="top" title="↑">↑</button>

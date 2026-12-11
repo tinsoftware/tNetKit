@@ -18,10 +18,10 @@ os.makedirs(OUT, exist_ok=True)
 COLORS = {'W': '#FFFFFF', 'D': '#334155', 'G': '#D99A00', 'R': '#DC2626', 'M': '#64748B', 'B': '#2563EB'}
 SIZES = [16, 20, 24, 32, 40]
 ICONS = {
-    'W': 'play square download file-down refresh-cw copy external-link check x plus pencil trash-2 save search radar scan-search power terminal monitor globe wrench git-compare shield-check zap book-open settings-2 languages a-large-small cloud-download info folder-open file-text network list',
-    'D': 'play square download file-down refresh-cw copy external-link check x plus pencil trash-2 save search radar scan-search power terminal monitor globe wrench git-compare shield-check zap book-open settings-2 languages a-large-small cloud-download info folder-open file-text network list eye-off router server printer cctv hard-drive smartphone cpu box circle-help tag activity route calculator sticky-note house',
-    'M': 'chevron-down chevron-up minus plus radar server wrench history settings router monitor printer cctv hard-drive smartphone cpu network box circle-help search',
-    'B': 'check radar server wrench history settings settings-2 book-open terminal router monitor printer cctv hard-drive smartphone cpu network box circle-help',
+    'W': 'play square download file-down refresh-cw copy external-link check x plus pencil trash-2 save search radar scan-search power terminal monitor globe wrench git-compare shield-check zap book-open settings-2 languages a-large-small cloud-download info folder-open file-text network list lock bell bot map clipboard-copy upload',
+    'D': 'play square download file-down refresh-cw copy external-link check x plus pencil trash-2 save search radar scan-search power terminal monitor globe wrench git-compare shield-check zap book-open settings-2 languages a-large-small cloud-download info folder-open file-text network list eye-off router server printer cctv hard-drive smartphone cpu box circle-help tag activity route calculator sticky-note house lock bell bot map clipboard-copy upload shield-alert triangle-alert globe-lock fingerprint',
+    'M': 'chevron-down chevron-up minus plus radar server wrench history settings router monitor printer cctv hard-drive smartphone cpu network box circle-help search activity shield-check',
+    'B': 'check radar server wrench history settings settings-2 book-open terminal router monitor printer cctv hard-drive smartphone cpu network box circle-help activity shield-check route globe lock search scan-search fingerprint',
     'G': 'shield-check',
     'R': 'trash-2 triangle-alert shield-alert',
 }

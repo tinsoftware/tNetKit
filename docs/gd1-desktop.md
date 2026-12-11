@@ -42,10 +42,11 @@ Cần ký số mã (code signing) trước khi phát hành rộng – công cụ
 
 | Bản | Nội dung | Trạng thái |
 |---|---|---|
-| 0.1 | Quét dải, cổng, kho thiết bị, so sánh, báo cáo HTML / CSV / JSON, công cụ (ping, quét cổng, subnet, Wake-on-LAN), dòng lệnh | **đang làm** |
-| 0.2 | Lịch quét tự động trong app + cảnh báo thiết bị lạ (khay hệ thống, Telegram như tVideoAuto); nhập / xuất kho thiết bị CSV | |
-| 0.3 | Nhận diện sâu hơn: mDNS / SSDP (UPnP) / SNMP v2c đọc tên & model (chỉ khi người dùng nhập community), lọc trùng thiết bị đổi IP | |
-| 0.4 | Sơ đồ mạng đơn giản (theo gateway / subnet), xuất ảnh | |
-| 0.5 | Kiểm tra cấu hình an toàn cơ bản: giao thức cũ (Telnet, FTP, SMBv1), trang quản trị mặc định, chứng chỉ hết hạn – **chỉ đọc, không khai thác** | |
+| 0.1 | Quét dải, cổng, kho thiết bị, so sánh, báo cáo HTML / CSV / JSON, công cụ (ping, quét cổng, subnet, Wake-on-LAN), dòng lệnh | **đã làm** |
+| 0.2 | Lịch quét trong app + khay hệ thống; cảnh báo thiết bị lạ / MAC router đổi (nghi giả mạo ARP) / đổi cổng / biến mất qua Telegram · email (SMTP) · webhook; nhập / xuất kho thiết bị CSV | **đã làm** (chưa phát hành) |
+| 0.3 | Công cụ: traceroute / MTR, tra DNS, SSL/TLS, tiêu đề HTTP, WHOIS (RDAP) · IP công cộng, nhận diện mDNS / SSDP (UPnP) / SNMP v2c (chỉ khi người dùng nhập community) | **đã làm** (chưa phát hành) |
+| 0.4 | Giám sát định kỳ ping / cổng TCP / web (uptime, độ trễ, cảnh báo mất kết nối); sơ đồ mạng HTML / SVG (gateway › thiết bị theo loại) | **đã làm** (chưa phát hành) |
+| 0.5 | Kiểm tra an toàn **chỉ đọc**: giao thức cũ, cổng quản trị lộ, CSDL mở, SMB1 / VNC / Redis / Docker / Elasticsearch / Memcached không xác thực, chứng chỉ, phần mềm nghi cũ; điểm & hạng A–F, báo cáo | **đã làm** (chưa phát hành) |
+| 0.6 | Trợ lý AI: máy chủ MCP (22 công cụ, quét theo phạm vi & ghi nhật ký) + sao chép tóm tắt cho AI; bản dòng lệnh `--agent` (chạy nền), `--serve` (bảng điều khiển web chỉ xem, mã truy cập khi mở ra mạng) | **đã làm** (chưa phát hành) |
 | 1.0 | Ổn định, ký số, Pro (tKit): báo cáo theo mẫu công ty, nhiều mạng / chi nhánh | |
-| sau 1.0 | Agent / máy chủ thu thập nhiều chi nhánh, bản web `tnetkit.tinsoftware.net`, trợ lý AI giải thích kết quả | ý tưởng |
+| sau 1.0 | Máy chủ thu thập nhiều chi nhánh, bản web `tnetkit.tinsoftware.net`; bắt gói / chặn chủ động (cần Npcap / quyền quản trị – cân nhắc giấy phép) | ý tưởng |

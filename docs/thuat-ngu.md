@@ -33,3 +33,22 @@ trong tài liệu / chú thích.
 | Báo cáo | Report | |
 | Cổng mặc định (gateway) | Default gateway | |
 | máy này | this computer | |
+| Giám sát | Monitoring | thẻ & mục theo dõi ping / cổng / web |
+| Hoạt động / Mất kết nối | Up / Down | trạng thái mục giám sát |
+| Cảnh báo | Alert | Telegram, email, webhook |
+| Lịch quét | Scheduled scan | |
+| Thiết bị lạ | Unknown device | |
+| Giả mạo ARP | ARP spoofing | |
+| Kiểm tra an toàn | Security check | chỉ đọc |
+| Phát hiện | Finding | |
+| Đã xác nhận / Nghi ngờ | Confirmed / Suspected | |
+| Thăm dò xác nhận | Confirmation probes | |
+| Sơ đồ mạng | Network map | |
+| Dò đường đi | Traceroute | |
+| Chặng | Hop | |
+| Tra DNS | DNS lookup | |
+| Nhận diện thiết bị | Device identification | mDNS, SSDP/UPnP, SNMP |
+| Trợ lý AI | AI assistant | |
+| Bảng điều khiển web | Web dashboard | |
+| Mã truy cập | Access token | |
+| Khay hệ thống | System tray | |

@@ -55,6 +55,7 @@ type
     NetBios: Boolean;        // tên NetBIOS (máy Windows / Samba)
     Banners: Boolean;        // đọc dòng chào dịch vụ trên cổng mở
     KeepDead: Boolean;       // giữ cả địa chỉ không trả lời trong kết quả
+    Mdns: Boolean;           // máy chưa có tên: hỏi tên .local qua mDNS (Apple, máy in, Linux, IoT – cùng mạng)
   end;
 
   TScanner = class;
@@ -119,7 +120,7 @@ function ScanHostPorts(Ip: TIPv4; const Ports: TPortArray; TimeoutMs: Integer; B
 implementation
 
 uses
-  Math, StrUtils, tnk_oui, tnk_i18n;
+  Math, StrUtils, tnk_oui, tnk_i18n, tnk_discover;
 
 function DefaultScanOptions: TScanOptions;
 begin
@@ -505,6 +506,8 @@ begin
       end;
     if FOpt.Resolve then
       d.HostName := ReverseDns(ip);
+    if FOpt.Mdns and local and (d.HostName = '') and (d.NbName = '') and not FCancel then
+      d.HostName := MdnsHostName(ip, Min(FOpt.TimeoutMs, 400));
     if d.Mac <> '' then
       d.Vendor := VendorOf(d.Mac);
     if (Length(FPorts) > 0) and not FCancel then

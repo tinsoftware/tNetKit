@@ -12,7 +12,7 @@ uses
   Classes, SysUtils, Forms, Controls, Graphics, Dialogs, StdCtrls, ExtCtrls, ComCtrls, Menus, LCLType, LCLIntf,
   Clipbrd, Math, StrUtils, Process, tnk_field, tnk_ui, tnk_combo, tnk_menu, tnk_subnav, tnk_promo, tnk_brand,
   tnk_i18n, tnk_sys, tnk_net, tnk_sock, tnk_ports, tnk_scan, tnk_model, tnk_oui, tnk_update, tnk_guideform,
-  tnk_dialogs;
+  tnk_dialogs, tnk_types, tnk_watch, tnk_monitor, tnk_jobs, tnk_topo, tnk_secaudit, tnk_panels, tnk_mcp, tnk_serve;
 
 type
   { TUpdTask – kiểm tra / tải bản mới }
@@ -61,7 +61,23 @@ type
     BtnScan, BtnExport, BtnIfaces: TTnkButton;
     TabBar: TTabBar;
     Pages: TPageControl;
-    TsScan, TsDevices, TsTools, TsHistory, TsSettings: TTabSheet;
+    TsScan, TsDevices, TsMonitor, TsAudit, TsTools, TsHistory, TsSettings: TTabSheet;
+    MonPanel: TMonitorPanel;
+    AuditPanel: TAuditPanel;
+    ToolX: TToolPages;
+    Tray: TTrayIcon;
+    FJob: TJobThread;
+    FNextSched: TDateTime;
+    FJobTarget: string;
+    FSends: TList;
+    FQuit: Boolean;
+    // cài đặt cảnh báo, lịch quét, AI
+    XAlertOn, XAlertNew, XAlertArp, XAlertPorts, XAlertGone, XSchedOn, XTrayClose, XMcpScan, XDeep: TCheckBox;
+    ETgToken, ETgChat, ESmtpHost, ESmtpUser, ESmtpPass, ESmtpFrom, ESmtpTo, EWebhook, ESchedTarget, ESnmpComm: TEdit;
+    SSmtpPort, SSchedEvery, SServePort: TTnkSpin;
+    CSmtpSec: TTnkCombo;
+    MMcpCfg: TMemo;
+    LblToken: TLabel;
     // Quét mạng
     EFilter: TEdit;
     LblCount, LblDiff: TLabel;
@@ -200,6 +216,23 @@ type
     procedure FormCloseQuery(Sender: TObject; var CanClose: Boolean);
     procedure FormDestroy(Sender: TObject);
     procedure LoadDemo;
+    // 0.2 → 0.6
+    procedure BuildMonitorTab;
+    procedure BuildAuditTab;
+    function DevsCopy(out Target: string): TDeviceArray;
+    procedure HandleAlerts(const A: TAlertArray; const Context: string);
+    procedure SetupTray;
+    procedure TrayShow(Sender: TObject);
+    procedure TrayQuit(Sender: TObject);
+    procedure SchedTick;
+    procedure TestAlertClick(Sender: TObject);
+    procedure CopyMcpClick(Sender: TObject);
+    procedure NewTokenClick(Sender: TObject);
+    procedure DevImportClick(Sender: TObject);
+    procedure MTls(Sender: TObject);
+    procedure MTrace(Sender: TObject);
+    procedure MMonitor(Sender: TObject);
+    procedure AuditStatus(const Msg: string);
     procedure TestSetup;
     procedure TestAsync(Data: PtrInt);
   public
@@ -451,6 +484,8 @@ begin
   inherited CreateNew(AOwner, 1);
   FNewKeys := TStringList.Create;
   FNewKeys.Sorted := True;
+  FSends := TList.Create;
+  Monitors.Load;
   BuildUI;
   LoadSettingsUI;
   RefreshDevices;
@@ -460,7 +495,12 @@ begin
   Timer.OnTimer := @TimerTick;
   Timer.Enabled := True;
   if EnvUtf8('TNK_DEMO') <> '' then
-    LoadDemo;
+    LoadDemo
+  else if Monitors.Count > 0 then
+    Monitors.Start;
+  MonPanel.RefreshList;
+  FNextSched := Now + 1 / (24 * 60);
+  SetupTray;
   TestSetup;
   if Store.Settings.AutoUpdate and (EnvUtf8('TNK_DATA') = '') then
     StartUpdCheck(False);
@@ -584,9 +624,11 @@ begin
   ExportMenu.Items.Add(NewItem(_('Báo cáo HTML…'), 0, False, True, @ExportPick, 0, ''));
   ExportMenu.Items.Add(NewItem(_('Bảng CSV (Excel)…'), 0, False, True, @ExportPick, 0, ''));
   ExportMenu.Items.Add(NewItem('JSON…', 0, False, True, @ExportPick, 0, ''));  {noi18n}
-  for i := 0 to 2 do
+  ExportMenu.Items.Add(NewItem(_('Sơ đồ mạng (HTML)…'), 0, False, True, @ExportPick, 0, ''));
+  ExportMenu.Items.Add(NewItem(_('Sao chép tóm tắt cho trợ lý AI'), 0, False, True, @ExportPick, 0, ''));
+  for i := 0 to 4 do
     ExportMenu.Items[i].Tag := i;
-  ExportMenu.SetIcons(['file-text', 'file-down', 'file-down']);
+  ExportMenu.SetIcons(['file-text', 'file-down', 'file-down', 'map', 'bot']);
   ScanBar.OnResize := @ScanBarResize;
 
   // thanh trạng thái (1 dòng): trạng thái · tiến độ | ô giới thiệu app tinsoftware (góc phải)
@@ -621,7 +663,7 @@ begin
   Pages.ShowTabs := False;   // hàng thẻ tự vẽ (TTabBar) ở trên
   Pages.OnChange := @PagesChange;
   TabBar := TTabBar.Create(Self, Pages);
-  TabBar.Icons := ['radar', 'server', 'wrench', 'history', 'settings'];
+  TabBar.Icons := ['radar', 'server', 'activity', 'shield-check', 'wrench', 'history', 'settings'];
   TabBar.Parent := Self;
   TabBar.Align := alTop;
   TabBar.Top := 10000;
@@ -634,6 +676,8 @@ begin
 
   BuildScanTab;
   BuildDevicesTab;
+  BuildMonitorTab;
+  BuildAuditTab;
   BuildToolsTab;
   BuildHistoryTab;
   BuildSettingsTab;
@@ -686,13 +730,16 @@ begin
   Item(_('Quét cổng phổ biến…'), @MPortScan);
   Item(_('Ping liên tục…'), @MPingHost);
   Item(_('Bật máy từ xa (Wake-on-LAN)'), @MWake);
+  Item(_('Kiểm tra SSL/TLS'), @MTls);
+  Item(_('Dò đường (traceroute)'), @MTrace);
+  Item(_('Thêm vào giám sát'), @MMonitor);
   Item('-', nil);
   Item(_('Đặt tên & ghi chú… (F2)'), @MRename);
   Item(_('Sao chép IP'), @MCopyIp);
   Item(_('Sao chép MAC'), @MCopyMac);
   Item(_('Sao chép cả dòng'), @MCopyRow);
-  ScanMenu.SetIcons(['globe', 'monitor', 'terminal', 'folder-open', '', 'scan-search', 'activity', 'power', '',
-    'pencil', 'copy', 'copy', 'copy']);
+  ScanMenu.SetIcons(['globe', 'monitor', 'terminal', 'folder-open', '', 'scan-search', 'activity', 'power', 'lock',
+    'route', 'bell', '', 'pencil', 'copy', 'copy', 'copy']);
   LvScan.PopupMenu := ScanMenu;
 end;
 
@@ -712,6 +759,7 @@ begin
   MkBtn(bar, _('Đặt tên & ghi chú'), 'pencil', bkLight, @DevEditClick);
   MkBtn(bar, _('Xóa khỏi kho'), 'trash-2', bkLight, @DevDeleteClick);
   MkBtn(bar, _('Xuất CSV'), 'file-down', bkLight, @DevExportClick);
+  MkBtn(bar, _('Nhập CSV'), 'upload', bkLight, @DevImportClick);
   LblDevCount := MkLabel(bar, '', bar.Tag + S(12), S(16));
   LblDevCount.Font.Color := ClrMuted;
   LvDev := MkList(TsDevices, ['', _('Tên'), _('IP gần nhất'), 'MAC', _('Nhà sản xuất'), _('Nhóm'), _('Ghi chú'),
@@ -822,6 +870,8 @@ begin
   m := OutBox(pg);
   MIfaces := m;
   IfaceToolRefresh(nil);
+  // công cụ chẩn đoán (0.4)
+  ToolX := TToolPages.CreatePages(Self, ToolNav);
 end;
 
 procedure TMainForm.BuildHistoryTab;
@@ -1067,6 +1117,121 @@ begin
   b.SetBounds(fx, y, Min(b.Width, fw), S(32));
   b.OnClick := @DataDirClick;
   Inc(y, S(44));
+
+  Page(_('Cảnh báo & lịch quét'), 'bell');
+  Sec(_('Gửi cảnh báo khi'));
+  XAlertOn := Cb(_('Bật cảnh báo'), _('Ghi vào nhật ký cảnh báo và gửi qua các kênh bên dưới (nếu đã điền).'));
+  XAlertNew := Cb(_('Thiết bị lạ (lần đầu thấy, chưa duyệt)'));
+  XAlertArp := Cb(_('MAC router thay đổi / nghi giả mạo ARP / một MAC nhiều IP'));
+  XAlertPorts := Cb(_('Thiết bị đổi cổng mở'));
+  XAlertGone := Cb(_('Thiết bị đã duyệt không còn thấy'));
+  Sec('Telegram');  {noi18n}
+  ETgToken := Ed(_('Mã bot (bot token)'), _('Tạo bot với @BotFather, nhắn cho bot một tin rồi lấy chat id (VD qua @userinfobot).'));
+  ETgToken.PasswordChar := '*';
+  ETgChat := Ed('Chat id');  {noi18n}
+  b := TTnkButton.Create(Self);
+  b.Parent := box;
+  b.Kind := bkLight;
+  b.Icon := 'bell';
+  b.Caption := _('Gửi thử');
+  b.Tag := 0;
+  b.FitWidth;
+  b.SetBounds(fx, y, b.Width, S(32));
+  b.OnClick := @TestAlertClick;
+  Inc(y, S(44));
+  Sec(_('Email (SMTP)'));
+  ESmtpHost := Ed(_('Máy chủ SMTP'), _('VD smtp.gmail.com (dùng mật khẩu ứng dụng) hoặc máy chủ thư nội bộ.'));
+  SSmtpPort := Sp(_('Cổng'), 1, 65535);
+  CSmtpSec := Co(_('Bảo mật'), [_('Không mã hóa'), 'STARTTLS', 'SSL/TLS']);  {noi18n}
+  ESmtpUser := Ed(_('Tài khoản'));
+  ESmtpPass := Ed(_('Mật khẩu'), _('Lưu mã hóa theo tài khoản Windows (DPAPI).'));
+  ESmtpPass.PasswordChar := '*';
+  ESmtpFrom := Ed(_('Người gửi'));
+  ESmtpTo := Ed(_('Người nhận'), _('Nhiều địa chỉ cách nhau dấu phẩy.'));
+  b := TTnkButton.Create(Self);
+  b.Parent := box;
+  b.Kind := bkLight;
+  b.Icon := 'bell';
+  b.Caption := _('Gửi thử');
+  b.Tag := 1;
+  b.FitWidth;
+  b.SetBounds(fx, y, b.Width, S(32));
+  b.OnClick := @TestAlertClick;
+  Inc(y, S(44));
+  Sec('Webhook');  {noi18n}
+  EWebhook := Ed('URL', _('POST JSON {text, content, alerts} – dùng được với Slack, Discord, Microsoft Teams, Zalo OA qua máy chủ trung gian, n8n…'));  {noi18n}
+  b := TTnkButton.Create(Self);
+  b.Parent := box;
+  b.Kind := bkLight;
+  b.Icon := 'bell';
+  b.Caption := _('Gửi thử');
+  b.Tag := 2;
+  b.FitWidth;
+  b.SetBounds(fx, y, b.Width, S(32));
+  b.OnClick := @TestAlertClick;
+  Inc(y, S(44));
+  Sec(_('Quét định kỳ'));
+  XSchedOn := Cb(_('Tự quét định kỳ khi app đang mở'),
+    _('Máy chủ / máy luôn bật: dùng dòng lệnh tNetKit-cli --agent (chạy nền, không cần mở cửa sổ) – xem Hướng dẫn dòng lệnh.'));
+  ESchedTarget := Ed(_('Dải quét'), _('Trống = dải đang chọn trên thanh quét.'));
+  SSchedEvery := Sp(_('Mỗi (phút)'), 5, 1440);
+  XTrayClose := Cb(_('Bấm đóng cửa sổ = thu nhỏ xuống khay (lịch quét & giám sát chạy tiếp)'));
+
+  Page(_('Trợ lý AI & máy chủ'), 'bot');
+  Sec(_('Trợ lý AI qua MCP'));
+  Lb('');
+  with TLabel.Create(Self) do
+  begin
+    Parent := box;
+    AutoSize := False;
+    WordWrap := True;
+    ShowAccelChar := False;
+    Caption := _('tNetKit có máy chủ MCP (Model Context Protocol): Claude Desktop, VS Code, Cursor… đọc kho thiết bị, lịch sử, cảnh báo và chạy công cụ ngay trong cuộc trò chuyện.') +
+      ' ' + _('Dữ liệu chỉ đi tới trợ lý AI bạn dùng, không qua tinsoftware.');
+    Font.Color := ClrText;
+    SetBounds(lx, y, fx + fw - lx, S(60));
+  end;
+  Inc(y, S(64));
+  Lb(_('Cấu hình mẫu (claude_desktop_config.json)'));
+  MMcpCfg := TMemo.Create(Self);
+  MMcpCfg.Parent := box;
+  MMcpCfg.ReadOnly := True;
+  MMcpCfg.ScrollBars := ssAutoBoth;
+  MMcpCfg.Text := McpConfigSnippet;
+  MMcpCfg.SetBounds(fx, y, fw, S(150));
+  Inc(y, S(158));
+  b := TTnkButton.Create(Self);
+  b.Parent := box;
+  b.Kind := bkLight;
+  b.Icon := 'clipboard-copy';
+  b.Caption := _('Sao chép cấu hình');
+  b.FitWidth;
+  b.SetBounds(fx, y, b.Width, S(32));
+  b.OnClick := @CopyMcpClick;
+  Inc(y, S(44));
+  XMcpScan := Cb(_('Cho trợ lý AI quét mạng (vẫn chỉ trong phạm vi được phép, ghi nhật ký)'),
+    _('Tắt = trợ lý chỉ đọc kết quả có sẵn và dùng công cụ chẩn đoán.'));
+  Sec(_('Bảng điều khiển web (chỉ xem)'));
+  SServePort := Sp(_('Cổng web'), 1024, 65535,
+    _('Chạy trên máy chủ: tNetKit-cli --agent --serve --bind 0.0.0.0 – xem kho thiết bị, cảnh báo, giám sát từ trình duyệt trong mạng nội bộ.'));
+  Lb(_('Mã truy cập'));
+  LblToken := TLabel.Create(Self);
+  LblToken.Parent := box;
+  LblToken.ShowAccelChar := False;
+  LblToken.Font.Name := UIFontHead;
+  LblToken.SetBounds(fx, y + S(6), S(280), S(22));
+  b := TTnkButton.Create(Self);
+  b.Parent := box;
+  b.Kind := bkLight;
+  b.Icon := 'refresh-cw';
+  b.Caption := _('Tạo mã mới');
+  b.FitWidth;
+  b.SetBounds(fx + S(290), y, b.Width, S(32));
+  b.OnClick := @NewTokenClick;
+  Inc(y, S(44));
+  Sec(_('Nhận diện thiết bị'));
+  XDeep := Cb(_('Hỏi tên mDNS (.local) cho thiết bị chưa có tên khi quét'));
+  ESnmpComm := Ed(_('SNMP community (chỉ đọc)'), _('Dùng ở Công cụ › Nhận diện thiết bị. Không thử đoán community.'));
   Page('', '');
 end;
 
@@ -1212,6 +1377,7 @@ begin
   opt.TimeoutMs := Store.Settings.TimeoutMs;
   opt.Resolve := Store.Settings.Resolve;
   opt.NetBios := Store.Settings.NetBios;
+  opt.Mdns := Store.Settings.DeepIdentify;
   opt.Banners := Store.Settings.Banners;
   if not TScanner.Validate(opt, n, err) then
   begin
@@ -1276,7 +1442,10 @@ var
   w: TDateTime;
   i, newCnt, n: Integer;
   cancelled: Boolean;
+  before: TStringList;
+  al: TAlertArray;
 begin
+  al := nil;
   sc := FScanner;
   FScanner := nil;
   cancelled := sc.Cancelled;
@@ -1307,10 +1476,17 @@ begin
         FreeDevices(old);
         Break;
       end;
-    newCnt := Store.MergeScan(FDevs, FScanWhen);
-    Store.SaveInventory;
-    if Store.Settings.SaveHistory then
-      SaveScan(FScanTarget, FScanWhen, FDevs);
+    before := KnownKeysSnapshot;
+    try
+      newCnt := Store.MergeScan(FDevs, FScanWhen);
+      Store.SaveInventory;
+      if Store.Settings.SaveHistory then
+        SaveScan(FScanTarget, FScanWhen, FDevs);
+      al := BuildScanAlerts(FDevs, FDiff, before, Store.Settings);
+      Store.Save;
+    finally
+      before.Free;
+    end;
   end
   else
     newCnt := 0;
@@ -1330,6 +1506,8 @@ begin
   else
     SetStatus(Format(_('Xong · %d thiết bị đang bật · %d lần đầu thấy · %s'), [Length(FDevs), newCnt,
       FormatDateTime('hh:nn:ss', Now)]));
+  if Length(al) > 0 then
+    HandleAlerts(al, FScanTarget);
 end;
 
 function TMainForm.FilterMatch(const F: string; const Cells: array of string): Boolean;
@@ -1738,6 +1916,12 @@ begin
     Exit;
   end;
   k := (Sender as TMenuItem).Tag;
+  if k = 4 then
+  begin
+    Clipboard.AsText := AiSummary(FDevs, FDiff, AuditPanel.Findings, FScanTarget, FScanWhen);
+    SetStatus(_('Đã sao chép tóm tắt – dán vào trợ lý AI (Claude, ChatGPT…) để hỏi.'));
+    Exit;
+  end;
   base := 'tNetKit-' + FormatDateTime('yyyymmdd-hhnn', FScanWhen);  {noi18n}
   dlg := TSaveDialog.Create(Self);
   try
@@ -1745,6 +1929,7 @@ begin
     case k of
       0: begin dlg.Filter := 'HTML (*.html)|*.html'; dlg.DefaultExt := 'html'; end;  {noi18n}
       1: begin dlg.Filter := 'CSV (*.csv)|*.csv'; dlg.DefaultExt := 'csv'; end;  {noi18n}
+      3: begin dlg.Filter := 'HTML (*.html)|*.html'; dlg.DefaultExt := 'html'; base := base + '-' + _('so-do'); end;  {noi18n}
     else
       begin dlg.Filter := 'JSON (*.json)|*.json'; dlg.DefaultExt := 'json'; end;  {noi18n}
     end;
@@ -1752,13 +1937,19 @@ begin
     if not dlg.Execute then
       Exit;
     case k of
-      0: ExportHtml(dlg.FileName, FScanTarget, FScanWhen, FDevs, FDiff);
+      0:
+        begin
+          ExportHtml(dlg.FileName, FScanTarget, FScanWhen, FDevs, FDiff);
+          AppendHtmlBlock(dlg.FileName, '<h2>' + _('Sơ đồ mạng') + '</h2>' + TopologySvg(FDevs) +
+            FindingsHtml(AuditPanel.Findings));
+        end;
       1: ExportCsv(dlg.FileName, FDevs);
+      3: ExportTopology(dlg.FileName, FDevs, FScanTarget, FScanWhen);
     else
       ExportJson(dlg.FileName, FScanTarget, FScanWhen, FDevs);
     end;
     SetStatus(_('Đã xuất: ') + dlg.FileName);
-    if k = 0 then
+    if k in [0, 3] then
       OpenDocument(dlg.FileName);
   finally
     dlg.Free;
@@ -1903,21 +2094,8 @@ end;
 procedure TMainForm.DevExportClick(Sender: TObject);
 var
   dlg: TSaveDialog;
-  sl: TStringList;
-  i: Integer;
-  k: TKnown;
-
-  function C(const S_: string): string;
-  begin
-    if (Pos(',', S_) > 0) or (Pos('"', S_) > 0) or (Pos(#10, S_) > 0) then
-      Result := '"' + StringReplace(S_, '"', '""', [rfReplaceAll]) + '"'
-    else
-      Result := S_;
-  end;
-
 begin
   dlg := TSaveDialog.Create(Self);
-  sl := TStringList.Create;
   try
     dlg.Filter := 'CSV (*.csv)|*.csv';  {noi18n}
     dlg.DefaultExt := 'csv';  {noi18n}
@@ -1925,20 +2103,34 @@ begin
     dlg.Options := dlg.Options + [ofOverwritePrompt];
     if not dlg.Execute then
       Exit;
-    sl.Add(_('Tên') + ',' + _('IP gần nhất') + ',MAC,' + _('Nhà sản xuất') + ',' + _('Nhóm') + ',' + _('Ghi chú') + ',' +
-      _('Lần đầu thấy') + ',' + _('Lần cuối thấy') + ',' + _('Đã duyệt'));
-    for i := 0 to Store.KnownCount - 1 do
-    begin
-      k := Store.KnownAt(i);
-      sl.Add(C(IfThen(k.Name <> '', k.Name, k.LastName)) + ',' + C(k.LastIp) + ',' + C(k.Mac) + ',' + C(k.LastVendor) + ',' +
-        C(k.Group) + ',' + C(k.Note) + ',' + FormatDateTime('yyyy-mm-dd hh:nn', k.FirstSeen) + ',' +
-        FormatDateTime('yyyy-mm-dd hh:nn', k.LastSeen) + ',' + IfThen(k.Approved, '1', '0'));
-    end;
-    sl.WriteBOM := True;
-    sl.SaveToFile(dlg.FileName, TEncoding.UTF8);
+    ExportInventoryCsv(dlg.FileName);
     SetStatus(_('Đã xuất: ') + dlg.FileName);
   finally
-    sl.Free;
+    dlg.Free;
+  end;
+end;
+
+{ nhập kho từ CSV (cùng dạng xuất ra – sửa tên / nhóm / ghi chú / duyệt hàng loạt bằng Excel rồi nhập lại) }
+procedure TMainForm.DevImportClick(Sender: TObject);
+var
+  dlg: TOpenDialog;
+  a, u: Integer;
+  err: string;
+begin
+  dlg := TOpenDialog.Create(Self);
+  try
+    dlg.Filter := 'CSV (*.csv)|*.csv';  {noi18n}
+    if not dlg.Execute then
+      Exit;
+    if not ImportInventoryCsv(dlg.FileName, a, u, err) then
+      MessageDlg(AppName, err, mtWarning, [mbOK], 0)
+    else
+    begin
+      AuditLog('inventory-import', dlg.FileName);
+      RefreshDevices;
+      SetStatus(Format(_('Đã nhập: %d thêm mới, %d cập nhật.'), [a, u]));
+    end;
+  finally
     dlg.Free;
   end;
 end;
@@ -2284,6 +2476,30 @@ begin
     end;
   end;
   UpdateProxy := st.Proxy;
+  XAlertOn.Checked := st.AlertOn;
+  XAlertNew.Checked := st.AlertNew;
+  XAlertArp.Checked := st.AlertArp;
+  XAlertPorts.Checked := st.AlertPorts;
+  XAlertGone.Checked := st.AlertGone;
+  ETgToken.Text := Unprotect(st.TgToken);
+  ETgChat.Text := st.TgChat;
+  ESmtpHost.Text := st.SmtpHost;
+  SSmtpPort.Value := st.SmtpPort;
+  CSmtpSec.ItemIndex := EnsureRange(st.SmtpSec, 0, 2);
+  ESmtpUser.Text := st.SmtpUser;
+  ESmtpPass.Text := Unprotect(st.SmtpPass);
+  ESmtpFrom.Text := st.SmtpFrom;
+  ESmtpTo.Text := st.SmtpTo;
+  EWebhook.Text := st.Webhook;
+  XSchedOn.Checked := st.SchedOn;
+  ESchedTarget.Text := st.SchedTarget;
+  SSchedEvery.Value := st.SchedEvery;
+  XTrayClose.Checked := st.TrayClose;
+  XMcpScan.Checked := st.McpScan;
+  XDeep.Checked := st.DeepIdentify;
+  ESnmpComm.Text := st.SnmpCommunity;
+  SServePort.Value := st.ServePort;
+  LblToken.Caption := IfThen(st.ServeToken <> '', st.ServeToken, '–');
 end;
 
 procedure TMainForm.SaveSettingsClick(Sender: TObject);
@@ -2330,11 +2546,39 @@ begin
       AllowPublic := XAllowPublic.Checked;
       ExtraScope := Trim(EExtraScope.Text);
       PortSpec := PortSpecOfCombo;
+      AlertOn := XAlertOn.Checked;
+      AlertNew := XAlertNew.Checked;
+      AlertArp := XAlertArp.Checked;
+      AlertPorts := XAlertPorts.Checked;
+      AlertGone := XAlertGone.Checked;
+      TgToken := IfThen(Trim(ETgToken.Text) <> '', Protect(Trim(ETgToken.Text)), '');
+      TgChat := Trim(ETgChat.Text);
+      SmtpHost := Trim(ESmtpHost.Text);
+      SmtpPort := SSmtpPort.Value;
+      SmtpSec := Max(0, CSmtpSec.ItemIndex);
+      SmtpUser := Trim(ESmtpUser.Text);
+      SmtpPass := IfThen(ESmtpPass.Text <> '', Protect(ESmtpPass.Text), '');
+      SmtpFrom := Trim(ESmtpFrom.Text);
+      SmtpTo := Trim(ESmtpTo.Text);
+      Webhook := Trim(EWebhook.Text);
+      if (XSchedOn.Checked <> SchedOn) or (Trim(ESchedTarget.Text) <> SchedTarget) then
+        AuditLog('schedule', BoolToStr(XSchedOn.Checked, True) + ' ' + Trim(ESchedTarget.Text) + ' every=' +
+          IntToStr(SSchedEvery.Value));
+      SchedOn := XSchedOn.Checked;
+      SchedTarget := Trim(ESchedTarget.Text);
+      SchedEvery := SSchedEvery.Value;
+      TrayClose := XTrayClose.Checked;
+      McpScan := XMcpScan.Checked;
+      DeepIdentify := XDeep.Checked;
+      SnmpCommunity := Trim(ESnmpComm.Text);
+      ServePort := SServePort.Value;
     end;
   finally
     Store.Unlock;
   end;
   Store.Save;
+  FNextSched := Now + 1 / (24 * 60);
+  SetupTray;
   UpdateProxy := Store.Settings.Proxy;
   Promo.Visible := Store.Settings.ShowPromo and Promo.HasApps;
   StatusResize(nil);
@@ -2609,12 +2853,26 @@ begin
   end;
   if (FUpd <> nil) and FUpd.Finished then
     UpdFinished;
+  ToolX.Tick;
+  AuditPanel.Tick;
+  if FTick mod 3 = 0 then
+    MonPanel.Tick;
+  for v := FSends.Count - 1 downto 0 do
+    if TBgTask(FSends[v]).Finished then
+    begin
+      if TBgTask(FSends[v]).Err <> '' then
+        SetStatus(_('Gửi cảnh báo không được: ') + TBgTask(FSends[v]).Err);
+      TBgTask(FSends[v]).Free;
+      FSends.Delete(v);
+    end;
+  if FTick mod 10 = 0 then
+    SchedTick;
 end;
 
 { F1: mở Hướng dẫn đúng mục của thẻ đang xem (số mục giống nhau ở bản Việt / Anh) }
 procedure TMainForm.FormKey(Sender: TObject; var Key: Word; Shift: TShiftState);
 const
-  TabSec: array[0..4] of string = ('3', '5', '6', '7', '8');
+  TabSec: array[0..6] of string = ('3', '5', '14', '15', '6', '7', '8');
 begin
   if (Key = VK_OEM_COMMA) and (Shift = [ssCtrl]) then
   begin
@@ -2624,7 +2882,7 @@ begin
   else if (Key = VK_F1) and (Shift = []) then
   begin
     Key := 0;
-    if Pages.ActivePageIndex in [0..4] then
+    if Pages.ActivePageIndex in [0..6] then
       ShowGuide(gkUser, TabSec[Pages.ActivePageIndex])
     else
       ShowGuide(gkUser);
@@ -2662,8 +2920,35 @@ begin
 end;
 
 procedure TMainForm.FormCloseQuery(Sender: TObject; var CanClose: Boolean);
+var
+  i: Integer;
 begin
+  if Store.Settings.TrayClose and not FQuit and (Tray <> nil) then
+  begin
+    // thu nhỏ xuống khay – lịch quét & giám sát chạy tiếp
+    CanClose := False;
+    Tray.Visible := True;
+    Hide;
+    Tray.BalloonTitle := AppName;
+    Tray.BalloonHint := _('tNetKit vẫn chạy dưới khay (lịch quét, giám sát). Chuột phải biểu tượng › Thoát để đóng hẳn.');
+    Tray.ShowBalloonHint;
+    Exit;
+  end;
   CanClose := True;
+  if FJob <> nil then
+  begin
+    FJob.Cancel;
+    FJob.WaitFor;
+    FreeDevices(FJob.Res.Devs);
+    FreeAndNil(FJob);
+  end;
+  ToolX.StopAll;
+  Monitors.Stop;
+  if EnvUtf8('TNK_DEMO') = '' then
+    Monitors.Save;
+  for i := 0 to FSends.Count - 1 do
+    TBgTask(FSends[i]).Free;   // chờ gửi xong (curl tối đa ~30 giây)
+  FSends.Clear;
   if FScanner <> nil then
   begin
     FScanner.Cancel;
@@ -2683,11 +2968,261 @@ begin
   end;
   FreeDevices(FDevs);
   FNewKeys.Free;
+  FSends.Free;
   if FRelaunch then
   begin
     ReleaseInstanceLock;
     RelaunchSelf;
   end;
+end;
+
+{ ---------- 0.2 → 0.6: giám sát, an toàn, cảnh báo, lịch quét, khay ---------- }
+
+procedure TMainForm.BuildMonitorTab;
+begin
+  TsMonitor := Pages.AddTabSheet;
+  TsMonitor.Caption := _('Giám sát');
+  MonPanel := TMonitorPanel.CreatePanel(Self, TsMonitor);
+  MonPanel.OnAlerts := @HandleAlerts;
+end;
+
+procedure TMainForm.BuildAuditTab;
+begin
+  TsAudit := Pages.AddTabSheet;
+  TsAudit.Caption := _('An toàn');
+  AuditPanel := TAuditPanel.CreatePanel(Self, TsAudit);
+  AuditPanel.GetDevs := @DevsCopy;
+  AuditPanel.OnStatus := @AuditStatus;
+  AuditPanel.OnAlerts := @HandleAlerts;
+end;
+
+procedure TMainForm.AuditStatus(const Msg: string);
+begin
+  SetStatus(Msg);
+end;
+
+function TMainForm.DevsCopy(out Target: string): TDeviceArray;
+var
+  i, n: Integer;
+begin
+  Target := FScanTarget;
+  Result := nil;
+  if FScanner <> nil then
+    Exit;
+  SetLength(Result, Length(FDevs));
+  n := 0;
+  for i := 0 to High(FDevs) do
+    if FDevs[i].Alive then
+    begin
+      Result[n] := FDevs[i].Clone;
+      Inc(n);
+    end;
+  SetLength(Result, n);
+end;
+
+{ cảnh báo: thanh trạng thái + bóng thông báo ở khay + gửi các kênh (luồng nền, cũng ghi alerts.log) }
+procedure TMainForm.HandleAlerts(const A: TAlertArray; const Context: string);
+var
+  t: TBgTask;
+  i, lv: Integer;
+  msg: string;
+begin
+  if Length(A) = 0 then
+    Exit;
+  lv := 0;
+  msg := '';
+  for i := 0 to High(A) do
+  begin
+    lv := Max(lv, A[i].Level);
+    if i < 4 then
+      msg := msg + A[i].Title + LineEnding;
+  end;
+  if Length(A) > 4 then
+    msg := msg + Format(_('… và %d cảnh báo khác'), [Length(A) - 4]);
+  SetStatus(Format(_('%d cảnh báo: %s'), [Length(A), A[0].Title]));
+  if Tray <> nil then
+  begin
+    Tray.Visible := True;
+    Tray.BalloonTitle := AppName + ' – ' + LevelName(lv);
+    Tray.BalloonHint := Trim(msg);
+    if lv >= 2 then
+      Tray.BalloonFlags := bfWarning
+    else
+      Tray.BalloonFlags := bfInfo;
+    Tray.ShowBalloonHint;
+  end;
+  t := TBgTask.Create(tbSend);
+  t.Alerts := Copy(A);
+  t.A1 := Context;
+  t.Start;
+  FSends.Add(t);
+end;
+
+procedure TMainForm.SetupTray;
+var
+  m: TPopupMenu;
+begin
+  if Tray = nil then
+  begin
+    Tray := TTrayIcon.Create(Self);
+    Tray.Icon.Assign(Application.Icon);
+    Tray.Hint := AppName;
+    Tray.OnClick := @TrayShow;
+    Tray.OnDblClick := @TrayShow;
+    m := TPopupMenu.Create(Self);
+    m.Items.Add(NewItem(_('Mở tNetKit'), 0, False, True, @TrayShow, 0, ''));
+    m.Items.Add(NewItem(_('Thoát'), 0, False, True, @TrayQuit, 0, ''));
+    Tray.PopUpMenu := m;
+  end;
+  Tray.Visible := Store.Settings.TrayClose or Store.Settings.SchedOn or (Monitors.Count > 0);
+end;
+
+procedure TMainForm.TrayShow(Sender: TObject);
+begin
+  Show;
+  WindowState := wsNormal;
+  BringToFront;
+end;
+
+procedure TMainForm.TrayQuit(Sender: TObject);
+begin
+  FQuit := True;
+  Close;
+end;
+
+{ quét định kỳ khi app đang mở (TJobThread: quét → lưu → cảnh báo → gửi) }
+procedure TMainForm.SchedTick;
+var
+  j: TScanJob;
+  tg: string;
+begin
+  if FJob <> nil then
+  begin
+    if not FJob.Finished then
+      Exit;
+    if FJob.Res.Code = 0 then
+    begin
+      RefreshDevices;
+      RefreshHistory;
+      SetStatus(Format(_('Quét định kỳ %s lúc %s: %d thiết bị đang bật, %d cảnh báo.'), [FJobTarget,
+        FormatDateTime('hh:nn', Now), Length(FJob.Res.Devs), Length(FJob.Res.Alerts)]));
+      if Length(FJob.Res.Alerts) > 0 then
+      begin
+        Tray.Visible := True;
+        Tray.BalloonTitle := AppName + ' – ' + _('Quét định kỳ');
+        Tray.BalloonHint := AlertsText(FJob.Res.Alerts, '');
+        Tray.ShowBalloonHint;
+      end;
+    end
+    else if FJob.Res.Code > 1 then
+      SetStatus(_('Quét định kỳ: ') + FJob.Res.Err);
+    FreeDevices(FJob.Res.Devs);
+    FreeAndNil(FJob);
+  end;
+  if not Store.Settings.SchedOn or (FScanner <> nil) or (Now < FNextSched) then
+    Exit;
+  tg := Trim(Store.Settings.SchedTarget);
+  if tg = '' then
+    tg := Trim(CTarget.Text);
+  if tg = '' then
+    Exit;
+  FNextSched := Now + Max(5, Store.Settings.SchedEvery) / (24 * 60);
+  j := DefaultScanJob(tg);
+  j.Source := 'schedule';
+  FJobTarget := tg;
+  FJob := TJobThread.Create(j);
+end;
+
+procedure TMainForm.TestAlertClick(Sender: TObject);
+var
+  st: TSettings;
+  err: string;
+  ok: Boolean;
+begin
+  st := TSettings.Create;
+  try
+    st.TgToken := Protect(Trim(ETgToken.Text));
+    st.TgChat := Trim(ETgChat.Text);
+    st.SmtpHost := Trim(ESmtpHost.Text);
+    st.SmtpPort := SSmtpPort.Value;
+    st.SmtpSec := Max(0, CSmtpSec.ItemIndex);
+    st.SmtpUser := Trim(ESmtpUser.Text);
+    st.SmtpPass := Protect(ESmtpPass.Text);
+    st.SmtpFrom := Trim(ESmtpFrom.Text);
+    st.SmtpTo := Trim(ESmtpTo.Text);
+    st.Webhook := Trim(EWebhook.Text);
+    st.Proxy := Trim(EProxy.Text);
+    Screen.Cursor := crHourGlass;
+    try
+      ok := SendTestAlert((Sender as TComponent).Tag, st, err);
+    finally
+      Screen.Cursor := crDefault;
+    end;
+    if ok then
+      MessageDlg(AppName, _('Đã gửi thử – kiểm tra tin nhắn / hộp thư.'), mtInformation, [mbOK], 0)
+    else
+      MessageDlg(AppName, _('Gửi không được: ') + err, mtWarning, [mbOK], 0);
+  finally
+    st.Free;
+  end;
+end;
+
+procedure TMainForm.CopyMcpClick(Sender: TObject);
+begin
+  Clipboard.AsText := MMcpCfg.Text;
+  SetStatus(_('Đã sao chép cấu hình MCP.'));
+end;
+
+procedure TMainForm.NewTokenClick(Sender: TObject);
+begin
+  Store.Lock;
+  Store.Settings.ServeToken := '';
+  Store.Unlock;
+  LblToken.Caption := ServeToken;   // tạo & lưu mã mới
+  AuditLog('serve-token', 'new');
+end;
+
+procedure TMainForm.MTls(Sender: TObject);
+var
+  d: TDevice;
+  p: Word;
+begin
+  d := SelDevice;
+  if d = nil then
+    Exit;
+  p := 443;
+  if not d.HasPort(443) then
+    if d.HasPort(8443) then
+      p := 8443
+    else if d.HasPort(3389) then
+      p := 3389;
+  Pages.ActivePage := TsTools;
+  ToolX.OpenTls(ToolNav, d.IpText + ':' + IntToStr(p));
+end;
+
+procedure TMainForm.MTrace(Sender: TObject);
+var
+  d: TDevice;
+begin
+  d := SelDevice;
+  if d = nil then
+    Exit;
+  Pages.ActivePage := TsTools;
+  ToolX.OpenTrace(ToolNav, d.IpText);
+end;
+
+procedure TMainForm.MMonitor(Sender: TObject);
+var
+  d: TDevice;
+  k: TKnown;
+begin
+  d := SelDevice;
+  if d = nil then
+    Exit;
+  k := Store.FindKnown(DevKey(d));
+  MonPanel.AddTarget(d.IpText, IfThen((k <> nil) and (k.Name <> ''), k.Name, d.DisplayName));
+  Pages.ActivePage := TsMonitor;
+  SetupTray;
 end;
 
 { ---------- dữ liệu mẫu (ảnh chụp giao diện / thử nghiệm: TNK_DEMO=1) ---------- }
@@ -2721,6 +3256,7 @@ var
   dv: TDevice;
   ip: TIPv4;
   p: TStringArray;
+  mt: TMonTarget;
 begin
   FreeDevices(FDevs);
   SetLength(FDevs, Length(D));
@@ -2766,6 +3302,46 @@ begin
   RefreshScanList;
   RefreshDevices;
   LblDiff.Caption := Format(_('%d thay đổi so với lần quét trước (xem thẻ Lịch sử)'), [2]);
+  // giám sát & an toàn mẫu (không lưu, không chạy luồng kiểm tra)
+  if Monitors.Count = 0 then
+    for i := 0 to 4 do
+    begin
+      mt := TMonTarget.Create;
+      case i of
+        0: begin mt.Name := _('Router tầng 1'); mt.Host := '192.168.1.1'; mt.Kind := mkPing; end;  {noi18n}
+        1: begin mt.Name := 'ERP – Remote Desktop'; mt.Host := '192.168.1.10'; mt.Kind := mkTcp; mt.Port := 3389; end;  {noi18n}
+        2: begin mt.Name := _('NAS lưu trữ'); mt.Host := '192.168.1.2'; mt.Kind := mkHttp; mt.Url := 'https://192.168.1.2:5001'; end;  {noi18n}
+        3: begin mt.Name := _('Camera cổng chính'); mt.Host := '192.168.1.31'; mt.Kind := mkTcp; mt.Port := 554; end;  {noi18n}
+        4: begin mt.Name := 'Website'; mt.Host := 'www.example.com'; mt.Kind := mkHttp; mt.Url := 'https://www.example.com'; end;  {noi18n}
+      end;
+      mt.Interval := 60;
+      mt.Enabled := True;
+      for j := 1 to 60 do
+        mt.AddSample(IfThen((i = 3) and (j > 52), -1, 1 + Random(4) + i * 6));
+      mt.Checks := 1440;
+      mt.UpChecks := IfThen(i = 3, 1402, 1440 - i);
+      mt.State := TMonState(IfThen(i = 3, Ord(msDown), Ord(msUp)));
+      mt.LastMs := IfThen(i = 3, -1, 2 + i * 6);
+      mt.LastErr := IfThen(i = 3, _('Cổng không mở'), '');
+      mt.LastCheck := Now;
+      Monitors.Add(mt);
+    end;
+  MonPanel.RefreshList;
+  SetLength(AuditPanel.Findings, 5);
+  for i := 0 to 4 do
+    with AuditPanel.Findings[i] do
+    begin
+      Verified := i <> 3;
+      case i of
+        0: begin Ip := '192.168.1.32'; Port := 23; Severity := svHigh; Title := _('Telnet đang mở'); Fix := _('Tắt Telnet, dùng SSH.'); end;  {noi18n}
+        1: begin Ip := '192.168.1.120'; Port := 21; Severity := svHigh; Title := _('FTP không mã hóa'); Fix := _('Dùng SFTP / FTPS.'); end;  {noi18n}
+        2: begin Ip := '192.168.1.10'; Port := 3389; Severity := svMedium; Title := _('Chứng chỉ tự ký'); Fix := _('Cài chứng chỉ do CA nội bộ cấp.'); end;  {noi18n}
+        3: begin Ip := '192.168.1.60'; Port := 22; Severity := svLow; Title := _('Phiên bản SSH cũ'); Fix := _('Cập nhật OpenSSH.'); end;  {noi18n}
+        4: begin Ip := '192.168.1.1'; Port := 1900; Severity := svLow; Title := _('UPnP bật trên router'); Fix := _('Tắt UPnP nếu không cần.'); end;  {noi18n}
+      end;
+      Detail := Title;
+    end;
+  AuditPanel.Fill;
   SetStatus(Format(_('Xong · %d thiết bị đang bật · %d lần đầu thấy · %s'), [Length(FDevs), 2, FormatDateTime('hh:nn:ss', Now)]));
 end;
 

@@ -11,7 +11,7 @@ P	On first run the **Range** box already holds your network (e.g. `192.168.1.0/2
 H2	2-main-window	2. Main window
 LI	**Header** (right): Language · Text size · Guide (F1) · About · Settings. When an update exists, **Update available** appears first.
 LI	**Scan bar:** **Range**, **Ports**, **SCAN** (press again to stop), **Export report**, **Network adapters**.
-LI	**Tabs:** Scan · Inventory · Tools · History · Settings.
+LI	**Tabs:** Scan · Inventory · Monitoring · Security · Tools · History · Settings.
 LI	**Status bar:** status text and progress while scanning.
 P	Shortcuts: **F5** scan · **Esc** stop · **Ctrl+F** filter · **F2** name a device · **F1** guide for the current tab · **Ctrl+,** settings.
 H2	3-scanning	3. Scanning
@@ -41,7 +41,7 @@ H2	5-device-inventory	5. Device inventory
 P	The Inventory remembers **every device ever seen** (keyed by MAC; by IP for routed hosts): first seen, last seen, last IP and the **name, group and note** you give it.
 LI	**Name & note** (F2 or double-click): a friendly name, a group, a note and the **Approved** flag.
 LI	**Status** column: *Online* (in the latest scan) · *Not approved* (unknown device you have not confirmed yet).
-LI	**Export CSV** for Excel.
+LI	**Export CSV** for Excel; **Import CSV** loads prepared names / groups / notes (same columns as the export – only changed rows are updated, unknown devices are added).
 Q	i	💡 Tip: after the first scan, approve all known devices. From then on every new *Not approved* device deserves a look.
 H2	6-tools	6. Tools
 LI	**Ping** – continuous ping with loss and latency statistics; falls back to TCP for hosts that block ping.
@@ -49,6 +49,12 @@ LI	**Port scan** – one host with a custom list: `common`, `quick`, `all` or `2
 LI	**Subnet calculator** – `192.168.1.10/24` or `10.0.0.1 255.255.0.0`: network, broadcast, host range, host count.
 LI	**Wake-on-LAN** – power on a PC by MAC. It must be wired and have Wake-on-LAN enabled in BIOS.
 LI	**Network adapters** – IP, mask, gateway and MAC of this computer's adapters.
+LI	**Traceroute / MTR** – the path to a host router by router (hops); MTR measures loss and latency per hop over several rounds.
+LI	**DNS lookup** – A, AAAA, MX, TXT, NS, CNAME, SOA, SRV, CAA records (enter an IP for a reverse lookup); optional custom DNS server.
+LI	**SSL/TLS** – certificate (issuer, expiry, name match) and TLS version. From the Scan tab: right-click › Check SSL/TLS.
+LI	**HTTP headers** – status code, redirect chain, missing security headers (HSTS, CSP, X-Frame-Options…).
+LI	**WHOIS · Public IP** – owner of an IP / domain / AS number (RDAP) and your network's public IP. Needs Internet.
+LI	**Device identification** – listens to mDNS & SSDP/UPnP for names, makes and models (TVs, printers, NAS…); reads SNMP v2c (name, description, uptime) when you enter the community of a device you manage.
 H2	7-history--comparison	7. History & comparison
 P	Each finished scan is saved (can be turned off in Settings). Select a scan to see **changes since the previous scan of the same range**:
 LI	**New device** – not present last time.
@@ -60,6 +66,8 @@ H2	8-settings	8. Settings
 LI	**General:** language, text size, tinsoftware app promo, automatic update check, proxy.
 LI	**Scan:** threads (default 64), timeout (default 700 ms), DNS names, NetBIOS names, banners, save history. Weak Wi-Fi: use 32 threads; VPN / remote branches: raise the timeout to 1500–3000 ms.
 LI	**Scope & audit:** see section 9.
+LI	**Alerts & scheduled scans:** see section 14.
+LI	**AI assistant & server:** MCP, web dashboard port, access token, mDNS (.local) names while scanning, SNMP community – see section 16.
 P	Press **SAVE SETTINGS** to apply. Changing language or text size asks to restart the app.
 H2	9-scan-scope--audit-log	9. Scan scope & audit log
 LI	By default tNetKit **only scans private ranges**: 10.0.0.0/8, 172.16.0.0/12, 192.168.0.0/16, 100.64.0.0/10, 169.254.0.0/16, 127.0.0.0/8.
@@ -70,6 +78,8 @@ P	**Export report** (scan bar) offers:
 LI	**HTML report** – overview (devices, new devices, risky ports), change table and device table. Open in a browser, **Ctrl+P** to print or save as PDF.
 LI	**CSV** – opens in Excel.
 LI	**JSON** – for other software.
+LI	**Network map (HTML)** – Internet › router › devices by type, opens in a browser (the HTML report includes the map too).
+LI	**Copy summary for AI assistant** – see section 16.
 H2	11-command-line	11. Command line
 P	`tNetKit-cli` (Linux: `tnkcli`) runs without a window – for servers and scheduled scans. See [huong-dan-dong-lenh.md](huong-dan-dong-lenh.md) or the **Command line** button in the Guide window.
 H2	12-troubleshooting	12. Troubleshooting
@@ -83,3 +93,26 @@ P	**Does scanning slow the network?** Barely: a few small packets per address. S
 P	**Do I need Npcap / WinPcap?** No. tNetKit uses the operating system's built-in networking.
 P	**Where is data stored?** In the data folder (Settings › Scope & audit › Data folder): `settings.json`, `inventory.json`, `history/`, `audit.log`. Nothing is sent anywhere.
 P	**Wrong device type?** Types are guessed from ports and vendor – set a name and group in the Inventory.
+H2	14-monitoring--alerts	14. Monitoring & alerts
+P	The **Monitoring** tab keeps watching important hosts (router, servers, cameras, intranet sites):
+LI	Enter a **target**: `192.168.1.1` (ping) · `192.168.1.10:3389` (TCP port) · `https://intranet.example.local` (web page), a name and a check interval (seconds), then **Add**. From the Scan tab: right-click a device › **Add to monitoring**.
+LI	The list shows *Up* / *Down*, recent latency and uptime. **Check now**, **Pause / resume**, **Delete**.
+LI	A target is only reported down after **several failures in a row** (fewer false alarms) and is up again on the first reply.
+P	**Alerts** (Settings › Alerts & scheduled scans) are sent by **Telegram** (bot token + chat id), **email** (SMTP server) or **webhook** (JSON POST to your own system – Slack, Teams, n8n…). Every channel has a **Send test** button. Choose what to alert on:
+LI	**Unknown device** – a device not in the Inventory appears.
+LI	**Router MAC changed** – the default gateway changed MAC, or one MAC holds several IPs: replaced hardware or **ARP spoofing**.
+LI	**Open ports changed** · **Approved device no longer seen** · a monitor going **down** / back up.
+P	**Schedule:** enable *Scan periodically while the app is open*, pick a range and an interval (minutes) – the app scans while open and sends alerts. Enable **Closing the window minimises to the tray** so scheduled scans and monitors keep running after closing the window (to quit: right-click the tray icon › Quit). To run even when nobody is signed in, use the command-line `--agent` (section 16).
+P	Email passwords and Telegram bot tokens are encrypted in `settings.json` (Windows: DPAPI, per OS account).
+H2	15-security-check	15. Security check
+P	The **Security** tab reviews the latest scan for risky configurations – **read-only**: no logins, no password attempts, no exploits, nothing is changed on any device.
+LI	Press **SECURITY CHECK**. Each finding has a severity (*High / Medium / Low / Info*), an explanation and **how to fix**; each address gets a 0–100 score and an A–F grade.
+LI	What is checked: legacy unencrypted protocols (Telnet, FTP…), exposed remote-admin ports (RDP, SMB, VNC…), databases listening on the network, expired / self-signed SSL/TLS certificates and old TLS versions, possibly outdated software from banners (*suspected – check patches*).
+LI	**Confirmation probes** (optional): sends a few harmless extra packets to confirm – SMB1, VNC without password, Redis / Docker / Elasticsearch / Memcached open without authentication, UPnP. Confirmed findings say *Confirmed*, the rest *Suspected*.
+LI	**HTML report** exports the findings for your IT team. The scan report (section 10) includes the security check too.
+P	High findings are sent as alerts (when a channel is enabled).
+H2	16-ai-assistant-mcp--server	16. AI assistant, MCP & server
+LI	**Copy summary for AI assistant** (Export report): copies a plain-text network summary (devices, risky ports, changes, findings) to paste into ChatGPT, Claude, Gemini… and keep asking. Review it first if it contains internal host names.
+LI	**MCP** (Settings › AI assistant & server): tNetKit is an **MCP** (Model Context Protocol) server so an AI assistant on your computer (Claude Desktop, Cursor, VS Code…) can ask tNetKit: inventory, latest scan, diff, DNS lookup, TLS check, security check… Press **Copy** for the sample config and paste it into the assistant's MCP config. Scan tools are only enabled with **Allow the AI assistant to scan**, still within the allowed scope (section 9) and logged. tNetKit never sends data to any AI service itself.
+LI	**Web dashboard** (read-only): `tNetKit-cli --serve` serves `http://127.0.0.1:8765` – monitors, recent alerts, latest scan, network map. Exposing it to other hosts (`--bind 0.0.0.0`) requires an **access token** (Settings › AI assistant & server › New token; open `…/?token=<token>` once).
+LI	**Background on a server:** `tNetKit-cli --agent --target 192.168.1.0/24 --every 60` = scheduled scans + monitors + alerts, run as a service (Task Scheduler / systemd). Add `--serve` for the dashboard. See [huong-dan-dong-lenh.md](huong-dan-dong-lenh.md).

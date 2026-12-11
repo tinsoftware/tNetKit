@@ -21,6 +21,12 @@ type
     Name, Group, User, Mac: string;
   end;
 
+  { socket thô của hệ điều hành (Windows TSocket, Unix cint) – dùng với các hàm Sock* bên dưới }
+  TSock = {$IFDEF WINDOWS}PtrUInt{$ELSE}LongInt{$ENDIF};
+
+const
+  BAD_SOCK = {$IFDEF WINDOWS}TSock(not PtrUInt(0)){$ELSE}-1{$ENDIF};
+
 procedure SockInit;
 { ping: 1 = có trả lời, 0 = không trả lời, -1 = hệ thống không cho gửi ICMP (dùng thăm dò TCP thay thế) }
 function IcmpPing(Ip: TIPv4; TimeoutMs: Integer; out Ms: Integer; out Ttl: Integer): Integer;
@@ -44,6 +50,23 @@ function ReverseDns(Ip: TIPv4): string;
 { gửi magic packet Wake-on-LAN (UDP 9) tới Broadcast (mặc định 255.255.255.255) }
 function SendWol(const Mac: string; Broadcast: TIPv4 = $FFFFFFFF; Port: Word = 9): Boolean;
 
+{ ---- khối dựng giao thức (DNS, TLS, SSDP, SNMP…) – mọi hàm có giới hạn thời gian ---- }
+{ kết nối TCP; BAD_SOCK nếu không được }
+function SockConnect(Ip: TIPv4; Port: Word; TimeoutMs: Integer): TSock;
+{ gửi hết dữ liệu (TCP) }
+function SockSendAll(S: TSock; const Data: RawByteString): Boolean;
+{ đọc tới khi đủ MaxLen byte, hết giờ hoặc bên kia đóng; UntilLine = dừng khi gặp xuống dòng }
+function SockRecv(S: TSock; TimeoutMs, MaxLen: Integer; UntilLine: Boolean = False): RawByteString;
+{ đọc đúng N byte (False nếu hết giờ / đóng trước) }
+function SockRecvExact(S: TSock; N, TimeoutMs: Integer; out Data: RawByteString): Boolean;
+procedure SockClose(S: TSock);
+{ UDP: mở socket (Broadcast = cho gửi broadcast), gửi, nhận kèm địa chỉ nguồn }
+function UdpOpen(Broadcast: Boolean = False): TSock;
+function UdpSendTo(S: TSock; Ip: TIPv4; Port: Word; const Data: RawByteString): Boolean;
+function UdpRecvFrom(S: TSock; TimeoutMs: Integer; out FromIp: TIPv4; out FromPort: Word): RawByteString;
+{ TTL gói multicast (mặc định hệ thống 1) }
+procedure UdpSetMulticastTtl(S: TSock; Ttl: Integer);
+
 implementation
 
 uses
@@ -51,17 +74,9 @@ uses
   {$IFDEF WINDOWS}, Windows, WinSock2{$ENDIF}
   {$IFDEF UNIX}, BaseUnix, Unix, Sockets, tnk_sys{$ENDIF};
 
-{$IFDEF WINDOWS}
+{$IFNDEF WINDOWS}
 type
-  TSock = TSocket;
-const
-  BAD_SOCK = INVALID_SOCKET;
-{$ELSE}
-type
-  TSock = cint;
   TSockAddrIn = TInetSockAddr;
-const
-  BAD_SOCK = -1;
 {$ENDIF}
 
 var
@@ -870,6 +885,157 @@ begin
   finally
     CloseSock(s);
   end;
+end;
+
+{ ---------- khối dựng giao thức ---------- }
+
+function SockConnect(Ip: TIPv4; Port: Word; TimeoutMs: Integer): TSock;
+var
+  st: TPortState;
+  ms: Integer;
+begin
+  Result := ConnectTimed(Ip, Port, TimeoutMs, st, ms);
+  if (Result <> BAD_SOCK) and (st <> psOpen) then
+  begin
+    CloseSock(Result);
+    Result := BAD_SOCK;
+  end;
+end;
+
+function SockSendAll(S: TSock; const Data: RawByteString): Boolean;
+var
+  off, n: Integer;
+begin
+  Result := False;
+  off := 0;
+  while off < Length(Data) do
+  begin
+    if not WaitSock(S, True, 5000) then
+      Exit;
+    {$IFDEF WINDOWS}
+    n := send(S, Data[off + 1], Length(Data) - off, 0);
+    {$ELSE}
+    n := fpSend(S, @Data[off + 1], Length(Data) - off, 0);
+    {$ENDIF}
+    if n <= 0 then
+      Exit;
+    Inc(off, n);
+  end;
+  Result := True;
+end;
+
+function SockRecv(S: TSock; TimeoutMs, MaxLen: Integer; UntilLine: Boolean): RawByteString;
+var
+  buf: array[0..4095] of AnsiChar;
+  n: Integer;
+  t0: QWord;
+begin
+  Result := '';
+  t0 := GetTickCount64;
+  while (Length(Result) < MaxLen) and (MsSince(t0) < TimeoutMs) do
+  begin
+    if not WaitSock(S, False, Max(20, TimeoutMs - MsSince(t0))) then
+      Break;
+    {$IFDEF WINDOWS}
+    n := recv(S, buf, Min(SizeOf(buf), MaxLen - Length(Result)), 0);
+    {$ELSE}
+    n := fpRecv(S, @buf, Min(SizeOf(buf), MaxLen - Length(Result)), 0);
+    {$ENDIF}
+    if n <= 0 then
+      Break;
+    SetLength(Result, Length(Result) + n);
+    Move(buf, Result[Length(Result) - n + 1], n);
+    if UntilLine and (Pos(#10, Result) > 0) then
+      Break;
+  end;
+end;
+
+function SockRecvExact(S: TSock; N, TimeoutMs: Integer; out Data: RawByteString): Boolean;
+var
+  t0: QWord;
+  part: RawByteString;
+begin
+  Data := '';
+  t0 := GetTickCount64;
+  while (Length(Data) < N) and (MsSince(t0) < TimeoutMs) do
+  begin
+    part := SockRecv(S, TimeoutMs - MsSince(t0), N - Length(Data));
+    if part = '' then
+      Break;
+    Data := Data + part;
+  end;
+  Result := Length(Data) = N;
+end;
+
+procedure SockClose(S: TSock);
+begin
+  if S <> BAD_SOCK then
+    CloseSock(S);
+end;
+
+function UdpOpen(Broadcast: Boolean): TSock;
+var
+  one: LongInt;
+begin
+  Result := UdpSock;
+  if (Result <> BAD_SOCK) and Broadcast then
+  begin
+    one := 1;
+    {$IFDEF WINDOWS}
+    setsockopt(Result, SOL_SOCKET, SO_BROADCAST, @one, SizeOf(one));
+    {$ELSE}
+    fpSetSockOpt(Result, SOL_SOCKET, SO_BROADCAST, @one, SizeOf(one));
+    {$ENDIF}
+  end;
+end;
+
+function UdpSendTo(S: TSock; Ip: TIPv4; Port: Word; const Data: RawByteString): Boolean;
+begin
+  Result := (S <> BAD_SOCK) and (Data <> '') and UdpSend(S, Ip, Port, Data);
+end;
+
+function UdpRecvFrom(S: TSock; TimeoutMs: Integer; out FromIp: TIPv4; out FromPort: Word): RawByteString;
+var
+  buf: array[0..8191] of Byte;
+  n: Integer;
+  a: TSockAddrIn;
+  {$IFDEF WINDOWS}
+  al: LongInt;
+  {$ELSE}
+  al: TSockLen;
+  {$ENDIF}
+begin
+  Result := '';
+  FromIp := 0;
+  FromPort := 0;
+  if (S = BAD_SOCK) or not WaitSock(S, False, TimeoutMs) then
+    Exit;
+  FillChar(a, SizeOf(a), 0);
+  al := SizeOf(a);
+  {$IFDEF WINDOWS}
+  n := recvfrom(S, buf, SizeOf(buf), 0, PSockAddr(@a)^, al);
+  {$ELSE}
+  n := fpRecvFrom(S, @buf, SizeOf(buf), 0, @a, @al);
+  {$ENDIF}
+  if n > 0 then
+  begin
+    SetLength(Result, n);
+    Move(buf, Result[1], n);
+    FromIp := BEtoN(LongWord(a.sin_addr.s_addr));
+    FromPort := BEtoN(a.sin_port);
+  end;
+end;
+
+procedure UdpSetMulticastTtl(S: TSock; Ttl: Integer);
+var
+  v: LongInt;
+begin
+  v := Ttl;
+  {$IFDEF WINDOWS}
+  setsockopt(S, IPPROTO_IP, 10 {IP_MULTICAST_TTL}, @v, SizeOf(v));
+  {$ELSE}
+  fpSetSockOpt(S, IPPROTO_IP, {$IFDEF DARWIN}10{$ELSE}33{$ENDIF} {IP_MULTICAST_TTL}, @v, SizeOf(v));
+  {$ENDIF}
 end;
 
 end.

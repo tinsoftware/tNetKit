@@ -30,6 +30,9 @@ Trang sản phẩm: https://tinsoftware.net/app/tnetkit · Hỗ trợ: tinsoftwa
 11. [Bản dòng lệnh](#11-bản-dòng-lệnh)
 12. [Xử lý sự cố](#12-xử-lý-sự-cố)
 13. [Câu hỏi thường gặp](#13-câu-hỏi-thường-gặp)
+14. [Giám sát & cảnh báo](#14-giám-sát--cảnh-báo)
+15. [Kiểm tra an toàn](#15-kiểm-tra-an-toàn)
+16. [Trợ lý AI, MCP & máy chủ](#16-trợ-lý-ai-mcp--máy-chủ)
 
 ## 1. Cài đặt & mở lần đầu
 
@@ -45,7 +48,7 @@ Lần đầu mở, ô **Dải quét** đã điền sẵn dải mạng của máy
 - **Thanh đầu** (góc phải): Ngôn ngữ · Cỡ chữ · Hướng dẫn (F1) · Giới thiệu · Cài đặt. Khi có bản mới, nút **Có bản mới** hiện
   ở đầu dãy nút.
 - **Thanh quét:** ô **Dải quét**, ô **Cổng**, nút **QUÉT** (bấm lần nữa để dừng), **Xuất báo cáo**, nút **Card mạng**.
-- **Hàng thẻ:** Quét mạng · Kho thiết bị · Công cụ · Lịch sử · Cài đặt.
+- **Hàng thẻ:** Quét mạng · Kho thiết bị · Giám sát · An toàn · Công cụ · Lịch sử · Cài đặt.
 - **Thanh trạng thái** (dưới cùng): trạng thái, thanh tiến độ khi đang quét.
 
 Phím tắt: **F5** quét · **Esc** dừng · **Ctrl+F** lọc · **F2** đặt tên thiết bị · **F1** hướng dẫn mục đang xem · **Ctrl+,** cài đặt.
@@ -92,7 +95,8 @@ gần nhất, cùng **tên, nhóm, ghi chú** bạn đặt.
 - **Đặt tên & ghi chú** (F2 hoặc nhấp đúp): đặt tên dễ hiểu (VD *Máy in phòng kế toán*), xếp nhóm (Hạ tầng, Camera, Văn phòng…),
   ghi chú, đánh dấu **Đã duyệt**.
 - Cột **Trạng thái**: *Đang bật* (có trong lần quét gần nhất) · *Chưa duyệt* (thiết bị lạ chưa được bạn xác nhận).
-- **Xuất CSV** để mở bằng Excel.
+- **Xuất CSV** để mở bằng Excel; **Nhập CSV** để nạp tên / nhóm / ghi chú soạn sẵn (cùng cột với tệp xuất – chỉ cập nhật
+  dòng có thay đổi, thêm thiết bị chưa có).
 
 > 💡 Mẹo kiểm kê: sau lần quét đầu, duyệt hết thiết bị quen. Từ đó mỗi thiết bị **Chưa duyệt** mới xuất hiện là thứ cần kiểm tra.
 
@@ -104,6 +108,13 @@ gần nhất, cùng **tên, nhóm, ghi chú** bạn đặt.
 - **Máy tính subnet** – nhập `192.168.1.10/24` hoặc `10.0.0.1 255.255.0.0`: địa chỉ mạng, broadcast, dải máy, số máy.
 - **Wake-on-LAN** – bật máy tính từ xa bằng MAC. Máy cần cắm dây mạng và bật Wake-on-LAN trong BIOS.
 - **Card mạng** – IP, mặt nạ, gateway, MAC của các card mạng trên máy này.
+- **Traceroute / MTR** – đường đi tới một máy qua từng router (chặng), MTR đo mất gói & độ trễ từng chặng qua nhiều vòng.
+- **Tra DNS** – bản ghi A, AAAA, MX, TXT, NS, CNAME, SOA, SRV, CAA (gõ IP để tra tên ngược); chọn máy chủ DNS riêng nếu cần.
+- **SSL/TLS** – chứng chỉ (ai cấp, hết hạn ngày nào, tên miền khớp chưa), phiên bản TLS. Từ thẻ Quét mạng: nhấp phải › Kiểm tra SSL/TLS.
+- **Tiêu đề HTTP** – mã trả lời, chuỗi chuyển hướng, tiêu đề bảo mật còn thiếu (HSTS, CSP, X-Frame-Options…).
+- **WHOIS · IP công cộng** – tra chủ sở hữu IP / tên miền / số AS (RDAP) và xem IP công cộng của mạng bạn. Cần Internet.
+- **Nhận diện thiết bị** – nghe mDNS & SSDP/UPnP để biết tên, hãng, model (TV, máy in, NAS…); đọc SNMP v2c (tên, mô tả, thời
+  gian chạy) khi bạn nhập community của thiết bị mình quản lý.
 
 ## 7. Lịch sử & so sánh
 
@@ -122,6 +133,8 @@ Nút **Mở kết quả** đưa lần quét đó về thẻ Quét mạng; **Báo
 - **Quét:** số luồng (mặc định 64), thời gian chờ (mặc định 700 ms), tra tên DNS, hỏi tên NetBIOS, đọc banner, lưu lịch sử.
   Mạng Wi-Fi yếu nên giảm còn 32 luồng; quét qua VPN / chi nhánh xa nên tăng thời gian chờ lên 1500–3000 ms.
 - **Phạm vi & nhật ký:** xem mục 9.
+- **Cảnh báo & lịch quét:** xem mục 14.
+- **Trợ lý AI & máy chủ:** MCP, cổng bảng điều khiển web, mã truy cập, hỏi tên mDNS (.local) khi quét, SNMP community – xem mục 16.
 
 Bấm **LƯU CÀI ĐẶT** để áp dụng. Đổi ngôn ngữ / cỡ chữ: app hỏi mở lại.
 
@@ -141,6 +154,8 @@ Bấm **LƯU CÀI ĐẶT** để áp dụng. Đổi ngôn ngữ / cỡ chữ: ap
   trình duyệt, **Ctrl+P** để in hoặc lưu PDF.
 - **CSV** – mở bằng Excel (đúng dấu tiếng Việt).
 - **JSON** – cho phần mềm khác đọc.
+- **Sơ đồ mạng (HTML)** – sơ đồ Internet › router › thiết bị theo loại, mở bằng trình duyệt (báo cáo HTML cũng kèm sơ đồ).
+- **Sao chép tóm tắt cho trợ lý AI** – xem mục 16.
 
 ## 11. Bản dòng lệnh
 
@@ -167,3 +182,54 @@ nên làm ngoài giờ.
 (kho thiết bị), `history/` (các lần quét), `audit.log`. Không gửi đi đâu.
 
 **Loại thiết bị đoán sai?** Việc đoán dựa trên cổng mở và nhà sản xuất nên có thể sai – đặt tên và nhóm trong Kho thiết bị.
+
+## 14. Giám sát & cảnh báo
+
+**Thẻ Giám sát** theo dõi liên tục những máy quan trọng (router, máy chủ, camera, trang web nội bộ):
+
+- Gõ **mục tiêu**: `192.168.1.1` (ping) · `192.168.1.10:3389` (cổng TCP) · `https://intranet.congty.local` (trang web), đặt tên
+  và chu kỳ kiểm tra (giây) rồi bấm **Thêm**. Từ thẻ Quét mạng: nhấp phải thiết bị › **Thêm vào giám sát**.
+- Bảng hiện trạng thái *Hoạt động* / *Mất kết nối*, độ trễ gần đây, tỉ lệ hoạt động. **Kiểm tra ngay**, **Tạm dừng / chạy**, **Xóa**.
+- Một mục chỉ bị coi là mất kết nối khi lỗi **nhiều lần liền** (tránh báo nhầm), có lại ngay lần đầu trả lời.
+
+**Cảnh báo** (Cài đặt › Cảnh báo & lịch quét) gửi qua **Telegram** (mã bot + chat id), **email** (máy chủ SMTP) hoặc **webhook**
+(POST JSON tới hệ thống của bạn – Slack, Teams, n8n…). Mỗi kênh có nút **Gửi thử**. Chọn loại cảnh báo:
+
+- **Thiết bị lạ** – thiết bị chưa có trong Kho thiết bị xuất hiện.
+- **MAC router thay đổi** – cổng mặc định đổi địa chỉ MAC, hoặc một MAC mang nhiều IP: có thể bị thay thiết bị hoặc **giả mạo ARP**.
+- **Thiết bị đổi cổng mở** · **Thiết bị đã duyệt không còn thấy** · **Mất kết nối** / có lại của mục giám sát.
+
+**Lịch quét:** bật *Tự quét định kỳ*, chọn dải và chu kỳ (phút) – app tự quét khi đang mở và gửi cảnh báo. Bật **Bấm đóng cửa sổ =
+thu nhỏ xuống khay** để lịch quét và giám sát chạy tiếp khi đóng cửa sổ (thoát hẳn: nhấp phải biểu tượng ở khay › Thoát). Muốn chạy cả
+khi không đăng nhập máy: dùng bản dòng lệnh `--agent` (mục 16).
+
+Mật khẩu email, mã bot Telegram được mã hóa trong `settings.json` (Windows: DPAPI theo tài khoản máy tính).
+
+## 15. Kiểm tra an toàn
+
+**Thẻ An toàn** rà kết quả quét gần nhất để tìm cấu hình rủi ro – **chỉ đọc**: không đăng nhập, không thử mật khẩu, không khai
+thác lỗ hổng, không thay đổi gì trên thiết bị.
+
+- Bấm **KIỂM TRA AN TOÀN**. Mỗi phát hiện có mức (*Cao / Trung bình / Thấp / Thông tin*), giải thích và **cách khắc phục**;
+  mỗi địa chỉ có điểm 0–100 và hạng A–F.
+- Những gì được kiểm tra: giao thức cũ không mã hóa (Telnet, FTP…), cổng quản trị lộ (RDP, SMB, VNC…), cơ sở dữ liệu mở cổng ra
+  mạng, chứng chỉ SSL/TLS hết hạn / tự ký / phiên bản TLS cũ, phần mềm có thể cũ theo banner (*nghi ngờ – cần kiểm tra bản vá*).
+- **Thăm dò xác nhận** (tùy chọn): gửi thêm gói vô hại để xác nhận – SMB1, VNC không mật khẩu, Redis / Docker / Elasticsearch /
+  Memcached mở không xác thực, UPnP. Phát hiện đã xác nhận ghi *Đã xác nhận*, còn lại là *Nghi ngờ*.
+- **Báo cáo HTML** xuất danh sách phát hiện để gửi bộ phận IT. Báo cáo quét (mục 10) cũng kèm phần kiểm tra an toàn.
+
+Phát hiện mức Cao được gửi như cảnh báo (nếu đã bật kênh gửi).
+
+## 16. Trợ lý AI, MCP & máy chủ
+
+- **Sao chép tóm tắt cho trợ lý AI** (Xuất báo cáo): chép tóm tắt mạng (thiết bị, cổng rủi ro, thay đổi, phát hiện) dạng văn bản
+  để dán vào ChatGPT, Claude, Gemini… và hỏi tiếp. Xem lại trước khi gửi nếu có tên máy nội bộ.
+- **MCP** (Cài đặt › Trợ lý AI & máy chủ): tNetKit là máy chủ **MCP** (Model Context Protocol) để trợ lý AI trên máy bạn (Claude
+  Desktop, Cursor, VS Code…) tự hỏi tNetKit: kho thiết bị, lần quét gần nhất, so sánh, tra DNS, kiểm tra TLS, kiểm tra an toàn…
+  Bấm **Sao chép** cấu hình mẫu rồi dán vào cấu hình MCP của trợ lý. Công cụ quét chỉ bật khi tích **Cho trợ lý AI quét mạng**,
+  và vẫn theo phạm vi được phép (mục 9), ghi nhật ký. tNetKit không tự gửi dữ liệu cho dịch vụ AI nào.
+- **Bảng điều khiển web** (chỉ xem): `tNetKit-cli --serve` mở trang tại `http://127.0.0.1:8765` – giám sát, cảnh báo gần đây,
+  lần quét gần nhất, sơ đồ mạng. Mở cho máy khác (`--bind 0.0.0.0`) thì bắt buộc **mã truy cập** (Cài đặt › Trợ lý AI & máy chủ ›
+  Tạo mã mới; mở `…/?token=<mã>` một lần).
+- **Chạy nền trên máy chủ:** `tNetKit-cli --agent --target 192.168.1.0/24 --every 60` = lịch quét + giám sát + gửi cảnh báo,
+  chạy như dịch vụ (Task Scheduler / systemd). Thêm `--serve` để có bảng điều khiển. Xem [huong-dan-dong-lenh.md](huong-dan-dong-lenh.md).
