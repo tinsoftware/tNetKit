@@ -399,7 +399,7 @@ def page(md_name, lang):
 <html lang="{lang}"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
 <title>{html.escape(title)}</title><style>{CSS}</style></head>
 <body>
-<header>{logo}<div><div class="brand"><b>t</b>VideoAuto</div><div class="sub">{tx['sub']}</div></div>
+<header>{logo}<div><div class="brand"><b>t</b>NetKit</div><div class="sub">{tx['sub']}</div></div>
 <span class="sp"></span><input id="q" type="search" placeholder="{tx['search']}" aria-label="{tx['search']}">{other}</header>
 <div class="wrap"><nav aria-label="{tx['toc']}">{nav}</nav>
 <main>{body}
