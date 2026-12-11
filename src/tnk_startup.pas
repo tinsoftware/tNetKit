@@ -30,7 +30,7 @@ uses
 const
   RUN_KEY = 'Software\Microsoft\Windows\CurrentVersion\Run';
   RUN_NAME = 'tNetKit';
-  MAC_ID = 'net.tinsoftware.tvideoauto';
+  MAC_ID = 'net.tinsoftware.tnetkit';
 
 function StartupExe: string;
 var
@@ -58,7 +58,7 @@ begin
   Result := GetEnvironmentVariable('XDG_CONFIG_HOME');
   if Result = '' then
     Result := IncludeTrailingPathDelimiter(GetUserDir) + '.config';
-  Result := IncludeTrailingPathDelimiter(Result) + 'autostart/tvideoauto.desktop';
+  Result := IncludeTrailingPathDelimiter(Result) + 'autostart/tnetkit.desktop';
   {$ENDIF}
 end;
 

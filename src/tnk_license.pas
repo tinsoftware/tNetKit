@@ -20,12 +20,12 @@ const
   LICENSE_API_DEFAULT = 'https://tbox.tinsoftware.net/api/tkit';
   { mã app trong hệ bản quyền chung tKit – mã của app khác (tiền tố khác) không mở được app này }
   KIT_APP = 'tnk';
-  LICENSE_BUY_URL = 'https://tinsoftware.net/app/tvideoauto#mua';   // khung Mua bản quyền Pro (gói, giá → trang thanh toán tBox)
+  LICENSE_BUY_URL = 'https://tinsoftware.net/app/tnetkit#mua';   // khung Mua bản quyền Pro (gói, giá → trang thanh toán tBox)
   { trang giao dịch tBox (đường dẫn tiếng Anh, bản tiếng Anh dưới /en/): mua trực tiếp · kích hoạt máy KHÔNG có Internet –
     khách nhập mã ngắn + "Mã máy này" trên điện thoại / máy khác → nhận mã dài GẮN máy này (máy chủ đếm số máy như online).
     Khách mua lẻ chỉ nhận mã ngắn; mã dài không gắn máy chỉ quản trị cấp tay. }
-  LICENSE_SHOP_URL = 'https://tbox.tinsoftware.net/buy/tvideoauto';
-  LICENSE_ACTIVATE_URL = 'https://tbox.tinsoftware.net/activate/tvideoauto';
+  LICENSE_SHOP_URL = 'https://tbox.tinsoftware.net/buy/tnetkit';
+  LICENSE_ACTIVATE_URL = 'https://tbox.tinsoftware.net/activate/tnetkit';
 
 { Link trang kích hoạt máy không có Internet, điền sẵn mã máy này (và mã ngắn nếu có) – để hiện / sao chép / mã QR trong màn hình Kích hoạt Pro }
 function OfflineActivateUrl(const AKey: string = ''; En: Boolean = False): string;

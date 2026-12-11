@@ -392,7 +392,7 @@ begin
     Result := ExeDir + 'data' + PathDelim
   else
   begin
-    // cố định theo tên app (không theo tên exe) → tNetKit.exe và tNetKit-cli.exe dùng chung bảng kênh
+    // cố định theo tên app (không theo tên exe) → tNetKit.exe và tNetKit-cli.exe dùng chung dữ liệu
     {$IF defined(WINDOWS)}
     Result := EnvUtf8('LOCALAPPDATA');
     if Result = '' then
