@@ -1,0 +1,12 @@
+{
+  "name": "tnetkit-web",
+  "private": true,
+  "description": "tNetKit – bản web (Cloudflare Worker): tnetkit.tinsoftware.net – bộ công cụ mạng trên trình duyệt (subnet, MAC, sơ đồ mạng, DNS, WHOIS, kiểm tra web & cổng)",
+  "type": "module",
+  "scripts": {
+    "dev": "npx wrangler dev",
+    "deploy": "npx wrangler deploy",
+    "test": "node --test test/*.test.js",
+    "oui": "npm i --no-save oui-data && node scripts/build-oui.mjs"
+  }
+}

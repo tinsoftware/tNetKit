@@ -1,0 +1,118 @@
+# tNetKit – quy ước khi phát triển
+
+> Gọi tắt khi trao đổi với AI: **tnk**. Giao diện, tài liệu, commit luôn ghi tên thật **tNetKit**.
+> Thương hiệu & quy tắc chung hệ sinh thái tinsoftware: skill **TS-SKILL** (`.claude/skills/ts-skill/SKILL.md`, bản gốc ở repo
+> `tinsoftware/tVietCalendar` – sửa bên đó trước rồi chép sang), tóm tắt `docs/BRAND.md`, `docs/DESIGN.md`.
+> **Giao diện app PC theo tGKIT** – `docs/tGKIT.md` (bản gốc ở tFolderAudit, sửa ở đó rồi chép y nguyên sang): hộp thoại theo mẫu
+> thanh đầu · nội dung cuộn · chân cố định, không ký hiệu ô vuông, thử ở 1400×1000 & 1280×620.
+
+## Ghi nhớ – vai trò của Claude
+
+- Ý tưởng là của người dùng; Claude **tư vấn** để làm đúng chuẩn, đúng thuật ngữ, đề xuất cách tốt hơn khi thấy chưa ổn.
+  Tham chiếu tool cùng loại (Advanced IP Scanner, Angry IP Scanner, Fing, Nmap/Zenmap, Lansweeper) về bố cục & quy trình –
+  **không chép** giao diện / tên / dữ liệu của họ.
+- Mục tiêu **ra thị trường quốc tế**: mọi chữ hiển thị dịch được (Tiếng Việt + English trước), thuật ngữ theo `docs/thuat-ngu.md`.
+- Thương hiệu: chữ **t** đỏ `#F87171` (nền sáng) / vàng `#FDE047` (nền tối) + phần còn lại xanh `#3d9bff`; phông Chakra Petch
+  (tiêu đề, nút, số) + Exo 2 (nội dung); biểu tượng Lucide; nút chính viết HOA; dữ liệu cá nhân (tên / nhóm / ghi chú người dùng
+  đặt cho thiết bị) xanh lá `#3E8C66`; nhà phát triển "tinsoftware" (https://tinsoftware.net · tinsoftware89@gmail.com).
+- Trang giới thiệu: `https://tinsoftware.net/app/tnetkit` (`AppUrl`); tên miền riêng dự kiến `tnetkit.tinsoftware.net` (bản web / máy chủ – GĐ sau).
+- **Pháp lý – phạm vi quét:** chỉ quét mạng người dùng quản lý hoặc được cho phép bằng văn bản (`ScopeNote` trong `tnk_brand.pas`).
+  Mặc định **chỉ dải nội bộ** (`IsPrivateIp`); địa chỉ công cộng phải bật `AllowPublic` hoặc nằm trong `ExtraScope` (`CheckScope`),
+  dòng lệnh trả mã 3 khi bị chặn. Mọi lần quét / quét cổng / Wake-on-LAN / SNMP / nhận diện / kiểm tra an toàn / đổi phạm vi ghi `audit.log` (`AuditLog`).
+  Kiểm tra an toàn chỉ đọc: thăm dò vô hại, không đăng nhập, không đoán community SNMP. **Không** thêm:
+  dò mật khẩu, khai thác lỗ hổng, quét né tường lửa (SYN ẩn, phân mảnh, giả nguồn), tấn công từ chối dịch vụ, thu thập ngoài phạm vi.
+- **Giấy phép bên thứ ba:** không nhúng Nmap (NPSL), không phân phối Npcap bản miễn phí, không lấy mã GPL / AGPL (Wireshark, OpenVAS)
+  vào app đóng. Dữ liệu OUI: gói npm `oui-data` (BSD-2) → `assets/tnk_data.res` – ghi công ở hộp Giới thiệu.
+- Không đưa dữ liệu thật của người dùng (dải IP, tên máy, MAC công ty) vào repo / ảnh chụp – dùng dữ liệu mẫu `TNK_DEMO=1`
+  (dải tài liệu 192.168.1.0/24, MAC giả) hoặc 127.0.0.x.
+
+## Sản phẩm
+
+- **GĐ1 – Bản máy tính** (đang làm – `docs/gd1-desktop.md`): Windows 10+ (phát hành), Linux / macOS (mã nguồn chạy được), Lazarus / Free Pascal,
+  portable, **không cần Npcap, không cần quyền quản trị**. Quét dải → kho thiết bị → so sánh thay đổi → báo cáo HTML tiếng Việt;
+  công cụ ping / quét cổng / subnet / Wake-on-LAN; bản dòng lệnh cho lịch quét định kỳ.
+- 0.2–0.6 (đã làm, chưa phát hành – `docs/gd1-desktop.md` mục *Lộ trình*): cảnh báo Telegram / email / webhook + lịch quét + khay,
+  công cụ chẩn đoán (traceroute / MTR, DNS, TLS, HTTP, RDAP, mDNS / SSDP / SNMP), giám sát uptime, sơ đồ mạng, kiểm tra an toàn chỉ đọc,
+  MCP cho trợ lý AI, `--agent` / `--serve`. Sau 1.0: nhiều chi nhánh, bản web; **không** bắt gói / chặn chủ động khi chưa bàn lại (Npcap, quyền quản trị).
+
+## Kiến trúc (src/)
+
+| Unit | Vai trò | LCL? |
+|---|---|---|
+| `tnk_brand` | tên, phiên bản, màu, logo SVG, `PrivacyNote`, `ScopeNote` | không |
+| `tnk_sys` | `DataDir` (`TNK_DATA`), `TLineProcess`, `FindTool`, khóa 1 phiên, `RelaunchSelf` | không |
+| `tnk_net` | IPv4: `ParseTargets` (CIDR / khoảng / tên máy, tối đa `MAX_SCAN_HOSTS`), `CalcSubnet`, `IsPrivateIp`, `ListIfaces` (Windows `GetAdaptersInfo`; Unix `getifaddrs` + `/proc/net/route`), `ResolveHost`, MAC | không |
+| `tnk_sock` | thăm dò mạng: `IcmpPing` (Windows `IcmpSendEcho`; Unix ICMP DGRAM – cần `ping_group_range`, không có thì -1), `TcpSweep` (connect không chặn, lô 32), `TcpBanner`, `NetBiosQuery` (UDP 137), `ArpLookup` (Windows `SendARP`) / `ReadArpTable` (`/proc/net/arp`, `arp -an`), `ReverseDns`, `SendWol` | không |
+| `tnk_oui` | `VendorOf(mac)` – tra nhị phân trên tài nguyên `OUI_DB` (zlib), "MAC ngẫu nhiên" khi bit quản lý cục bộ | không |
+| `tnk_ports` | bảng 64 dịch vụ TCP (`SVCS`: tên, mô tả, mức rủi ro 0/1/2), bộ `quick` / `common` / `all`, `ParsePorts`, `BannerProbe` | không |
+| `tnk_scan` | `TScanner` (luồng điều phối + nhóm `TScanWorker`): ICMP → TCP cổng thăm dò → ARP → NetBIOS / DNS / nhà sản xuất / cổng → `GuessKind`; `Version`, `Snapshot` (bản sao) | không |
+| `tnk_model` | `TSettings`, `TKnown` (kho thiết bị, khóa = MAC hoặc `ip:x`), `TStore` (settings.json, inventory.json), lịch sử `history/scan-*.json`, `DiffScans`, `CheckScope`, `AuditLog`, xuất CSV / JSON / HTML | không |
+| `tnk_cli` | bản dòng lệnh (`--scan`, `--ports`, `--ping`, `--subnet`, `--wol`, `--vendor`, `--history`, `--diff`, `--inventory`, `--alert`, `--monitor`, `--agent`, `--serve`, `--mcp`…) | không |
+| `tnk_clitools` | lệnh công cụ chẩn đoán (`--dns`, `--trace`, `--mtr`, `--tls`, `--http`, `--whois`, `--public-ip`, `--discover`, `--snmp`, `--audit`) + đăng ký 9 công cụ MCP | không |
+| `tnk_types` | `TEmitProc` dùng chung | không |
+| `tnk_jobs` | `RunScanJob` (quét + lưu + cảnh báo, dùng chung CLI / lịch quét / MCP), `LoadLastScan`, `TJobThread` | không |
+| `tnk_watch` | cảnh báo: `BuildScanAlerts` (thiết bị lạ, MAC router đổi / giả mạo ARP, đổi cổng, biến mất), gửi Telegram / SMTP / webhook qua curl (`-K` tệp cấu hình – không lộ mật khẩu trên dòng lệnh), `alerts.log` | không |
+| `tnk_monitor` | giám sát ping / TCP / HTTP (`monitors.json`, luồng nền, sự kiện đổi trạng thái sau N lần lỗi) | không |
+| `tnk_topo` | sơ đồ mạng tự động SVG / HTML (khi chưa vẽ sơ đồ) | không |
+| `tnk_netmap` | `TNetMap` – sơ đồ mạng vẽ tay: thiết bị + dây, `MergeScan` (dựng / cập nhật từ lần quét), `AutoLayout`, JSON `kind:netmap` (dùng chung bản web), SVG / HTML, `netmap.json` | không |
+| `tnk_dns`, `tnk_trace`, `tnk_discover`, `tnk_tls`, `tnk_webtools` | DNS (UDP tự dựng gói), traceroute / MTR, mDNS / SSDP / SNMP v2c, bắt tay TLS đọc chứng chỉ, HTTP / RDAP / IP công cộng (curl) | không |
+| `tnk_secaudit` | kiểm tra an toàn **chỉ đọc** (`AuditDevices`, điểm / hạng, `FindingsHtml`) | không |
+| `tnk_mcp` | máy chủ MCP stdio (JSON-RPC) – 13 công cụ lõi + công cụ đăng ký thêm; công cụ quét chỉ khi `McpScan`, theo `CheckScope` | không |
+| `tnk_serve` | bảng điều khiển web chỉ xem (`fphttpserver`, GET, mã truy cập khi không phải 127.0.0.1) | không |
+| `tnk_mapview` | thẻ Sơ đồ mạng: `TMapCanvas` (kéo, nối dây, phóng to, hoàn tác) + `TMapPanel` (thanh công cụ, xuất PNG / SVG / HTML / JSON, tự lưu) | có |
+| `tnk_panels` | thẻ Giám sát, An toàn, 6 trang công cụ mới, `TBgTask` (luồng nền công cụ / gửi cảnh báo) | có |
+| `tnk_update`, `tnk_license`, `tnk_ed25519`, `tnk_sha256` | tự cập nhật 3 nguồn; mã kích hoạt tKit (`TNK1-…`, chép tFolderAudit) | không |
+| `tnk_i18n`, `tnk_guide` | `_()` + bản dịch nhúng; Hướng dẫn nhúng `assets/tnk_guide.res` | không |
+| `tnk_ui`, `tnk_field`, `tnk_combo`, `tnk_menu`, `tnk_subnav`, `tnk_assets` | bộ giao diện tGKIT (chép tVideoAuto) | có |
+| `tnk_promo` | ô giới thiệu app tinsoftware ở thanh trạng thái (`SISTER_APPS`) | có |
+| `tnk_guideform` | cửa sổ Hướng dẫn tự vẽ (`ShowGuide(gkUser / gkCli, mục)`), F1 mở mục của thẻ đang xem | có |
+| `tnk_dialogs` | Giới thiệu (`ShowAbout`), Đặt tên & ghi chú thiết bị (`EditDeviceInfo`), sửa thiết bị trên sơ đồ (`EditMapNode`) | có |
+| `tnk_main` | cửa sổ chính: thanh quét, thẻ Quét mạng · Kho thiết bị · Sơ đồ mạng · Giám sát · An toàn · Công cụ · Lịch sử · Cài đặt, khay hệ thống, lịch quét | có |
+
+- Luồng nền (**`TScanner`**, `TToolTask`, `TBgTask`, `TJobThread`, `TMonitorThread`, `TUpdTask`) **không gọi ngược** vào giao diện: đồng hồ 300 ms hỏi `Version` / `Finished` rồi vẽ lại.
+- `Store.Lock` khi sửa `Settings` / kho thiết bị từ nhiều nơi; không giữ khóa trong lúc chờ mạng.
+- Không cần quyền quản trị: không dùng raw socket / pcap. Thêm kỹ thuật dò mới phải giữ điều này (hoặc tách thành tùy chọn rõ ràng).
+
+## Bản web (`web/`)
+
+- Cloudflare Worker `tnetkit` → `tnetkit.tinsoftware.net` (Workers Builds: root `web/`, `npx wrangler deploy`); không khoá bí mật.
+- Công cụ chạy trên trình duyệt: subnet, tra MAC (`public/oui.json` – `npm run oui` từ `oui-data`), **sơ đồ mạng**
+  (`public/netmap.js` + `mapedit.js`, JSON `kind:netmap` **giống** `tnk_netmap` – đổi trường thì sửa cả hai). Qua Worker (`src/api.js`, chỉ GET,
+  giới hạn lượt): IP của tôi, DNS (DoH), kiểm tra web (chặn SSRF – không gọi IP nội bộ), WHOIS (RDAP, bỏ email / SĐT),
+  cổng mở **chỉ IP của chính người xem** (`CF-Connecting-IP`, không nhận tham số host, bỏ cổng 25).
+- Kiểm tra: `cd web && npm test`; chạy thử `npx wrangler dev`; thử 400px & 1280px, sáng / tối, vi / en.
+
+## Quy ước mã
+
+- Giao diện dựng bằng code (không .lfm); DPI: `S()`; cỡ chữ `FS(pt)`; màu / phông / biểu tượng: `src/tnk_ui.pas`, hằng thương hiệu `src/tnk_brand.pas`.
+- Biểu tượng Lucide trong `assets/tnk_assets.res` – **biểu tượng mới phải thêm tên vào `ICONS` trong `scripts/gen_assets.py`
+  rồi chạy `scripts/build-assets.sh`** (commit cả `.res`). Biểu tượng loại thiết bị: `KindIcon` (`tnk_scan`) – bộ màu `D`.
+- Lõi không phụ thuộc LCL để `tnkcli` build bằng `fpc` thường. Biến cục bộ không đặt tên `s` / `Icon` / `Hint` / `Text` / `Left` /
+  `Top` trong form (trùng `S()` / thuộc tính TForm). Tập hợp Pascal chỉ chứa 0–255: **không** viết `Port in [443, 8443]`.
+- **i18n:** chuỗi hiển thị viết tiếng Việt trong `_('…')`, **không quá 255 byte**; sửa xong chạy `python3 scripts/i18n.py` rồi **dịch mục mới
+  trong `lang/en.po`** theo `docs/thuat-ngu.md` (commit `.pot`, `.po`, `src/tnk_lang_data.inc`). Chuỗi kỹ thuật: `{noi18n}` cuối dòng.
+  CI chạy `scripts/i18n.py --check`.
+- Thêm trường vào cài đặt / thiết bị: sửa `TSettings` / `TKnown` + `Load` / `Save` (`tnk_model`), trang Cài đặt (`BuildSettingsTab`,
+  `LoadSettingsUI`, `SaveSettingsClick`), cờ CLI nếu cần.
+- Dịch vụ / cổng mới: thêm một dòng `SVCS` (`tnk_ports`) – mô tả trong `_()`, mức rủi ro: 0 thường · 1 quản trị từ xa · 2 giao thức cũ không mã hóa.
+- Ô chọn: `TTnkCombo`; ô số: `TTnkSpin`; menu: `TTnkPopup` + `SetIcons`; bảng: `WrapBox` sau khi đặt Parent + Align.
+- Nút trong hộp thoại: nút lề phải đặt `Tag := 1` trong chân `MakeFooter` (`TFooterPanel.Resize` xếp lại) – không neo `akRight` lúc tạo.
+- Thanh đầu: nút `bkGhost` chỉ biểu tượng – Ngôn ngữ · Cỡ chữ · Hướng dẫn · Giới thiệu · Cài đặt (ngoài cùng phải); nút cập nhật chỉ hiện khi có bản mới.
+
+## Kiểm tra
+
+- Linux: `lazbuild --ws=gtk2 tnk.lpi`; dòng lệnh `fpc -O2 -dTNK_CONSOLE -Fusrc -FUlib/cli -FEbin tnkcli.lpr`.
+- **Mã chỉ-Windows** (`IcmpSendEcho`, `SendARP`, `GetAdaptersInfo`, Winsock): kiểm tra biên dịch bằng `bash scripts/cross-win64.sh`
+  (biên dịch chéo `bin/tNetKit.exe` trên Linux, lần đầu ~5 phút).
+- **Chạy thử bản dòng lệnh** (dịch vụ giả trên 127.0.0.1, không cần mạng ngoài): `bash tests/e2e.sh`.
+- Ảnh giao diện: `TNK_DATA=<thư mục tạm> TNK_DEMO=1 TNK_TAB=0..7 xvfb-run ./bin/tNetKit` (0 Quét mạng · 1 Kho thiết bị · 2 Sơ đồ mạng · 3 Giám sát ·
+  4 An toàn · 5 Công cụ · 6 Lịch sử · 7 Cài đặt); `TNK_TOOL=0..10` (trang Công cụ: Ping · Quét cổng · Subnet · WoL · Card mạng ·
+  Traceroute/MTR · DNS · SSL/TLS · HTTP · WHOIS · Nhận diện), `TNK_SETPAGE=0..4` (Chung · Quét · Phạm vi · Cảnh báo & lịch quét · Trợ lý AI & máy chủ), `TNK_DLG=about|edit`,
+  `TNK_SCAN=<dải>` (tự quét khi mở). `TNK_DATA` cũng tắt tự kiểm tra cập nhật.
+- `Application.Scaled := False` (tnk.lpr): kích thước đã nhân DPI qua `S()`.
+- Tự cập nhật: `UpdateRepo` (`tinsoftware/tNetKit-releases`) → `UpdateRepo2` (`tinsoftware/tNetKit`) → `UpdateJsonUrl` (tinsoftware.net).
+- Phát hành: Actions › Run workflow › tích *Phát hành bản mới* – số tự tăng `VERSION` + `.n` (0.1.0, 0.1.1…). **Không** tự đổi
+  `VERSION` khi chủ dự án chưa yêu cầu.
+- **Hướng dẫn sử dụng** `docs/huong-dan-su-dung.md` (vi) + `docs/user-guide.md` (en) + `docs/huong-dan-dong-lenh.md`: đổi tính năng →
+  **sửa cả 2 bản** rồi chạy `scripts/build-guide.sh` (commit `assets/guide/*` + `assets/tnk_guide.res`; CI `gen_guide.py --check`).
+  Giữ số mục giống nhau ở 2 bản – F1 tra theo số mục (`TabSec`: Quét mạng 3 · Kho thiết bị 5 · Sơ đồ mạng 17 · Giám sát 14 · An toàn 15 · Công cụ 6 · Lịch sử 7 · Cài đặt 8).

@@ -1,0 +1,101 @@
+# tNetKit – Bản dòng lệnh
+
+`tNetKit-cli` (Windows: `tNetKit-cli.exe` cạnh `tNetKit.exe`; Linux: `tnkcli`) chạy không mở cửa sổ: dùng cho máy chủ, lịch quét định kỳ (cron, Task
+Scheduler), hoặc ghép vào script. Dữ liệu (kho thiết bị, lịch sử, nhật ký) dùng chung với bản giao diện.
+
+> ⚠️ Chỉ quét mạng bạn quản lý hoặc được cho phép bằng văn bản. Địa chỉ công cộng bị chặn (mã thoát 3) trừ khi thêm
+> `--allow-public` hoặc đã cho phép trong Cài đặt. Mọi lần quét được ghi vào `audit.log`.
+
+## 1. Lệnh
+
+| Lệnh | Việc làm |
+|---|---|
+| `--ifaces` | Liệt kê card mạng: IP, mặt nạ, gateway, MAC, dải quét gợi ý |
+| `--scan <dải>` | Quét dải: `192.168.1.0/24`, `192.168.1.10-50`, `10.0.0.5`, nhiều dải cách dấu phẩy |
+| `--ports <máy> [--port-list cổng]` | Quét cổng một máy (`common` mặc định, `quick`, `all`, `22,80,8000-8100`) |
+| `--ping <máy> [-n số]` | Ping (mặc định 4 lần) |
+| `--subnet <ip/prefix>` | Máy tính subnet |
+| `--wol <MAC> [--bcast ip]` | Gửi gói Wake-on-LAN |
+| `--vendor <MAC>` | Tra nhà sản xuất theo MAC |
+| `--history` | Các lần quét đã lưu |
+| `--diff` | So sánh 2 lần quét gần nhất cùng dải |
+| `--inventory` | Kho thiết bị |
+| `--check-update` | Kiểm tra bản mới |
+| `--version`, `--help` | Phiên bản, trợ giúp |
+
+**Cảnh báo, giám sát, máy chủ**
+
+| Lệnh | Việc làm |
+|---|---|
+| `--scan <dải> --alert` | Quét rồi gửi cảnh báo (thiết bị lạ, MAC router đổi, đổi cổng, thiết bị biến mất) qua kênh đã cài |
+| `--test-alert telegram\|email\|webhook` | Gửi thử một kênh cảnh báo |
+| `--alerts [n]` | n cảnh báo gần đây (mặc định 30) |
+| `--monitor list` | Danh sách mục giám sát |
+| `--monitor add <mục tiêu> [--name x] [--every 60]` | Thêm: `192.168.1.1` (ping), `192.168.1.10:3389` (cổng TCP), `https://…` (web) |
+| `--monitor del <mã>` | Xóa mục giám sát |
+| `--monitor check` | Kiểm tra mọi mục một lần (mã thoát 1 nếu có mục mất kết nối) |
+| `--agent [--target <dải>] [--every 60]` | Chạy nền: lịch quét mỗi N phút + giám sát + gửi cảnh báo; Ctrl+C để dừng |
+| `--serve [--port 8765] [--bind 127.0.0.1]` | Bảng điều khiển web chỉ xem (ghép với `--agent` được) |
+| `--serve-token` | In mã truy cập (bắt buộc khi `--bind` không phải 127.0.0.1) |
+| `--mcp` / `--mcp-config` | Máy chủ MCP cho trợ lý AI (stdio) / in cấu hình mẫu |
+| `--topology <file.html> [--target <dải>]` | Sơ đồ mạng từ lần quét gần nhất (thêm vào `--scan` cũng được) |
+| `--export-inventory <file.csv>` / `--import-inventory <file.csv>` | Xuất / nhập kho thiết bị |
+
+**Công cụ chẩn đoán**
+
+| Lệnh | Việc làm |
+|---|---|
+| `--dns <tên> [--type A,MX\|all] [--server <ip>]` | Tra DNS (gõ IP để tra tên ngược) |
+| `--trace <máy> [--hops 30]` | Dò đường đi (traceroute) |
+| `--mtr <máy> [--rounds 10]` | Đo mất gói & độ trễ từng chặng |
+| `--tls <máy[:cổng]>` | Kiểm tra SSL/TLS & chứng chỉ (mặc định cổng 443) |
+| `--http <url>` | Mã trả lời, chuyển hướng, tiêu đề bảo mật còn thiếu |
+| `--whois <ip\|tên miền\|AS>` | Tra RDAP (cần Internet) |
+| `--public-ip` | IP công cộng của mạng này (cần Internet) |
+| `--discover [--wait 3000]` | Nhận diện thiết bị qua mDNS & SSDP/UPnP |
+| `--snmp <máy> [--community public]` | Đọc thông tin hệ thống SNMP v2c (theo phạm vi được phép) |
+| `--audit [--target <dải>]` | Kiểm tra an toàn chỉ đọc trên lần quét gần nhất |
+
+## 2. Tùy chọn khi quét
+
+| Tùy chọn | Ý nghĩa |
+|---|---|
+| `--port-list quick\|common\|all\|none\|<danh sách>` | Cổng quét trên mỗi máy (mặc định `quick`) |
+| `--threads N` | Số luồng (1–256) |
+| `--timeout ms` | Thời gian chờ mỗi lần thăm dò |
+| `--no-dns`, `--no-netbios` | Bỏ tra tên |
+| `--banners` | Đọc banner dịch vụ |
+| `--csv f`, `--json f`, `--html f` | Xuất kết quả |
+| `--no-save` | Không lưu lịch sử / kho thiết bị |
+| `--allow-public` | Cho quét địa chỉ công cộng (chỉ khi đã được phép) |
+| `--lang vi\|en` | Ngôn ngữ đầu ra |
+
+Biến môi trường `TNK_DATA` đổi thư mục dữ liệu.
+
+## 3. Ví dụ
+
+```
+tNetKit-cli --ifaces
+tNetKit-cli --scan 192.168.1.0/24 --port-list quick --html bao-cao.html
+tNetKit-cli --ports 192.168.1.10 --port-list 22,80,443,3389 --banners
+tNetKit-cli --ping router.lan -n 10
+tNetKit-cli --wol AA:BB:CC:DD:EE:FF --bcast 192.168.1.255
+tNetKit-cli --monitor add https://intranet.congty.local --name "Intranet" --every 120
+tNetKit-cli --tls mail.congty.local:993
+tNetKit-cli --agent --serve --target 192.168.1.0/24 --every 60
+```
+
+Quét định kỳ mỗi sáng 7:30 (Linux, cron):
+
+```
+30 7 * * 1-5  /opt/tnetkit/tNetKit-cli --scan 192.168.1.0/24 --html /srv/bao-cao/mang-$(date +\%F).html
+```
+
+## 4. Mã thoát
+
+| Mã | Ý nghĩa |
+|---|---|
+| 0 | Thành công |
+| 1 | Lỗi khác (không có trả lời, không kiểm tra được bản mới, gửi cảnh báo lỗi, `--monitor check` có mục mất kết nối…) |
+| 2 | Tham số sai / không tìm thấy máy |
+| 3 | Bị chặn vì ngoài phạm vi được phép |

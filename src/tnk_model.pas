@@ -1,0 +1,1314 @@
+{ tNetKit – dữ liệu của app (portable – tnk_sys.DataDir): cài đặt, kho thiết bị (tên / ghi chú / nhóm người dùng đặt,
+  lần đầu / lần cuối thấy), lịch sử quét + so sánh hai lần quét, xuất CSV / JSON / HTML, nhật ký kiểm toán,
+  phạm vi được phép quét. Không phụ thuộc LCL.
+  Tệp: settings.json · inventory.json · history/scan-YYYYMMDD-HHNNSS.json · audit.log }
+unit tnk_model;
+
+{$mode objfpc}{$H+}
+
+interface
+
+uses
+  Classes, SysUtils, fpjson, tnk_net, tnk_scan;
+
+type
+  TSettings = class
+  public
+    Lang: string;
+    Zoom: Integer;
+    ShowPromo: Boolean;
+    AutoUpdate: Boolean;
+    SkipVersion: string;
+    Proxy: string;
+    Threads, TimeoutMs: Integer;
+    PortSpec: string;          // '' · quick · common · all · danh sách
+    Resolve, NetBios, Banners: Boolean;
+    LastTarget: string;
+    RecentTargets: TStringList;
+    { phạm vi được phép quét: trống = chỉ dải nội bộ (RFC 1918…); AllowPublic = cho quét cả IP công cộng (đã được phép) }
+    AllowPublic: Boolean;
+    ExtraScope: string;        // dải công cộng được phép thêm, VD "203.0.113.0/28"
+    SaveHistory: Boolean;
+    { cảnh báo (tnk_watch): bật chung, từng loại }
+    AlertOn, AlertNew, AlertArp, AlertPorts, AlertGone: Boolean;
+    { kênh gửi: Telegram (bot), email (SMTP qua curl), webhook (POST JSON) – mật khẩu / mã lưu dạng Protect }
+    TgToken, TgChat: string;
+    SmtpHost, SmtpUser, SmtpPass, SmtpFrom, SmtpTo: string;
+    SmtpPort, SmtpSec: Integer;   // SmtpSec: 0 không mã hóa · 1 STARTTLS · 2 SSL/TLS
+    Webhook: string;
+    { lịch quét trong app: dải, mỗi N phút }
+    SchedOn: Boolean;
+    SchedTarget: string;
+    SchedEvery: Integer;
+    TrayClose: Boolean;           // bấm đóng = ẩn xuống khay (để lịch quét / giám sát chạy tiếp)
+    GatewayMacs: TStringList;     // ip=mac router đã thấy – phát hiện đổi MAC / giả mạo ARP
+    { nhận diện sâu khi quét: mDNS / SSDP (UPnP); SNMP v2c chỉ khi người dùng nhập community }
+    DeepIdentify: Boolean;
+    SnmpCommunity: string;
+    { trợ lý AI qua MCP: cho phép công cụ quét (vẫn theo phạm vi được phép) }
+    McpScan: Boolean;
+    { bảng điều khiển web (--serve): cổng, mã truy cập }
+    ServePort: Integer;
+    ServeToken: string;
+    constructor Create;
+    destructor Destroy; override;
+    procedure Remember(const Target: string);
+  end;
+
+  { thiết bị đã biết – khóa = MAC (cùng mạng LAN) hoặc "ip:<địa chỉ>" khi không có MAC }
+  TKnown = class
+  public
+    Key: string;
+    Mac, LastIp, LastName, LastVendor: string;
+    Name, Note, Group: string;  // người dùng tự đặt – dữ liệu cá nhân (tô xanh lá)
+    Approved: Boolean;          // đã duyệt (không phải "thiết bị lạ")
+    FirstSeen, LastSeen: TDateTime;
+    Kind: Integer;
+  end;
+
+  TDiffKind = (dfNew, dfGone, dfIpChanged, dfPortsChanged);
+  TDiffItem = record
+    Kind: TDiffKind;
+    Key, Ip, OldIp, Name, Detail: string;
+  end;
+  TDiffArray = array of TDiffItem;
+
+  THistEntry = record
+    FileName: string;
+    When: TDateTime;
+    Target: string;
+    Alive: Integer;
+  end;
+  THistArray = array of THistEntry;
+
+  TStore = class
+  private
+    FLock: TRTLCriticalSection;
+    FKnown: TStringList;         // Key → TKnown
+    function SettingsFile: string;
+    function InventoryFile: string;
+  public
+    Settings: TSettings;
+    constructor Create;
+    destructor Destroy; override;
+    procedure Lock;
+    procedure Unlock;
+    procedure Load;
+    procedure Save;
+    procedure SaveInventory;
+    function HistoryDir: string;
+    { kho thiết bị }
+    function KnownCount: Integer;
+    function KnownAt(I: Integer): TKnown;
+    function FindKnown(const Key: string): TKnown;
+    { ghi nhận kết quả quét vào kho: thiết bị mới → thêm; đã có → cập nhật lần cuối thấy. Trả về số thiết bị mới. }
+    function MergeScan(const Devs: TDeviceArray; When: TDateTime): Integer;
+    procedure SetUserInfo(const Key, AName, ANote, AGroup: string; AApproved: Boolean);
+    procedure DeleteKnown(const Key: string);
+  end;
+
+{ khóa thiết bị trong kho }
+function DevKey(D: TDevice): string;
+{ phạm vi: dải ngoài vùng nội bộ (mà chưa cho phép) – '' nếu hợp lệ; trả về IP đầu tiên bị chặn }
+function CheckScope(const Targets: string; const S: TSettings; out Blocked: string): Boolean;
+procedure AuditLog(const Action, Detail: string);
+function AuditFile: string;
+
+{ lịch sử quét }
+function SaveScan(const Target: string; When: TDateTime; const Devs: TDeviceArray): string;
+function LoadScan(const FileName: string; out Target: string; out When: TDateTime): TDeviceArray;
+function ListHistory: THistArray;
+{ so sánh hai lần quét (Old có thể rỗng) }
+function DiffScans(const OldDevs, NewDevs: TDeviceArray): TDiffArray;
+function DiffKindName(K: TDiffKind): string;
+
+{ xuất }
+procedure ExportCsv(const FileName: string; const Devs: TDeviceArray);
+procedure ExportJson(const FileName, Target: string; When: TDateTime; const Devs: TDeviceArray);
+procedure ExportHtml(const FileName, Target: string; When: TDateTime; const Devs: TDeviceArray;
+  const Diff: TDiffArray);
+function DevicesToJson(const Devs: TDeviceArray): TJSONArray;
+{ kho thiết bị ↔ CSV (Excel): key, mac, ip, tên máy, nhà sản xuất, tên, nhóm, ghi chú, đã duyệt, lần đầu, lần cuối }
+procedure ExportInventoryCsv(const FileName: string);
+{ nhập CSV (cùng cột; tối thiểu cột mac hoặc ip) – cập nhật tên / nhóm / ghi chú / duyệt, thêm thiết bị chưa có }
+function ImportInventoryCsv(const FileName: string; out Added, Updated: Integer; out Err: string): Boolean;
+function ReadText(const FN: string): string;
+procedure WriteText(const FN, S: string);
+
+var
+  nNote, nGroup: string;
+  nAppr: Boolean;
+  Store: TStore;
+
+implementation
+
+uses
+  jsonparser, DateUtils, StrUtils, Math, tnk_sys, tnk_brand, tnk_i18n, tnk_ports;
+
+const
+  ISO = 'yyyy"-"mm"-"dd"T"hh":"nn":"ss';
+
+function DtToStr(D: TDateTime): string;
+begin
+  if D = 0 then
+    Result := ''
+  else
+    Result := FormatDateTime(ISO, D);
+end;
+
+function StrToDt(const S: string): TDateTime;
+begin
+  Result := 0;
+  if S <> '' then
+    TryISO8601ToDate(S, Result, False);
+end;
+
+function ReadText(const FN: string): string;
+var
+  fs: TFileStream;
+begin
+  Result := '';
+  if not FileExists(FN) then
+    Exit;
+  fs := TFileStream.Create(FN, fmOpenRead or fmShareDenyNone);
+  try
+    SetLength(Result, fs.Size);
+    if fs.Size > 0 then
+      fs.ReadBuffer(Result[1], fs.Size);
+  finally
+    fs.Free;
+  end;
+end;
+
+procedure WriteText(const FN, S: string);
+var
+  fs: TFileStream;
+  tmp: string;
+begin
+  ForceDirectories(ExtractFileDir(FN));
+  tmp := FN + '.tmp';
+  fs := TFileStream.Create(tmp, fmCreate);
+  try
+    if S <> '' then
+      fs.WriteBuffer(S[1], Length(S));
+  finally
+    fs.Free;
+  end;
+  if FileExists(FN) then
+    DeleteFile(FN);
+  RenameFile(tmp, FN);
+end;
+
+function ParseJson(const S: string): TJSONData;
+begin
+  Result := nil;
+  if Trim(S) = '' then
+    Exit;
+  try
+    Result := GetJSON(S);
+  except
+    Result := nil;
+  end;
+end;
+
+{ ---------- TSettings ---------- }
+
+constructor TSettings.Create;
+begin
+  Lang := 'auto';
+  Zoom := 110;
+  ShowPromo := True;
+  AutoUpdate := True;
+  Threads := 64;
+  TimeoutMs := 700;
+  PortSpec := 'quick';
+  Resolve := True;
+  NetBios := True;
+  Banners := False;
+  SaveHistory := True;
+  RecentTargets := TStringList.Create;
+  AlertOn := True;
+  AlertNew := True;
+  AlertArp := True;
+  AlertPorts := False;
+  AlertGone := False;
+  SmtpPort := 587;
+  SmtpSec := 1;
+  SchedEvery := 60;
+  GatewayMacs := TStringList.Create;
+  DeepIdentify := True;
+  McpScan := True;
+  ServePort := 8765;
+end;
+
+destructor TSettings.Destroy;
+begin
+  RecentTargets.Free;
+  GatewayMacs.Free;
+  inherited Destroy;
+end;
+
+procedure TSettings.Remember(const Target: string);
+var
+  i: Integer;
+begin
+  LastTarget := Target;
+  i := RecentTargets.IndexOf(Target);
+  if i >= 0 then
+    RecentTargets.Delete(i);
+  RecentTargets.Insert(0, Target);
+  while RecentTargets.Count > 12 do
+    RecentTargets.Delete(RecentTargets.Count - 1);
+end;
+
+{ ---------- TStore ---------- }
+
+constructor TStore.Create;
+begin
+  InitCriticalSection(FLock);
+  Settings := TSettings.Create;
+  FKnown := TStringList.Create;
+  FKnown.Sorted := True;
+  FKnown.Duplicates := dupIgnore;
+  FKnown.OwnsObjects := True;
+end;
+
+destructor TStore.Destroy;
+begin
+  FKnown.Free;
+  Settings.Free;
+  DoneCriticalSection(FLock);
+  inherited Destroy;
+end;
+
+procedure TStore.Lock;
+begin
+  EnterCriticalSection(FLock);
+end;
+
+procedure TStore.Unlock;
+begin
+  LeaveCriticalSection(FLock);
+end;
+
+function TStore.SettingsFile: string;
+begin
+  Result := DataDir + 'settings.json';
+end;
+
+function TStore.InventoryFile: string;
+begin
+  Result := DataDir + 'inventory.json';
+end;
+
+function TStore.HistoryDir: string;
+begin
+  Result := DataDir + 'history' + PathDelim;
+end;
+
+procedure TStore.Load;
+var
+  j: TJSONData;
+  o: TJSONObject;
+  a: TJSONArray;
+  i: Integer;
+  k: TKnown;
+  e: TJSONObject;
+begin
+  j := ParseJson(ReadText(SettingsFile));
+  if j is TJSONObject then
+  begin
+    o := TJSONObject(j);
+    with Settings do
+    begin
+      Lang := o.Get('lang', Lang);
+      Zoom := o.Get('zoom', Zoom);
+      ShowPromo := o.Get('showPromo', ShowPromo);
+      AutoUpdate := o.Get('autoUpdate', AutoUpdate);
+      SkipVersion := o.Get('skipVersion', SkipVersion);
+      Proxy := o.Get('proxy', Proxy);
+      Threads := o.Get('threads', Threads);
+      TimeoutMs := o.Get('timeoutMs', TimeoutMs);
+      PortSpec := o.Get('ports', PortSpec);
+      Resolve := o.Get('resolve', Resolve);
+      NetBios := o.Get('netbios', NetBios);
+      Banners := o.Get('banners', Banners);
+      LastTarget := o.Get('lastTarget', LastTarget);
+      AllowPublic := o.Get('allowPublic', AllowPublic);
+      ExtraScope := o.Get('extraScope', ExtraScope);
+      SaveHistory := o.Get('saveHistory', SaveHistory);
+      AlertOn := o.Get('alertOn', AlertOn);
+      AlertNew := o.Get('alertNew', AlertNew);
+      AlertArp := o.Get('alertArp', AlertArp);
+      AlertPorts := o.Get('alertPorts', AlertPorts);
+      AlertGone := o.Get('alertGone', AlertGone);
+      TgToken := o.Get('tgToken', TgToken);
+      TgChat := o.Get('tgChat', TgChat);
+      SmtpHost := o.Get('smtpHost', SmtpHost);
+      SmtpPort := o.Get('smtpPort', SmtpPort);
+      SmtpSec := o.Get('smtpSec', SmtpSec);
+      SmtpUser := o.Get('smtpUser', SmtpUser);
+      SmtpPass := o.Get('smtpPass', SmtpPass);
+      SmtpFrom := o.Get('smtpFrom', SmtpFrom);
+      SmtpTo := o.Get('smtpTo', SmtpTo);
+      Webhook := o.Get('webhook', Webhook);
+      SchedOn := o.Get('schedOn', SchedOn);
+      SchedTarget := o.Get('schedTarget', SchedTarget);
+      SchedEvery := Max(5, o.Get('schedEvery', SchedEvery));
+      TrayClose := o.Get('trayClose', TrayClose);
+      DeepIdentify := o.Get('deepIdentify', DeepIdentify);
+      SnmpCommunity := o.Get('snmpCommunity', SnmpCommunity);
+      McpScan := o.Get('mcpScan', McpScan);
+      ServePort := o.Get('servePort', ServePort);
+      ServeToken := o.Get('serveToken', ServeToken);
+      GatewayMacs.CommaText := o.Get('gatewayMacs', '');
+      a := o.Find('recent') as TJSONArray;
+      if a <> nil then
+        for i := 0 to a.Count - 1 do
+          RecentTargets.Add(a.Strings[i]);
+    end;
+  end;
+  j.Free;
+
+  FKnown.Clear;
+  j := ParseJson(ReadText(InventoryFile));
+  if (j is TJSONObject) and (TJSONObject(j).Find('devices') is TJSONArray) then
+  begin
+    a := TJSONArray(TJSONObject(j).Find('devices'));
+    for i := 0 to a.Count - 1 do
+      if a[i] is TJSONObject then
+      begin
+        e := TJSONObject(a[i]);
+        k := TKnown.Create;
+        k.Key := e.Get('key', '');
+        k.Mac := e.Get('mac', '');
+        k.LastIp := e.Get('ip', '');
+        k.LastName := e.Get('host', '');
+        k.LastVendor := e.Get('vendor', '');
+        k.Name := e.Get('name', '');
+        k.Note := e.Get('note', '');
+        k.Group := e.Get('group', '');
+        k.Approved := e.Get('approved', False);
+        k.Kind := e.Get('kind', 0);
+        k.FirstSeen := StrToDt(e.Get('first', ''));
+        k.LastSeen := StrToDt(e.Get('last', ''));
+        if k.Key <> '' then
+          FKnown.AddObject(k.Key, k)
+        else
+          k.Free;
+      end;
+  end;
+  j.Free;
+end;
+
+procedure TStore.Save;
+var
+  o: TJSONObject;
+  a: TJSONArray;
+  i: Integer;
+begin
+  o := TJSONObject.Create;
+  try
+    Lock;
+    try
+      with Settings do
+      begin
+        o.Add('lang', Lang);
+        o.Add('zoom', Zoom);
+        o.Add('showPromo', ShowPromo);
+        o.Add('autoUpdate', AutoUpdate);
+        o.Add('skipVersion', SkipVersion);
+        o.Add('proxy', Proxy);
+        o.Add('threads', Threads);
+        o.Add('timeoutMs', TimeoutMs);
+        o.Add('ports', PortSpec);
+        o.Add('resolve', Resolve);
+        o.Add('netbios', NetBios);
+        o.Add('banners', Banners);
+        o.Add('lastTarget', LastTarget);
+        o.Add('allowPublic', AllowPublic);
+        o.Add('extraScope', ExtraScope);
+        o.Add('saveHistory', SaveHistory);
+        o.Add('alertOn', AlertOn);
+        o.Add('alertNew', AlertNew);
+        o.Add('alertArp', AlertArp);
+        o.Add('alertPorts', AlertPorts);
+        o.Add('alertGone', AlertGone);
+        o.Add('tgToken', TgToken);
+        o.Add('tgChat', TgChat);
+        o.Add('smtpHost', SmtpHost);
+        o.Add('smtpPort', SmtpPort);
+        o.Add('smtpSec', SmtpSec);
+        o.Add('smtpUser', SmtpUser);
+        o.Add('smtpPass', SmtpPass);
+        o.Add('smtpFrom', SmtpFrom);
+        o.Add('smtpTo', SmtpTo);
+        o.Add('webhook', Webhook);
+        o.Add('schedOn', SchedOn);
+        o.Add('schedTarget', SchedTarget);
+        o.Add('schedEvery', SchedEvery);
+        o.Add('trayClose', TrayClose);
+        o.Add('deepIdentify', DeepIdentify);
+        o.Add('snmpCommunity', SnmpCommunity);
+        o.Add('mcpScan', McpScan);
+        o.Add('servePort', ServePort);
+        o.Add('serveToken', ServeToken);
+        o.Add('gatewayMacs', GatewayMacs.CommaText);
+        a := TJSONArray.Create;
+        for i := 0 to RecentTargets.Count - 1 do
+          a.Add(RecentTargets[i]);
+        o.Add('recent', a);
+      end;
+    finally
+      Unlock;
+    end;
+    try
+      WriteText(SettingsFile, o.FormatJSON);
+    except
+      // thư mục chỉ đọc – bỏ qua
+    end;
+  finally
+    o.Free;
+  end;
+end;
+
+procedure TStore.SaveInventory;
+var
+  o, e: TJSONObject;
+  a: TJSONArray;
+  i: Integer;
+  k: TKnown;
+begin
+  o := TJSONObject.Create;
+  try
+    o.Add('app', AppName);
+    o.Add('version', 1);
+    a := TJSONArray.Create;
+    Lock;
+    try
+      for i := 0 to FKnown.Count - 1 do
+      begin
+        k := TKnown(FKnown.Objects[i]);
+        e := TJSONObject.Create;
+        e.Add('key', k.Key);
+        e.Add('mac', k.Mac);
+        e.Add('ip', k.LastIp);
+        e.Add('host', k.LastName);
+        e.Add('vendor', k.LastVendor);
+        e.Add('name', k.Name);
+        e.Add('note', k.Note);
+        e.Add('group', k.Group);
+        e.Add('approved', k.Approved);
+        e.Add('kind', k.Kind);
+        e.Add('first', DtToStr(k.FirstSeen));
+        e.Add('last', DtToStr(k.LastSeen));
+        a.Add(e);
+      end;
+    finally
+      Unlock;
+    end;
+    o.Add('devices', a);
+    try
+      WriteText(InventoryFile, o.FormatJSON);
+    except
+    end;
+  finally
+    o.Free;
+  end;
+end;
+
+function TStore.KnownCount: Integer;
+begin
+  Result := FKnown.Count;
+end;
+
+function TStore.KnownAt(I: Integer): TKnown;
+begin
+  Result := TKnown(FKnown.Objects[I]);
+end;
+
+function TStore.FindKnown(const Key: string): TKnown;
+var
+  i: Integer;
+begin
+  i := FKnown.IndexOf(Key);
+  if i >= 0 then
+    Result := TKnown(FKnown.Objects[i])
+  else
+    Result := nil;
+end;
+
+function DevKey(D: TDevice): string;
+begin
+  if D.Mac <> '' then
+    Result := D.Mac
+  else
+    Result := 'ip:' + D.IpText;
+end;
+
+function TStore.MergeScan(const Devs: TDeviceArray; When: TDateTime): Integer;
+var
+  i: Integer;
+  k: TKnown;
+  key: string;
+begin
+  Result := 0;
+  Lock;
+  try
+    for i := 0 to High(Devs) do
+    begin
+      if not Devs[i].Alive then
+        Continue;
+      key := DevKey(Devs[i]);
+      k := FindKnown(key);
+      if k = nil then
+      begin
+        k := TKnown.Create;
+        k.Key := key;
+        k.FirstSeen := When;
+        FKnown.AddObject(key, k);
+        Inc(Result);
+      end;
+      k.Mac := Devs[i].Mac;
+      k.LastIp := Devs[i].IpText;
+      if Devs[i].DisplayName <> '' then
+        k.LastName := Devs[i].DisplayName;
+      if Devs[i].Vendor <> '' then
+        k.LastVendor := Devs[i].Vendor;
+      k.Kind := Ord(Devs[i].Kind);
+      k.LastSeen := When;
+    end;
+  finally
+    Unlock;
+  end;
+end;
+
+procedure TStore.SetUserInfo(const Key, AName, ANote, AGroup: string; AApproved: Boolean);
+var
+  k: TKnown;
+begin
+  Lock;
+  try
+    k := FindKnown(Key);
+    if k = nil then
+    begin
+      k := TKnown.Create;
+      k.Key := Key;
+      k.FirstSeen := Now;
+      k.LastSeen := Now;
+      if Copy(Key, 1, 3) = 'ip:' then
+        k.LastIp := Copy(Key, 4, MaxInt)
+      else
+        k.Mac := Key;
+      FKnown.AddObject(Key, k);
+    end;
+    k.Name := AName;
+    k.Note := ANote;
+    k.Group := AGroup;
+    k.Approved := AApproved;
+  finally
+    Unlock;
+  end;
+end;
+
+procedure TStore.DeleteKnown(const Key: string);
+var
+  i: Integer;
+begin
+  Lock;
+  try
+    i := FKnown.IndexOf(Key);
+    if i >= 0 then
+      FKnown.Delete(i);
+  finally
+    Unlock;
+  end;
+end;
+
+{ ---------- phạm vi & nhật ký ---------- }
+
+function CheckScope(const Targets: string; const S: TSettings; out Blocked: string): Boolean;
+var
+  t, extra: TIpArray;
+  err: string;
+  i, j: Integer;
+  ok: Boolean;
+begin
+  Blocked := '';
+  Result := True;
+  if S.AllowPublic then
+    Exit;
+  if not ParseTargets(Targets, t, err) then
+    Exit;   // lỗi cú pháp báo ở chỗ khác
+  extra := nil;
+  if Trim(S.ExtraScope) <> '' then
+    ParseTargets(S.ExtraScope, extra, err);
+  for i := 0 to High(t) do
+    if not IsPrivateIp(t[i]) then
+    begin
+      ok := False;
+      for j := 0 to High(extra) do
+        if extra[j] = t[i] then
+        begin
+          ok := True;
+          Break;
+        end;
+      if not ok then
+      begin
+        Blocked := IpToStr(t[i]);
+        Exit(False);
+      end;
+    end;
+end;
+
+function AuditFile: string;
+begin
+  Result := DataDir + 'audit.log';
+end;
+
+procedure AuditLog(const Action, Detail: string);
+var
+  f: TextFile;
+  u: string;
+begin
+  u := EnvUtf8('USERNAME');
+  if u = '' then
+    u := EnvUtf8('USER');
+  try
+    ForceDirectories(DataDir);
+    AssignFile(f, AuditFile);
+    if FileExists(AuditFile) then
+      Append(f)
+    else
+      Rewrite(f);
+    try
+      WriteLn(f, NowStamp, #9, u, #9, Action, #9, Detail);
+    finally
+      CloseFile(f);
+    end;
+  except
+  end;
+end;
+
+{ ---------- lịch sử ---------- }
+
+function DevToJson(D: TDevice): TJSONObject;
+var
+  p: TJSONArray;
+  i: Integer;
+begin
+  Result := TJSONObject.Create;
+  Result.Add('ip', D.IpText);
+  Result.Add('alive', D.Alive);
+  Result.Add('method', D.Method);
+  Result.Add('rtt', D.RttMs);
+  Result.Add('ttl', D.Ttl);
+  Result.Add('mac', D.Mac);
+  Result.Add('vendor', D.Vendor);
+  Result.Add('host', D.HostName);
+  Result.Add('netbios', D.NbName);
+  Result.Add('workgroup', D.NbGroup);
+  Result.Add('kind', Ord(D.Kind));
+  Result.Add('os', D.OsGuess);
+  Result.Add('self', D.IsSelf);
+  Result.Add('gateway', D.IsGateway);
+  Result.Add('portsScanned', D.PortsScanned);
+  p := TJSONArray.Create;
+  for i := 0 to High(D.Ports) do
+    p.Add(TJSONObject.Create(['port', D.Ports[i].Port, 'service', ServiceName(D.Ports[i].Port),
+      'banner', D.Ports[i].Banner]));
+  Result.Add('ports', p);
+end;
+
+function JsonToDev(O: TJSONObject): TDevice;
+var
+  p: TJSONArray;
+  i: Integer;
+  ip: TIPv4;
+begin
+  Result := TDevice.Create;
+  if StrToIp(O.Get('ip', ''), ip) then
+    Result.Ip := ip;
+  Result.Alive := O.Get('alive', True);
+  Result.Method := O.Get('method', '');
+  Result.RttMs := O.Get('rtt', -1);
+  Result.Ttl := O.Get('ttl', 0);
+  Result.Mac := O.Get('mac', '');
+  Result.Vendor := O.Get('vendor', '');
+  Result.HostName := O.Get('host', '');
+  Result.NbName := O.Get('netbios', '');
+  Result.NbGroup := O.Get('workgroup', '');
+  Result.Kind := TDevKind(EnsureRange(O.Get('kind', 0), 0, Ord(High(TDevKind))));
+  Result.OsGuess := O.Get('os', '');
+  Result.IsSelf := O.Get('self', False);
+  Result.IsGateway := O.Get('gateway', False);
+  Result.PortsScanned := O.Get('portsScanned', False);
+  Result.Done := True;
+  if O.Find('ports') is TJSONArray then
+  begin
+    p := TJSONArray(O.Find('ports'));
+    SetLength(Result.Ports, p.Count);
+    for i := 0 to p.Count - 1 do
+      if p[i] is TJSONObject then
+      begin
+        Result.Ports[i].Port := TJSONObject(p[i]).Get('port', 0);
+        Result.Ports[i].Banner := TJSONObject(p[i]).Get('banner', '');
+      end;
+  end;
+end;
+
+function DevicesToJson(const Devs: TDeviceArray): TJSONArray;
+var
+  i: Integer;
+begin
+  Result := TJSONArray.Create;
+  for i := 0 to High(Devs) do
+    Result.Add(DevToJson(Devs[i]));
+end;
+
+function ScanJson(const Target: string; When: TDateTime; const Devs: TDeviceArray): TJSONObject;
+var
+  n, i: Integer;
+begin
+  n := 0;
+  for i := 0 to High(Devs) do
+    if Devs[i].Alive then
+      Inc(n);
+  Result := TJSONObject.Create;
+  Result.Add('app', AppName);
+  Result.Add('appVersion', AppVersion);
+  Result.Add('target', Target);
+  Result.Add('time', DtToStr(When));
+  Result.Add('alive', n);
+  Result.Add('devices', DevicesToJson(Devs));
+end;
+
+function SaveScan(const Target: string; When: TDateTime; const Devs: TDeviceArray): string;
+var
+  o: TJSONObject;
+begin
+  Result := Store.HistoryDir + 'scan-' + FormatDateTime('yyyymmdd"-"hhnnss', When) + '.json';
+  o := ScanJson(Target, When, Devs);
+  try
+    WriteText(Result, o.FormatJSON);
+  finally
+    o.Free;
+  end;
+end;
+
+function LoadScan(const FileName: string; out Target: string; out When: TDateTime): TDeviceArray;
+var
+  j: TJSONData;
+  a: TJSONArray;
+  i, n: Integer;
+begin
+  Result := nil;
+  Target := '';
+  When := 0;
+  j := ParseJson(ReadText(FileName));
+  try
+    if not (j is TJSONObject) then
+      Exit;
+    Target := TJSONObject(j).Get('target', '');
+    When := StrToDt(TJSONObject(j).Get('time', ''));
+    if TJSONObject(j).Find('devices') is TJSONArray then
+    begin
+      a := TJSONArray(TJSONObject(j).Find('devices'));
+      SetLength(Result, a.Count);
+      n := 0;
+      for i := 0 to a.Count - 1 do
+        if a[i] is TJSONObject then
+        begin
+          Result[n] := JsonToDev(TJSONObject(a[i]));
+          Inc(n);
+        end;
+      SetLength(Result, n);
+    end;
+  finally
+    j.Free;
+  end;
+end;
+
+function ListHistory: THistArray;
+var
+  sr: TSearchRec;
+  sl: TStringList;
+  i: Integer;
+  j: TJSONData;
+begin
+  Result := nil;
+  sl := TStringList.Create;
+  try
+    if FindFirst(Store.HistoryDir + 'scan-*.json', faAnyFile, sr) = 0 then
+    begin
+      repeat
+        sl.Add(sr.Name);
+      until FindNext(sr) <> 0;
+      FindClose(sr);
+    end;
+    sl.Sort;
+    SetLength(Result, sl.Count);
+    // mới nhất trước
+    for i := 0 to sl.Count - 1 do
+    begin
+      Result[i].FileName := Store.HistoryDir + sl[sl.Count - 1 - i];
+      j := ParseJson(ReadText(Result[i].FileName));
+      if j is TJSONObject then
+      begin
+        Result[i].Target := TJSONObject(j).Get('target', '');
+        Result[i].When := StrToDt(TJSONObject(j).Get('time', ''));
+        Result[i].Alive := TJSONObject(j).Get('alive', 0);
+      end;
+      j.Free;
+    end;
+  finally
+    sl.Free;
+  end;
+end;
+
+function DiffKindName(K: TDiffKind): string;
+begin
+  case K of
+    dfNew: Result := _('Thiết bị mới');
+    dfGone: Result := _('Không còn thấy');
+    dfIpChanged: Result := _('Đổi địa chỉ IP');
+  else
+    Result := _('Đổi cổng mở');
+  end;
+end;
+
+function DiffScans(const OldDevs, NewDevs: TDeviceArray): TDiffArray;
+var
+  i, j, n: Integer;
+  found: Boolean;
+  d: TDiffItem;
+
+  procedure Add(const X: TDiffItem);
+  begin
+    SetLength(Result, n + 1);
+    Result[n] := X;
+    Inc(n);
+  end;
+
+begin
+  Result := nil;
+  n := 0;
+  for i := 0 to High(NewDevs) do
+  begin
+    if not NewDevs[i].Alive then
+      Continue;
+    found := False;
+    for j := 0 to High(OldDevs) do
+      if OldDevs[j].Alive and (DevKey(OldDevs[j]) = DevKey(NewDevs[i])) then
+      begin
+        found := True;
+        if OldDevs[j].Ip <> NewDevs[i].Ip then
+        begin
+          d := Default(TDiffItem);
+          d.Kind := dfIpChanged;
+          d.Key := DevKey(NewDevs[i]);
+          d.Ip := NewDevs[i].IpText;
+          d.OldIp := OldDevs[j].IpText;
+          d.Name := NewDevs[i].DisplayName;
+          d.Detail := d.OldIp + ' › ' + d.Ip;
+          Add(d);
+        end;
+        if OldDevs[j].PortsScanned and NewDevs[i].PortsScanned and
+          (OldDevs[j].PortsText(9999) <> NewDevs[i].PortsText(9999)) then
+        begin
+          d := Default(TDiffItem);
+          d.Kind := dfPortsChanged;
+          d.Key := DevKey(NewDevs[i]);
+          d.Ip := NewDevs[i].IpText;
+          d.Name := NewDevs[i].DisplayName;
+          d.Detail := IfThen(OldDevs[j].PortsText(40) = '', '–', OldDevs[j].PortsText(40)) + ' › ' +
+            IfThen(NewDevs[i].PortsText(40) = '', '–', NewDevs[i].PortsText(40));
+          Add(d);
+        end;
+        Break;
+      end;
+    if not found then
+    begin
+      d := Default(TDiffItem);
+      d.Kind := dfNew;
+      d.Key := DevKey(NewDevs[i]);
+      d.Ip := NewDevs[i].IpText;
+      d.Name := NewDevs[i].DisplayName;
+      d.Detail := NewDevs[i].Vendor;
+      Add(d);
+    end;
+  end;
+  for j := 0 to High(OldDevs) do
+  begin
+    if not OldDevs[j].Alive then
+      Continue;
+    found := False;
+    for i := 0 to High(NewDevs) do
+      if NewDevs[i].Alive and (DevKey(NewDevs[i]) = DevKey(OldDevs[j])) then
+      begin
+        found := True;
+        Break;
+      end;
+    if not found then
+    begin
+      d := Default(TDiffItem);
+      d.Kind := dfGone;
+      d.Key := DevKey(OldDevs[j]);
+      d.Ip := OldDevs[j].IpText;
+      d.Name := OldDevs[j].DisplayName;
+      d.Detail := OldDevs[j].Vendor;
+      Add(d);
+    end;
+  end;
+end;
+
+{ ---------- xuất ---------- }
+
+function CsvCell(const S: string): string;
+begin
+  if (Pos(',', S) > 0) or (Pos('"', S) > 0) or (Pos(#10, S) > 0) then
+    Result := '"' + StringReplace(S, '"', '""', [rfReplaceAll]) + '"'
+  else
+    Result := S;
+end;
+
+function UserName(D: TDevice): string;
+var
+  k: TKnown;
+begin
+  Result := '';
+  if Store = nil then
+    Exit;
+  k := Store.FindKnown(DevKey(D));
+  if k <> nil then
+    Result := k.Name;
+end;
+
+procedure ExportCsv(const FileName: string; const Devs: TDeviceArray);
+var
+  sl: TStringList;
+  i: Integer;
+  d: TDevice;
+begin
+  sl := TStringList.Create;
+  try
+    sl.Add(_('Địa chỉ IP') + ',' + _('Tên') + ',' + _('Tên máy') + ',MAC,' + _('Nhà sản xuất') + ',' +
+      _('Loại thiết bị') + ',' + _('Hệ điều hành (ước đoán)') + ',' + _('Cổng mở') + ',' + _('Độ trễ (ms)') + ',' +
+      _('Phát hiện bằng'));
+    for i := 0 to High(Devs) do
+    begin
+      d := Devs[i];
+      sl.Add(CsvCell(d.IpText) + ',' + CsvCell(UserName(d)) + ',' + CsvCell(d.DisplayName) + ',' + CsvCell(d.Mac) + ',' +
+        CsvCell(d.Vendor) + ',' + CsvCell(KindName(d.Kind)) + ',' + CsvCell(d.OsGuess) + ',' +
+        CsvCell(d.PortsText(9999)) + ',' + IfThen(d.RttMs >= 0, IntToStr(d.RttMs), '') + ',' + d.Method);
+    end;
+    // BOM để Excel mở đúng tiếng Việt
+    WriteText(FileName, #$EF#$BB#$BF + sl.Text);
+  finally
+    sl.Free;
+  end;
+end;
+
+procedure ExportJson(const FileName, Target: string; When: TDateTime; const Devs: TDeviceArray);
+var
+  o: TJSONObject;
+begin
+  o := ScanJson(Target, When, Devs);
+  try
+    WriteText(FileName, o.FormatJSON);
+  finally
+    o.Free;
+  end;
+end;
+
+function H(const S: string): string;
+begin
+  Result := StringReplace(StringReplace(StringReplace(StringReplace(S, '&', '&amp;', [rfReplaceAll]),
+    '<', '&lt;', [rfReplaceAll]), '>', '&gt;', [rfReplaceAll]), '"', '&quot;', [rfReplaceAll]);
+end;
+
+procedure ExportHtml(const FileName, Target: string; When: TDateTime; const Devs: TDeviceArray;
+  const Diff: TDiffArray);
+var
+  sb: TStringList;
+  i, j, alive, risky: Integer;
+  d: TDevice;
+  ports, cls: string;
+begin
+  alive := 0;
+  risky := 0;
+  for i := 0 to High(Devs) do
+    if Devs[i].Alive then
+    begin
+      Inc(alive);
+      for j := 0 to High(Devs[i].Ports) do
+        if PortRisk(Devs[i].Ports[j].Port) = 2 then
+        begin
+          Inc(risky);
+          Break;
+        end;
+    end;
+  sb := TStringList.Create;
+  try
+    sb.Add('<!DOCTYPE html><html lang="' + CurLang + '"><head><meta charset="utf-8">');
+    sb.Add('<meta name="viewport" content="width=device-width,initial-scale=1">');
+    sb.Add('<title>' + H(AppName + ' • ' + _('Báo cáo quét mạng') + ' – ' + Target) + '</title><style>');
+    sb.Add('body{font:14px "Exo 2",system-ui,sans-serif;color:#334155;margin:0;background:#F1F5F9}' +
+      'header{background:#0F172A;color:#fff;padding:18px 28px}' +
+      'header b{font:700 22px "Chakra Petch",system-ui,sans-serif}.t{color:#FDE047}.r{color:#3d9bff}' +
+      'header small{display:block;color:#94A3B8;margin-top:4px}main{padding:20px 28px}' +
+      '.kpi{display:flex;gap:12px;flex-wrap:wrap;margin-bottom:18px}.kpi div{background:#fff;border:1px solid #E2E8F0;' +
+      'border-radius:10px;padding:10px 16px;min-width:120px}.kpi b{display:block;font:700 24px "Chakra Petch",sans-serif;color:#0F172A}' +
+      'table{border-collapse:collapse;width:100%;background:#fff;border:1px solid #E2E8F0;border-radius:10px;overflow:hidden}' +
+      'th,td{padding:7px 10px;border-bottom:1px solid #E2E8F0;text-align:left;vertical-align:top}' +
+      'th{background:#F8FAFC;font:600 13px "Chakra Petch",sans-serif;color:#0F172A}' +
+      'td.m{font-family:Consolas,"DejaVu Sans Mono",monospace;font-size:13px}.my{color:#3E8C66;font-weight:600}' +
+      '.w{color:#D97706}.d{color:#DC2626}h2{font:700 17px "Chakra Petch",sans-serif;color:#0F172A;margin:22px 0 10px}' +
+      'footer{color:#64748B;font-size:12px;padding:16px 28px}footer a{color:#2563EB}</style></head><body>');
+    sb.Add('<header><b><span class="t">t</span><span class="r">' + AppNameRest + '</span></b> · ' +
+      H(_('Báo cáo quét mạng')) + '<small>' + H(Target) + ' · ' + FormatDateTime('dd/mm/yyyy hh:nn', When) + '</small></header><main>');
+    sb.Add('<div class="kpi"><div><b>' + IntToStr(alive) + '</b>' + H(_('Thiết bị đang bật')) + '</div>');
+    sb.Add('<div><b>' + IntToStr(Length(Diff)) + '</b>' + H(_('Thay đổi so với lần trước')) + '</div>');
+    sb.Add('<div><b' + IfThen(risky > 0, ' class="w"', '') + '>' + IntToStr(risky) + '</b>' +
+      H(_('Thiết bị mở giao thức cũ')) + '</div></div>');
+    if Length(Diff) > 0 then
+    begin
+      sb.Add('<h2>' + H(_('Thay đổi so với lần quét trước')) + '</h2><table><tr><th>' + H(_('Thay đổi')) + '</th><th>' +
+        H(_('Địa chỉ IP')) + '</th><th>' + H(_('Tên máy')) + '</th><th>' + H(_('Chi tiết')) + '</th></tr>');
+      for i := 0 to High(Diff) do
+        sb.Add('<tr><td' + IfThen(Diff[i].Kind = dfNew, ' class="w"', '') + '>' + H(DiffKindName(Diff[i].Kind)) +
+          '</td><td class="m">' + H(Diff[i].Ip) + '</td><td>' + H(Diff[i].Name) + '</td><td>' + H(Diff[i].Detail) + '</td></tr>');
+      sb.Add('</table>');
+    end;
+    sb.Add('<h2>' + H(_('Danh sách thiết bị')) + '</h2><table><tr><th>' + H(_('Địa chỉ IP')) + '</th><th>' + H(_('Tên')) +
+      '</th><th>MAC</th><th>' + H(_('Nhà sản xuất')) + '</th><th>' + H(_('Loại thiết bị')) + '</th><th>' + H(_('Cổng mở')) +
+      '</th><th>' + H(_('Độ trễ')) + '</th></tr>');
+    for i := 0 to High(Devs) do
+    begin
+      d := Devs[i];
+      if not d.Alive then
+        Continue;
+      ports := '';
+      for j := 0 to High(d.Ports) do
+      begin
+        case PortRisk(d.Ports[j].Port) of
+          2: cls := ' class="d"';
+          1: cls := ' class="w"';
+        else
+          cls := '';
+        end;
+        if ports <> '' then
+          ports := ports + ', ';
+        ports := ports + '<span' + cls + '>' + IntToStr(d.Ports[j].Port) +
+          IfThen(ServiceName(d.Ports[j].Port) <> '', ' ' + H(ServiceName(d.Ports[j].Port)), '') + '</span>';
+      end;
+      sb.Add('<tr><td class="m">' + H(d.IpText) + '</td><td>' +
+        IfThen(UserName(d) <> '', '<span class="my">' + H(UserName(d)) + '</span><br>', '') + H(d.DisplayName) +
+        '</td><td class="m">' + H(d.Mac) + '</td><td>' + H(d.Vendor) + '</td><td>' + H(KindName(d.Kind)) +
+        '</td><td>' + ports + '</td><td>' + IfThen(d.RttMs >= 0, IntToStr(d.RttMs) + ' ms', '') + '</td></tr>');
+    end;
+    sb.Add('</table></main><footer>' + H(_('Loại thiết bị và hệ điều hành là ước đoán từ dấu hiệu mạng.')) + ' ' +
+      H(Format(_('Tạo bởi %s %s'), [AppName, AppVersion])) + ' · <a href="' + DeveloperUrl + '">tinsoftware</a></footer></body></html>');
+    WriteText(FileName, sb.Text);
+  finally
+    sb.Free;
+  end;
+end;
+
+{ ---------- kho thiết bị ↔ CSV ---------- }
+
+const
+  INV_COLS: array[0..10] of string = ('key', 'mac', 'ip', 'host', 'vendor', 'name', 'group', 'note', 'approved',  {noi18n}
+    'first', 'last');  {noi18n}
+
+procedure ExportInventoryCsv(const FileName: string);
+var
+  sl: TStringList;
+  i: Integer;
+  k: TKnown;
+begin
+  sl := TStringList.Create;
+  try
+    sl.Add(string.Join(',', INV_COLS));
+    Store.Lock;
+    try
+      for i := 0 to Store.KnownCount - 1 do
+      begin
+        k := Store.KnownAt(i);
+        sl.Add(CsvCell(k.Key) + ',' + CsvCell(k.Mac) + ',' + CsvCell(k.LastIp) + ',' + CsvCell(k.LastName) + ',' +
+          CsvCell(k.LastVendor) + ',' + CsvCell(k.Name) + ',' + CsvCell(k.Group) + ',' + CsvCell(k.Note) + ',' +
+          IfThen(k.Approved, '1', '0') + ',' + DtToStr(k.FirstSeen) + ',' + DtToStr(k.LastSeen));
+      end;
+    finally
+      Store.Unlock;
+    end;
+    WriteText(FileName, #$EF#$BB#$BF + sl.Text);
+  finally
+    sl.Free;
+  end;
+end;
+
+{ tách một dòng CSV (dấu phẩy hoặc chấm phẩy – Excel tiếng Việt hay lưu bằng ";"), hỗ trợ ngoặc kép }
+function SplitCsv(const Line: string; Sep: Char): TStringArray;
+var
+  i: Integer;
+  cur: string;
+  q: Boolean;
+begin
+  Result := nil;
+  cur := '';
+  q := False;
+  i := 1;
+  while i <= Length(Line) do
+  begin
+    if q then
+    begin
+      if Line[i] = '"' then
+      begin
+        if (i < Length(Line)) and (Line[i + 1] = '"') then
+        begin
+          cur := cur + '"';
+          Inc(i);
+        end
+        else
+          q := False;
+      end
+      else
+        cur := cur + Line[i];
+    end
+    else if Line[i] = '"' then
+      q := True
+    else if Line[i] = Sep then
+    begin
+      SetLength(Result, Length(Result) + 1);
+      Result[High(Result)] := Trim(cur);
+      cur := '';
+    end
+    else
+      cur := cur + Line[i];
+    Inc(i);
+  end;
+  SetLength(Result, Length(Result) + 1);
+  Result[High(Result)] := Trim(cur);
+end;
+
+function ImportInventoryCsv(const FileName: string; out Added, Updated: Integer; out Err: string): Boolean;
+var
+  sl: TStringList;
+  hdr, row: TStringArray;
+  col: array[0..10] of Integer;
+  i, j: Integer;
+  sep: Char;
+  txt, key, mac, ip, v: string;
+  k: TKnown;
+
+  function Cell(C: Integer): string;
+  begin
+    if (col[C] >= 0) and (col[C] <= High(row)) then
+      Result := row[col[C]]
+    else
+      Result := '';
+  end;
+
+begin
+  Added := 0;
+  Updated := 0;
+  Err := '';
+  Result := False;
+  txt := ReadText(FileName);
+  if Copy(txt, 1, 3) = #$EF#$BB#$BF then
+    Delete(txt, 1, 3);
+  sl := TStringList.Create;
+  try
+    sl.Text := txt;
+    if sl.Count < 2 then
+    begin
+      Err := _('Tệp CSV trống hoặc không có dòng dữ liệu.');
+      Exit;
+    end;
+    if (Pos(';', sl[0]) > 0) and (Pos(',', sl[0]) = 0) then
+      sep := ';'
+    else
+      sep := ',';
+    hdr := SplitCsv(LowerCase(sl[0]), sep);
+    for j := 0 to High(col) do
+    begin
+      col[j] := -1;
+      for i := 0 to High(hdr) do
+        if hdr[i] = INV_COLS[j] then
+          col[j] := i;
+    end;
+    if (col[1] < 0) and (col[2] < 0) and (col[0] < 0) then
+    begin
+      Err := _('Không thấy cột "mac" hoặc "ip" ở dòng tiêu đề (xuất thử kho thiết bị để xem mẫu).');
+      Exit;
+    end;
+    for i := 1 to sl.Count - 1 do
+    begin
+      if Trim(sl[i]) = '' then
+        Continue;
+      row := SplitCsv(sl[i], sep);
+      mac := NormMac(Cell(1));
+      ip := Cell(2);
+      key := Cell(0);
+      if key = '' then
+        if mac <> '' then
+          key := mac
+        else if IsIpText(ip) then
+          key := 'ip:' + ip
+        else
+          Continue;
+      // SetUserInfo tự khóa – gọi ngoài khóa
+      k := Store.FindKnown(key);
+      if k = nil then
+      begin
+        Store.SetUserInfo(key, Cell(5), Cell(7), Cell(6), Cell(8) = '1');
+        k := Store.FindKnown(key);
+        Inc(Added);
+      end
+      else
+      begin
+        v := IfThen(Cell(5) <> '', Cell(5), k.Name);
+        nNote := IfThen(Cell(7) <> '', Cell(7), k.Note);
+        nGroup := IfThen(Cell(6) <> '', Cell(6), k.Group);
+        nAppr := (Cell(8) = '1') or ((col[8] < 0) and k.Approved);
+        // chỉ đếm dòng thực sự thay đổi
+        if (v <> k.Name) or (nNote <> k.Note) or (nGroup <> k.Group) or (nAppr <> k.Approved) then
+        begin
+          Store.SetUserInfo(key, v, nNote, nGroup, nAppr);
+          Inc(Updated);
+        end;
+      end;
+      Store.Lock;
+      try
+        if k <> nil then
+        begin
+          if mac <> '' then
+            k.Mac := mac;
+          if IsIpText(ip) then
+            k.LastIp := ip;
+          v := Cell(3);
+          if v <> '' then
+            k.LastName := v;
+          v := Cell(4);
+          if v <> '' then
+            k.LastVendor := v;
+        end;
+      finally
+        Store.Unlock;
+      end;
+    end;
+    Store.SaveInventory;
+    Result := True;
+  finally
+    sl.Free;
+  end;
+end;
+
+initialization
+  Store := TStore.Create;
+
+finalization
+  FreeAndNil(Store);
+
+end.

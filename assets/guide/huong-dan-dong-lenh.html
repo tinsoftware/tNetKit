@@ -1,0 +1,173 @@
+<!DOCTYPE html>
+<html lang="vi"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>tNetKit – Bản dòng lệnh</title><style>
+@font-face{font-family:'Exo 2';src:url('Exo2-Regular.ttf');font-weight:400}
+@font-face{font-family:'Exo 2';src:url('Exo2-Bold.ttf');font-weight:700}
+@font-face{font-family:'Chakra Petch';src:url('ChakraPetch-SemiBold.ttf');font-weight:600}
+@font-face{font-family:'Chakra Petch';src:url('ChakraPetch-Bold.ttf');font-weight:700}
+:root{--ink:#0F172A;--text:#1E293B;--muted:#64748B;--line:#E2E8F0;--soft:#F1F5F9;--pri:#2563EB;--blue:#3d9bff;--red:#F87171;--yel:#FDE047;--live:#E11D48}
+*{box-sizing:border-box}
+html{scroll-behavior:smooth;scroll-padding-top:76px}
+body{margin:0;padding-top:60px;font:15px/1.6 'Exo 2','Segoe UI',system-ui,sans-serif;color:var(--text);background:#fff}
+header{position:fixed;top:0;left:0;right:0;z-index:5;display:flex;align-items:center;gap:12px;height:60px;padding:0 20px;background:var(--ink);color:#fff}
+header svg{width:36px;height:36px;flex:none}
+.brand{font:700 22px 'Chakra Petch',sans-serif;color:var(--blue);white-space:nowrap}.brand b{color:var(--yel)}
+.sub{color:#94A3B8;font-size:13px;margin-top:2px}
+header .sp{flex:1}
+header input{width:240px;max-width:32vw;padding:7px 12px;border-radius:8px;border:1px solid #334155;background:#1E293B;color:#fff;font:inherit;font-size:14px}
+header a.lang{color:#fff;text-decoration:none;border:1px solid #334155;border-radius:8px;padding:6px 12px;font:600 14px 'Chakra Petch',sans-serif;white-space:nowrap}
+header a.lang:hover{background:#1E293B}
+.wrap{display:flex;align-items:flex-start}
+nav{position:sticky;top:60px;flex:none;width:280px;height:calc(100vh - 60px);overflow:auto;padding:16px 10px 24px;border-right:1px solid var(--line);background:var(--soft)}
+nav a{display:block;padding:6px 10px;border-radius:6px;color:var(--text);text-decoration:none;font-size:14px;line-height:1.35}
+nav a:hover{background:#E2E8F0}
+nav a.on{background:var(--pri);color:#fff}
+nav a.hide{display:none}
+main{flex:1;min-width:0;max-width:980px;padding:8px 40px 80px}
+h1{font:700 30px 'Chakra Petch',sans-serif;color:var(--ink);margin:20px 0 6px}
+h2{font:700 22px 'Chakra Petch',sans-serif;color:var(--ink);margin:40px 0 10px;padding-top:14px;border-top:1px solid var(--line)}
+h3{font:600 18px 'Chakra Petch',sans-serif;color:var(--ink);margin:24px 0 8px}
+h4{font-size:16px;margin:18px 0 6px}
+h1+p,h1+p+p{color:var(--muted)}
+a{color:var(--pri)}a.ext::after{content:' ↗';font-size:.8em}
+code{font:13px Consolas,'Cascadia Mono',monospace;background:var(--soft);border:1px solid var(--line);border-radius:4px;padding:1px 5px}
+pre{background:var(--ink);color:#E2E8F0;border-radius:10px;padding:14px 16px;overflow:auto}
+pre code{background:none;border:0;color:inherit;padding:0}
+.tbl{overflow-x:auto;margin:12px 0}
+table{border-collapse:collapse;width:100%;font-size:14px}
+th,td{border:1px solid var(--line);padding:7px 10px;text-align:left;vertical-align:top}
+th{background:var(--soft);font-family:'Chakra Petch',sans-serif;font-weight:600}
+tr:nth-child(even) td{background:#FAFBFC}
+blockquote{margin:14px 0;padding:10px 16px;border-left:4px solid var(--pri);background:#EFF6FF;border-radius:0 8px 8px 0}
+blockquote.warn{border-color:#D97706;background:#FFFBEB}
+blockquote p{margin:4px 0}
+hr{border:0;border-top:1px solid var(--line);margin:24px 0}
+li{margin:3px 0}
+mark{background:#FEF08A;padding:0 1px}
+.top{position:fixed;right:22px;bottom:22px;width:42px;height:42px;border-radius:50%;border:0;background:var(--pri);color:#fff;font-size:20px;cursor:pointer;box-shadow:0 4px 12px rgba(15,23,42,.25);display:none}
+footer{margin-top:48px;padding-top:14px;border-top:1px solid var(--line);color:var(--muted);font-size:13px}
+.tin{color:var(--red)}.sw{color:var(--blue)}
+@media (max-width:860px){nav{display:none}main{padding:8px 18px 60px}}
+@media print{header,nav,.top{display:none}main{max-width:none;padding:0}}
+</style></head>
+<body>
+<header><!-- tNetKit – logo chính thức (bản nền sáng) -->
+<svg width="850.4" height="850.4" xmlns="http://www.w3.org/2000/svg" viewBox="0 0 850.4 850.4"><defs><linearGradient id="tnk1" gradientUnits="userSpaceOnUse" x1="237.6595" y1="749.9621" x2="612.6929" y2="100.4062" gradientTransform="matrix(1 0 0 -1 0 850.39)"><stop offset="0" stop-color="#FFFB59"/><stop offset="0.05" stop-color="#EFF16A"/><stop offset="0.21" stop-color="#C6D697"/><stop offset="0.38" stop-color="#A3C0BD"/><stop offset="0.54" stop-color="#88AFDA"/><stop offset="0.69" stop-color="#75A3EE"/><stop offset="0.85" stop-color="#6A9BFB"/><stop offset="1" stop-color="#6699FF"/></linearGradient><linearGradient id="tnk2" gradientUnits="userSpaceOnUse" x1="377.3944" y1="506.4909" x2="536.4953" y2="230.9093" gradientTransform="matrix(1 0 0 -1 0 850.39)"><stop offset="0" stop-color="#FFFB59"/><stop offset="0.05" stop-color="#EFF16A"/><stop offset="0.21" stop-color="#C6D697"/><stop offset="0.38" stop-color="#A3C0BD"/><stop offset="0.54" stop-color="#88AFDA"/><stop offset="0.69" stop-color="#75A3EE"/><stop offset="0.85" stop-color="#6A9BFB"/><stop offset="1" stop-color="#6699FF"/></linearGradient></defs><path fill="url(#tnk1)" d="M748.3,178.7L477.1,22.1c-32.2-18.5-71.7-18.5-103.9,0L102.1,178.7c-32.1,18.6-51.9,52.9-51.9,90v313.1 c0,37.1,19.8,71.4,51.9,90l271.2,156.5c32.2,18.5,71.7,18.5,103.9,0l271.2-156.5c32.1-18.6,51.9-52.9,51.9-90V268.6 C800.2,231.5,780.4,197.3,748.3,178.7z M734.2,581.8c0,13.5-7.2,26-18.9,32.8L444.1,771.1c-11.7,6.7-26.1,6.7-37.9,0L208.4,656.9 h-0.9l0.1-0.4l-72.6-41.9c-11.7-6.8-18.9-19.3-18.9-32.8V268.6c0-13.5,7.2-26,18.9-32.8L406.3,79.3c11.7-6.7,26.1-6.7,37.9,0 l195.8,113l0.2-0.1l-0.1,0.2l75.2,43.4c11.7,6.8,18.9,19.3,18.9,32.8L734.2,581.8z"/><path fill="url(#tnk2)" d="M587.1,339.8l53-147.4l-0.2-0.1L483.2,283c9.9,23.5,15,48.8,15,74.3c0,105.6-85.6,191.1-191.1,191.1 c-19.4,0-38.7-2.9-57.2-8.7l-42.1,116.8l0.7,0.4h263.3l72-199.6H599l114.2-117.4H587.1z"/><path fill="#FF6666" d="M362.1,321.6c-14.1-14.1-33.6-22.8-55.1-22.8v0h0v0c-21.5,0-41,8.7-55.1,22.8c-14.1,14.1-22.8,33.6-22.8,55.1 h0v0h0c0,21.5,8.7,41,22.8,55.1c14.1,14.1,33.6,22.8,55.1,22.8v0h0h0v0c21.5,0,41-8.7,55.1-22.8c2.2-2.2,4.3-4.6,6.2-7l0.1,0l0-0.1 c10.4-13.2,16.5-29.9,16.5-48h0v0v0h0C384.9,355.2,376.2,335.7,362.1,321.6z M333.9,311.1c8.8,3.6,16.6,8.9,23.2,15.5 c1.4,1.4,2.8,2.9,4.1,4.5c-6.8-0.3-13.4-0.2-19.7,0.3c-1.3-4.8-4.9-8.8-9.5-10.5C332.7,317.6,333.3,314.4,333.9,311.1z M336.4,359.8c2.3,4.8,4.2,9.8,5.7,15.1c-1.9,1.3-3.4,3.1-4.5,5.2c-7.1-0.9-13.9-2.2-20.5-3.9c2.7-8.1,5.3-16.6,7.8-25.4 c0.6,0.1,1.2,0.1,1.7,0.1c1.5,0,3-0.2,4.4-0.6C333,353.3,334.8,356.5,336.4,359.8z M287.7,365.5c0.3-1.2,0.5-2.5,0.5-3.8 c0-2-0.4-3.9-1.2-5.6c1.4-0.9,2.9-1.8,4.3-2.7c6.8-4,14.2-7.3,22.1-9.8c1.2,1.9,2.9,3.6,4.8,4.8c-2.5,9-5.1,17.6-7.9,25.9 C302.8,372,295.3,369.1,287.7,365.5z M308.2,380.9c-2.8,8.2-5.8,16-8.7,23.6c-0.5-0.1-0.9-0.1-1.4-0.1c-4.9,0-9.1,2.8-11.2,6.9 c-11.7-4.8-23.1-11.4-34.5-19.7c4.4-6.7,9.1-12.8,14.3-18.3c2.2,1.4,4.8,2.2,7.6,2.2c3.8,0,7.3-1.5,9.8-4 C292.2,375.4,300.1,378.5,308.2,380.9z M307,305.8L307,305.8L307,305.8L307,305.8c7.1,0,13.9,1,20.3,3c-0.7,3.8-1.4,7.5-2.1,11.2 c-3.3,0.3-6.4,1.7-8.7,3.8c-7.1-6-15.3-11.4-24.4-16.3C296.8,306.3,301.8,305.8,307,305.8z M256.9,326.6 c7.1-7.1,15.8-12.8,25.4-16.3c11.5,5.6,21.6,12,30.1,19.2c-0.8,1.8-1.2,3.9-1.2,6c0,0.6,0,1.1,0.1,1.7c-8.3,2.6-16.1,6.1-23.3,10.4 c-1.7,1-3.4,2.1-5.1,3.2c-2.3-1.8-5.3-2.9-8.4-2.9c-4,0-7.6,1.7-10.1,4.4c-5.7-3.7-11.5-7.8-17.7-12.5 C249.4,334.9,252.9,330.5,256.9,326.6z M236.1,379c0-0.7,0-1.5,0-2.2h0v0h0c0-11.1,2.5-21.5,7.1-30.9c6.1,4.6,12,8.7,17.7,12.4 c-0.3,1.1-0.4,2.2-0.4,3.4c0,2.4,0.6,4.6,1.6,6.5c-5.5,5.8-10.5,12.2-15.1,19.2c-3.5-2.8-7-5.7-10.5-8.8L236.1,379z M237,388.3 c2.1,1.7,4.1,3.4,6.2,5.1c-1.2,2-2.3,4-3.4,6C238.5,395.8,237.6,392.1,237,388.3z M284.2,443.9c-10.4-3.5-19.8-9.4-27.4-17 c-5.5-5.5-10.2-12-13.7-19.1c1.8-3.5,3.6-6.9,5.6-10.2c12.1,8.9,24.3,15.8,36.9,20.8c0.4,3.6,2.3,6.7,5,8.7 C288.5,432.7,286.4,438.2,284.2,443.9z M342.5,438.1c-10.4,6-22.6,9.5-35.5,9.5v0h0h0v0c-5.5,0-10.9-0.6-16.1-1.8 c2-5.2,4.1-10.7,6.3-16.4c0.3,0,0.6,0,0.8,0c3.8,0,7.3-1.7,9.6-4.5c11.8,2.5,23.9,3.4,36.6,2.7 C343.8,431.2,343.2,434.6,342.5,438.1z M345.2,420.7c-12,0.7-23.5,0-34.6-2.2c0.1-0.5,0.1-1,0.1-1.5c0-3.9-1.8-7.5-4.7-9.8 c3-7.9,6-16,9-24.4c6.9,1.8,14,3.1,21.4,4.1c0.3,5.9,4.3,10.8,9.7,12.5C346.2,406.2,346,413.3,345.2,420.7z M357.2,426.9 c-2.1,2.1-4.3,4-6.6,5.8c0.3-1.8,0.6-3.6,0.8-5.4c2-0.2,4-0.4,6.1-0.7L357.2,426.9z M364.4,418.4c-4.1,0.7-8.1,1.3-12.1,1.7 c0.7-7.1,0.9-13.9,0.7-20.4c5.4-1.1,9.7-5.4,10.8-10.8c4.2,0.1,8.6,0.2,13.1,0.2C374.9,400,370.6,409.9,364.4,418.4z M377.9,376.7 c0,1.9-0.1,3.8-0.2,5.6c-4.9,0-9.7-0.1-14.3-0.3c-1.8-5.7-7-9.8-13.3-9.8c-0.5,0-1,0-1.5,0.1c-1.6-5.5-3.6-10.7-6-15.7 c-1.7-3.4-3.5-6.7-5.6-9.9c2.4-2.2,4.1-5.2,4.8-8.5c7.8-0.6,16.1-0.6,24.8,0.1C373.8,349.4,377.9,362.6,377.9,376.7L377.9,376.7 L377.9,376.7L377.9,376.7L377.9,376.7z"/><path fill="#FF6666" d="M307,166.2c-105.6,0-191.1,85.6-191.1,191.1S201.5,548.4,307,548.4s191.1-85.6,191.1-191.1 S412.6,166.2,307,166.2z M435.2,466.2H178.8c-4.6,0-8.3-3.7-8.3-8.3V294.1c0-4.6,3.7-8.3,8.3-8.3h70.5v-32.5c0-4.9,4-9,9-9H353 c4.9,0,9,4,9,9v32.5h73.3c4.6,0,8.3,3.7,8.3,8.3v163.8C443.5,462.5,439.8,466.2,435.2,466.2z"/><path fill="#FF6666" d="M344,270c0-4.9-4-9-9-9h-58.7c-4.9,0-9,4-9,9v15.9H344V270z"/></svg><div><div class="brand"><b>t</b>NetKit</div><div class="sub">Hướng dẫn sử dụng</div></div>
+<span class="sp"></span><input id="q" type="search" placeholder="Tìm trong hướng dẫn…" aria-label="Tìm trong hướng dẫn…"><a class="lang" href="huong-dan-su-dung.html">← Hướng dẫn sử dụng</a></header>
+<div class="wrap"><nav aria-label="Mục lục"><a href="#1-lệnh">1. Lệnh</a>
+<a href="#2-tùy-chọn-khi-quét">2. Tùy chọn khi quét</a>
+<a href="#3-ví-dụ">3. Ví dụ</a>
+<a href="#4-mã-thoát">4. Mã thoát</a></nav>
+<main><h1 id="tnetkit--bản-dòng-lệnh">tNetKit – Bản dòng lệnh</h1>
+<p><code>tNetKit-cli</code> (Windows: <code>tNetKit-cli.exe</code> cạnh <code>tNetKit.exe</code>; Linux: <code>tnkcli</code>) chạy không mở cửa sổ: dùng cho máy chủ, lịch quét định kỳ (cron, Task Scheduler), hoặc ghép vào script. Dữ liệu (kho thiết bị, lịch sử, nhật ký) dùng chung với bản giao diện.</p>
+<blockquote class="warn"><p>⚠️ Chỉ quét mạng bạn quản lý hoặc được cho phép bằng văn bản. Địa chỉ công cộng bị chặn (mã thoát 3) trừ khi thêm <code>--allow-public</code> hoặc đã cho phép trong Cài đặt. Mọi lần quét được ghi vào <code>audit.log</code>.</p></blockquote>
+<h2 id="1-lệnh">1. Lệnh</h2>
+<div class="tbl"><table><thead><tr><th>Lệnh</th><th>Việc làm</th></tr></thead><tbody>
+<tr><td><code>--ifaces</code></td><td>Liệt kê card mạng: IP, mặt nạ, gateway, MAC, dải quét gợi ý</td></tr>
+<tr><td><code>--scan &lt;dải&gt;</code></td><td>Quét dải: <code>192.168.1.0/24</code>, <code>192.168.1.10-50</code>, <code>10.0.0.5</code>, nhiều dải cách dấu phẩy</td></tr>
+<tr><td><code>--ports &lt;máy&gt; [--port-list cổng]</code></td><td>Quét cổng một máy (<code>common</code> mặc định, <code>quick</code>, <code>all</code>, <code>22,80,8000-8100</code>)</td></tr>
+<tr><td><code>--ping &lt;máy&gt; [-n số]</code></td><td>Ping (mặc định 4 lần)</td></tr>
+<tr><td><code>--subnet &lt;ip/prefix&gt;</code></td><td>Máy tính subnet</td></tr>
+<tr><td><code>--wol &lt;MAC&gt; [--bcast ip]</code></td><td>Gửi gói Wake-on-LAN</td></tr>
+<tr><td><code>--vendor &lt;MAC&gt;</code></td><td>Tra nhà sản xuất theo MAC</td></tr>
+<tr><td><code>--history</code></td><td>Các lần quét đã lưu</td></tr>
+<tr><td><code>--diff</code></td><td>So sánh 2 lần quét gần nhất cùng dải</td></tr>
+<tr><td><code>--inventory</code></td><td>Kho thiết bị</td></tr>
+<tr><td><code>--check-update</code></td><td>Kiểm tra bản mới</td></tr>
+<tr><td><code>--version</code>, <code>--help</code></td><td>Phiên bản, trợ giúp</td></tr>
+</tbody></table></div>
+<p><strong>Cảnh báo, giám sát, máy chủ</strong></p>
+<div class="tbl"><table><thead><tr><th>Lệnh</th><th>Việc làm</th></tr></thead><tbody>
+<tr><td><code>--scan &lt;dải&gt; --alert</code></td><td>Quét rồi gửi cảnh báo (thiết bị lạ, MAC router đổi, đổi cổng, thiết bị biến mất) qua kênh đã cài</td></tr>
+<tr><td><code>--test-alert telegram\|email\|webhook</code></td><td>Gửi thử một kênh cảnh báo</td></tr>
+<tr><td><code>--alerts [n]</code></td><td>n cảnh báo gần đây (mặc định 30)</td></tr>
+<tr><td><code>--monitor list</code></td><td>Danh sách mục giám sát</td></tr>
+<tr><td><code>--monitor add &lt;mục tiêu&gt; [--name x] [--every 60]</code></td><td>Thêm: <code>192.168.1.1</code> (ping), <code>192.168.1.10:3389</code> (cổng TCP), <code>https://…</code> (web)</td></tr>
+<tr><td><code>--monitor del &lt;mã&gt;</code></td><td>Xóa mục giám sát</td></tr>
+<tr><td><code>--monitor check</code></td><td>Kiểm tra mọi mục một lần (mã thoát 1 nếu có mục mất kết nối)</td></tr>
+<tr><td><code>--agent [--target &lt;dải&gt;] [--every 60]</code></td><td>Chạy nền: lịch quét mỗi N phút + giám sát + gửi cảnh báo; Ctrl+C để dừng</td></tr>
+<tr><td><code>--serve [--port 8765] [--bind 127.0.0.1]</code></td><td>Bảng điều khiển web chỉ xem (ghép với <code>--agent</code> được)</td></tr>
+<tr><td><code>--serve-token</code></td><td>In mã truy cập (bắt buộc khi <code>--bind</code> không phải 127.0.0.1)</td></tr>
+<tr><td><code>--mcp</code> / <code>--mcp-config</code></td><td>Máy chủ MCP cho trợ lý AI (stdio) / in cấu hình mẫu</td></tr>
+<tr><td><code>--topology &lt;file.html&gt; [--target &lt;dải&gt;]</code></td><td>Sơ đồ mạng từ lần quét gần nhất (thêm vào <code>--scan</code> cũng được)</td></tr>
+<tr><td><code>--export-inventory &lt;file.csv&gt;</code> / <code>--import-inventory &lt;file.csv&gt;</code></td><td>Xuất / nhập kho thiết bị</td></tr>
+</tbody></table></div>
+<p><strong>Công cụ chẩn đoán</strong></p>
+<div class="tbl"><table><thead><tr><th>Lệnh</th><th>Việc làm</th></tr></thead><tbody>
+<tr><td><code>--dns &lt;tên&gt; [--type A,MX\|all] [--server &lt;ip&gt;]</code></td><td>Tra DNS (gõ IP để tra tên ngược)</td></tr>
+<tr><td><code>--trace &lt;máy&gt; [--hops 30]</code></td><td>Dò đường đi (traceroute)</td></tr>
+<tr><td><code>--mtr &lt;máy&gt; [--rounds 10]</code></td><td>Đo mất gói &amp; độ trễ từng chặng</td></tr>
+<tr><td><code>--tls &lt;máy[:cổng]&gt;</code></td><td>Kiểm tra SSL/TLS &amp; chứng chỉ (mặc định cổng 443)</td></tr>
+<tr><td><code>--http &lt;url&gt;</code></td><td>Mã trả lời, chuyển hướng, tiêu đề bảo mật còn thiếu</td></tr>
+<tr><td><code>--whois &lt;ip\|tên miền\|AS&gt;</code></td><td>Tra RDAP (cần Internet)</td></tr>
+<tr><td><code>--public-ip</code></td><td>IP công cộng của mạng này (cần Internet)</td></tr>
+<tr><td><code>--discover [--wait 3000]</code></td><td>Nhận diện thiết bị qua mDNS &amp; SSDP/UPnP</td></tr>
+<tr><td><code>--snmp &lt;máy&gt; [--community public]</code></td><td>Đọc thông tin hệ thống SNMP v2c (theo phạm vi được phép)</td></tr>
+<tr><td><code>--audit [--target &lt;dải&gt;]</code></td><td>Kiểm tra an toàn chỉ đọc trên lần quét gần nhất</td></tr>
+</tbody></table></div>
+<h2 id="2-tùy-chọn-khi-quét">2. Tùy chọn khi quét</h2>
+<div class="tbl"><table><thead><tr><th>Tùy chọn</th><th>Ý nghĩa</th></tr></thead><tbody>
+<tr><td><code>--port-list quick\|common\|all\|none\|&lt;danh sách&gt;</code></td><td>Cổng quét trên mỗi máy (mặc định <code>quick</code>)</td></tr>
+<tr><td><code>--threads N</code></td><td>Số luồng (1–256)</td></tr>
+<tr><td><code>--timeout ms</code></td><td>Thời gian chờ mỗi lần thăm dò</td></tr>
+<tr><td><code>--no-dns</code>, <code>--no-netbios</code></td><td>Bỏ tra tên</td></tr>
+<tr><td><code>--banners</code></td><td>Đọc banner dịch vụ</td></tr>
+<tr><td><code>--csv f</code>, <code>--json f</code>, <code>--html f</code></td><td>Xuất kết quả</td></tr>
+<tr><td><code>--no-save</code></td><td>Không lưu lịch sử / kho thiết bị</td></tr>
+<tr><td><code>--allow-public</code></td><td>Cho quét địa chỉ công cộng (chỉ khi đã được phép)</td></tr>
+<tr><td><code>--lang vi\|en</code></td><td>Ngôn ngữ đầu ra</td></tr>
+</tbody></table></div>
+<p>Biến môi trường <code>TNK_DATA</code> đổi thư mục dữ liệu.</p>
+<h2 id="3-ví-dụ">3. Ví dụ</h2>
+<pre><code>tNetKit-cli --ifaces
+tNetKit-cli --scan 192.168.1.0/24 --port-list quick --html bao-cao.html
+tNetKit-cli --ports 192.168.1.10 --port-list 22,80,443,3389 --banners
+tNetKit-cli --ping router.lan -n 10
+tNetKit-cli --wol AA:BB:CC:DD:EE:FF --bcast 192.168.1.255
+tNetKit-cli --monitor add https://intranet.congty.local --name &quot;Intranet&quot; --every 120
+tNetKit-cli --tls mail.congty.local:993
+tNetKit-cli --agent --serve --target 192.168.1.0/24 --every 60</code></pre>
+<p>Quét định kỳ mỗi sáng 7:30 (Linux, cron):</p>
+<pre><code>30 7 * * 1-5  /opt/tnetkit/tNetKit-cli --scan 192.168.1.0/24 --html /srv/bao-cao/mang-$(date +\%F).html</code></pre>
+<h2 id="4-mã-thoát">4. Mã thoát</h2>
+<div class="tbl"><table><thead><tr><th>Mã</th><th>Ý nghĩa</th></tr></thead><tbody>
+<tr><td>0</td><td>Thành công</td></tr>
+<tr><td>1</td><td>Lỗi khác (không có trả lời, không kiểm tra được bản mới, gửi cảnh báo lỗi, <code>--monitor check</code> có mục mất kết nối…)</td></tr>
+<tr><td>2</td><td>Tham số sai / không tìm thấy máy</td></tr>
+<tr><td>3</td><td>Bị chặn vì ngoài phạm vi được phép</td></tr>
+</tbody></table></div>
+<footer>Phát triển bởi <b><span class="tin">tin</span><span class="sw">software</span></b> ·
+<a href="https://tinsoftware.net" class="ext" target="_blank">tinsoftware.net</a> · tinsoftware89@gmail.com</footer>
+</main></div><button class="top" title="↑">↑</button>
+<script>
+(function(){
+  var links=[].slice.call(document.querySelectorAll('nav a'));
+  var heads=links.map(function(a){return document.getElementById(a.getAttribute('href').slice(1));});
+  function spy(){var y=window.scrollY+90,k=0;for(var i=0;i<heads.length;i++){if(heads[i]&&heads[i].offsetTop<=y)k=i;}
+    links.forEach(function(a,i){a.classList.toggle('on',i===k);});
+    document.querySelector('.top').style.display=window.scrollY>600?'block':'none';}
+  window.addEventListener('scroll',spy);spy();
+  document.querySelector('.top').onclick=function(){window.scrollTo(0,0);};
+  // tìm trong hướng dẫn: ẩn mục lục không khớp, tô vàng chữ khớp, nhảy tới chỗ đầu tiên
+  var box=document.getElementById('q'),main=document.querySelector('main');
+  function norm(t){return t.normalize('NFD').replace(/[\u0300-\u036f]/g,'').replace(/đ/g,'d').replace(/Đ/g,'D').toLowerCase();}
+  function clear(){[].slice.call(main.querySelectorAll('mark')).forEach(function(m){m.replaceWith(document.createTextNode(m.textContent));});main.normalize();}
+  var timer;
+  box.addEventListener('input',function(){clearTimeout(timer);timer=setTimeout(run,200);});
+  box.addEventListener('keydown',function(e){if(e.key==='Escape'){box.value='';run();}});
+  function run(){
+    clear();var q=norm(box.value.trim());
+    if(!q){links.forEach(function(a){a.classList.remove('hide');});return;}
+    var first=null;
+    var walk=document.createTreeWalker(main,NodeFilter.SHOW_TEXT,null),nodes=[],n;
+    while((n=walk.nextNode()))nodes.push(n);
+    nodes.forEach(function(t){var s=norm(t.data),i=s.indexOf(q);if(i<0)return;
+      var r=document.createRange();r.setStart(t,i);r.setEnd(t,i+q.length);var m=document.createElement('mark');
+      try{r.surroundContents(m);if(!first)first=m;}catch(e){}});
+    links.forEach(function(a,i){var h=heads[i],ok=false,e=h;
+      while(e){if(e!==h&&e.tagName==='H2')break;if(e.querySelector&&e.querySelector('mark')||e.tagName==='MARK')ok=true;e=e.nextElementSibling;}
+      a.classList.toggle('hide',!ok);});
+    if(first)first.scrollIntoView({block:'center'});
+  }
+})();
+</script></body></html>

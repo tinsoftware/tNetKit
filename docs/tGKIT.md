@@ -1,0 +1,156 @@
+# tGKIT – bộ giao diện chung cho app máy tính tinsoftware
+
+> Áp dụng cho mọi app PC (Windows / macOS / Linux, Lazarus / Free Pascal): **tFolderAudit**, **tVideoAuto** và các app sau này.
+> Bản gốc nằm ở `tinsoftware/tFolderAudit` (`docs/tGKIT.md`), chép y nguyên sang `docs/tGKIT.md` của từng app PC.
+> TS-SKILL mục 3b trỏ về đây. Thương hiệu (màu logo, chữ **t**, phông) theo `docs/BRAND.md`. File này chỉ nói phần **giao diện app PC**.
+> Sửa quy tắc thì sửa bản gốc trước, rồi chép sang các app.
+
+## 1. Nguyên tắc
+- **Một giao diện cho mọi app.** Cùng thanh đầu, nút, màu, phông, hộp thoại, cửa sổ hướng dẫn, thanh trạng thái. Người dùng quen một app là dùng được app kia.
+- **Vừa mọi màn hình.** Thử ở **1400×1000** và màn hình thấp **1280×620**. Không hộp thoại nào được cao quá vùng làm việc. Phần dài thì **cuộn**, còn nút hành động luôn **cố định** và luôn thấy.
+- **Không ô vuông.** Chữ hiển thị phải có trong phông. Ký hiệu thì vẽ bằng biểu tượng Lucide, hoặc dùng phông ký hiệu (xem mục 4).
+- **Chỉ đọc là mặc định.** Thẻ xem / kiểm tra không sửa dữ liệu. Thao tác sửa đổi nằm ở chỗ riêng, luôn có: chạy thử, xác nhận, nhật ký, hoàn tác nếu được.
+- **Tên thật.** Giao diện ghi tVietCalendar, tinsoftware.net, tFolderAudit, tVideoAuto, không dùng viết tắt. Không ghi tên sản phẩm tham khảo.
+
+## 2. Màu (`*_brand.pas` → `Clr*` trong `*_ui.pas`)
+| Tên | Mã | Dùng cho |
+|---|---|---|
+| `HexNavy` | `#0F172A` | thanh đầu, đầu hộp thoại, nút nền tối |
+| `HexInk` | `#0F172A` | tiêu đề, chữ đậm |
+| `HexText` | `#334155` | chữ nội dung |
+| `HexMuted` | `#64748B` | chữ phụ, ghi chú, đường dẫn |
+| `HexLine` | `#E2E8F0` | đường kẻ, viền |
+| `HexSoft` | `#F1F5F9` | nền chân hộp thoại, nền phụ |
+| `HexPrimary` | `#2563EB` | nút chính, link, mục đang chọn |
+| `HexWarn` | `#D97706` | cảnh báo, lưu ý bản quyền |
+| `HexDanger` | `#DC2626` | lỗi, xoá |
+| `HexOk` | `#15803D` | thành công, trạng thái bật |
+| `HexTDark` / `HexTLight` / `HexBlue` | `#FDE047` / `#F87171` / `#3d9bff` | **chỉ** cho logo & tên app: chữ **t** vàng trên nền tối, đỏ trên nền sáng; phần còn lại xanh |
+
+Không dùng màu logo làm màu chữ hay màu nút, vì không đủ tương phản trên nền sáng.
+
+## 3. Phông & cỡ chữ
+- **Chakra Petch** (tiêu đề, tên app, nút, số) + **Exo 2** (nội dung). Hai phông này đóng gói trong exe và đăng ký lúc chạy (`RegisterBrandFonts`). Hàm `UIFontHead` / `UIFontBody` tự lùi về phông hệ thống nếu đăng ký lỗi.
+- **Cỡ giao diện** (nút **Aa** ở thanh đầu): 90–175%, mặc định **110%** (`UI_ZOOMS`, `UiZoom`). Mọi kích thước đều đi qua hàm DPI + cỡ:
+  - `S(px)` cho khoảng cách và kích thước;
+  - `FS(pt)` cho cỡ chữ.
+
+  **Không viết số pixel trần.**
+- Phông chữ đơn cách (mã, dòng lệnh): Windows `Consolas`, các hệ khác `DejaVu Sans Mono`.
+
+## 4. Ký hiệu & biểu tượng – tránh ô vuông
+- **Biểu tượng Lucide** cho mọi nút, thẻ, nhãn và trạng thái. Bộ biểu tượng được dựng sẵn thành PNG nhiều cỡ, mỗi cỡ một màu (`W` trắng · `D` đậm · `M` mờ · `B` xanh · `R` đỏ…), đóng gói trong `.res` và vẽ bằng `DrawIcon`.
+  - Muốn thêm biểu tượng thì thêm tên vào bảng `ICONS` của script sinh tài nguyên, rồi dựng lại `.res`.
+  - Tên phải có trong bảng `ICONS` (đúng tên Lucide); tên chưa đóng gói sẽ không hiện – dùng tên đã có (VD `book-open`, `file-text`, `refresh-cw`).
+- **Exo 2 / Chakra Petch thiếu** các ký hiệu sau, nên khi vẽ bằng hai phông này chúng thành **ô vuông**:
+  - mũi tên `← ↑ → ↓ ↔ ↗ ↳`;
+  - hình `▸ ▾ ● ★ ✕ ⬆`;
+  - `⚠ ⚡ ⛔ ⓘ`;
+  - nét khung `─ │ └ ├`;
+  - `∪ ⋯`, chữ CJK và emoji.
+- Cách xử lý, theo thứ tự ưu tiên:
+  1. Dùng **biểu tượng Lucide** (`DrawIcon`) thay cho ký hiệu.
+  2. Hình đơn giản thì **vẽ bằng `Canvas`**. Ví dụ tam giác mở / gập dùng `Polygon`.
+  3. Văn bản tự vẽ (`TextOut`) có ký hiệu thì đổi sang **phông ký hiệu** riêng cho ký hiệu đó:
+     - Windows: `Segoe UI Symbol`;
+     - hệ khác: `DejaVu Sans`.
+
+     Cửa sổ hướng dẫn tách ký hiệu thành token riêng (`SymLen` + `gfSym`: byte UTF-8 `E2 86..` trở lên, hoặc `F0 ..`).
+  4. Nhãn / menu của hệ điều hành (TLabel, TMenuItem) thường tự lùi phông. Dù vậy, vẫn nên tránh ký hiệu trong chữ giao diện.
+- **Emoji** chỉ dùng trong nội dung, như tin nhắn Telegram hay bài hướng dẫn. Không dùng emoji trên nút hay nhãn.
+
+## 5. Thanh đầu (`T*Header`)
+- Nền `Navy`, cao `S(60)`. Bên trái là logo lục giác + tên app (chữ **t** vàng `HexTDark`, phần còn lại xanh, Chakra Petch đậm) + câu giới thiệu ngắn ở dòng dưới (chữ mờ).
+- Bên phải là **nút nền tối chỉ có biểu tượng** (`IconOnly`), tên nút hiện khi rê chuột (`Hint`). Thứ tự:
+  1. Ngôn ngữ (VI / EN)
+  2. Cỡ chữ (Aa)
+  3. Hướng dẫn (F1)
+  4. Giới thiệu
+  5. Cài đặt (Ctrl+,) – ngoài cùng bên phải
+
+  Nút **Cập nhật** (màu cảnh báo, có chữ) chỉ hiện khi có bản mới.
+- Hộp thoại dùng cùng thanh đầu đó, làm phần đầu hộp thoại.
+
+## 6. Nút (`T*Button`)
+| Kiểu | Dùng cho |
+|---|---|
+| `bkPrimary` | hành động chính, **một** nút mỗi khung; chữ HOA (`Upper := True`), ví dụ ĐÓNG, LƯU, QUÉT |
+| `bkLight` | nút thường (nền trắng, viền) |
+| `bkDark` | nút trên thanh đầu nền tối |
+| `bkGhost` | nút phụ, ít nổi |
+| `bkWarn` / `bkOk` | cập nhật / xác nhận đã xong |
+
+- Nút có biểu tượng Lucide bên trái chữ. Gọi `FitWidth` để nút rộng vừa chữ, nên không đặt bề rộng cố định cho nút có chữ dịch được.
+- Cao `S(36)` trong hộp thoại, bo góc. Nút chính nằm bên **phải**, nút phụ nằm bên **trái** chân hộp thoại.
+
+## 7. Hộp thoại – mẫu chuẩn (ví dụ Giới thiệu)
+```
+┌──────────────── thanh đầu (alTop, S(60)) ────────────────┐
+│ nội dung: TScrollBox (alClient, không viền,              │
+│ ẩn thanh cuộn ngang, cuộn dọc Tracking) – nhãn tự xuống  │
+│ dòng, chiều cao đo trước bằng Canvas                     │
+├──────── chân cố định (alBottom, S(60), nền Soft, ────────┤
+│ [Nút phụ] [Nút phụ]                kẻ 1px Line)  [ĐÓNG]  │
+└──────────────────────────────────────────────────────────┘
+```
+- Chiều cao: `ClientHeight := Min(đầu + nội dung + chân, Screen.WorkAreaHeight * 85 div 100 - S(40))`. Nội dung ngắn thì hộp vừa khít; màn hình thấp thì phần nội dung cuộn, chân vẫn thấy.
+- Bề rộng nội dung = bề rộng hộp − lề 2×`S(24)` − `S(16)` chừa chỗ thanh cuộn.
+- **Đo trước khi đặt.** Nhãn chưa hiện thì `AutoSize` chưa tính được, nên bề rộng là 0 và các nhãn đè lên nhau. Vì vậy:
+  - đo bằng `TBitmap.Canvas` cùng phông (`TextWidth`, chiều cao theo số dòng xuống);
+  - panel chân phải `SetBounds(0, 0, w, h)` trước khi đặt nút neo phải, nếu không nút sẽ nằm ngoài khung.
+- Nút ĐÓNG neo phải (`Anchors := [akTop, akRight]`).
+- **Giới thiệu** gồm, theo thứ tự:
+  1. Phiên bản · hệ điều hành
+  2. Mô tả ngắn
+  3. **Tác giả trên một dòng**: `Phát triển bởi tinsoftware · tinsoftware.net · email` (link gạch chân, bỏ `https://`)
+  4. Link Hướng dẫn (F1)
+  5. Quyền riêng tư + nơi lưu dữ liệu
+  6. Mục riêng của app (bản quyền nội dung, Pro…)
+  7. Phím tắt
+  8. Dòng lệnh, phông & giấy phép biểu tượng (chữ mờ)
+
+  Chân hộp thoại: **Kiểm tra bản mới** (+ nút riêng của app như Kích hoạt Pro) · **ĐÓNG**.
+- Hộp xác nhận thao tác sửa đổi: nêu rõ số lượng / phạm vi, nút chính ghi đúng hành động (ví dụ XOÁ 12 FILE). Có chạy thử thì hiện kết quả chạy thử trước.
+- Mỗi hộp thoại có biến môi trường để chụp ảnh / kiểm thử (`TFA_DEMO=about`, `TVA_DLG=about`…). CI chụp ảnh Windows để kiểm tra.
+
+## 8. Cửa sổ hướng dẫn trong app
+- Bấm **Hướng dẫn** hoặc **F1** mở cửa sổ trong app; không cần mạng, không mở trình duyệt.
+- Bên trái:
+  - nút **Sử dụng** / **Dòng lệnh**;
+  - ô tìm (Enter = tìm tiếp);
+  - **mục lục** (TTreeView, nhấp là nhảy tới mục, mục đang xem được tô);
+  - chọn ngôn ngữ;
+  - "Mở trong trình duyệt (in)".
+- Bên phải là khung tự vẽ: tiêu đề Chakra Petch, nội dung Exo 2, khối mã có nút sao chép, bảng, ảnh minh hoạ theo ngôn ngữ.
+- F1 mở **đúng mục của thẻ đang xem** (tham số `Anchor`). Gọi từ hộp thoại modal thì cửa sổ hướng dẫn cũng modal; ngoài ra chỉ giữ một cửa sổ.
+- Nguồn: `docs/huong-dan-su-dung.md` (vi) + `docs/user-guide.md` (en, dùng đúng tên giao diện tiếng Anh). Đổi tính năng thì sửa **cả hai bản**, rồi chạy script sinh tài liệu (md → khối dòng nhúng vào app).
+- Định dạng khối: mỗi dòng một khối, các trường cách nhau bằng TAB.
+  - Loại khối: `H1` · `H2 id` · `H3 id` · `P` · `LI` · `OL n.` · `C`…`/C` · `IMG tên chú_thích` · `TR`…`/T`.
+  - Trong chữ giữ nguyên `**đậm**`, `*nghiêng*` và `` `mã` ``.
+
+## 9. Thanh trạng thái & ô giới thiệu app
+- Bên trái: trạng thái, tiến trình, số liệu (dung lượng ổ + thanh %…).
+- Bên phải: **ô giới thiệu app tinsoftware** (`TPromoSlot`, kiểu 1 hoặc 2 dòng) theo TS-SKILL mục 3b. Không gửi dữ liệu, không tải quảng cáo từ mạng, ẩn được bằng chuột phải.
+
+## 10. Ngôn ngữ (i18n)
+- Chữ hiển thị viết tiếng Việt trong `_('…')`. Sau khi sửa, chạy `python3 scripts/i18n.py`, dịch các mục mới trong `lang/en.po` theo `docs/thuat-ngu.md`, rồi chạy `--check` (CI cũng chạy).
+- Chuỗi kỹ thuật (tên phông, mã, mẫu định dạng) thì thêm `{noi18n}` cuối dòng.
+- Đổi ngôn ngữ ngay ở thanh đầu, không cần khởi động lại.
+- Ghép câu bằng `Format('%d …')`, không cắt chữ ra từng mảnh, để bản tiếng Anh đúng ngữ pháp.
+- Chừa chỗ cho chữ tiếng Anh dài hơn: nút dùng `FitWidth`, nhãn tự xuống dòng.
+
+## 11. Dữ liệu, cập nhật, quyền riêng tư
+- **Portable:**
+  - ghi được cạnh exe thì lưu ở đó;
+  - không ghi được thì lưu ở `%APPDATA%\tinsoftware\<App>` (Windows) hoặc `~/.config/tinsoftware/<App>`.
+
+  Biến môi trường `*_DATA` tách dữ liệu thử.
+- **Cập nhật:** tự kiểm tra (tắt được), nút Kiểm tra bản mới ở Giới thiệu. Bản cài chỉ phát hành trên kho releases riêng, không kèm mã nguồn.
+- **Bản quyền Pro:** dùng hệ bản quyền chung tKit do tBox quản lý (Quản trị › tBox › Coupon & bản quyền): một khoá ký Ed25519 chung, mỗi app một tiền tố (`TFA`, `TVA`…), app nhúng khoá công khai và chỉ nhận mã có `"app"` của mình; kích hoạt online `https://tbox.tinsoftware.net/api/tkit/activate` `{app, key, mid}`, offline mã dài `<TT>1-…` / file `.lic` (`scripts/license/tkit_license.py` bên tFolderAudit). Mẫu chuẩn: `src/tfa_license.pas` + `src/tfa_proform.pas` (tFolderAudit). App mới: thêm vào `KIT_APPS` (`src/core/kitlic.ts`, tVietCalendar) và `APPS` của script.
+- **Quyền riêng tư:** ghi rõ ở Giới thiệu là dữ liệu ở trên máy. Chỉ gửi ra ngoài khi người dùng bật (email, đồng bộ…), và ghi rõ gửi tới đâu.
+
+## 12. Kiểm tra trước khi commit
+- Build đủ: GUI Linux (gtk2) + GUI Windows (win64/win32) + bản dòng lệnh.
+- Chụp ảnh hộp thoại mới ở **1400×1000** và **1280×620** (Xvfb + `import -window root`). Kiểm tra: không ô vuông, không chữ đè, không cắt nút, chân hộp thoại luôn thấy.
+- `i18n.py --check` sạch.
+- Thêm / đổi giao diện người dùng thấy thì sửa hướng dẫn **vi + en**, và chụp lại ảnh minh hoạ nếu có.

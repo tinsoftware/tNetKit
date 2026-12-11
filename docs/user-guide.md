@@ -1,0 +1,259 @@
+# tNetKit User Guide
+
+*Tiếng Việt: [huong-dan-su-dung.md](huong-dan-su-dung.md)*
+
+**tNetKit** scans your local network to see **which devices are online**: IP address, host name, MAC address, vendor, device
+type (router, PC, printer, camera, NAS…) and **open service ports**. Every scan is saved so you can **compare it with the
+previous one**: new devices, devices gone, IP changes, port changes. Results export to an **HTML report** you can print or send.
+
+No extra drivers (Npcap, WinPcap) and no administrator rights are needed.
+
+Product page: https://tinsoftware.net/app/tnetkit · Support: tinsoftware89@gmail.com
+
+> ⚠️ **Authorised scope:** only scan networks **you manage** or **have written permission** to test. Scanning other people's
+> systems without permission may be illegal. By default tNetKit only scans private ranges and logs every scan (section 9).
+
+## Contents
+
+1. [Install & first run](#1-install--first-run)
+2. [Main window](#2-main-window)
+3. [Scanning](#3-scanning)
+4. [Reading the results](#4-reading-the-results)
+5. [Device inventory](#5-device-inventory)
+6. [Tools](#6-tools)
+7. [History & comparison](#7-history--comparison)
+8. [Settings](#8-settings)
+9. [Scan scope & audit log](#9-scan-scope--audit-log)
+10. [Reports](#10-reports)
+11. [Command line](#11-command-line)
+12. [Troubleshooting](#12-troubleshooting)
+13. [FAQ](#13-faq)
+14. [Monitoring & alerts](#14-monitoring--alerts)
+15. [Security check](#15-security-check)
+16. [AI assistant, MCP & server](#16-ai-assistant-mcp--server)
+17. [Network map](#17-network-map)
+
+## 1. Install & first run
+
+- **Windows 10/11:** unzip and run `tNetKit.exe`. No installer, no admin rights.
+- **Linux:** unzip and run `tNetKit`. ICMP ping (latency, TTL) needs unprivileged ping (`net.ipv4.ping_group_range`); otherwise
+  tNetKit falls back to TCP probes.
+- Windows Defender or your antivirus may ask on the first scan because the app sends many packets – choose **Allow**.
+
+On first run the **Range** box already holds your network (e.g. `192.168.1.0/24`). Press **SCAN**.
+
+## 2. Main window
+
+- **Header** (right): Language · Text size · Guide (F1) · About · Settings. When an update exists, **Update available** appears first.
+- **Scan bar:** **Range**, **Ports**, **SCAN** (press again to stop), **Export report**, **Network adapters**.
+- **Tabs:** Scan · Inventory · Network map · Monitoring · Security · Tools · History · Settings.
+- **Status bar:** status text and progress while scanning.
+
+Shortcuts: **F5** scan · **Esc** stop · **Ctrl+F** filter · **F2** name a device · **F1** guide for the current tab · **Ctrl+,** settings.
+
+## 3. Scanning
+
+1. Pick or type a **Range**:
+   - `192.168.1.0/24` – a whole network (254 addresses).
+   - `192.168.1.10-50` or `192.168.1.10-192.168.1.50` – a span.
+   - `10.0.0.5` or `nas01.company.local` – one host.
+   - Several ranges separated by commas.
+2. Pick **Ports**: *No port scan* (fastest) · *Quick ports (16)* · *Common ports (64)* · *All 1–65535* (very slow).
+3. Press **SCAN** (F5). Devices appear as they are found. Press **STOP** (Esc) to stop early.
+
+Up to 65,536 addresses per scan. A /24 usually finishes in 5–15 seconds.
+
+**How devices are found:** ICMP ping → TCP connect to a few common ports (finds hosts that block ping) → ARP table for MAC
+addresses (same LAN only) → NetBIOS and DNS names → vendor lookup by MAC.
+
+Right-click a device to open its web admin page, Remote Desktop, SSH, its shared folders, scan its ports, ping it, wake it
+(Wake-on-LAN), name it, or copy IP / MAC / the whole row.
+
+## 4. Reading the results
+
+| Column | Meaning |
+|---|---|
+| IP address | **Blue** = seen for the first time (not yet in the Inventory) |
+| Name | Your own name (green) · *this computer* · *Default gateway* |
+| Host name | DNS or NetBIOS name reported by the device |
+| MAC | Only for devices on the same LAN. Devices behind a router have no MAC here |
+| Vendor | Looked up from the first 6 hex digits of the MAC. **Random MAC** = phone / laptop using Wi-Fi privacy addresses |
+| Device type | Guessed from open ports, vendor and TTL – may be wrong; fix it in the Inventory |
+| Open ports | **Orange** = remote administration (RDP, SSH, SMB, VNC…) · **Red** = legacy cleartext (Telnet, FTP…) |
+| Latency | Response time |
+
+> 💡 **Red** ports should be closed or replaced by encrypted protocols (Telnet → SSH, FTP → SFTP). **Orange** ports should only
+> be reachable from the admin network, never from the Internet.
+
+## 5. Device inventory
+
+The Inventory remembers **every device ever seen** (keyed by MAC; by IP for routed hosts): first seen, last seen, last IP and the
+**name, group and note** you give it.
+
+- **Name & note** (F2 or double-click): a friendly name, a group, a note and the **Approved** flag.
+- **Status** column: *Online* (in the latest scan) · *Not approved* (unknown device you have not confirmed yet).
+- **Export CSV** for Excel; **Import CSV** loads prepared names / groups / notes (same columns as the export – only changed
+  rows are updated, unknown devices are added).
+
+> 💡 Tip: after the first scan, approve all known devices. From then on every new *Not approved* device deserves a look.
+
+## 6. Tools
+
+- **Ping** – continuous ping with loss and latency statistics; falls back to TCP for hosts that block ping.
+- **Port scan** – one host with a custom list: `common`, `quick`, `all` or `22,80,443,8000-8100`. **Read banners** shows service
+  versions.
+- **Subnet calculator** – `192.168.1.10/24` or `10.0.0.1 255.255.0.0`: network, broadcast, host range, host count.
+- **Wake-on-LAN** – power on a PC by MAC. It must be wired and have Wake-on-LAN enabled in BIOS.
+- **Network adapters** – IP, mask, gateway and MAC of this computer's adapters.
+- **Traceroute / MTR** – the path to a host router by router (hops); MTR measures loss and latency per hop over several rounds.
+- **DNS lookup** – A, AAAA, MX, TXT, NS, CNAME, SOA, SRV, CAA records (enter an IP for a reverse lookup); optional custom DNS server.
+- **SSL/TLS** – certificate (issuer, expiry, name match) and TLS version. From the Scan tab: right-click › Check SSL/TLS.
+- **HTTP headers** – status code, redirect chain, missing security headers (HSTS, CSP, X-Frame-Options…).
+- **WHOIS · Public IP** – owner of an IP / domain / AS number (RDAP) and your network's public IP. Needs Internet.
+- **Device identification** – listens to mDNS & SSDP/UPnP for names, makes and models (TVs, printers, NAS…); reads SNMP v2c
+  (name, description, uptime) when you enter the community of a device you manage.
+
+## 7. History & comparison
+
+Each finished scan is saved (can be turned off in Settings). Select a scan to see **changes since the previous scan of the same
+range**:
+
+- **New device** – not present last time.
+- **Not seen** – present last time, silent now.
+- **IP changed** – same MAC, different IP.
+- **Ports changed** – ports opened or closed.
+
+**Open result** brings that scan back to the Scan tab; **HTML report** builds a report including the changes.
+
+## 8. Settings
+
+- **General:** language, text size, tinsoftware app promo, automatic update check, proxy.
+- **Scan:** threads (default 64), timeout (default 700 ms), DNS names, NetBIOS names, banners, save history. Weak Wi-Fi: use 32
+  threads; VPN / remote branches: raise the timeout to 1500–3000 ms.
+- **Scope & audit:** see section 9.
+- **Alerts & scheduled scans:** see section 14.
+- **AI assistant & server:** MCP, web dashboard port, access token, mDNS (.local) names while scanning, SNMP community – see section 16.
+
+Press **SAVE SETTINGS** to apply. Changing language or text size asks to restart the app.
+
+## 9. Scan scope & audit log
+
+- By default tNetKit **only scans private ranges**: 10.0.0.0/8, 172.16.0.0/12, 192.168.0.0/16, 100.64.0.0/10, 169.254.0.0/16,
+  127.0.0.0/8.
+- To scan public addresses (e.g. your company's static IPs) add them to **Extra allowed public ranges**, or enable **Allow public
+  IP addresses** – only with written permission.
+- The **audit log** (`audit.log` in the data folder) records time, OS account and range of every scan, port scan, Wake-on-LAN and
+  scope change.
+
+## 10. Reports
+
+**Export report** (scan bar) offers:
+
+- **HTML report** – overview (devices, new devices, risky ports), change table and device table. Open in a browser, **Ctrl+P** to
+  print or save as PDF.
+- **CSV** – opens in Excel.
+- **JSON** – for other software.
+- **Network map (HTML)** – the map from the **Network map** tab (section 17), opens in a browser; if you have not drawn one, an
+  automatic Internet › router › devices-by-type map (the HTML report includes the map too).
+- **Copy summary for AI assistant** – see section 16.
+
+## 11. Command line
+
+`tNetKit-cli` (Linux: `tnkcli`) runs without a window – for servers and scheduled scans. See
+[huong-dan-dong-lenh.md](huong-dan-dong-lenh.md) or the **Command line** button in the Guide window.
+
+## 12. Troubleshooting
+
+- **No devices found:** check the range (**Network adapters** button); an active VPN may route traffic elsewhere; raise the timeout.
+- **A device you know is on is missing:** it blocks ping and closes every port (sleeping phone, strict firewall) – on Windows,
+  same-LAN devices are still found via ARP. Scan again.
+- **No MAC:** the device is behind a router – a network limitation, not a bug.
+- **Vendor is "Random MAC":** Wi-Fi privacy address. Name it in the Inventory.
+- **Blocked as "public address":** see section 9.
+
+## 13. FAQ
+
+**Does scanning slow the network?** Barely: a few small packets per address. Scanning *All 1–65535* ports on many hosts is best done
+after hours.
+
+**Do I need Npcap / WinPcap?** No. tNetKit uses the operating system's built-in networking.
+
+**Where is data stored?** In the data folder (Settings › Scope & audit › Data folder): `settings.json`, `inventory.json`,
+`history/`, `audit.log`. Nothing is sent anywhere.
+
+**Wrong device type?** Types are guessed from ports and vendor – set a name and group in the Inventory.
+
+## 14. Monitoring & alerts
+
+The **Monitoring** tab keeps watching important hosts (router, servers, cameras, intranet sites):
+
+- Enter a **target**: `192.168.1.1` (ping) · `192.168.1.10:3389` (TCP port) · `https://intranet.example.local` (web page), a
+  name and a check interval (seconds), then **Add**. From the Scan tab: right-click a device › **Add to monitoring**.
+- The list shows *Up* / *Down*, recent latency and uptime. **Check now**, **Pause / resume**, **Delete**.
+- A target is only reported down after **several failures in a row** (fewer false alarms) and is up again on the first reply.
+
+**Alerts** (Settings › Alerts & scheduled scans) are sent by **Telegram** (bot token + chat id), **email** (SMTP server) or **webhook**
+(JSON POST to your own system – Slack, Teams, n8n…). Every channel has a **Send test** button. Choose what to alert on:
+
+- **Unknown device** – a device not in the Inventory appears.
+- **Router MAC changed** – the default gateway changed MAC, or one MAC holds several IPs: replaced hardware or **ARP spoofing**.
+- **Open ports changed** · **Approved device no longer seen** · a monitor going **down** / back up.
+
+**Schedule:** enable *Scan periodically while the app is open*, pick a range and an interval (minutes) – the app scans while open and sends alerts.
+Enable **Closing the window minimises to the tray** so scheduled scans and monitors keep running after closing the window (to quit: right-click the tray
+icon › Quit). To run even when nobody is signed in, use the command-line `--agent` (section 16).
+
+Email passwords and Telegram bot tokens are encrypted in `settings.json` (Windows: DPAPI, per OS account).
+
+## 15. Security check
+
+The **Security** tab reviews the latest scan for risky configurations – **read-only**: no logins, no password attempts, no
+exploits, nothing is changed on any device.
+
+- Press **SECURITY CHECK**. Each finding has a severity (*High / Medium / Low / Info*), an explanation and **how to fix**;
+  each address gets a 0–100 score and an A–F grade.
+- What is checked: legacy unencrypted protocols (Telnet, FTP…), exposed remote-admin ports (RDP, SMB, VNC…), databases listening
+  on the network, expired / self-signed SSL/TLS certificates and old TLS versions, possibly outdated software from banners
+  (*suspected – check patches*).
+- **Confirmation probes** (optional): sends a few harmless extra packets to confirm – SMB1, VNC without password, Redis / Docker /
+  Elasticsearch / Memcached open without authentication, UPnP. Confirmed findings say *Confirmed*, the rest *Suspected*.
+- **HTML report** exports the findings for your IT team. The scan report (section 10) includes the security check too.
+
+High findings are sent as alerts (when a channel is enabled).
+
+## 16. AI assistant, MCP & server
+
+- **Copy summary for AI assistant** (Export report): copies a plain-text network summary (devices, risky ports, changes,
+  findings) to paste into ChatGPT, Claude, Gemini… and keep asking. Review it first if it contains internal host names.
+- **MCP** (Settings › AI assistant & server): tNetKit is an **MCP** (Model Context Protocol) server so an AI assistant on your
+  computer (Claude Desktop, Cursor, VS Code…) can ask tNetKit: inventory, latest scan, diff, DNS lookup, TLS check, security
+  check… Press **Copy** for the sample config and paste it into the assistant's MCP config. Scan tools are only enabled with
+  **Allow the AI assistant to scan**, still within the allowed scope (section 9) and logged. tNetKit never sends data to any AI service itself.
+- **Web dashboard** (read-only): `tNetKit-cli --serve` serves `http://127.0.0.1:8765` – monitors, recent alerts, latest scan,
+  network map. Exposing it to other hosts (`--bind 0.0.0.0`) requires an **access token** (Settings › AI assistant & server ›
+  New token; open `…/?token=<token>` once).
+- **Background on a server:** `tNetKit-cli --agent --target 192.168.1.0/24 --every 60` = scheduled scans + monitors + alerts,
+  run as a service (Task Scheduler / systemd). Add `--serve` for the dashboard. See [huong-dan-dong-lenh.md](huong-dan-dong-lenh.md).
+
+## 17. Network map
+
+The **Network map** tab draws your network as connected devices – **built automatically from a scan**, then **edited by hand**
+to match reality (switches, Wi-Fi, branches, virtual machines…).
+
+- **Update from last scan:** adds the devices of the latest scan. New devices are connected to the router (phones over Wi-Fi)
+  and placed automatically; existing devices keep their position and your connections. Tick **Auto-update on scan** to update
+  the map after every scan (scheduled scans too). Devices not seen in the latest scan have a pink background and a grey dot.
+- **Add device:** pick a type (router, switch, Wi-Fi, firewall, server, PC, printer, camera, NAS, phone, IoT, VM,
+  cloud / branch, Internet…). Double-clicking an empty area also adds a device there.
+- **Connect:** press **Connect** (or **Ctrl+L**), click the first device then the second; **Esc** to stop. Right-click a
+  connection to change it to **Cable (LAN)** · **Wi-Fi** (dashed) · **Internet (WAN)** · **VPN**, or **Delete connection**.
+- **Edit a device:** double-click (or right-click › Edit…) to set name, type, IP address, note. Names you set in the inventory
+  are shown in green.
+- **Move & view:** drag devices (snaps to a 10 px grid, hold **Shift** to place freely); drag the background to pan; scroll to
+  zoom; **Fit to window** shows everything; **Auto layout** rearranges as a tree. **Delete** removes the selection, **Ctrl+Z** undoes
+  (50 steps).
+- **Export:** **PNG** image (2×), **SVG**, **HTML** page (print / save as PDF), **JSON** file (open and keep editing in the
+  tNetKit web version), or **Copy JSON**. **Import JSON** reopens a saved map or one drawn in the web version.
+- **New map:** clears the map to start over (Ctrl+Z to undo).
+
+The map is saved automatically to `netmap.json` in the app data folder – it is never sent anywhere.

@@ -1,0 +1,809 @@
+{ tNetKit – chế độ dòng lệnh (không mở cửa sổ): quét theo lịch (Task Scheduler / cron), máy chủ, thử nhanh.
+  Cùng lõi với giao diện (tnk_scan, tnk_model) – kết quả lưu chung lịch sử & kho thiết bị. }
+unit tnk_cli;
+
+{$mode objfpc}{$H+}
+
+interface
+
+function IsCliMode: Boolean;
+function RunCli: Integer;
+
+implementation
+
+uses
+  {$IFDEF UNIX}BaseUnix,{$ENDIF} Classes, SysUtils, StrUtils, Math, tnk_brand, tnk_sys, tnk_i18n, tnk_types, tnk_net,
+  tnk_sock, tnk_ports, tnk_scan, tnk_model, tnk_oui, tnk_update, tnk_watch, tnk_jobs, tnk_monitor, tnk_topo, tnk_mcp,
+  tnk_serve, tnk_clitools;
+
+function HasOpt(const Name: string): Boolean;
+var
+  i: Integer;
+begin
+  for i := 1 to ArgCount do
+    if SameText(Arg(i), Name) then
+      Exit(True);
+  Result := False;
+end;
+
+function OptVal(const Name: string; const Def: string = ''): string;
+var
+  i: Integer;
+begin
+  for i := 1 to ArgCount - 1 do
+    if SameText(Arg(i), Name) then
+      Exit(Arg(i + 1));
+  Result := Def;
+end;
+
+function IsCliMode: Boolean;
+begin
+  Result := HasOpt('--scan') or HasOpt('--ports') or HasOpt('--ping') or HasOpt('--ifaces') or HasOpt('--subnet') or
+    HasOpt('--wol') or HasOpt('--vendor') or HasOpt('--history') or HasOpt('--diff') or HasOpt('--inventory') or
+    HasOpt('--version') or HasOpt('--help') or HasOpt('-h') or HasOpt('--check-update') or HasOpt('--mcp') or
+    HasOpt('--mcp-config') or HasOpt('--test-alert') or HasOpt('--monitor') or HasOpt('--agent') or HasOpt('--serve') or
+    HasOpt('--topology') or HasOpt('--export-inventory') or HasOpt('--import-inventory') or HasOpt('--serve-token') or
+    HasOpt('--alerts') or ExtraCliMode;
+end;
+
+procedure Help;
+begin
+  WriteLn(AppName + ' ' + AppVersion + ' – ' + _(AppTagline));
+  WriteLn;
+  WriteLn(_('Cách dùng:'));
+  WriteLn('  tNetKit-cli --ifaces                                  ' + _('card mạng & dải mạng của máy này'));  {noi18n}
+  WriteLn('  tNetKit-cli --scan <dải> [tùy chọn]                    ' + _('quét thiết bị (192.168.1.0/24, 10.0.0.1-50…)'));  {noi18n}
+  WriteLn('  tNetKit-cli --ports <máy> [--port-list <cổng>]         ' + _('quét cổng một máy'));  {noi18n}
+  WriteLn('  tNetKit-cli --ping <máy> [-n 4]                        ' + _('ping (ICMP, tự dùng TCP nếu bị chặn)'));  {noi18n}
+  WriteLn('  tNetKit-cli --subnet 192.168.1.10/24                   ' + _('máy tính subnet'));  {noi18n}
+  WriteLn('  tNetKit-cli --wol AA:BB:CC:DD:EE:FF [--bcast <ip>]     ' + _('gửi gói Wake-on-LAN'));  {noi18n}
+  WriteLn('  tNetKit-cli --vendor AA:BB:CC:DD:EE:FF                 ' + _('tra nhà sản xuất theo MAC'));  {noi18n}
+  WriteLn('  tNetKit-cli --history | --diff | --inventory           ' + _('lịch sử quét, so sánh 2 lần gần nhất, kho thiết bị'));  {noi18n}
+  WriteLn;
+  WriteLn(_('Cảnh báo, giám sát, máy chủ:'));
+  WriteLn('  --scan <dải> --alert                       ' + _('quét rồi gửi cảnh báo (Telegram / email / webhook)'));  {noi18n}
+  WriteLn('  --test-alert telegram|email|webhook       ' + _('gửi thử một kênh cảnh báo'));  {noi18n}
+  WriteLn('  --alerts [30]                             ' + _('các cảnh báo gần đây'));  {noi18n}
+  WriteLn('  --monitor list|check|add <mục tiêu>|del <mã> [--name x] [--every 60]');  {noi18n}
+  WriteLn('                                            ' + _('giám sát ping / cổng TCP / web'));  {noi18n}
+  WriteLn('  --agent [--target <dải>] [--every 60]     ' + _('chạy nền: lịch quét + giám sát + cảnh báo'));  {noi18n}
+  WriteLn('  --serve [--port 8765] [--bind 127.0.0.1]  ' + _('bảng điều khiển web chỉ xem (kèm --agent được)'));  {noi18n}
+  WriteLn('  --serve-token                             ' + _('mã truy cập khi mở bảng điều khiển ra mạng'));  {noi18n}
+  WriteLn('  --mcp  |  --mcp-config                    ' + _('máy chủ MCP cho trợ lý AI (stdio) / cấu hình mẫu'));  {noi18n}
+  WriteLn('  --topology <file.html> [--target <dải>]   ' + _('sơ đồ mạng từ lần quét gần nhất'));  {noi18n}
+  WriteLn('  --export-inventory <file.csv> | --import-inventory <file.csv>  ' + _('xuất / nhập kho thiết bị'));  {noi18n}
+  ExtraHelp;
+  WriteLn;
+  WriteLn(_('Tùy chọn khi quét:'));
+  WriteLn('  --port-list quick|common|all|22,80,443   ' + _('cổng cần quét (mặc định quick; none = không quét cổng)'));  {noi18n}
+  WriteLn('  --threads 64  --timeout 700               ' + _('số luồng, thời gian chờ mỗi lần thăm dò (ms)'));  {noi18n}
+  WriteLn('  --no-dns  --no-netbios  --banners         ' + _('bỏ tra tên / đọc dòng chào dịch vụ'));  {noi18n}
+  WriteLn('  --csv <file>  --json <file>  --html <file> ' + _('xuất kết quả'));  {noi18n}
+  WriteLn('  --no-save                                 ' + _('không lưu lịch sử & kho thiết bị'));  {noi18n}
+  WriteLn('  --allow-public                            ' + _('cho quét IP công cộng (chỉ khi đã được phép)'));  {noi18n}
+  WriteLn('  --lang vi|en                              ' + _('ngôn ngữ'));  {noi18n}
+  WriteLn;
+  WriteLn(_(ScopeNote));
+end;
+
+function Pad(const S: string; W: Integer): string;
+begin
+  Result := S;
+  while Length(UTF8Decode(Result)) < W do
+    Result := Result + ' ';
+end;
+
+procedure PrintDevices(const Devs: TDeviceArray);
+var
+  i: Integer;
+  d: TDevice;
+  k: TKnown;
+  nm: string;
+begin
+  WriteLn(Pad(_('Địa chỉ IP'), 16) + Pad(_('Tên'), 22) + Pad('MAC', 19) + Pad(_('Nhà sản xuất'), 24) +
+    Pad(_('Độ trễ'), 8) + _('Cổng mở'));
+  for i := 0 to High(Devs) do
+  begin
+    d := Devs[i];
+    if not d.Alive then
+      Continue;
+    nm := d.DisplayName;
+    k := Store.FindKnown(DevKey(d));
+    if (k <> nil) and (k.Name <> '') then
+      nm := k.Name;
+    if d.IsSelf then
+      nm := nm + IfThen(nm <> '', ' ', '') + _('(máy này)');
+    WriteLn(Pad(d.IpText, 16) + Pad(Copy(nm, 1, 21), 22) + Pad(d.Mac, 19) + Pad(Copy(d.Vendor, 1, 23), 24) +
+      Pad(IfThen(d.RttMs >= 0, IntToStr(d.RttMs) + ' ms', '–'), 8) + d.PortsText(16));
+  end;
+end;
+
+function CmdIfaces: Integer;
+var
+  ifs: TNetIfaceArray;
+  i: Integer;
+begin
+  ifs := ListIfaces;
+  if Length(ifs) = 0 then
+  begin
+    WriteLn(_('Không tìm thấy card mạng có địa chỉ IPv4.'));
+    Exit(1);
+  end;
+  for i := 0 to High(ifs) do
+  begin
+    WriteLn(ifs[i].Name + IfThen(ifs[i].Desc <> '', ' – ' + ifs[i].Desc, ''));
+    WriteLn('  IPv4     ' + IpToStr(ifs[i].Ip) + ' / ' + IpToStr(ifs[i].Mask) + '   ' + _('dải quét') + ': ' +
+      IfaceSubnet(ifs[i]));
+    if ifs[i].Gateway <> 0 then
+      WriteLn('  Gateway  ' + IpToStr(ifs[i].Gateway));  {noi18n}
+    if ifs[i].Mac <> '' then
+      WriteLn('  MAC      ' + ifs[i].Mac + '  ' + VendorOf(ifs[i].Mac));  {noi18n}
+  end;
+  Result := 0;
+end;
+
+{ ---------- 0.2 → 0.6: cảnh báo, giám sát, máy chủ, MCP ---------- }
+
+type
+  TCliOut = class
+    procedure Emit(const S: string);
+  end;
+
+procedure TCliOut.Emit(const S: string);
+begin
+  WriteLn(S);
+end;
+
+var
+  CliOut: TCliOut;
+
+function Emitter: TEmitProc;
+begin
+  if CliOut = nil then
+    CliOut := TCliOut.Create;
+  Result := @CliOut.Emit;
+end;
+
+procedure PrintAlerts(const A: TAlertArray);
+var
+  i: Integer;
+begin
+  if Length(A) = 0 then
+    Exit;
+  WriteLn;
+  WriteLn(Format(_('%d cảnh báo:'), [Length(A)]));
+  for i := 0 to High(A) do
+    WriteLn('  [' + LevelName(A[i].Level) + '] ' + A[i].Title + IfThen(A[i].Detail <> '', ' – ' + A[i].Detail, ''));
+end;
+
+function CmdTestAlert: Integer;
+var
+  ch: Integer;
+  err: string;
+begin
+  ch := AnsiIndexText(OptVal('--test-alert', 'telegram'), ['telegram', 'email', 'webhook']);
+  if ch < 0 then
+  begin
+    WriteLn(_('Kênh: telegram | email | webhook'));
+    Exit(2);
+  end;
+  if SendTestAlert(ch, Store.Settings, err) then
+  begin
+    WriteLn(_('Đã gửi thử.'));
+    Result := 0;
+  end
+  else
+  begin
+    WriteLn(_('Gửi không được: ') + err);
+    Result := 1;
+  end;
+end;
+
+function CmdAlerts: Integer;
+var
+  sl: TStringList;
+  i: Integer;
+begin
+  sl := RecentAlertLines(StrToIntDef(OptVal('--alerts'), 30));
+  try
+    for i := 0 to sl.Count - 1 do
+      WriteLn(StringReplace(sl[i], #9, '  ', [rfReplaceAll]));
+    if sl.Count = 0 then
+      WriteLn(_('Chưa có cảnh báo nào.'));
+  finally
+    sl.Free;
+  end;
+  Result := 0;
+end;
+
+function CmdTopology: Integer;
+var
+  devs: TDeviceArray;
+  t: string;
+  w: TDateTime;
+begin
+  devs := LoadLastScan(OptVal('--target'), t, w);
+  if devs = nil then
+  begin
+    WriteLn(_('Chưa có lần quét nào được lưu.'));
+    Exit(1);
+  end;
+  try
+    ExportTopology(OptVal('--topology'), devs, t, w);
+    WriteLn(Format(_('Đã lưu sơ đồ mạng: %s'), [OptVal('--topology')]));
+  finally
+    FreeDevices(devs);
+  end;
+  Result := 0;
+end;
+
+function CmdInvExport: Integer;
+begin
+  ExportInventoryCsv(OptVal('--export-inventory'));
+  WriteLn(Format(_('Đã xuất %d thiết bị: %s'), [Store.KnownCount, OptVal('--export-inventory')]));
+  Result := 0;
+end;
+
+function CmdInvImport: Integer;
+var
+  a, u: Integer;
+  err: string;
+begin
+  if not ImportInventoryCsv(OptVal('--import-inventory'), a, u, err) then
+  begin
+    WriteLn(err);
+    Exit(2);
+  end;
+  WriteLn(Format(_('Đã nhập: %d thêm mới, %d cập nhật.'), [a, u]));
+  Result := 0;
+end;
+
+procedure PrintMonitors;
+var
+  i: Integer;
+  t: TMonTarget;
+begin
+  Monitors.Lock;
+  try
+    for i := 0 to Monitors.Count - 1 do
+    begin
+      t := Monitors[i];
+      WriteLn(Pad(t.Id, 14) + Pad(Copy(t.Name, 1, 21), 22) + Pad(Copy(t.TargetText, 1, 35), 36) +
+        Pad(MonStateName(t.State), 16) + IfThen(t.LastMs >= 0, IntToStr(t.LastMs) + ' ms', '') +
+        IfThen(t.LastErr <> '', '  ' + t.LastErr, ''));
+    end;
+    if Monitors.Count = 0 then
+      WriteLn(_('Chưa có mục giám sát nào.'));
+  finally
+    Monitors.Unlock;
+  end;
+end;
+
+{ --monitor list | add <mục tiêu> [--name x] [--every 60] | del <mã> | check }
+function CmdMonitor: Integer;
+var
+  sub, tgt: string;
+  t: TMonTarget;
+  k: TMonKind;
+  h, u: string;
+  p: Word;
+  i, ms: Integer;
+  err: string;
+begin
+  Result := 0;
+  sub := LowerCase(OptVal('--monitor', 'list'));
+  if sub = 'add' then
+  begin
+    tgt := OptVal('add');
+    if not ParseMonTarget(tgt, k, h, p, u) then
+    begin
+      WriteLn(_('Mục tiêu: tên máy / IP (ping), máy:cổng (TCP) hoặc http(s)://…'));
+      Exit(2);
+    end;
+    t := TMonTarget.Create;
+    t.Name := OptVal('--name', tgt);
+    t.Host := h;
+    t.Kind := k;
+    t.Port := p;
+    t.Url := u;
+    t.Interval := StrToIntDef(OptVal('--every'), 60);
+    t.Enabled := True;
+    Monitors.Add(t);
+    Monitors.Save;
+    AuditLog('monitor-add', tgt + ' (cli)');
+    WriteLn(Format(_('Đã thêm mục giám sát %s.'), [t.Id]));
+  end
+  else if (sub = 'del') or (sub = 'delete') then
+  begin
+    if Monitors.Find(OptVal(sub)) = nil then
+    begin
+      WriteLn(_('Không có mục giám sát này.'));
+      Exit(2);
+    end;
+    Monitors.Delete(OptVal(sub));
+    Monitors.Save;
+    WriteLn(_('Đã xóa.'));
+  end
+  else if sub = 'check' then
+  begin
+    // kiểm tra trực tiếp từng mục (không chờ đủ số lần lỗi liền như khi chạy nền)
+    Monitors.Lock;
+    try
+      for i := 0 to Monitors.Count - 1 do
+      begin
+        t := Monitors[i];
+        if CheckTarget(t, ms, err) then
+          WriteLn(Pad(t.Id, 14) + Pad(Copy(t.Name, 1, 21), 22) + Pad(Copy(t.TargetText, 1, 35), 36) +
+            Pad(MonStateName(msUp), 16) + IntToStr(ms) + ' ms')
+        else
+        begin
+          Result := 1;
+          WriteLn(Pad(t.Id, 14) + Pad(Copy(t.Name, 1, 21), 22) + Pad(Copy(t.TargetText, 1, 35), 36) +
+            Pad(MonStateName(msDown), 16) + err);
+        end;
+      end;
+      if Monitors.Count = 0 then
+        WriteLn(_('Chưa có mục giám sát nào.'));
+    finally
+      Monitors.Unlock;
+    end;
+  end
+  else
+    PrintMonitors;
+end;
+
+{ đổi sự kiện giám sát thành cảnh báo }
+function MonitorAlerts: TAlertArray;
+var
+  ev: TMonEventArray;
+  i: Integer;
+begin
+  Result := nil;
+  ev := Monitors.TakeEvents;
+  for i := 0 to High(ev) do
+    if ev[i].Up then
+      AddAlert(Result, akMonitorUp, 0, ev[i].Id, ev[i].Target, Format(_('%s đã hoạt động lại'), [ev[i].Name]), ev[i].Detail)
+    else
+      AddAlert(Result, akMonitorDown, 2, ev[i].Id, ev[i].Target, Format(_('%s mất kết nối'), [ev[i].Name]), ev[i].Detail);
+end;
+
+var
+  CliStop: Boolean = False;
+
+{$IFDEF UNIX}
+procedure OnSignal(Sig: cint); cdecl;
+begin
+  CliStop := True;
+end;
+{$ENDIF}
+
+procedure HookStop;
+begin
+  {$IFDEF UNIX}
+  FpSignal(SIGINT, @OnSignal);
+  FpSignal(SIGTERM, @OnSignal);
+  {$ENDIF}
+end;
+
+function StartServe(out Th: TServeThread): Boolean;
+var
+  port: Integer;
+  bind: string;
+begin
+  port := StrToIntDef(OptVal('--port'), Store.Settings.ServePort);
+  bind := OptVal('--bind', '127.0.0.1');
+  Th := TServeThread.Create(port, bind);
+  Sleep(400);
+  if Th.Err <> '' then
+  begin
+    WriteLn(_('Không mở được cổng web: ') + Th.Err);
+    Exit(False);
+  end;
+  AuditLog('serve', bind + ':' + IntToStr(port) + ' (cli)');
+  if (bind = '127.0.0.1') or (bind = 'localhost') then
+    WriteLn(Format(_('Bảng điều khiển (chỉ xem): http://127.0.0.1:%d/'), [port]))
+  else
+  begin
+    WriteLn(Format(_('Bảng điều khiển (chỉ xem): http://%s:%d/?token=%s'), [bind, port, ServeToken]));
+    WriteLn(_('Chỉ mở cổng này trong mạng nội bộ – không đưa ra Internet.'));
+  end;
+  Result := True;
+end;
+
+{ --serve: chỉ bảng điều khiển · --agent: lịch quét + giám sát + cảnh báo (+ --serve nếu kèm) }
+function CmdAgent(Serve, Agent: Boolean): Integer;
+var
+  th: TServeThread;
+  next: TDateTime;
+  every: Integer;
+  target, err: string;
+  j: TScanJob;
+  r: TScanResult;
+  al: TAlertArray;
+begin
+  HookStop;
+  th := nil;
+  if Serve and not StartServe(th) then
+  begin
+    th.Free;
+    Exit(1);
+  end;
+  target := OptVal('--scan-every-target', OptVal('--target', Store.Settings.SchedTarget));
+  every := Max(5, StrToIntDef(OptVal('--every'), Store.Settings.SchedEvery));
+  next := Now;
+  if Agent then
+  begin
+    Monitors.Start;
+    WriteLn(Format(_('Đang chạy nền: giám sát %d mục'), [Monitors.Count]) +
+      IfThen(target <> '', Format(_(', quét %s mỗi %d phút'), [target, every]), '') + '. ' + _('Ctrl+C để dừng.'));
+    AuditLog('agent', target + ' every=' + IntToStr(every) + ' (cli)');
+  end
+  else
+    WriteLn(_('Ctrl+C để dừng.'));
+  try
+    while not CliStop do
+    begin
+      Sleep(500);
+      if not Agent then
+        Continue;
+      al := MonitorAlerts;
+      if Length(al) > 0 then
+      begin
+        PrintAlerts(al);
+        SendAlerts(al, _('Giám sát'), Store.Settings, err);
+        Monitors.Save;
+      end;
+      if (target <> '') and (Now >= next) then
+      begin
+        next := Now + every / (24 * 60);
+        j := DefaultScanJob(target);
+        j.Source := 'agent';
+        r := RunScanJob(j, nil, @CliStop);
+        try
+          if r.Code = 0 then
+          begin
+            WriteLn(FormatDateTime('hh:nn', Now) + '  ' + Format(_('Lần quét %s: %d thiết bị đang bật.'),
+              [target, Length(r.Devs)]));
+            PrintAlerts(r.Alerts);
+            if Length(r.Alerts) > 0 then
+              SendAlerts(r.Alerts, target, Store.Settings, err);
+          end
+          else if r.Code <> 1 then
+          begin
+            WriteLn(r.Err);
+            if r.Code = 3 then
+              target := '';   // ngoài phạm vi – không thử lại
+          end;
+        finally
+          FreeDevices(r.Devs);
+        end;
+      end;
+    end;
+  finally
+    if Agent then
+    begin
+      Monitors.Stop;
+      Monitors.Save;
+    end;
+    if th <> nil then
+    begin
+      // máy chủ HTTP chặn trong Accept – kết thúc cùng tiến trình
+      th.FreeOnTerminate := True;
+    end;
+  end;
+  WriteLn(_('Đã dừng.'));
+  Result := 0;
+end;
+
+function CmdScan: Integer;
+var
+  j: TScanJob;
+  r: TScanResult;
+  f, err: string;
+  i: Integer;
+begin
+  j := DefaultScanJob(OptVal('--scan'));
+  j.Threads := StrToIntDef(OptVal('--threads'), Store.Settings.Threads);
+  j.TimeoutMs := StrToIntDef(OptVal('--timeout'), Store.Settings.TimeoutMs);
+  j.PortSpec := OptVal('--port-list', 'quick');
+  j.Banners := HasOpt('--banners');
+  j.AllowPublic := HasOpt('--allow-public');
+  j.Save := not HasOpt('--no-save');
+  j.Source := 'cli';
+  if HasOpt('--no-dns') then
+    Store.Settings.Resolve := False;
+  if HasOpt('--no-netbios') then
+    Store.Settings.NetBios := False;
+  r := RunScanJob(j, Emitter, nil);
+  try
+    if r.Code <> 0 then
+    begin
+      WriteLn(r.Err);
+      if r.Code = 3 then
+        WriteLn(_('Nếu đã được phép, thêm --allow-public.'));
+      Exit(r.Code);
+    end;
+    WriteLn;
+    PrintDevices(r.Devs);
+    WriteLn;
+    WriteLn(Format(_('%d thiết bị đang bật.'), [Length(r.Devs)]));
+    if r.HasPrev then
+      for i := 0 to High(r.Diff) do
+        WriteLn('  ' + Pad(DiffKindName(r.Diff[i].Kind), 18) + Pad(r.Diff[i].Ip, 16) + r.Diff[i].Name + '  ' +
+          r.Diff[i].Detail);
+    if r.NewCount > 0 then
+      WriteLn(Format(_('%d thiết bị lần đầu thấy (đã thêm vào kho thiết bị).'), [r.NewCount]));
+    PrintAlerts(r.Alerts);
+    if HasOpt('--alert') and (Length(r.Alerts) > 0) then
+    begin
+      if SendAlerts(r.Alerts, j.Target, Store.Settings, err) and (err = '') then
+        WriteLn(_('Đã gửi cảnh báo.'))
+      else
+        WriteLn(_('Gửi không được: ') + err);
+    end;
+    f := OptVal('--csv');
+    if f <> '' then
+      ExportCsv(f, r.Devs);
+    f := OptVal('--json');
+    if f <> '' then
+      ExportJson(f, j.Target, r.When, r.Devs);
+    f := OptVal('--html');
+    if f <> '' then
+      ExportHtml(f, j.Target, r.When, r.Devs, r.Diff);
+    f := OptVal('--topology');
+    if f <> '' then
+      ExportTopology(f, r.Devs, j.Target, r.When);
+  finally
+    FreeDevices(r.Devs);
+  end;
+  Result := 0;
+end;
+
+function CmdPorts: Integer;
+var
+  ip: TIPv4;
+  ports: TPortArray;
+  err, blocked: string;
+  res: TOpenPorts;
+  i: Integer;
+  t0: QWord;
+begin
+  if not ResolveHost(OptVal('--ports'), ip) then
+  begin
+    WriteLn(_('Không tìm thấy máy: ') + OptVal('--ports'));
+    Exit(2);
+  end;
+  if not ParsePorts(OptVal('--port-list', 'common'), ports, err) then
+  begin
+    WriteLn(_('Không hiểu dải / cổng: ') + err);
+    Exit(2);
+  end;
+  if not HasOpt('--allow-public') and not CheckScope(IpToStr(ip), Store.Settings, blocked) then
+  begin
+    WriteLn(Format(_('%s là địa chỉ công cộng (ngoài mạng nội bộ).'), [blocked]));
+    WriteLn(_('Nếu đã được phép, thêm --allow-public.'));
+    Exit(3);
+  end;
+  AuditLog('ports', IpToStr(ip) + ' ' + OptVal('--port-list', 'common') + ' (cli)');
+  WriteLn(Format(_('Quét %d cổng TCP trên %s…'), [Length(ports), IpToStr(ip)]));
+  t0 := GetTickCount64;
+  res := ScanHostPorts(ip, ports, StrToIntDef(OptVal('--timeout'), 800), HasOpt('--banners'));
+  for i := 0 to High(res) do
+    WriteLn(Pad(IntToStr(res[i].Port) + '/tcp', 10) + Pad(ServiceName(res[i].Port), 12) + Pad(ServiceDesc(res[i].Port), 30) +
+      res[i].Banner);
+  WriteLn(Format(_('%d cổng mở · %.1f giây'), [Length(res), (GetTickCount64 - t0) / 1000]));
+  Result := 0;
+end;
+
+function CmdPing: Integer;
+var
+  ip: TIPv4;
+  i, n, r, ms, ttl, ok: Integer;
+  st: TPortStates;
+begin
+  if not ResolveHost(OptVal('--ping'), ip) then
+  begin
+    WriteLn(_('Không tìm thấy máy: ') + OptVal('--ping'));
+    Exit(2);
+  end;
+  n := StrToIntDef(OptVal('-n'), 4);
+  ok := 0;
+  for i := 1 to n do
+  begin
+    r := IcmpPing(ip, 1000, ms, ttl);
+    if r = 1 then
+    begin
+      Inc(ok);
+      WriteLn(Format(_('Trả lời từ %s: %d ms, TTL=%d'), [IpToStr(ip), ms, ttl]));
+    end
+    else if r = 0 then
+      WriteLn(_('Hết thời gian chờ.'))
+    else
+    begin
+      // hệ thống không cho gửi ICMP – thử TCP
+      if TcpSweep(ip, DISCOVERY_PORTS, 1000, st, ms) then
+      begin
+        Inc(ok);
+        WriteLn(Format(_('TCP trả lời từ %s: %d ms'), [IpToStr(ip), ms]));
+      end
+      else
+        WriteLn(_('Không trả lời (TCP).'));
+    end;
+    if i < n then
+      Sleep(1000);
+  end;
+  WriteLn(Format(_('%d / %d lần có trả lời.'), [ok, n]));
+  Result := IfThen(ok > 0, 0, 1);
+end;
+
+function CmdSubnet: Integer;
+var
+  inf: TSubnetInfo;
+  err: string;
+begin
+  if not CalcSubnet(OptVal('--subnet'), inf, err) then
+  begin
+    WriteLn(_('Không hiểu địa chỉ / mặt nạ: ') + err);
+    Exit(2);
+  end;
+  WriteLn(Pad(_('Địa chỉ'), 20) + IpToStr(inf.Ip));
+  WriteLn(Pad(_('Mặt nạ mạng'), 20) + IpToStr(inf.Mask) + ' (/' + IntToStr(inf.Prefix) + ')');
+  WriteLn(Pad('Wildcard', 20) + IpToStr(inf.Wildcard));  {noi18n}
+  WriteLn(Pad(_('Địa chỉ mạng'), 20) + IpToStr(inf.Network));
+  WriteLn(Pad('Broadcast', 20) + IpToStr(inf.Broadcast));  {noi18n}
+  WriteLn(Pad(_('Dải máy'), 20) + IpToStr(inf.First) + ' – ' + IpToStr(inf.Last));
+  WriteLn(Pad(_('Số máy'), 20) + IntToStr(inf.Hosts));
+  WriteLn(Pad(_('Lớp'), 20) + inf.IpClass + IfThen(inf.IsPrivate, ' · ' + _('dải nội bộ'), ''));
+  Result := 0;
+end;
+
+function CmdWol: Integer;
+var
+  b: TIPv4;
+begin
+  if not StrToIp(OptVal('--bcast', '255.255.255.255'), b) then
+    b := $FFFFFFFF;
+  if SendWol(OptVal('--wol'), b) then
+  begin
+    WriteLn(Format(_('Đã gửi gói Wake-on-LAN tới %s.'), [NormMac(OptVal('--wol'))]));
+    AuditLog('wol', NormMac(OptVal('--wol')) + ' (cli)');
+    Result := 0;
+  end
+  else
+  begin
+    WriteLn(_('MAC không hợp lệ hoặc không gửi được.'));
+    Result := 2;
+  end;
+end;
+
+function CmdHistory: Integer;
+var
+  h: THistArray;
+  i: Integer;
+begin
+  h := ListHistory;
+  for i := 0 to High(h) do
+    WriteLn(FormatDateTime('yyyy-mm-dd hh:nn', h[i].When) + '  ' + Pad(h[i].Target, 30) +
+      Format(_('%d thiết bị'), [h[i].Alive]));
+  if Length(h) = 0 then
+    WriteLn(_('Chưa có lần quét nào được lưu.'));
+  Result := 0;
+end;
+
+function CmdDiff: Integer;
+var
+  h: THistArray;
+  a, b: TDeviceArray;
+  t: string;
+  w: TDateTime;
+  d: TDiffArray;
+  i: Integer;
+begin
+  h := ListHistory;
+  if Length(h) < 2 then
+  begin
+    WriteLn(_('Cần ít nhất 2 lần quét để so sánh.'));
+    Exit(1);
+  end;
+  b := LoadScan(h[0].FileName, t, w);
+  a := LoadScan(h[1].FileName, t, w);
+  try
+    d := DiffScans(a, b);
+    WriteLn(FormatDateTime('yyyy-mm-dd hh:nn', h[1].When) + ' › ' + FormatDateTime('yyyy-mm-dd hh:nn', h[0].When));
+    for i := 0 to High(d) do
+      WriteLn('  ' + Pad(DiffKindName(d[i].Kind), 18) + Pad(d[i].Ip, 16) + d[i].Name + '  ' + d[i].Detail);
+    if Length(d) = 0 then
+      WriteLn(_('Không có thay đổi.'));
+  finally
+    FreeDevices(a);
+    FreeDevices(b);
+  end;
+  Result := 0;
+end;
+
+function CmdInventory: Integer;
+var
+  i: Integer;
+  k: TKnown;
+begin
+  for i := 0 to Store.KnownCount - 1 do
+  begin
+    k := Store.KnownAt(i);
+    WriteLn(Pad(k.LastIp, 16) + Pad(k.Mac, 19) + Pad(IfThen(k.Name <> '', k.Name, k.LastName), 24) +
+      Pad(k.LastVendor, 24) + FormatDateTime('yyyy-mm-dd', k.LastSeen));
+  end;
+  WriteLn(Format(_('%d thiết bị trong kho.'), [Store.KnownCount]));
+  Result := 0;
+end;
+
+function RunCli: Integer;
+var
+  u: TUpdateInfo;
+begin
+  Result := 0;
+  Store.Load;
+  if OptVal('--lang') <> '' then
+    I18nInit(OptVal('--lang'))
+  else
+    I18nInit(Store.Settings.Lang);
+  SockInit;
+  Monitors.Load;
+  if HasOpt('--version') then
+    WriteLn(AppName + ' ' + AppVersion)
+  else if HasOpt('--help') or HasOpt('-h') then
+    Help
+  else if HasOpt('--ifaces') then
+    Result := CmdIfaces
+  else if HasOpt('--scan') then
+    Result := CmdScan
+  else if HasOpt('--ports') then
+    Result := CmdPorts
+  else if HasOpt('--ping') then
+    Result := CmdPing
+  else if HasOpt('--subnet') then
+    Result := CmdSubnet
+  else if HasOpt('--wol') then
+    Result := CmdWol
+  else if HasOpt('--vendor') then
+    WriteLn(IfThen(VendorOf(OptVal('--vendor')) <> '', VendorOf(OptVal('--vendor')), _('Không rõ')))
+  else if HasOpt('--history') then
+    Result := CmdHistory
+  else if HasOpt('--diff') then
+    Result := CmdDiff
+  else if HasOpt('--inventory') then
+    Result := CmdInventory
+  else if HasOpt('--mcp-config') then
+    WriteLn(McpConfigSnippet)
+  else if HasOpt('--mcp') then
+    Result := RunMcpServer
+  else if HasOpt('--test-alert') then
+    Result := CmdTestAlert
+  else if HasOpt('--monitor') then
+    Result := CmdMonitor
+  else if HasOpt('--agent') or HasOpt('--serve') then
+    Result := CmdAgent(HasOpt('--serve'), HasOpt('--agent'))
+  else if HasOpt('--serve-token') then
+    WriteLn(ServeToken)
+  else if HasOpt('--alerts') then
+    Result := CmdAlerts
+  else if HasOpt('--topology') then
+    Result := CmdTopology
+  else if HasOpt('--export-inventory') then
+    Result := CmdInvExport
+  else if HasOpt('--import-inventory') then
+    Result := CmdInvImport
+  else if ExtraCliMode then
+    Result := RunExtraCli
+  else if HasOpt('--check-update') then
+  begin
+    u := CheckForUpdate;
+    if not u.Ok then
+      WriteLn(u.Err)
+    else if u.Newer then
+      WriteLn(Format(_('Có bản mới %s.'), [u.Version]))
+    else
+      WriteLn(_('Đang dùng bản mới nhất.'));
+  end;
+end;
+
+end.

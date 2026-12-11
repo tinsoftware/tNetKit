@@ -1,0 +1,6 @@
+assets/guide/huong-dan-su-dung.html=GUIDE_VI
+assets/guide/huong-dan-su-dung.txt=GDOC_VI
+assets/guide/user-guide.html=GUIDE_EN
+assets/guide/user-guide.txt=GDOC_EN
+assets/guide/huong-dan-dong-lenh.html=GUIDE_CLI
+assets/guide/huong-dan-dong-lenh.txt=GDOC_CLI

@@ -1,0 +1,16 @@
+// tNetKit – bản web (cùng khung bản web tFolderAudit). Triển khai: Cloudflare Workers Builds nối repo tinsoftware/tNetKit,
+// thư mục gốc web/, lệnh triển khai "npx wrangler deploy" (mỗi lần đẩy lên main). Tên Worker phải trùng Worker đã tạo trên Cloudflare.
+// Không cần khoá bí mật hay binding nào khác (DNS / RDAP / kiểm tra web gọi thẳng; kiểm tra cổng dùng cloudflare:sockets).
+{
+  "$schema": "https://unpkg.com/wrangler/config-schema.json",
+  "name": "tnetkit",
+  "main": "src/worker.js",
+  "compatibility_date": "2025-11-01",
+  "routes": [{ "pattern": "tnetkit.tinsoftware.net", "custom_domain": true }],
+  "assets": {
+    "directory": "./public",
+    "binding": "ASSETS",
+    "run_worker_first": ["/", "/en", "/en/*", "/api/*", "/privacy", "/terms", "/robots.txt", "/sitemap.xml", "/ads.txt", "/llms.txt"]
+  },
+  "observability": { "enabled": true }
+}
