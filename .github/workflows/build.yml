@@ -157,7 +157,7 @@ jobs:
             Stop-Process -Id $p.Id -Force -ErrorAction SilentlyContinue
             Start-Sleep -Seconds 1
           }
-          foreach ($t in 0, 1, 2, 3, 4) { $env:TNK_TAB = "$t"; Shot "tab$t" }
+          foreach ($t in 0, 1, 2, 3, 4, 5, 6, 7) { $env:TNK_TAB = "$t"; Shot "tab$t" }
           $env:TNK_TAB = ''
           foreach ($d in 'about', 'edit') { $env:TNK_DLG = $d; Shot "dlg-$d" }
       - name: Đóng gói portable

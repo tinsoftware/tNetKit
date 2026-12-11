@@ -53,19 +53,21 @@
 | `tnk_jobs` | `RunScanJob` (quét + lưu + cảnh báo, dùng chung CLI / lịch quét / MCP), `LoadLastScan`, `TJobThread` | không |
 | `tnk_watch` | cảnh báo: `BuildScanAlerts` (thiết bị lạ, MAC router đổi / giả mạo ARP, đổi cổng, biến mất), gửi Telegram / SMTP / webhook qua curl (`-K` tệp cấu hình – không lộ mật khẩu trên dòng lệnh), `alerts.log` | không |
 | `tnk_monitor` | giám sát ping / TCP / HTTP (`monitors.json`, luồng nền, sự kiện đổi trạng thái sau N lần lỗi) | không |
-| `tnk_topo` | sơ đồ mạng SVG / HTML | không |
+| `tnk_topo` | sơ đồ mạng tự động SVG / HTML (khi chưa vẽ sơ đồ) | không |
+| `tnk_netmap` | `TNetMap` – sơ đồ mạng vẽ tay: thiết bị + dây, `MergeScan` (dựng / cập nhật từ lần quét), `AutoLayout`, JSON `kind:netmap` (dùng chung bản web), SVG / HTML, `netmap.json` | không |
 | `tnk_dns`, `tnk_trace`, `tnk_discover`, `tnk_tls`, `tnk_webtools` | DNS (UDP tự dựng gói), traceroute / MTR, mDNS / SSDP / SNMP v2c, bắt tay TLS đọc chứng chỉ, HTTP / RDAP / IP công cộng (curl) | không |
 | `tnk_secaudit` | kiểm tra an toàn **chỉ đọc** (`AuditDevices`, điểm / hạng, `FindingsHtml`) | không |
 | `tnk_mcp` | máy chủ MCP stdio (JSON-RPC) – 13 công cụ lõi + công cụ đăng ký thêm; công cụ quét chỉ khi `McpScan`, theo `CheckScope` | không |
 | `tnk_serve` | bảng điều khiển web chỉ xem (`fphttpserver`, GET, mã truy cập khi không phải 127.0.0.1) | không |
+| `tnk_mapview` | thẻ Sơ đồ mạng: `TMapCanvas` (kéo, nối dây, phóng to, hoàn tác) + `TMapPanel` (thanh công cụ, xuất PNG / SVG / HTML / JSON, tự lưu) | có |
 | `tnk_panels` | thẻ Giám sát, An toàn, 6 trang công cụ mới, `TBgTask` (luồng nền công cụ / gửi cảnh báo) | có |
 | `tnk_update`, `tnk_license`, `tnk_ed25519`, `tnk_sha256` | tự cập nhật 3 nguồn; mã kích hoạt tKit (`TNK1-…`, chép tFolderAudit) | không |
 | `tnk_i18n`, `tnk_guide` | `_()` + bản dịch nhúng; Hướng dẫn nhúng `assets/tnk_guide.res` | không |
 | `tnk_ui`, `tnk_field`, `tnk_combo`, `tnk_menu`, `tnk_subnav`, `tnk_assets` | bộ giao diện tGKIT (chép tVideoAuto) | có |
 | `tnk_promo` | ô giới thiệu app tinsoftware ở thanh trạng thái (`SISTER_APPS`) | có |
 | `tnk_guideform` | cửa sổ Hướng dẫn tự vẽ (`ShowGuide(gkUser / gkCli, mục)`), F1 mở mục của thẻ đang xem | có |
-| `tnk_dialogs` | Giới thiệu (`ShowAbout`), Đặt tên & ghi chú thiết bị (`EditDeviceInfo`) | có |
-| `tnk_main` | cửa sổ chính: thanh quét, thẻ Quét mạng · Kho thiết bị · Giám sát · An toàn · Công cụ · Lịch sử · Cài đặt, khay hệ thống, lịch quét | có |
+| `tnk_dialogs` | Giới thiệu (`ShowAbout`), Đặt tên & ghi chú thiết bị (`EditDeviceInfo`), sửa thiết bị trên sơ đồ (`EditMapNode`) | có |
+| `tnk_main` | cửa sổ chính: thanh quét, thẻ Quét mạng · Kho thiết bị · Sơ đồ mạng · Giám sát · An toàn · Công cụ · Lịch sử · Cài đặt, khay hệ thống, lịch quét | có |
 
 - Luồng nền (**`TScanner`**, `TToolTask`, `TBgTask`, `TJobThread`, `TMonitorThread`, `TUpdTask`) **không gọi ngược** vào giao diện: đồng hồ 300 ms hỏi `Version` / `Finished` rồi vẽ lại.
 - `Store.Lock` khi sửa `Settings` / kho thiết bị từ nhiều nơi; không giữ khóa trong lúc chờ mạng.
@@ -94,8 +96,8 @@
 - **Mã chỉ-Windows** (`IcmpSendEcho`, `SendARP`, `GetAdaptersInfo`, Winsock): kiểm tra biên dịch bằng `bash scripts/cross-win64.sh`
   (biên dịch chéo `bin/tNetKit.exe` trên Linux, lần đầu ~5 phút).
 - **Chạy thử bản dòng lệnh** (dịch vụ giả trên 127.0.0.1, không cần mạng ngoài): `bash tests/e2e.sh`.
-- Ảnh giao diện: `TNK_DATA=<thư mục tạm> TNK_DEMO=1 TNK_TAB=0..6 xvfb-run ./bin/tNetKit` (0 Quét mạng · 1 Kho thiết bị · 2 Giám sát ·
-  3 An toàn · 4 Công cụ · 5 Lịch sử · 6 Cài đặt); `TNK_TOOL=0..10` (trang Công cụ: Ping · Quét cổng · Subnet · WoL · Card mạng ·
+- Ảnh giao diện: `TNK_DATA=<thư mục tạm> TNK_DEMO=1 TNK_TAB=0..7 xvfb-run ./bin/tNetKit` (0 Quét mạng · 1 Kho thiết bị · 2 Sơ đồ mạng · 3 Giám sát ·
+  4 An toàn · 5 Công cụ · 6 Lịch sử · 7 Cài đặt); `TNK_TOOL=0..10` (trang Công cụ: Ping · Quét cổng · Subnet · WoL · Card mạng ·
   Traceroute/MTR · DNS · SSL/TLS · HTTP · WHOIS · Nhận diện), `TNK_SETPAGE=0..4` (Chung · Quét · Phạm vi · Cảnh báo & lịch quét · Trợ lý AI & máy chủ), `TNK_DLG=about|edit`,
   `TNK_SCAN=<dải>` (tự quét khi mở). `TNK_DATA` cũng tắt tự kiểm tra cập nhật.
 - `Application.Scaled := False` (tnk.lpr): kích thước đã nhân DPI qua `S()`.
@@ -104,4 +106,4 @@
   `VERSION` khi chủ dự án chưa yêu cầu.
 - **Hướng dẫn sử dụng** `docs/huong-dan-su-dung.md` (vi) + `docs/user-guide.md` (en) + `docs/huong-dan-dong-lenh.md`: đổi tính năng →
   **sửa cả 2 bản** rồi chạy `scripts/build-guide.sh` (commit `assets/guide/*` + `assets/tnk_guide.res`; CI `gen_guide.py --check`).
-  Giữ số mục giống nhau ở 2 bản – F1 tra theo số mục (`TabSec`: Quét mạng 3 · Kho thiết bị 5 · Giám sát 14 · An toàn 15 · Công cụ 6 · Lịch sử 7 · Cài đặt 8).
+  Giữ số mục giống nhau ở 2 bản – F1 tra theo số mục (`TabSec`: Quét mạng 3 · Kho thiết bị 5 · Sơ đồ mạng 17 · Giám sát 14 · An toàn 15 · Công cụ 6 · Lịch sử 7 · Cài đặt 8).

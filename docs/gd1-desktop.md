@@ -48,5 +48,6 @@ Cần ký số mã (code signing) trước khi phát hành rộng – công cụ
 | 0.4 | Giám sát định kỳ ping / cổng TCP / web (uptime, độ trễ, cảnh báo mất kết nối); sơ đồ mạng HTML / SVG (gateway › thiết bị theo loại) | **đã làm** (chưa phát hành) |
 | 0.5 | Kiểm tra an toàn **chỉ đọc**: giao thức cũ, cổng quản trị lộ, CSDL mở, SMB1 / VNC / Redis / Docker / Elasticsearch / Memcached không xác thực, chứng chỉ, phần mềm nghi cũ; điểm & hạng A–F, báo cáo | **đã làm** (chưa phát hành) |
 | 0.6 | Trợ lý AI: máy chủ MCP (22 công cụ, quét theo phạm vi & ghi nhật ký) + sao chép tóm tắt cho AI; bản dòng lệnh `--agent` (chạy nền), `--serve` (bảng điều khiển web chỉ xem, mã truy cập khi mở ra mạng) | **đã làm** (chưa phát hành) |
+| 0.7 | Thẻ **Sơ đồ mạng**: tự dựng từ lần quét, kéo thả, nối dây LAN / Wi-Fi / WAN / VPN, thêm thiết bị tay, hoàn tác, xuất PNG / SVG / HTML / JSON; JSON dùng chung với bản web (`web/`) | **đã làm** (chưa phát hành) |
 | 1.0 | Ổn định, ký số, Pro (tKit): báo cáo theo mẫu công ty, nhiều mạng / chi nhánh | |
 | sau 1.0 | Máy chủ thu thập nhiều chi nhánh, bản web `tnetkit.tinsoftware.net`; bắt gói / chặn chủ động (cần Npcap / quyền quản trị – cân nhắc giấy phép) | ý tưởng |

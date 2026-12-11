@@ -31,6 +31,7 @@ Product page: https://tinsoftware.net/app/tnetkit · Support: tinsoftware89@gmai
 14. [Monitoring & alerts](#14-monitoring--alerts)
 15. [Security check](#15-security-check)
 16. [AI assistant, MCP & server](#16-ai-assistant-mcp--server)
+17. [Network map](#17-network-map)
 
 ## 1. Install & first run
 
@@ -45,7 +46,7 @@ On first run the **Range** box already holds your network (e.g. `192.168.1.0/24`
 
 - **Header** (right): Language · Text size · Guide (F1) · About · Settings. When an update exists, **Update available** appears first.
 - **Scan bar:** **Range**, **Ports**, **SCAN** (press again to stop), **Export report**, **Network adapters**.
-- **Tabs:** Scan · Inventory · Monitoring · Security · Tools · History · Settings.
+- **Tabs:** Scan · Inventory · Network map · Monitoring · Security · Tools · History · Settings.
 - **Status bar:** status text and progress while scanning.
 
 Shortcuts: **F5** scan · **Esc** stop · **Ctrl+F** filter · **F2** name a device · **F1** guide for the current tab · **Ctrl+,** settings.
@@ -152,7 +153,8 @@ Press **SAVE SETTINGS** to apply. Changing language or text size asks to restart
   print or save as PDF.
 - **CSV** – opens in Excel.
 - **JSON** – for other software.
-- **Network map (HTML)** – Internet › router › devices by type, opens in a browser (the HTML report includes the map too).
+- **Network map (HTML)** – the map from the **Network map** tab (section 17), opens in a browser; if you have not drawn one, an
+  automatic Internet › router › devices-by-type map (the HTML report includes the map too).
 - **Copy summary for AI assistant** – see section 16.
 
 ## 11. Command line
@@ -232,3 +234,26 @@ High findings are sent as alerts (when a channel is enabled).
   New token; open `…/?token=<token>` once).
 - **Background on a server:** `tNetKit-cli --agent --target 192.168.1.0/24 --every 60` = scheduled scans + monitors + alerts,
   run as a service (Task Scheduler / systemd). Add `--serve` for the dashboard. See [huong-dan-dong-lenh.md](huong-dan-dong-lenh.md).
+
+## 17. Network map
+
+The **Network map** tab draws your network as connected devices – **built automatically from a scan**, then **edited by hand**
+to match reality (switches, Wi-Fi, branches, virtual machines…).
+
+- **Update from last scan:** adds the devices of the latest scan. New devices are connected to the router (phones over Wi-Fi)
+  and placed automatically; existing devices keep their position and your connections. Tick **Auto-update on scan** to update
+  the map after every scan (scheduled scans too). Devices not seen in the latest scan have a pink background and a grey dot.
+- **Add device:** pick a type (router, switch, Wi-Fi, firewall, server, PC, printer, camera, NAS, phone, IoT, VM,
+  cloud / branch, Internet…). Double-clicking an empty area also adds a device there.
+- **Connect:** press **Connect** (or **Ctrl+L**), click the first device then the second; **Esc** to stop. Right-click a
+  connection to change it to **Cable (LAN)** · **Wi-Fi** (dashed) · **Internet (WAN)** · **VPN**, or **Delete connection**.
+- **Edit a device:** double-click (or right-click › Edit…) to set name, type, IP address, note. Names you set in the inventory
+  are shown in green.
+- **Move & view:** drag devices (snaps to a 10 px grid, hold **Shift** to place freely); drag the background to pan; scroll to
+  zoom; **Fit to window** shows everything; **Auto layout** rearranges as a tree. **Delete** removes the selection, **Ctrl+Z** undoes
+  (50 steps).
+- **Export:** **PNG** image (2×), **SVG**, **HTML** page (print / save as PDF), **JSON** file (open and keep editing in the
+  tNetKit web version), or **Copy JSON**. **Import JSON** reopens a saved map or one drawn in the web version.
+- **New map:** clears the map to start over (Ctrl+Z to undo).
+
+The map is saved automatically to `netmap.json` in the app data folder – it is never sent anywhere.

@@ -12,7 +12,8 @@ uses
   Classes, SysUtils, Forms, Controls, Graphics, Dialogs, StdCtrls, ExtCtrls, ComCtrls, Menus, LCLType, LCLIntf,
   Clipbrd, Math, StrUtils, Process, tnk_field, tnk_ui, tnk_combo, tnk_menu, tnk_subnav, tnk_promo, tnk_brand,
   tnk_i18n, tnk_sys, tnk_net, tnk_sock, tnk_ports, tnk_scan, tnk_model, tnk_oui, tnk_update, tnk_guideform,
-  tnk_dialogs, tnk_types, tnk_watch, tnk_monitor, tnk_jobs, tnk_topo, tnk_secaudit, tnk_panels, tnk_mcp, tnk_serve;
+  tnk_dialogs, tnk_types, tnk_watch, tnk_monitor, tnk_jobs, tnk_topo, tnk_secaudit, tnk_panels, tnk_mcp, tnk_serve,
+  tnk_netmap, tnk_mapview;
 
 type
   { TUpdTask – kiểm tra / tải bản mới }
@@ -61,7 +62,8 @@ type
     BtnScan, BtnExport, BtnIfaces: TTnkButton;
     TabBar: TTabBar;
     Pages: TPageControl;
-    TsScan, TsDevices, TsMonitor, TsAudit, TsTools, TsHistory, TsSettings: TTabSheet;
+    TsScan, TsDevices, TsMap, TsMonitor, TsAudit, TsTools, TsHistory, TsSettings: TTabSheet;
+    MapPanel: TMapPanel;
     MonPanel: TMonitorPanel;
     AuditPanel: TAuditPanel;
     ToolX: TToolPages;
@@ -216,7 +218,9 @@ type
     procedure FormCloseQuery(Sender: TObject; var CanClose: Boolean);
     procedure FormDestroy(Sender: TObject);
     procedure LoadDemo;
+    procedure DemoMap;
     // 0.2 → 0.6
+    procedure BuildMapTab;
     procedure BuildMonitorTab;
     procedure BuildAuditTab;
     function DevsCopy(out Target: string): TDeviceArray;
@@ -663,7 +667,7 @@ begin
   Pages.ShowTabs := False;   // hàng thẻ tự vẽ (TTabBar) ở trên
   Pages.OnChange := @PagesChange;
   TabBar := TTabBar.Create(Self, Pages);
-  TabBar.Icons := ['radar', 'server', 'activity', 'shield-check', 'wrench', 'history', 'settings'];
+  TabBar.Icons := ['radar', 'server', 'map', 'activity', 'shield-check', 'wrench', 'history', 'settings'];
   TabBar.Parent := Self;
   TabBar.Align := alTop;
   TabBar.Top := 10000;
@@ -676,6 +680,7 @@ begin
 
   BuildScanTab;
   BuildDevicesTab;
+  BuildMapTab;
   BuildMonitorTab;
   BuildAuditTab;
   BuildToolsTab;
@@ -1506,6 +1511,8 @@ begin
   else
     SetStatus(Format(_('Xong · %d thiết bị đang bật · %d lần đầu thấy · %s'), [Length(FDevs), newCnt,
       FormatDateTime('hh:nn:ss', Now)]));
+  if not cancelled then
+    MapPanel.ScanDone(FDevs);
   if Length(al) > 0 then
     HandleAlerts(al, FScanTarget);
 end;
@@ -1944,7 +1951,17 @@ begin
             FindingsHtml(AuditPanel.Findings));
         end;
       1: ExportCsv(dlg.FileName, FDevs);
-      3: ExportTopology(dlg.FileName, FDevs, FScanTarget, FScanWhen);
+      3: if MapPanel.Map.Count > 0 then
+           with TStringList.Create do
+             try
+               Text := MapPanel.Map.HtmlOf;
+               WriteBOM := False;
+               SaveToFile(dlg.FileName);
+             finally
+               Free;
+             end
+         else
+           ExportTopology(dlg.FileName, FDevs, FScanTarget, FScanWhen);
     else
       ExportJson(dlg.FileName, FScanTarget, FScanWhen, FDevs);
     end;
@@ -2872,7 +2889,7 @@ end;
 { F1: mở Hướng dẫn đúng mục của thẻ đang xem (số mục giống nhau ở bản Việt / Anh) }
 procedure TMainForm.FormKey(Sender: TObject; var Key: Word; Shift: TShiftState);
 const
-  TabSec: array[0..6] of string = ('3', '5', '14', '15', '6', '7', '8');
+  TabSec: array[0..7] of string = ('3', '5', '17', '14', '15', '6', '7', '8');
 begin
   if (Key = VK_OEM_COMMA) and (Shift = [ssCtrl]) then
   begin
@@ -2882,7 +2899,7 @@ begin
   else if (Key = VK_F1) and (Shift = []) then
   begin
     Key := 0;
-    if Pages.ActivePageIndex in [0..6] then
+    if Pages.ActivePageIndex in [0..7] then
       ShowGuide(gkUser, TabSec[Pages.ActivePageIndex])
     else
       ShowGuide(gkUser);
@@ -2977,6 +2994,15 @@ begin
 end;
 
 { ---------- 0.2 → 0.6: giám sát, an toàn, cảnh báo, lịch quét, khay ---------- }
+
+procedure TMainForm.BuildMapTab;
+begin
+  TsMap := Pages.AddTabSheet;
+  TsMap.Caption := _('Sơ đồ mạng');
+  MapPanel := TMapPanel.CreatePanel(Self, TsMap);
+  MapPanel.GetDevs := @DevsCopy;
+  MapPanel.OnStatus := @AuditStatus;
+end;
 
 procedure TMainForm.BuildMonitorTab;
 begin
@@ -3113,6 +3139,7 @@ begin
         Tray.BalloonHint := AlertsText(FJob.Res.Alerts, '');
         Tray.ShowBalloonHint;
       end;
+      MapPanel.ScanDone(FJob.Res.Devs);
     end
     else if FJob.Res.Code > 1 then
       SetStatus(_('Quét định kỳ: ') + FJob.Res.Err);
@@ -3342,6 +3369,7 @@ begin
       Detail := Title;
     end;
   AuditPanel.Fill;
+  DemoMap;
   SetStatus(Format(_('Xong · %d thiết bị đang bật · %d lần đầu thấy · %s'), [Length(FDevs), 2, FormatDateTime('hh:nn:ss', Now)]));
 end;
 
@@ -3389,6 +3417,48 @@ begin
       LvScan.Items[1].Selected := True;
     MRename(nil);
   end;
+end;
+
+{ sơ đồ mẫu (TNK_DEMO): router → switch / Wi-Fi → thiết bị }
+procedure TMainForm.DemoMap;
+var
+  m: TNetMap;
+  gw, sw, ap, nd: TMapNode;
+  i: Integer;
+  b: string;
+begin
+  m := MapPanel.Map;
+  m.Clear;
+  m.MergeScan(FDevs);
+  gw := nil;
+  for i := 0 to m.Count - 1 do
+    if m[i].Typ = 'router' then
+      gw := m[i];
+  if gw = nil then
+    Exit;
+  sw := m.AddNode('switch', _('Switch tầng 1'), -1, -1);
+  ap := m.AddNode('ap', _('Wi-Fi văn phòng'), -1, -1);
+  for i := High(m.Links) downto 0 do
+    if m.Links[i].A = gw.Id then
+    begin
+      b := m.Links[i].B;
+      nd := m.Find(b);
+      if (nd = nil) or (nd = sw) or (nd = ap) then
+        Continue;
+      m.DeleteLink(i);
+      if (nd.Typ = 'phone') or (nd.Typ = 'iot') then
+        m.AddLink(ap.Id, b, 'wifi')
+      else
+        m.AddLink(sw.Id, b, 'lan');
+    end;
+  m.AddLink(gw.Id, sw.Id, 'lan');
+  m.AddLink(gw.Id, ap.Id, 'lan');
+  nd := m.AddNode('cloud', _('Chi nhánh (VPN)'), -1, -1);
+  m.AddLink(gw.Id, nd.Id, 'vpn');
+  m.AutoLayout(False);
+  m.Modified := False;
+  MapPanel.Snapshot;
+  MapPanel.Reload;
 end;
 
 end.

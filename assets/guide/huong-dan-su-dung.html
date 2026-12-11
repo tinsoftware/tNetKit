@@ -69,7 +69,8 @@ footer{margin-top:48px;padding-top:14px;border-top:1px solid var(--line);color:v
 <a href="#13-câu-hỏi-thường-gặp">13. Câu hỏi thường gặp</a>
 <a href="#14-giám-sát--cảnh-báo">14. Giám sát &amp; cảnh báo</a>
 <a href="#15-kiểm-tra-an-toàn">15. Kiểm tra an toàn</a>
-<a href="#16-trợ-lý-ai-mcp--máy-chủ">16. Trợ lý AI, MCP &amp; máy chủ</a></nav>
+<a href="#16-trợ-lý-ai-mcp--máy-chủ">16. Trợ lý AI, MCP &amp; máy chủ</a>
+<a href="#17-sơ-đồ-mạng">17. Sơ đồ mạng</a></nav>
 <main><h1 id="hướng-dẫn-sử-dụng-tnetkit">Hướng dẫn sử dụng tNetKit</h1>
 <p><strong>tNetKit</strong> quét mạng nội bộ để biết <strong>có những thiết bị nào đang bật</strong>: địa chỉ IP, tên máy, địa chỉ MAC, nhà sản xuất, loại thiết bị (router, máy tính, máy in, camera, NAS…) và <strong>cổng dịch vụ đang mở</strong>. Mỗi lần quét được lưu lại để <strong>so sánh với lần trước</strong>: thiết bị mới xuất hiện, thiết bị biến mất, đổi IP, đổi cổng. Kết quả xuất ra <strong>báo cáo HTML tiếng Việt</strong> để in hoặc gửi quản lý.</p>
 <p>Không cần cài thêm trình điều khiển (Npcap, WinPcap), không cần quyền quản trị.</p>
@@ -86,7 +87,7 @@ footer{margin-top:48px;padding-top:14px;border-top:1px solid var(--line);color:v
 <ul>
 <li><strong>Thanh đầu</strong> (góc phải): Ngôn ngữ · Cỡ chữ · Hướng dẫn (F1) · Giới thiệu · Cài đặt. Khi có bản mới, nút <strong>Có bản mới</strong> hiện ở đầu dãy nút.</li>
 <li><strong>Thanh quét:</strong> ô <strong>Dải quét</strong>, ô <strong>Cổng</strong>, nút <strong>QUÉT</strong> (bấm lần nữa để dừng), <strong>Xuất báo cáo</strong>, nút <strong>Card mạng</strong>.</li>
-<li><strong>Hàng thẻ:</strong> Quét mạng · Kho thiết bị · Giám sát · An toàn · Công cụ · Lịch sử · Cài đặt.</li>
+<li><strong>Hàng thẻ:</strong> Quét mạng · Kho thiết bị · Sơ đồ mạng · Giám sát · An toàn · Công cụ · Lịch sử · Cài đặt.</li>
 <li><strong>Thanh trạng thái</strong> (dưới cùng): trạng thái, thanh tiến độ khi đang quét.</li>
 </ul>
 <p>Phím tắt: <strong>F5</strong> quét · <strong>Esc</strong> dừng · <strong>Ctrl+F</strong> lọc · <strong>F2</strong> đặt tên thiết bị · <strong>F1</strong> hướng dẫn mục đang xem · <strong>Ctrl+,</strong> cài đặt.</p>
@@ -168,7 +169,7 @@ footer{margin-top:48px;padding-top:14px;border-top:1px solid var(--line);color:v
 <li><strong>Báo cáo HTML</strong> – trang tiếng Việt có tổng quan (số thiết bị, thiết bị mới, cổng rủi ro), bảng thay đổi và bảng thiết bị. Mở bằng trình duyệt, <strong>Ctrl+P</strong> để in hoặc lưu PDF.</li>
 <li><strong>CSV</strong> – mở bằng Excel (đúng dấu tiếng Việt).</li>
 <li><strong>JSON</strong> – cho phần mềm khác đọc.</li>
-<li><strong>Sơ đồ mạng (HTML)</strong> – sơ đồ Internet › router › thiết bị theo loại, mở bằng trình duyệt (báo cáo HTML cũng kèm sơ đồ).</li>
+<li><strong>Sơ đồ mạng (HTML)</strong> – sơ đồ ở thẻ <strong>Sơ đồ mạng</strong> (mục 17), mở bằng trình duyệt; chưa vẽ sơ đồ thì xuất sơ đồ tự động Internet › router › thiết bị theo loại (báo cáo HTML cũng kèm sơ đồ).</li>
 <li><strong>Sao chép tóm tắt cho trợ lý AI</strong> – xem mục 16.</li>
 </ul>
 <h2 id="11-bản-dòng-lệnh">11. Bản dòng lệnh</h2>
@@ -217,6 +218,18 @@ footer{margin-top:48px;padding-top:14px;border-top:1px solid var(--line);color:v
 <li><strong>Bảng điều khiển web</strong> (chỉ xem): <code>tNetKit-cli --serve</code> mở trang tại <code>http://127.0.0.1:8765</code> – giám sát, cảnh báo gần đây, lần quét gần nhất, sơ đồ mạng. Mở cho máy khác (<code>--bind 0.0.0.0</code>) thì bắt buộc <strong>mã truy cập</strong> (Cài đặt › Trợ lý AI &amp; máy chủ › Tạo mã mới; mở <code>…/?token=&lt;mã&gt;</code> một lần).</li>
 <li><strong>Chạy nền trên máy chủ:</strong> <code>tNetKit-cli --agent --target 192.168.1.0/24 --every 60</code> = lịch quét + giám sát + gửi cảnh báo, chạy như dịch vụ (Task Scheduler / systemd). Thêm <code>--serve</code> để có bảng điều khiển. Xem <a href="huong-dan-dong-lenh.html">huong-dan-dong-lenh.md</a>.</li>
 </ul>
+<h2 id="17-sơ-đồ-mạng">17. Sơ đồ mạng</h2>
+<p>Thẻ <strong>Sơ đồ mạng</strong> vẽ mạng của bạn thành sơ đồ thiết bị nối dây – <strong>tự dựng từ lần quét</strong> rồi <strong>tự chỉnh tay</strong> cho đúng thực tế (switch, Wi-Fi, chi nhánh, máy chủ ảo…).</p>
+<ul>
+<li><strong>Cập nhật từ lần quét:</strong> đưa thiết bị của lần quét gần nhất vào sơ đồ. Thiết bị mới được nối vào router (điện thoại nối qua Wi-Fi) và tự xếp chỗ; thiết bị đã có giữ nguyên vị trí và dây bạn đã nối. Tích <strong>Tự cập nhật khi quét</strong> để mỗi lần quét xong (kể cả lịch quét) sơ đồ tự cập nhật. Thiết bị không thấy trong lần quét gần nhất hiện nền hồng, chấm trạng thái xám.</li>
+<li><strong>Thêm thiết bị:</strong> chọn loại (router, switch, Wi-Fi, tường lửa, máy chủ, máy tính, máy in, camera, NAS, điện thoại, IoT, máy ảo, đám mây / chi nhánh, Internet…). Nhấp đúp vào chỗ trống cũng thêm được thiết bị tại đó.</li>
+<li><strong>Nối dây:</strong> bấm nút <strong>Nối dây</strong> (hoặc <strong>Ctrl+L</strong>), bấm thiết bị thứ nhất rồi thiết bị thứ hai; <strong>Esc</strong> để thôi. Chuột phải vào dây để đổi kiểu <strong>Dây mạng (LAN)</strong> · <strong>Wi-Fi</strong> (nét đứt) · <strong>Internet (WAN)</strong> · <strong>VPN</strong> hoặc <strong>Xóa dây</strong>.</li>
+<li><strong>Sửa thiết bị:</strong> nhấp đúp (hoặc chuột phải › Sửa…) để đặt tên, loại, địa chỉ IP, ghi chú. Tên bạn đặt ở Kho thiết bị hiện màu xanh lá.</li>
+<li><strong>Di chuyển &amp; xem:</strong> kéo thiết bị để đặt chỗ (bắt lưới 10 px, giữ <strong>Shift</strong> để đặt tự do); kéo nền để cuộn; lăn chuột để phóng to / thu nhỏ; <strong>Vừa khung</strong> để xem toàn bộ; <strong>Tự sắp xếp</strong> để xếp lại dạng cây. <strong>Delete</strong> xóa mục đang chọn, <strong>Ctrl+Z</strong> hoàn tác (50 bước).</li>
+<li><strong>Xuất:</strong> ảnh <strong>PNG</strong> (nét gấp đôi), <strong>SVG</strong>, trang <strong>HTML</strong> (in / lưu PDF), tệp <strong>JSON</strong> (mở và sửa tiếp bằng bản web tNetKit), hoặc <strong>Sao chép JSON</strong>. <strong>Nhập JSON</strong> để mở lại sơ đồ đã lưu hoặc sơ đồ vẽ ở bản web.</li>
+<li><strong>Sơ đồ mới:</strong> xóa sơ đồ để vẽ lại từ đầu (Ctrl+Z để hoàn tác).</li>
+</ul>
+<p>Sơ đồ tự lưu vào <code>netmap.json</code> trong thư mục dữ liệu của app – không gửi đi đâu.</p>
 <footer>Phát triển bởi <b><span class="tin">tin</span><span class="sw">software</span></b> ·
 <a href="https://tinsoftware.net" class="ext" target="_blank">tinsoftware.net</a> · tinsoftware89@gmail.com</footer>
 </main></div><button class="top" title="↑">↑</button>

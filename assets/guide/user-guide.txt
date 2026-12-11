@@ -11,7 +11,7 @@ P	On first run the **Range** box already holds your network (e.g. `192.168.1.0/2
 H2	2-main-window	2. Main window
 LI	**Header** (right): Language · Text size · Guide (F1) · About · Settings. When an update exists, **Update available** appears first.
 LI	**Scan bar:** **Range**, **Ports**, **SCAN** (press again to stop), **Export report**, **Network adapters**.
-LI	**Tabs:** Scan · Inventory · Monitoring · Security · Tools · History · Settings.
+LI	**Tabs:** Scan · Inventory · Network map · Monitoring · Security · Tools · History · Settings.
 LI	**Status bar:** status text and progress while scanning.
 P	Shortcuts: **F5** scan · **Esc** stop · **Ctrl+F** filter · **F2** name a device · **F1** guide for the current tab · **Ctrl+,** settings.
 H2	3-scanning	3. Scanning
@@ -78,7 +78,7 @@ P	**Export report** (scan bar) offers:
 LI	**HTML report** – overview (devices, new devices, risky ports), change table and device table. Open in a browser, **Ctrl+P** to print or save as PDF.
 LI	**CSV** – opens in Excel.
 LI	**JSON** – for other software.
-LI	**Network map (HTML)** – Internet › router › devices by type, opens in a browser (the HTML report includes the map too).
+LI	**Network map (HTML)** – the map from the **Network map** tab (section 17), opens in a browser; if you have not drawn one, an automatic Internet › router › devices-by-type map (the HTML report includes the map too).
 LI	**Copy summary for AI assistant** – see section 16.
 H2	11-command-line	11. Command line
 P	`tNetKit-cli` (Linux: `tnkcli`) runs without a window – for servers and scheduled scans. See [huong-dan-dong-lenh.md](huong-dan-dong-lenh.md) or the **Command line** button in the Guide window.
@@ -116,3 +116,13 @@ LI	**Copy summary for AI assistant** (Export report): copies a plain-text networ
 LI	**MCP** (Settings › AI assistant & server): tNetKit is an **MCP** (Model Context Protocol) server so an AI assistant on your computer (Claude Desktop, Cursor, VS Code…) can ask tNetKit: inventory, latest scan, diff, DNS lookup, TLS check, security check… Press **Copy** for the sample config and paste it into the assistant's MCP config. Scan tools are only enabled with **Allow the AI assistant to scan**, still within the allowed scope (section 9) and logged. tNetKit never sends data to any AI service itself.
 LI	**Web dashboard** (read-only): `tNetKit-cli --serve` serves `http://127.0.0.1:8765` – monitors, recent alerts, latest scan, network map. Exposing it to other hosts (`--bind 0.0.0.0`) requires an **access token** (Settings › AI assistant & server › New token; open `…/?token=<token>` once).
 LI	**Background on a server:** `tNetKit-cli --agent --target 192.168.1.0/24 --every 60` = scheduled scans + monitors + alerts, run as a service (Task Scheduler / systemd). Add `--serve` for the dashboard. See [huong-dan-dong-lenh.md](huong-dan-dong-lenh.md).
+H2	17-network-map	17. Network map
+P	The **Network map** tab draws your network as connected devices – **built automatically from a scan**, then **edited by hand** to match reality (switches, Wi-Fi, branches, virtual machines…).
+LI	**Update from last scan:** adds the devices of the latest scan. New devices are connected to the router (phones over Wi-Fi) and placed automatically; existing devices keep their position and your connections. Tick **Auto-update on scan** to update the map after every scan (scheduled scans too). Devices not seen in the latest scan have a pink background and a grey dot.
+LI	**Add device:** pick a type (router, switch, Wi-Fi, firewall, server, PC, printer, camera, NAS, phone, IoT, VM, cloud / branch, Internet…). Double-clicking an empty area also adds a device there.
+LI	**Connect:** press **Connect** (or **Ctrl+L**), click the first device then the second; **Esc** to stop. Right-click a connection to change it to **Cable (LAN)** · **Wi-Fi** (dashed) · **Internet (WAN)** · **VPN**, or **Delete connection**.
+LI	**Edit a device:** double-click (or right-click › Edit…) to set name, type, IP address, note. Names you set in the inventory are shown in green.
+LI	**Move & view:** drag devices (snaps to a 10 px grid, hold **Shift** to place freely); drag the background to pan; scroll to zoom; **Fit to window** shows everything; **Auto layout** rearranges as a tree. **Delete** removes the selection, **Ctrl+Z** undoes (50 steps).
+LI	**Export:** **PNG** image (2×), **SVG**, **HTML** page (print / save as PDF), **JSON** file (open and keep editing in the tNetKit web version), or **Copy JSON**. **Import JSON** reopens a saved map or one drawn in the web version.
+LI	**New map:** clears the map to start over (Ctrl+Z to undo).
+P	The map is saved automatically to `netmap.json` in the app data folder – it is never sent anywhere.

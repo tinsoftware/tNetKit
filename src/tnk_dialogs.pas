@@ -14,11 +14,13 @@ procedure ShowAbout(AOwner: TComponent; OnUpdate: TNotifyEvent = nil; OnGuide: T
 { trả về True nếu người dùng bấm LƯU }
 function EditDeviceInfo(AOwner: TComponent; const Title, Info: string; var AName, AGroup, ANote: string;
   var AApproved: Boolean; Groups: TStrings): Boolean;
+{ sửa một thiết bị trên sơ đồ mạng (tên, loại, IP, ghi chú) – True nếu bấm LƯU }
+function EditMapNode(AOwner: TComponent; var ALabel, AType, AIp, ANote: string): Boolean;
 
 implementation
 
 uses
-  Math, StrUtils, LCLIntf, tnk_brand, tnk_ui, tnk_i18n, tnk_sys, tnk_combo, tnk_oui;
+  Math, StrUtils, LCLIntf, tnk_brand, tnk_ui, tnk_i18n, tnk_sys, tnk_combo, tnk_oui, tnk_netmap;
 
 { độ rộng chữ theo phông của nhãn (nhãn chưa hiện thì AutoSize chưa tính được) }
 function TextW(const Txt: string; AFont: TFont): Integer;
@@ -462,6 +464,120 @@ begin
       AGroup := Trim(cGroup.Text);
       ANote := Trim(mNote.Text);
       AApproved := xOk.Checked;
+    end;
+  finally
+    f.Free;
+  end;
+end;
+
+function EditMapNode(AOwner: TComponent; var ALabel, AType, AIp, ANote: string): Boolean;
+var
+  f: TDevForm;
+  hd: TTnkHeader;
+  sb: TScrollBox;
+  ft: TPanel;
+  w, y, lx, fx, fw, i: Integer;
+  eName, eIp: TEdit;
+  cType: TTnkCombo;
+  mNote: TMemo;
+  btn: TTnkButton;
+
+  procedure Lbl(const T: string);
+  begin
+    with TLabel.Create(f) do
+    begin
+      Parent := sb;
+      ShowAccelChar := False;
+      Caption := T;
+      Font.Color := ClrText;
+      SetBounds(lx, y + S(5), fx - lx - S(8), S(22));
+    end;
+  end;
+
+begin
+  f := TDevForm.CreateNew(AOwner, 1);
+  try
+    f.Caption := _('Thiết bị trên sơ đồ');
+    f.BorderStyle := bsDialog;
+    f.Position := poOwnerFormCenter;
+    f.Font.Name := UIFontBody;
+    f.Font.Size := FS(9);
+    f.Color := clWhite;
+    w := S(520);
+    f.ClientWidth := w;
+    hd := TTnkHeader.Create(f);
+    hd.Parent := f;
+    hd.Align := alTop;
+    hd.Height := S(60);
+    hd.SubTitle := _('Thiết bị trên sơ đồ');
+    ft := MakeFooter(f, w);
+    btn := TTnkButton.Create(f);
+    btn.Parent := ft;
+    btn.Caption := _('Hủy');
+    btn.Kind := bkLight;
+    btn.Height := S(36);
+    btn.FitWidth;
+    btn.SetBounds(S(24), S(12), btn.Width, S(36));
+    btn.OnClick := @f.CancelClick;
+    btn := TTnkButton.Create(f);
+    btn.Parent := ft;
+    btn.Kind := bkPrimary;
+    btn.Upper := True;
+    btn.Icon := 'check';
+    btn.Caption := _('Lưu');
+    btn.Height := S(36);
+    btn.FitWidth;
+    btn.SetBounds(w - S(24) - Max(S(110), btn.Width), S(12), Max(S(110), btn.Width), S(36));
+    btn.Tag := 1;
+    btn.OnClick := @f.SaveClick;
+    sb := MakeScroll(f);
+    lx := S(24);
+    fx := S(130);
+    fw := w - fx - S(40);
+    y := S(16);
+    Lbl(_('Tên'));
+    eName := TEdit.Create(f);
+    eName.Parent := sb;
+    eName.SetBounds(fx, y, fw, S(28));
+    eName.Text := ALabel;
+    eName.TextHint := _('VD Switch tầng 2, Wi-Fi phòng họp');
+    Inc(y, S(38));
+    Lbl(_('Loại'));
+    cType := TTnkCombo.Create(f);
+    cType.Parent := sb;
+    cType.Style := csDropDownList;
+    for i := 0 to High(NODE_TYPES) do
+      cType.Items.Add(TypeName(NODE_TYPES[i]));
+    cType.ItemIndex := 0;
+    for i := 0 to High(NODE_TYPES) do
+      if NODE_TYPES[i] = NormType(AType) then
+        cType.ItemIndex := i;
+    cType.SetBounds(fx, y, fw, S(28));
+    Inc(y, S(38));
+    Lbl(_('Địa chỉ IP'));
+    eIp := TEdit.Create(f);
+    eIp.Parent := sb;
+    eIp.SetBounds(fx, y, fw, S(28));
+    eIp.Text := AIp;
+    eIp.TextHint := _('Không bắt buộc');
+    Inc(y, S(38));
+    Lbl(_('Ghi chú'));
+    mNote := TMemo.Create(f);
+    mNote.Parent := sb;
+    mNote.SetBounds(fx, y, fw, S(72));
+    mNote.Text := ANote;
+    mNote.ScrollBars := ssAutoVertical;
+    Inc(y, S(88));
+    f.ClientHeight := Min(hd.Height + y + ft.Height, Screen.WorkAreaHeight * 85 div 100 - S(40));
+    f.ActiveControl := eName;
+    Result := f.ShowModal = mrOk;
+    if Result then
+    begin
+      ALabel := Copy(Trim(eName.Text), 1, 200);
+      if cType.ItemIndex >= 0 then
+        AType := NODE_TYPES[cType.ItemIndex];
+      AIp := Copy(Trim(eIp.Text), 1, 100);
+      ANote := Copy(Trim(mNote.Text), 1, 2000);
     end;
   finally
     f.Free;

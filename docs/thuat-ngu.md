@@ -44,6 +44,11 @@ trong tài liệu / chú thích.
 | Đã xác nhận / Nghi ngờ | Confirmed / Suspected | |
 | Thăm dò xác nhận | Confirmation probes | |
 | Sơ đồ mạng | Network map | |
+| Nối dây (sơ đồ) | Connect | không dùng "Link" |
+| Dây mạng (LAN) / dây | Cable (LAN) / connection | |
+| Tự sắp xếp | Auto layout | |
+| Vừa khung | Fit to window | |
+| Cập nhật từ lần quét | Update from last scan | |
 | Dò đường đi | Traceroute | |
 | Chặng | Hop | |
 | Tra DNS | DNS lookup | |

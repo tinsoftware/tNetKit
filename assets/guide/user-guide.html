@@ -69,7 +69,8 @@ footer{margin-top:48px;padding-top:14px;border-top:1px solid var(--line);color:v
 <a href="#13-faq">13. FAQ</a>
 <a href="#14-monitoring--alerts">14. Monitoring &amp; alerts</a>
 <a href="#15-security-check">15. Security check</a>
-<a href="#16-ai-assistant-mcp--server">16. AI assistant, MCP &amp; server</a></nav>
+<a href="#16-ai-assistant-mcp--server">16. AI assistant, MCP &amp; server</a>
+<a href="#17-network-map">17. Network map</a></nav>
 <main><h1 id="tnetkit-user-guide">tNetKit User Guide</h1>
 <p><strong>tNetKit</strong> scans your local network to see <strong>which devices are online</strong>: IP address, host name, MAC address, vendor, device type (router, PC, printer, camera, NAS…) and <strong>open service ports</strong>. Every scan is saved so you can <strong>compare it with the previous one</strong>: new devices, devices gone, IP changes, port changes. Results export to an <strong>HTML report</strong> you can print or send.</p>
 <p>No extra drivers (Npcap, WinPcap) and no administrator rights are needed.</p>
@@ -86,7 +87,7 @@ footer{margin-top:48px;padding-top:14px;border-top:1px solid var(--line);color:v
 <ul>
 <li><strong>Header</strong> (right): Language · Text size · Guide (F1) · About · Settings. When an update exists, <strong>Update available</strong> appears first.</li>
 <li><strong>Scan bar:</strong> <strong>Range</strong>, <strong>Ports</strong>, <strong>SCAN</strong> (press again to stop), <strong>Export report</strong>, <strong>Network adapters</strong>.</li>
-<li><strong>Tabs:</strong> Scan · Inventory · Monitoring · Security · Tools · History · Settings.</li>
+<li><strong>Tabs:</strong> Scan · Inventory · Network map · Monitoring · Security · Tools · History · Settings.</li>
 <li><strong>Status bar:</strong> status text and progress while scanning.</li>
 </ul>
 <p>Shortcuts: <strong>F5</strong> scan · <strong>Esc</strong> stop · <strong>Ctrl+F</strong> filter · <strong>F2</strong> name a device · <strong>F1</strong> guide for the current tab · <strong>Ctrl+,</strong> settings.</p>
@@ -168,7 +169,7 @@ footer{margin-top:48px;padding-top:14px;border-top:1px solid var(--line);color:v
 <li><strong>HTML report</strong> – overview (devices, new devices, risky ports), change table and device table. Open in a browser, <strong>Ctrl+P</strong> to print or save as PDF.</li>
 <li><strong>CSV</strong> – opens in Excel.</li>
 <li><strong>JSON</strong> – for other software.</li>
-<li><strong>Network map (HTML)</strong> – Internet › router › devices by type, opens in a browser (the HTML report includes the map too).</li>
+<li><strong>Network map (HTML)</strong> – the map from the <strong>Network map</strong> tab (section 17), opens in a browser; if you have not drawn one, an automatic Internet › router › devices-by-type map (the HTML report includes the map too).</li>
 <li><strong>Copy summary for AI assistant</strong> – see section 16.</li>
 </ul>
 <h2 id="11-command-line">11. Command line</h2>
@@ -217,6 +218,18 @@ footer{margin-top:48px;padding-top:14px;border-top:1px solid var(--line);color:v
 <li><strong>Web dashboard</strong> (read-only): <code>tNetKit-cli --serve</code> serves <code>http://127.0.0.1:8765</code> – monitors, recent alerts, latest scan, network map. Exposing it to other hosts (<code>--bind 0.0.0.0</code>) requires an <strong>access token</strong> (Settings › AI assistant &amp; server › New token; open <code>…/?token=&lt;token&gt;</code> once).</li>
 <li><strong>Background on a server:</strong> <code>tNetKit-cli --agent --target 192.168.1.0/24 --every 60</code> = scheduled scans + monitors + alerts, run as a service (Task Scheduler / systemd). Add <code>--serve</code> for the dashboard. See <a href="huong-dan-dong-lenh.html">huong-dan-dong-lenh.md</a>.</li>
 </ul>
+<h2 id="17-network-map">17. Network map</h2>
+<p>The <strong>Network map</strong> tab draws your network as connected devices – <strong>built automatically from a scan</strong>, then <strong>edited by hand</strong> to match reality (switches, Wi-Fi, branches, virtual machines…).</p>
+<ul>
+<li><strong>Update from last scan:</strong> adds the devices of the latest scan. New devices are connected to the router (phones over Wi-Fi) and placed automatically; existing devices keep their position and your connections. Tick <strong>Auto-update on scan</strong> to update the map after every scan (scheduled scans too). Devices not seen in the latest scan have a pink background and a grey dot.</li>
+<li><strong>Add device:</strong> pick a type (router, switch, Wi-Fi, firewall, server, PC, printer, camera, NAS, phone, IoT, VM, cloud / branch, Internet…). Double-clicking an empty area also adds a device there.</li>
+<li><strong>Connect:</strong> press <strong>Connect</strong> (or <strong>Ctrl+L</strong>), click the first device then the second; <strong>Esc</strong> to stop. Right-click a connection to change it to <strong>Cable (LAN)</strong> · <strong>Wi-Fi</strong> (dashed) · <strong>Internet (WAN)</strong> · <strong>VPN</strong>, or <strong>Delete connection</strong>.</li>
+<li><strong>Edit a device:</strong> double-click (or right-click › Edit…) to set name, type, IP address, note. Names you set in the inventory are shown in green.</li>
+<li><strong>Move &amp; view:</strong> drag devices (snaps to a 10 px grid, hold <strong>Shift</strong> to place freely); drag the background to pan; scroll to zoom; <strong>Fit to window</strong> shows everything; <strong>Auto layout</strong> rearranges as a tree. <strong>Delete</strong> removes the selection, <strong>Ctrl+Z</strong> undoes (50 steps).</li>
+<li><strong>Export:</strong> <strong>PNG</strong> image (2×), <strong>SVG</strong>, <strong>HTML</strong> page (print / save as PDF), <strong>JSON</strong> file (open and keep editing in the tNetKit web version), or <strong>Copy JSON</strong>. <strong>Import JSON</strong> reopens a saved map or one drawn in the web version.</li>
+<li><strong>New map:</strong> clears the map to start over (Ctrl+Z to undo).</li>
+</ul>
+<p>The map is saved automatically to <code>netmap.json</code> in the app data folder – it is never sent anywhere.</p>
 <footer>Developed by <b><span class="tin">tin</span><span class="sw">software</span></b> ·
 <a href="https://tinsoftware.net" class="ext" target="_blank">tinsoftware.net</a> · tinsoftware89@gmail.com</footer>
 </main></div><button class="top" title="↑">↑</button>

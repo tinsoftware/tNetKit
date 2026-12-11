@@ -11,7 +11,7 @@ P	Lần đầu mở, ô **Dải quét** đã điền sẵn dải mạng của m�
 H2	2-màn-hình-chính	2. Màn hình chính
 LI	**Thanh đầu** (góc phải): Ngôn ngữ · Cỡ chữ · Hướng dẫn (F1) · Giới thiệu · Cài đặt. Khi có bản mới, nút **Có bản mới** hiện ở đầu dãy nút.
 LI	**Thanh quét:** ô **Dải quét**, ô **Cổng**, nút **QUÉT** (bấm lần nữa để dừng), **Xuất báo cáo**, nút **Card mạng**.
-LI	**Hàng thẻ:** Quét mạng · Kho thiết bị · Giám sát · An toàn · Công cụ · Lịch sử · Cài đặt.
+LI	**Hàng thẻ:** Quét mạng · Kho thiết bị · Sơ đồ mạng · Giám sát · An toàn · Công cụ · Lịch sử · Cài đặt.
 LI	**Thanh trạng thái** (dưới cùng): trạng thái, thanh tiến độ khi đang quét.
 P	Phím tắt: **F5** quét · **Esc** dừng · **Ctrl+F** lọc · **F2** đặt tên thiết bị · **F1** hướng dẫn mục đang xem · **Ctrl+,** cài đặt.
 H2	3-quét-mạng	3. Quét mạng
@@ -78,7 +78,7 @@ P	**Xuất báo cáo** (thanh quét) có 3 dạng:
 LI	**Báo cáo HTML** – trang tiếng Việt có tổng quan (số thiết bị, thiết bị mới, cổng rủi ro), bảng thay đổi và bảng thiết bị. Mở bằng trình duyệt, **Ctrl+P** để in hoặc lưu PDF.
 LI	**CSV** – mở bằng Excel (đúng dấu tiếng Việt).
 LI	**JSON** – cho phần mềm khác đọc.
-LI	**Sơ đồ mạng (HTML)** – sơ đồ Internet › router › thiết bị theo loại, mở bằng trình duyệt (báo cáo HTML cũng kèm sơ đồ).
+LI	**Sơ đồ mạng (HTML)** – sơ đồ ở thẻ **Sơ đồ mạng** (mục 17), mở bằng trình duyệt; chưa vẽ sơ đồ thì xuất sơ đồ tự động Internet › router › thiết bị theo loại (báo cáo HTML cũng kèm sơ đồ).
 LI	**Sao chép tóm tắt cho trợ lý AI** – xem mục 16.
 H2	11-bản-dòng-lệnh	11. Bản dòng lệnh
 P	`tNetKit-cli` (Linux: `tnkcli`) chạy không cần cửa sổ – dùng cho máy chủ, lịch quét định kỳ. Xem [huong-dan-dong-lenh.md](huong-dan-dong-lenh.md) hoặc nút **Dòng lệnh** trong cửa sổ Hướng dẫn.
@@ -116,3 +116,13 @@ LI	**Sao chép tóm tắt cho trợ lý AI** (Xuất báo cáo): chép tóm tắ
 LI	**MCP** (Cài đặt › Trợ lý AI & máy chủ): tNetKit là máy chủ **MCP** (Model Context Protocol) để trợ lý AI trên máy bạn (Claude Desktop, Cursor, VS Code…) tự hỏi tNetKit: kho thiết bị, lần quét gần nhất, so sánh, tra DNS, kiểm tra TLS, kiểm tra an toàn… Bấm **Sao chép** cấu hình mẫu rồi dán vào cấu hình MCP của trợ lý. Công cụ quét chỉ bật khi tích **Cho trợ lý AI quét mạng**, và vẫn theo phạm vi được phép (mục 9), ghi nhật ký. tNetKit không tự gửi dữ liệu cho dịch vụ AI nào.
 LI	**Bảng điều khiển web** (chỉ xem): `tNetKit-cli --serve` mở trang tại `http://127.0.0.1:8765` – giám sát, cảnh báo gần đây, lần quét gần nhất, sơ đồ mạng. Mở cho máy khác (`--bind 0.0.0.0`) thì bắt buộc **mã truy cập** (Cài đặt › Trợ lý AI & máy chủ › Tạo mã mới; mở `…/?token=<mã>` một lần).
 LI	**Chạy nền trên máy chủ:** `tNetKit-cli --agent --target 192.168.1.0/24 --every 60` = lịch quét + giám sát + gửi cảnh báo, chạy như dịch vụ (Task Scheduler / systemd). Thêm `--serve` để có bảng điều khiển. Xem [huong-dan-dong-lenh.md](huong-dan-dong-lenh.md).
+H2	17-sơ-đồ-mạng	17. Sơ đồ mạng
+P	Thẻ **Sơ đồ mạng** vẽ mạng của bạn thành sơ đồ thiết bị nối dây – **tự dựng từ lần quét** rồi **tự chỉnh tay** cho đúng thực tế (switch, Wi-Fi, chi nhánh, máy chủ ảo…).
+LI	**Cập nhật từ lần quét:** đưa thiết bị của lần quét gần nhất vào sơ đồ. Thiết bị mới được nối vào router (điện thoại nối qua Wi-Fi) và tự xếp chỗ; thiết bị đã có giữ nguyên vị trí và dây bạn đã nối. Tích **Tự cập nhật khi quét** để mỗi lần quét xong (kể cả lịch quét) sơ đồ tự cập nhật. Thiết bị không thấy trong lần quét gần nhất hiện nền hồng, chấm trạng thái xám.
+LI	**Thêm thiết bị:** chọn loại (router, switch, Wi-Fi, tường lửa, máy chủ, máy tính, máy in, camera, NAS, điện thoại, IoT, máy ảo, đám mây / chi nhánh, Internet…). Nhấp đúp vào chỗ trống cũng thêm được thiết bị tại đó.
+LI	**Nối dây:** bấm nút **Nối dây** (hoặc **Ctrl+L**), bấm thiết bị thứ nhất rồi thiết bị thứ hai; **Esc** để thôi. Chuột phải vào dây để đổi kiểu **Dây mạng (LAN)** · **Wi-Fi** (nét đứt) · **Internet (WAN)** · **VPN** hoặc **Xóa dây**.
+LI	**Sửa thiết bị:** nhấp đúp (hoặc chuột phải › Sửa…) để đặt tên, loại, địa chỉ IP, ghi chú. Tên bạn đặt ở Kho thiết bị hiện màu xanh lá.
+LI	**Di chuyển & xem:** kéo thiết bị để đặt chỗ (bắt lưới 10 px, giữ **Shift** để đặt tự do); kéo nền để cuộn; lăn chuột để phóng to / thu nhỏ; **Vừa khung** để xem toàn bộ; **Tự sắp xếp** để xếp lại dạng cây. **Delete** xóa mục đang chọn, **Ctrl+Z** hoàn tác (50 bước).
+LI	**Xuất:** ảnh **PNG** (nét gấp đôi), **SVG**, trang **HTML** (in / lưu PDF), tệp **JSON** (mở và sửa tiếp bằng bản web tNetKit), hoặc **Sao chép JSON**. **Nhập JSON** để mở lại sơ đồ đã lưu hoặc sơ đồ vẽ ở bản web.
+LI	**Sơ đồ mới:** xóa sơ đồ để vẽ lại từ đầu (Ctrl+Z để hoàn tác).
+P	Sơ đồ tự lưu vào `netmap.json` trong thư mục dữ liệu của app – không gửi đi đâu.

@@ -33,6 +33,7 @@ Trang sản phẩm: https://tinsoftware.net/app/tnetkit · Hỗ trợ: tinsoftwa
 14. [Giám sát & cảnh báo](#14-giám-sát--cảnh-báo)
 15. [Kiểm tra an toàn](#15-kiểm-tra-an-toàn)
 16. [Trợ lý AI, MCP & máy chủ](#16-trợ-lý-ai-mcp--máy-chủ)
+17. [Sơ đồ mạng](#17-sơ-đồ-mạng)
 
 ## 1. Cài đặt & mở lần đầu
 
@@ -48,7 +49,7 @@ Lần đầu mở, ô **Dải quét** đã điền sẵn dải mạng của máy
 - **Thanh đầu** (góc phải): Ngôn ngữ · Cỡ chữ · Hướng dẫn (F1) · Giới thiệu · Cài đặt. Khi có bản mới, nút **Có bản mới** hiện
   ở đầu dãy nút.
 - **Thanh quét:** ô **Dải quét**, ô **Cổng**, nút **QUÉT** (bấm lần nữa để dừng), **Xuất báo cáo**, nút **Card mạng**.
-- **Hàng thẻ:** Quét mạng · Kho thiết bị · Giám sát · An toàn · Công cụ · Lịch sử · Cài đặt.
+- **Hàng thẻ:** Quét mạng · Kho thiết bị · Sơ đồ mạng · Giám sát · An toàn · Công cụ · Lịch sử · Cài đặt.
 - **Thanh trạng thái** (dưới cùng): trạng thái, thanh tiến độ khi đang quét.
 
 Phím tắt: **F5** quét · **Esc** dừng · **Ctrl+F** lọc · **F2** đặt tên thiết bị · **F1** hướng dẫn mục đang xem · **Ctrl+,** cài đặt.
@@ -154,7 +155,8 @@ Bấm **LƯU CÀI ĐẶT** để áp dụng. Đổi ngôn ngữ / cỡ chữ: ap
   trình duyệt, **Ctrl+P** để in hoặc lưu PDF.
 - **CSV** – mở bằng Excel (đúng dấu tiếng Việt).
 - **JSON** – cho phần mềm khác đọc.
-- **Sơ đồ mạng (HTML)** – sơ đồ Internet › router › thiết bị theo loại, mở bằng trình duyệt (báo cáo HTML cũng kèm sơ đồ).
+- **Sơ đồ mạng (HTML)** – sơ đồ ở thẻ **Sơ đồ mạng** (mục 17), mở bằng trình duyệt; chưa vẽ sơ đồ thì xuất sơ đồ tự động
+  Internet › router › thiết bị theo loại (báo cáo HTML cũng kèm sơ đồ).
 - **Sao chép tóm tắt cho trợ lý AI** – xem mục 16.
 
 ## 11. Bản dòng lệnh
@@ -233,3 +235,26 @@ Phát hiện mức Cao được gửi như cảnh báo (nếu đã bật kênh g
   Tạo mã mới; mở `…/?token=<mã>` một lần).
 - **Chạy nền trên máy chủ:** `tNetKit-cli --agent --target 192.168.1.0/24 --every 60` = lịch quét + giám sát + gửi cảnh báo,
   chạy như dịch vụ (Task Scheduler / systemd). Thêm `--serve` để có bảng điều khiển. Xem [huong-dan-dong-lenh.md](huong-dan-dong-lenh.md).
+
+## 17. Sơ đồ mạng
+
+Thẻ **Sơ đồ mạng** vẽ mạng của bạn thành sơ đồ thiết bị nối dây – **tự dựng từ lần quét** rồi **tự chỉnh tay** cho đúng thực tế
+(switch, Wi-Fi, chi nhánh, máy chủ ảo…).
+
+- **Cập nhật từ lần quét:** đưa thiết bị của lần quét gần nhất vào sơ đồ. Thiết bị mới được nối vào router (điện thoại nối qua
+  Wi-Fi) và tự xếp chỗ; thiết bị đã có giữ nguyên vị trí và dây bạn đã nối. Tích **Tự cập nhật khi quét** để mỗi lần quét xong
+  (kể cả lịch quét) sơ đồ tự cập nhật. Thiết bị không thấy trong lần quét gần nhất hiện nền hồng, chấm trạng thái xám.
+- **Thêm thiết bị:** chọn loại (router, switch, Wi-Fi, tường lửa, máy chủ, máy tính, máy in, camera, NAS, điện thoại, IoT,
+  máy ảo, đám mây / chi nhánh, Internet…). Nhấp đúp vào chỗ trống cũng thêm được thiết bị tại đó.
+- **Nối dây:** bấm nút **Nối dây** (hoặc **Ctrl+L**), bấm thiết bị thứ nhất rồi thiết bị thứ hai; **Esc** để thôi. Chuột phải
+  vào dây để đổi kiểu **Dây mạng (LAN)** · **Wi-Fi** (nét đứt) · **Internet (WAN)** · **VPN** hoặc **Xóa dây**.
+- **Sửa thiết bị:** nhấp đúp (hoặc chuột phải › Sửa…) để đặt tên, loại, địa chỉ IP, ghi chú. Tên bạn đặt ở Kho thiết bị hiện
+  màu xanh lá.
+- **Di chuyển & xem:** kéo thiết bị để đặt chỗ (bắt lưới 10 px, giữ **Shift** để đặt tự do); kéo nền để cuộn; lăn chuột để
+  phóng to / thu nhỏ; **Vừa khung** để xem toàn bộ; **Tự sắp xếp** để xếp lại dạng cây. **Delete** xóa mục đang chọn,
+  **Ctrl+Z** hoàn tác (50 bước).
+- **Xuất:** ảnh **PNG** (nét gấp đôi), **SVG**, trang **HTML** (in / lưu PDF), tệp **JSON** (mở và sửa tiếp bằng bản web tNetKit),
+  hoặc **Sao chép JSON**. **Nhập JSON** để mở lại sơ đồ đã lưu hoặc sơ đồ vẽ ở bản web.
+- **Sơ đồ mới:** xóa sơ đồ để vẽ lại từ đầu (Ctrl+Z để hoàn tác).
+
+Sơ đồ tự lưu vào `netmap.json` trong thư mục dữ liệu của app – không gửi đi đâu.
