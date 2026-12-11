@@ -73,6 +73,15 @@
 - `Store.Lock` khi sửa `Settings` / kho thiết bị từ nhiều nơi; không giữ khóa trong lúc chờ mạng.
 - Không cần quyền quản trị: không dùng raw socket / pcap. Thêm kỹ thuật dò mới phải giữ điều này (hoặc tách thành tùy chọn rõ ràng).
 
+## Bản web (`web/`)
+
+- Cloudflare Worker `tnetkit` → `tnetkit.tinsoftware.net` (Workers Builds: root `web/`, `npx wrangler deploy`); không khoá bí mật.
+- Công cụ chạy trên trình duyệt: subnet, tra MAC (`public/oui.json` – `npm run oui` từ `oui-data`), **sơ đồ mạng**
+  (`public/netmap.js` + `mapedit.js`, JSON `kind:netmap` **giống** `tnk_netmap` – đổi trường thì sửa cả hai). Qua Worker (`src/api.js`, chỉ GET,
+  giới hạn lượt): IP của tôi, DNS (DoH), kiểm tra web (chặn SSRF – không gọi IP nội bộ), WHOIS (RDAP, bỏ email / SĐT),
+  cổng mở **chỉ IP của chính người xem** (`CF-Connecting-IP`, không nhận tham số host, bỏ cổng 25).
+- Kiểm tra: `cd web && npm test`; chạy thử `npx wrangler dev`; thử 400px & 1280px, sáng / tối, vi / en.
+
 ## Quy ước mã
 
 - Giao diện dựng bằng code (không .lfm); DPI: `S()`; cỡ chữ `FS(pt)`; màu / phông / biểu tượng: `src/tnk_ui.pas`, hằng thương hiệu `src/tnk_brand.pas`.
