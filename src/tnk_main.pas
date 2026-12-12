@@ -102,7 +102,8 @@ type
     // Cài đặt
     SetNav: TTnkSubNav;
     CLang, CZoom: TTnkCombo;
-    XPromo, XAutoUpd, XResolve, XNetBios, XBanners, XSaveHist, XAllowPublic: TCheckBox;
+    LblUpd, LblClean: TLabel;
+    XPromo, XAutoUpd, XAutoInst, XResolve, XNetBios, XBanners, XSaveHist, XAllowPublic: TCheckBox;
     SThreads, STimeout: TTnkSpin;
     EProxy, EExtraScope: TEdit;
     // thanh trạng thái
@@ -124,6 +125,8 @@ type
     FUpdInfo: TUpdateInfo;
     FTick: Integer;
     FRelaunch: Boolean;
+    FUpdZip, FApplyZip: string;   // gói bản mới đã tải · gói sẽ cài khi đóng app
+    FUpdReady: Boolean;           // đã tải xong, chờ lúc rảnh để đếm ngược khởi động lại
     function MkBtn(AParent: TWinControl; const Cap, AIcon: string; K: TBtnKind; Ev: TNotifyEvent): TTnkButton;
     function MkBar(AParent: TWinControl): TPanel;
     function MkList(AParent: TWinControl; const Cols: array of string; const Widths: array of Integer): TListView;
@@ -209,6 +212,14 @@ type
     procedure ManualUpdCheck(Sender: TObject);
     procedure StartUpdCheck(Manual: Boolean);
     procedure UpdFinished;
+    procedure UpdTick;
+    procedure SetUpdButton(const Cap: string);
+    procedure StartUpdDownload(Manual: Boolean);
+    procedure RestartToUpdate;
+    function AutoUpdDue: Boolean;
+    procedure SCheckUpdate(Sender: TObject);
+    procedure SCleanUpdates(Sender: TObject);
+    procedure ShowLeftovers;
     procedure AskRelaunch;
     procedure PromoHide(Sender: TObject);
     procedure PromoShowClick(Sender: TObject);
@@ -250,6 +261,19 @@ implementation
 
 const
   COL_IP = 1; COL_NAME = 2; COL_HOST = 3; COL_MAC = 4; COL_VENDOR = 5; COL_KIND = 6; COL_PORTS = 7; COL_RTT = 8;
+
+{ dung lượng dễ đọc: 512 B · 3,4 MB }
+function FmtBytes(N: Int64): string;
+begin
+  if N < 1024 then
+    Result := IntToStr(N) + ' B'  {noi18n}
+  else if N < 1024 * 1024 then
+    Result := FormatFloat('0.0', N / 1024) + ' KB'  {noi18n}
+  else if N < Int64(1024) * 1024 * 1024 then
+    Result := FormatFloat('0.0', N / (1024 * 1024)) + ' MB'  {noi18n}
+  else
+    Result := FormatFloat('0.00', N / (1024 * 1024 * 1024)) + ' GB';  {noi18n}
+end;
 
 { ---------- TUpdTask ---------- }
 
@@ -506,8 +530,7 @@ begin
   FNextSched := Now + 1 / (24 * 60);
   SetupTray;
   TestSetup;
-  if Store.Settings.AutoUpdate and (EnvUtf8('TNK_DATA') = '') then
-    StartUpdCheck(False);
+  // tự kiểm tra bản mới: TimerTick ~5 giây sau khi mở (AutoUpdDue)
 end;
 
 procedure TMainForm.BuildUI;
@@ -1044,6 +1067,31 @@ var
       Note(N);
   end;
 
+  { nút + nhãn trạng thái bên phải (Kiểm tra cập nhật · Dọn dẹp bản cũ) }
+  procedure UpdRow(const Cap, Ico: string; Ev: TNotifyEvent; out L: TLabel);
+  var
+    bt: TTnkButton;
+  begin
+    bt := TTnkButton.Create(Self);
+    bt.Parent := box;
+    bt.Kind := bkLight;
+    bt.Icon := Ico;
+    bt.Caption := Cap;
+    bt.Height := S(32);
+    bt.FitWidth;
+    bt.SetBounds(fx, y, Max(bt.Width, S(190)), S(32));
+    bt.OnClick := Ev;
+    L := TLabel.Create(Self);
+    L.Parent := box;
+    L.ShowAccelChar := False;
+    L.AutoSize := False;
+    L.WordWrap := True;
+    L.Font.Size := FS(8);
+    L.Font.Color := ClrMuted;
+    L.SetBounds(fx + bt.Width + S(12), y, fw - bt.Width - S(12) + S(200), S(34));
+    Inc(y, S(40));
+  end;
+
 begin
   TsSettings := Pages.AddTabSheet;
   TsSettings.Caption := _('Cài đặt');
@@ -1065,8 +1113,14 @@ begin
   for i := 0 to High(UI_ZOOMS) do
     CZoom.Items.Add(IntToStr(UI_ZOOMS[i]) + '%');
   XPromo := Cb(_('Hiện ô giới thiệu app tinsoftware ở thanh trạng thái'));
-  Sec(_('Cập nhật'));
-  XAutoUpd := Cb(_('Tự kiểm tra bản mới khi mở app'));
+  Sec(_('Cập nhật tNetKit'));
+  XAutoUpd := Cb(_('Tự kiểm tra bản mới khi mở app'), _('Cách lần kiểm tra trước ít nhất 6 giờ.'));
+  XAutoInst := Cb(_('Tự tải & cài bản mới'),
+    _('Tải ở nền; khi không quét sẽ đếm ngược 10 giây rồi tNetKit tự mở lại bản mới (bấm Để sau thì cài khi thoát app).'));
+  Note(Format(_('Đang dùng bản %s. Bản mới lấy từ trang phát hành chính thức (GitHub Releases), kiểm tra mã SHA-256 trước khi cài.'), [AppVersion]));
+  UpdRow(_('Kiểm tra cập nhật'), 'cloud-download', @SCheckUpdate, LblUpd);
+  UpdRow(_('Dọn dẹp bản cũ'), 'trash-2', @SCleanUpdates, LblClean);
+  ShowLeftovers;
   EProxy := Ed(_('Proxy (khi kiểm tra bản mới)'), _('VD http://proxy.congty.vn:3128 – để trống nếu không dùng.'));
 
   Page(_('Quét'), 'radar');
@@ -2472,6 +2526,7 @@ begin
       CZoom.ItemIndex := i;
   XPromo.Checked := st.ShowPromo;
   XAutoUpd.Checked := st.AutoUpdate;
+  XAutoInst.Checked := st.AutoInstall;
   EProxy.Text := st.Proxy;
   SThreads.Value := st.Threads;
   STimeout.Value := st.TimeoutMs;
@@ -2551,6 +2606,7 @@ begin
         Zoom := UI_ZOOMS[CZoom.ItemIndex];
       ShowPromo := XPromo.Checked;
       AutoUpdate := XAutoUpd.Checked;
+      AutoInstall := XAutoInst.Checked;
       Proxy := Trim(EProxy.Text);
       Threads := SThreads.Value;
       TimeoutMs := STimeout.Value;
@@ -2715,7 +2771,31 @@ procedure TMainForm.StartUpdCheck(Manual: Boolean);
 begin
   if FUpd <> nil then
     Exit;
+  if Manual and (LblUpd <> nil) then
+    LblUpd.Caption := _('Đang kiểm tra bản mới…');
   FUpd := TUpdTask.Create(False, Manual, Default(TUpdateInfo));
+end;
+
+{ tự kiểm tra: khi mở app (sau ~5 giây), cách lần kiểm tra được trước ≥ 6 giờ – như tFolderAudit }
+function TMainForm.AutoUpdDue: Boolean;
+begin
+  Result := Store.Settings.AutoUpdate and (EnvUtf8('TNK_DATA') = '') and (EnvUtf8('TNK_DEMO') = '') and
+    ((Now - Store.Settings.LastUpdCheck >= 6 / 24) or (Store.Settings.LastUpdCheck > Now));
+end;
+
+procedure TMainForm.SetUpdButton(const Cap: string);
+begin
+  BtnUpd.Caption := Cap;
+  BtnUpd.Visible := Cap <> '';
+  LayoutHeader;
+end;
+
+procedure TMainForm.StartUpdDownload(Manual: Boolean);
+begin
+  if (FUpd <> nil) or (FUpdZip <> '') then
+    Exit;
+  SetUpdButton(Format(_('Đang tải bản mới… %d%%'), [0]));
+  FUpd := TUpdTask.Create(True, Manual, FUpdInfo);
 end;
 
 procedure TMainForm.UpdFinished;
@@ -2729,27 +2809,39 @@ begin
     begin
       if not u.Ok then
       begin
-        MessageDlg(AppName, _('Không tải được bản mới: ') + u.Err, mtWarning, [mbOK], 0);
-        BtnUpd.Caption := Format(_('Có bản mới %s'), [FUpdInfo.Version]);
-        LayoutHeader;
+        SetUpdButton(Format(_('Có bản mới %s'), [FUpdInfo.Version]));
+        SetStatus(_('Không tải được bản mới: ') + u.Err);
+        if u.Manual and (MessageDlg(AppName, _('Không tải được bản mới: ') + u.Err + LineEnding + LineEnding +
+          _('Mở trang tải về để tải tay?'), mtWarning, [mbYes, mbNo], 0) = mrYes) then
+          OpenURL(IfThen(FUpdInfo.PageUrl <> '', FUpdInfo.PageUrl, ReleasesUrl));
         Exit;
       end;
-      if ApplyUpdate(u.Zip, u.Err) then
-      begin
-        FRelaunch := True;
-        Close;
-      end
-      else
-        MessageDlg(AppName, _('Không cài được bản mới: ') + u.Err, mtWarning, [mbOK], 0);
+      FUpdZip := u.Zip;
+      FUpdReady := True;   // TimerTick: đợi lúc rảnh rồi đếm ngược khởi động lại
+      SetUpdButton(Format(_('Cài bản %s'), [FUpdInfo.Version]));
+      SetStatus(Format(_('Đã tải bản mới %s – sẽ khởi động lại để cài khi không quét.'), [FUpdInfo.Version]));
       Exit;
     end;
+    if u.Ok then
+    begin
+      Store.Lock;
+      Store.Settings.LastUpdCheck := Now;
+      Store.Unlock;
+      Store.Save;
+    end;
+    if LblUpd <> nil then
+      if not u.Ok then
+        LblUpd.Caption := _('Không kiểm tra được bản mới: ') + u.Err
+      else if u.Info.Newer then
+        LblUpd.Caption := Format(_('Có bản mới %s.'), [u.Info.Version])
+      else
+        LblUpd.Caption := Format(_('Bạn đang dùng bản mới nhất (%s).'), [AppVersion]);
     if not u.Ok then
     begin
       if u.Manual then
         MessageDlg(AppName, _('Không kiểm tra được bản mới: ') + u.Err, mtWarning, [mbOK], 0);
       Exit;
     end;
-    FUpdInfo := u.Info;
     if not u.Info.Newer then
     begin
       if u.Manual then
@@ -2758,47 +2850,115 @@ begin
     end;
     if (not u.Manual) and (u.Info.Version = Store.Settings.SkipVersion) then
       Exit;
-    BtnUpd.Caption := Format(_('Có bản mới %s'), [u.Info.Version]);
-    BtnUpd.Visible := True;
-    LayoutHeader;
+    FUpdInfo := u.Info;
+    SetUpdButton(Format(_('Có bản mới %s'), [u.Info.Version]));
     if u.Manual then
-      UpdClick(nil);
+      UpdClick(nil)
+    else if Store.Settings.AutoInstall and CanSelfUpdate and (FUpdInfo.AssetUrl <> '') then
+      StartUpdDownload(False)   // tự cập nhật: tải ở nền, không hỏi
+    else if (Tray <> nil) and Tray.Visible then
+    begin
+      Tray.BalloonTitle := AppName;
+      Tray.BalloonHint := Format(_('Có bản mới tNetKit %s – bấm nút trên thanh đầu để cập nhật.'), [u.Info.Version]);
+      Tray.ShowBalloonHint;
+    end;
   finally
     u.Free;
   end;
 end;
 
-procedure TMainForm.UpdClick(Sender: TObject);
+{ TimerTick: phần trăm tải; đã tải xong thì đợi lúc rảnh (không quét, cửa sổ đang hiện, không mở hộp thoại) }
+procedure TMainForm.UpdTick;
 var
-  r: Integer;
+  pct: Int64;
+begin
+  if (FUpd <> nil) and FUpd.Download and not FUpd.Finished and (FUpdInfo.AssetSize > 0) and (FTick mod 3 = 0) then
+  begin
+    pct := 100 * FileSizeOf(UpdateStageDir + SafeFileName(FUpdInfo.AssetName)) div FUpdInfo.AssetSize;
+    SetUpdButton(Format(_('Đang tải bản mới… %d%%'), [EnsureRange(pct, 0, 100)]));
+  end;
+  if FUpdReady and (FScanner = nil) and (FJob = nil) and Visible and (WindowState <> wsMinimized) and
+    (Screen.ActiveForm = Self) then
+  begin
+    FUpdReady := False;
+    if ShowRestartCountdown(Self, FUpdInfo.Version, 10) then
+      RestartToUpdate
+    else
+    begin
+      FApplyZip := FUpdZip;   // cài khi thoát app
+      SetStatus(Format(_('Bản %s sẽ được cài khi bạn thoát tNetKit.'), [FUpdInfo.Version]));
+    end;
+  end;
+end;
+
+procedure TMainForm.RestartToUpdate;
+begin
+  FApplyZip := FUpdZip;
+  FRelaunch := True;
+  FQuit := True;   // không thu xuống khay
+  Close;
+end;
+
+procedure TMainForm.UpdClick(Sender: TObject);
 begin
   if FUpd <> nil then
     Exit;
-  if not CanSelfUpdate or (FUpdInfo.AssetUrl = '') then
+  if FUpdZip <> '' then
   begin
-    if MessageDlg(AppName, Format(_('Có bản mới %s. Mở trang tải về?'), [FUpdInfo.Version]) +
-      IfThen(FUpdInfo.Notes <> '', LineEnding + LineEnding + FUpdInfo.Notes, ''), mtInformation, [mbYes, mbNo], 0) = mrYes then
-      OpenURL(IfThen(FUpdInfo.PageUrl <> '', FUpdInfo.PageUrl, ReleasesUrl));
+    if ShowRestartCountdown(Self, FUpdInfo.Version, 10) then
+      RestartToUpdate;
     Exit;
   end;
-  r := QuestionDlg(AppName, Format(_('Có bản mới %s. Tải và cài ngay? (app tự mở lại)'), [FUpdInfo.Version]) +
-    IfThen(FUpdInfo.Notes <> '', LineEnding + LineEnding + FUpdInfo.Notes, ''), mtInformation,
-    [mrYes, _('Cập nhật'), mrNo, _('Để sau'), mrIgnore, _('Bỏ qua bản này')], 0);
-  if r = mrIgnore then
-  begin
-    Store.Lock;
-    Store.Settings.SkipVersion := FUpdInfo.Version;
-    Store.Unlock;
-    Store.Save;
-    BtnUpd.Visible := False;
-    LayoutHeader;
-  end
-  else if r = mrYes then
-  begin
-    BtnUpd.Caption := _('Đang tải bản mới…');
-    LayoutHeader;
-    FUpd := TUpdTask.Create(True, True, FUpdInfo);
+  case ShowUpdateDialog(Self, FUpdInfo.Version, FUpdInfo.Notes, CanSelfUpdate and (FUpdInfo.AssetUrl <> '')) of
+    ucNow:
+      if CanSelfUpdate and (FUpdInfo.AssetUrl <> '') then
+        StartUpdDownload(True)
+      else
+        OpenURL(IfThen(FUpdInfo.PageUrl <> '', FUpdInfo.PageUrl, ReleasesUrl));
+    ucSkip:
+      begin
+        Store.Lock;
+        Store.Settings.SkipVersion := FUpdInfo.Version;
+        Store.Unlock;
+        Store.Save;
+        SetUpdButton('');
+      end;
   end;
+end;
+
+procedure TMainForm.SCheckUpdate(Sender: TObject);
+begin
+  StartUpdCheck(True);
+end;
+
+procedure TMainForm.ShowLeftovers;
+var
+  L: TStringList;
+  n: Int64;
+begin
+  if LblClean = nil then
+    Exit;
+  L := TStringList.Create;
+  try
+    n := UpdateLeftovers(L);
+    if L.Count = 0 then
+      LblClean.Caption := _('Không có bản cũ / file tạm của lần cập nhật trước.')
+    else
+      LblClean.Caption := Format(_('Bản cũ & file tạm của lần cập nhật trước: %d mục · %s (tự dọn khi mở app).'),
+        [L.Count, FmtBytes(n)]);
+  finally
+    L.Free;
+  end;
+end;
+
+procedure TMainForm.SCleanUpdates(Sender: TObject);
+var
+  n: Int64;
+begin
+  n := CleanUpdateLeftovers;
+  ShowLeftovers;
+  if n > 0 then
+    LblClean.Caption := Format(_('Đã dọn %s.'), [FmtBytes(n)]) + ' ' + LblClean.Caption;
 end;
 
 procedure TMainForm.PromoHide(Sender: TObject);
@@ -2870,6 +3030,9 @@ begin
   end;
   if (FUpd <> nil) and FUpd.Finished then
     UpdFinished;
+  if (FTick = 16) and AutoUpdDue then
+    StartUpdCheck(False);
+  UpdTick;
   ToolX.Tick;
   AuditPanel.Tick;
   if FTick mod 3 = 0 then
@@ -2977,6 +3140,8 @@ begin
 end;
 
 procedure TMainForm.FormDestroy(Sender: TObject);
+var
+  err: string;
 begin
   if FUpd <> nil then
   begin
@@ -2986,6 +3151,16 @@ begin
   FreeDevices(FDevs);
   FNewKeys.Free;
   FSends.Free;
+  // cài bản mới đã tải (khởi động lại để cài; "Để sau" hoặc thoát từ khay → cài khi thoát)
+  if (FApplyZip = '') and (FUpdZip <> '') and FileExists(FUpdZip) then
+    FApplyZip := FUpdZip;
+  if FApplyZip <> '' then
+    if not ApplyUpdate(FApplyZip, err) then
+    begin
+      MessageDlg(AppName, _('Không cài được bản mới: ') + err + LineEnding + LineEnding +
+        _('tNetKit sẽ mở lại bản đang dùng. Bạn có thể tải bản mới từ trang phát hành.'), mtWarning, [mbOK], 0);
+      OpenURL(ReleasesUrl);
+    end;
   if FRelaunch then
   begin
     ReleaseInstanceLock;
@@ -3373,7 +3548,8 @@ begin
   SetStatus(Format(_('Xong · %d thiết bị đang bật · %d lần đầu thấy · %s'), [Length(FDevs), 2, FormatDateTime('hh:nn:ss', Now)]));
 end;
 
-{ chụp ảnh / kiểm thử: TNK_TAB=0..4 (thẻ), TNK_TOOL=0..4 (trang Công cụ), TNK_SETPAGE=0..2, TNK_DLG=about|edit }
+{ chụp ảnh / kiểm thử: TNK_TAB=0..7 (thẻ), TNK_TOOL=0..10 (trang Công cụ), TNK_SETPAGE=0..4,
+  TNK_DLG=about|edit|update|restart (hai mục cuối: hộp Có bản mới / đếm ngược khởi động lại với bản giả 9.9.9) }
 procedure TMainForm.TestSetup;
 var
   v: string;
@@ -3416,7 +3592,11 @@ begin
     if LvScan.Items.Count > 1 then
       LvScan.Items[1].Selected := True;
     MRename(nil);
-  end;
+  end
+  else if v = 'update' then
+    ShowUpdateDialog(Self, '9.9.9', '- ' + _('Sơ đồ mạng') + LineEnding + '- ' + _('Giám sát'), True)  {noi18n}
+  else if v = 'restart' then
+    ShowRestartCountdown(Self, '9.9.9', 10);  {noi18n}
 end;
 
 { sơ đồ mẫu (TNK_DEMO): router → switch / Wi-Fi → thiết bị }

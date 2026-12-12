@@ -136,6 +136,17 @@ range**:
 
 Press **SAVE SETTINGS** to apply. Changing language or text size asks to restart the app.
 
+**Automatic updates** (Settings › General › tNetKit updates):
+
+- **Check for updates at startup** – at most once every 6 hours.
+- **Download & install updates automatically** (Windows / macOS): a new version is downloaded in the background and verified
+  with SHA-256; when no scan is running, tNetKit counts down 10 seconds and restarts on the new version. **Later** installs it
+  when you quit. With this option off, only the **Update available** button appears in the header – click it to read
+  *What's new* and choose **UPDATE NOW** · **Later** · **Skip this version**.
+- **Check for updates** checks now; **Clean up old versions** removes old versions / temporary files from previous updates (also
+  done automatically on start).
+- Linux or a read-only app folder: tNetKit only tells you about the new version and opens the download page.
+
 ## 9. Scan scope & audit log
 
 - By default tNetKit **only scans private ranges**: 10.0.0.0/8, 172.16.0.0/12, 192.168.0.0/16, 100.64.0.0/10, 169.254.0.0/16,

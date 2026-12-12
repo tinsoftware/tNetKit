@@ -139,6 +139,15 @@ Nút **Mở kết quả** đưa lần quét đó về thẻ Quét mạng; **Báo
 
 Bấm **LƯU CÀI ĐẶT** để áp dụng. Đổi ngôn ngữ / cỡ chữ: app hỏi mở lại.
 
+**Tự cập nhật** (Cài đặt › Chung › Cập nhật tNetKit):
+
+- **Tự kiểm tra bản mới khi mở app** – cách lần kiểm tra trước ít nhất 6 giờ.
+- **Tự tải & cài bản mới** (Windows / macOS): có bản mới thì tải ở nền, kiểm tra mã SHA-256; lúc không quét, tNetKit đếm ngược
+  10 giây rồi tự mở lại bản mới. Bấm **Để sau** thì bản mới được cài khi bạn thoát app. Tắt tùy chọn này thì chỉ hiện nút
+  **Có bản mới** trên thanh đầu – bấm để xem *Có gì mới* rồi chọn **CẬP NHẬT NGAY** · **Để sau** · **Bỏ qua bản này**.
+- **Kiểm tra cập nhật** kiểm tra ngay; **Dọn dẹp bản cũ** xóa bản cũ / file tạm của các lần cập nhật trước (app cũng tự dọn khi mở).
+- Linux hoặc thư mục app không ghi được: tNetKit chỉ báo có bản mới và mở trang tải.
+
 ## 9. Phạm vi quét & nhật ký
 
 - Mặc định tNetKit **chỉ quét dải nội bộ**: 10.0.0.0/8, 172.16.0.0/12, 192.168.0.0/16, 100.64.0.0/10, 169.254.0.0/16, 127.0.0.0/8.

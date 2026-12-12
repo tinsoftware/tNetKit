@@ -17,7 +17,9 @@ type
     Lang: string;
     Zoom: Integer;
     ShowPromo: Boolean;
-    AutoUpdate: Boolean;
+    AutoUpdate: Boolean;       // tự kiểm tra bản mới khi mở app (cách lần trước ≥ 6 giờ)
+    AutoInstall: Boolean;      // có bản mới: tự tải ở nền, cài khi rảnh (đếm ngược 10 giây rồi mở lại)
+    LastUpdCheck: Double;      // TDateTime lần kiểm tra được gần nhất
     SkipVersion: string;
     Proxy: string;
     Threads, TimeoutMs: Integer;
@@ -219,6 +221,7 @@ begin
   Zoom := 110;
   ShowPromo := True;
   AutoUpdate := True;
+  AutoInstall := True;
   Threads := 64;
   TimeoutMs := 700;
   PortSpec := 'quick';
@@ -325,6 +328,8 @@ begin
       Zoom := o.Get('zoom', Zoom);
       ShowPromo := o.Get('showPromo', ShowPromo);
       AutoUpdate := o.Get('autoUpdate', AutoUpdate);
+      AutoInstall := o.Get('autoInstall', AutoInstall);
+      LastUpdCheck := o.Get('lastUpdCheck', Double(LastUpdCheck));
       SkipVersion := o.Get('skipVersion', SkipVersion);
       Proxy := o.Get('proxy', Proxy);
       Threads := o.Get('threads', Threads);
@@ -417,6 +422,8 @@ begin
         o.Add('zoom', Zoom);
         o.Add('showPromo', ShowPromo);
         o.Add('autoUpdate', AutoUpdate);
+        o.Add('autoInstall', AutoInstall);
+        o.Add('lastUpdCheck', LastUpdCheck);
         o.Add('skipVersion', SkipVersion);
         o.Add('proxy', Proxy);
         o.Add('threads', Threads);
