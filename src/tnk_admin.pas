@@ -96,6 +96,8 @@ function ActSmbSessions: TAdminAction;
 function ActRescan: TAdminAction;
 function ActWuSearch: TAdminAction;
 function ActWuInstall(const Ids: TStringArray): TAdminAction;
+{ mở cổng tường lửa cho bộ nhận syslog / SNMP trap (chỉ hồ sơ Domain + Private, chỉ cho chương trình tNetKit) }
+function ActLogPorts(SyslogPort, TrapPort: Integer; Tcp: Boolean): TAdminAction;
 
 procedure LoadProfiles(out L: TNetProfileArray);
 procedure SaveProfiles(const L: TNetProfileArray);
@@ -849,6 +851,40 @@ end;
 function ProfilesFile: string;
 begin
   Result := IncludeTrailingPathDelimiter(DataDir) + 'netprofiles.json';  {noi18n}
+end;
+
+function ActLogPorts(SyslogPort, TrapPort: Integer; Tcp: Boolean): TAdminAction;
+{$IFNDEF WINDOWS}
+var
+  ports: string;
+{$ENDIF}
+begin
+  Result := NewAct('fw_logports', Format(_('Mở cổng tường lửa cho nhận nhật ký thiết bị (syslog %d, SNMP trap %d)'),
+    [SyslogPort, TrapPort]));
+  {$IFDEF WINDOWS}
+  Result.Preview := Format('New-NetFirewallRule -DisplayName "tNetKit device logs (UDP)" -Direction Inbound -Action Allow ' +  {noi18n}
+    '-Protocol UDP -LocalPort %d,%d -Program "%s" -Profile Domain,Private', [SyslogPort, TrapPort, ParamStr(0)]);  {noi18n}
+  if Tcp then
+    Result.Preview := Result.Preview + LineEnding + Format('New-NetFirewallRule -DisplayName "tNetKit device logs (TCP)" ' +  {noi18n}
+      '-Direction Inbound -Action Allow -Protocol TCP -LocalPort %d -Program "%s" -Profile Domain,Private', [SyslogPort, ParamStr(0)]);  {noi18n}
+  Result.Script := 'Get-NetFirewallRule -DisplayName ''tNetKit device logs*'' -ErrorAction SilentlyContinue | Remove-NetFirewallRule' + LineEnding +  {noi18n}
+    Format('New-NetFirewallRule -DisplayName ''tNetKit device logs (UDP)'' -Direction Inbound -Action Allow -Protocol UDP -LocalPort %d,%d -Program ''%s'' -Profile Domain,Private | Out-Null',  {noi18n}
+      [SyslogPort, TrapPort, ParamStr(0)]) + LineEnding;
+  if Tcp then
+    Result.Script := Result.Script + Format('New-NetFirewallRule -DisplayName ''tNetKit device logs (TCP)'' -Direction Inbound -Action Allow -Protocol TCP -LocalPort %d -Program ''%s'' -Profile Domain,Private | Out-Null',  {noi18n}
+      [SyslogPort, ParamStr(0)]) + LineEnding;
+  Result.Script := Result.Script + 'L "OK"';  {noi18n}
+  Result.Note := _('Chỉ mở cho mạng Domain / Riêng tư, không mở khi máy ở mạng Công cộng.');
+  {$ELSE}
+  ports := Format('%d/udp %d/udp', [SyslogPort, TrapPort]);  {noi18n}
+  if Tcp then
+    ports := ports + Format(' %d/tcp', [SyslogPort]);  {noi18n}
+  Result.Preview := 'ufw allow <port> | firewall-cmd --add-port=<port> --permanent: ' + ports;  {noi18n}
+  Result.Script := 'P="' + ports + '"' + LineEnding +  {noi18n}
+    'if command -v ufw >/dev/null 2>&1 && ufw status | grep -q "Status: active"; then for p in $P; do ufw allow $p; done' + LineEnding +  {noi18n}
+    'elif command -v firewall-cmd >/dev/null 2>&1 && firewall-cmd --state >/dev/null 2>&1; then for p in $P; do firewall-cmd --add-port=$p --permanent; done; firewall-cmd --reload' + LineEnding +  {noi18n}
+    'else echo "no active ufw / firewalld"; fi' + LineEnding + 'echo OK';  {noi18n}
+  {$ENDIF}
 end;
 
 procedure LoadProfiles(out L: TNetProfileArray);

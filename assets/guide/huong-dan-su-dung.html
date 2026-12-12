@@ -71,7 +71,8 @@ footer{margin-top:48px;padding-top:14px;border-top:1px solid var(--line);color:v
 <a href="#15-kiểm-tra-an-toàn">15. Kiểm tra an toàn</a>
 <a href="#16-trợ-lý-ai-mcp--máy-chủ">16. Trợ lý AI, MCP &amp; máy chủ</a>
 <a href="#17-sơ-đồ-mạng">17. Sơ đồ mạng</a>
-<a href="#18-máy-này">18. Máy này</a></nav>
+<a href="#18-máy-này">18. Máy này</a>
+<a href="#19-nhật-ký-thiết-bị-syslog--snmp-trap">19. Nhật ký thiết bị (syslog / SNMP trap)</a></nav>
 <main><h1 id="hướng-dẫn-sử-dụng-tnetkit">Hướng dẫn sử dụng tNetKit</h1>
 <p><strong>tNetKit</strong> quét mạng nội bộ để biết <strong>có những thiết bị nào đang bật</strong>: địa chỉ IP, tên máy, địa chỉ MAC, nhà sản xuất, loại thiết bị (router, máy tính, máy in, camera, NAS…) và <strong>cổng dịch vụ đang mở</strong>. Mỗi lần quét được lưu lại để <strong>so sánh với lần trước</strong>: thiết bị mới xuất hiện, thiết bị biến mất, đổi IP, đổi cổng. Kết quả xuất ra <strong>báo cáo HTML tiếng Việt</strong> để in hoặc gửi quản lý.</p>
 <p>Không cần cài thêm trình điều khiển (Npcap, WinPcap), không cần quyền quản trị.</p>
@@ -198,7 +199,8 @@ footer{margin-top:48px;padding-top:14px;border-top:1px solid var(--line);color:v
 <p><strong>Dữ liệu lưu ở đâu?</strong> Trong thư mục dữ liệu (Cài đặt › Phạm vi &amp; nhật ký › Thư mục dữ liệu): <code>settings.json</code>, <code>inventory.json</code> (kho thiết bị), <code>history/</code> (các lần quét), <code>audit.log</code>. Không gửi đi đâu.</p>
 <p><strong>Loại thiết bị đoán sai?</strong> Việc đoán dựa trên cổng mở và nhà sản xuất nên có thể sai – đặt tên và nhóm trong Kho thiết bị.</p>
 <h2 id="14-giám-sát--cảnh-báo">14. Giám sát &amp; cảnh báo</h2>
-<p><strong>Thẻ Giám sát</strong> theo dõi liên tục những máy quan trọng (router, máy chủ, camera, trang web nội bộ):</p>
+<p><strong>Thẻ Giám sát</strong> có 2 trang: <strong>Giám sát kết nối</strong> (dưới đây) và <strong>Nhật ký thiết bị</strong> – nhận syslog / SNMP trap (mục 19).</p>
+<p><strong>Giám sát kết nối</strong> theo dõi liên tục những máy quan trọng (router, máy chủ, camera, trang web nội bộ):</p>
 <ul>
 <li>Gõ <strong>mục tiêu</strong>: <code>192.168.1.1</code> (ping) · <code>192.168.1.10:3389</code> (cổng TCP) · <code>https://intranet.congty.local</code> (trang web), đặt tên và chu kỳ kiểm tra (giây) rồi bấm <strong>Thêm</strong>. Từ thẻ Quét mạng: nhấp phải thiết bị › <strong>Thêm vào giám sát</strong>.</li>
 <li>Bảng hiện trạng thái <em>Hoạt động</em> / <em>Mất kết nối</em>, độ trễ gần đây, tỉ lệ hoạt động. <strong>Kiểm tra ngay</strong>, <strong>Tạm dừng / chạy</strong>, <strong>Xóa</strong>.</li>
@@ -258,6 +260,22 @@ footer{margin-top:48px;padding-top:14px;border-top:1px solid var(--line);color:v
 <li><strong>Driver</strong> – phiên bản driver card mạng, lỗi thiết bị, link trang hãng; <strong>Tìm trên Windows Update</strong>, <strong>Cài bản đã chọn</strong>, <strong>Quét lại phần cứng</strong>. Thứ tự nên làm: Windows Update → trang hãng máy → trang hãng chip; không tải driver từ trang lạ.</li>
 </ul>
 <blockquote><p>Các thao tác thay đổi hiện chạy bằng PowerShell trên Windows 10+; trên Linux dùng <code>nmcli</code> / <code>ip</code> khi có. Bản mẫu (<code>TNK_DEMO=1</code>) chỉ hiện, không chạy lệnh nào.</p></blockquote>
+<h2 id="19-nhật-ký-thiết-bị-syslog--snmp-trap">19. Nhật ký thiết bị (syslog / SNMP trap)</h2>
+<p><strong>Thẻ Giám sát › Nhật ký thiết bị</strong> biến máy này thành <strong>bộ nhận nhật ký tập trung</strong>: router, switch, tường lửa, NAS, UPS, máy in, điểm phát Wi-Fi… gửi <strong>syslog</strong> (RFC 5424 / RFC 3164, UDP hoặc TCP) và <strong>SNMP trap</strong> (v1, v2c, v3, cả <em>inform</em>) về IP máy này. tNetKit phân loại từng sự kiện, gợi ý <strong>cách xử lý</strong> và gửi cảnh báo qua kênh đã cài ở mục 14.</p>
+<p><strong>Bắt đầu</strong></p>
+<ol>
+<li>Bấm <strong>Cài đặt…</strong> – chọn cổng nhận. Cổng chuẩn: syslog <strong>514</strong>, SNMP trap <strong>162</strong> (mặc định trên Windows). Trên Linux / macOS cổng dưới 1024 cần quyền root nên mặc định là <strong>1514 / 1162</strong> – khi cấu hình thiết bị nhớ điền đúng cổng này.</li>
+<li><strong>Nguồn được phép:</strong> để trống = mọi IP nội bộ; hoặc liệt kê dải / IP (<code>192.168.1.0/24, 10.0.0.1-10.0.0.50</code>). Gói từ địa chỉ khác bị bỏ, không lưu. Mỗi nguồn tối đa 300 gói / giây (chống ngập).</li>
+<li><strong>SNMP:</strong> điền <strong>community</strong> v1 / v2c được chấp nhận (nên đặt chuỗi riêng, không dùng <code>public</code>) và/hoặc <strong>người dùng SNMPv3</strong> (khuyên dùng), mỗi dòng <code>tên;SHA|SHA-256;mật khẩu xác thực;AES|none;mật khẩu mã hoá</code> – mật khẩu từ 8 ký tự. Hỗ trợ HMAC-SHA-96, HMAC-SHA-256 và AES-128; <strong>không</strong> hỗ trợ MD5 / DES (đã lỗi thời). Gói sai community, sai mật khẩu, phát lại đều bị từ chối và ghi lại dòng <em>Bị từ chối</em> để bạn biết.</li>
+<li>Bấm <strong>BẬT NHẬN</strong>. Trên Windows bấm <strong>Mở cổng tường lửa</strong> (xin quyền quản trị một lần, chỉ mở cho mạng Domain / Riêng tư và chỉ cho chương trình tNetKit).</li>
+<li>Trên từng thiết bị, khai báo máy chủ syslog / trap receiver là <strong>IP máy này</strong> và cổng ở bước 1 (VD Cisco: <code>logging host 192.168.1.50 transport udp port 514</code>, <code>snmp-server host 192.168.1.50 version 2c &lt;community&gt;</code>).</li>
+<li>Bấm <strong>Gửi thử</strong> để tự gửi một dòng syslog và một trap tới chính máy này – thấy dòng <em>Tin thử từ tNetKit</em> là bộ nhận đã chạy.</li>
+</ol>
+<p><strong>Danh sách sự kiện:</strong> thời gian, thiết bị (tên đặt trong Kho thiết bị nếu có), loại, mức (<em>severity</em> syslog 0–7), quy tắc, nội dung. Lọc theo chữ / IP, mức và loại. Chọn một dòng để xem chi tiết và <strong>Cách xử lý</strong>. Nút ☰: mở thư mục nhật ký, xuất CSV phần đang lọc, sao chép, đọc lại 7 ngày.</p>
+<p><strong>Quy tắc có sẵn</strong> (theo OID chuẩn của trap và từ khoá phổ biến của các hãng): lỗi mức nghiêm trọng, cổng <em>link down</em> / <em>link up</em>, thiết bị khởi động lại, đăng nhập thất bại, sai community / xác thực SNMP, phần cứng (nguồn, quạt, nhiệt độ), vòng lặp / bão broadcast / MAC flapping, Spanning Tree thay đổi, trùng IP, DHCP cạn địa chỉ, cấu hình thay đổi, VPN rớt, mất láng giềng BGP / OSPF, UPS chạy pin, ổ đĩa / RAID lỗi. Trong <strong>Cài đặt…</strong> thêm <strong>từ khoá cảnh báo</strong> của riêng bạn (mỗi dòng một từ, <code>/biểu thức/</code> = regex) hoặc danh sách <strong>bỏ qua</strong> (vẫn lưu, không cảnh báo).</p>
+<p><strong>Cảnh báo:</strong> bật <em>Gửi cảnh báo qua kênh đã cài</em>, chọn mức (<em>Chú ý trở lên</em> hoặc <em>Chỉ Nghiêm trọng</em>) và thời gian <strong>chống lặp</strong> (cùng thiết bị, cùng quy tắc, cùng nội dung chỉ báo một lần trong N phút). Nhiều sự kiện gần nhau được gộp vào một tin.</p>
+<p><strong>Lưu trữ:</strong> mỗi ngày một tệp <code>logs/devlog-YYYY-MM-DD.jsonl</code> trong thư mục dữ liệu, giữ N ngày và tối đa M MB (Cài đặt…). Nhật ký <strong>chỉ ở trên máy này</strong>, không gửi đi đâu ngoài tin cảnh báo bạn tự cài. Bật / tắt bộ nhận và đổi cài đặt được ghi <code>audit.log</code>. Bộ nhận chạy khi app mở (kể cả thu nhỏ xuống khay); muốn chạy liên tục dùng <code>--agent</code> hoặc <code>--logserver</code> (bản dòng lệnh).</p>
+<blockquote><p>Chưa hỗ trợ: syslog qua TLS (cổng 6514), SNMPv3 MD5 / DES, xác nhận <em>inform</em> v3. Bộ nhận chỉ <strong>nghe</strong>, không hỏi ngược thiết bị.</p></blockquote>
 <footer>Phát triển bởi <b><span class="tin">tin</span><span class="sw">software</span></b> ·
 <a href="https://tinsoftware.net" class="ext" target="_blank">tinsoftware.net</a> · tinsoftware89@gmail.com</footer>
 </main></div><button class="top" title="↑">↑</button>

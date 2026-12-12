@@ -101,7 +101,8 @@ P	**Do I need Npcap / WinPcap?** No. tNetKit uses the operating system's built-i
 P	**Where is data stored?** In the data folder (Settings › Scope & audit › Data folder): `settings.json`, `inventory.json`, `history/`, `audit.log`. Nothing is sent anywhere.
 P	**Wrong device type?** Types are guessed from ports and vendor – set a name and group in the Inventory.
 H2	14-monitoring--alerts	14. Monitoring & alerts
-P	The **Monitoring** tab keeps watching important hosts (router, servers, cameras, intranet sites):
+P	The **Monitoring** tab has 2 pages: **Connection monitoring** (below) and **Device logs** – syslog / SNMP trap receiver (section 19).
+P	**Connection monitoring** keeps watching important hosts (router, servers, cameras, intranet sites):
 LI	Enter a **target**: `192.168.1.1` (ping) · `192.168.1.10:3389` (TCP port) · `https://intranet.example.local` (web page), a name and a check interval (seconds), then **Add**. From the Scan tab: right-click a device › **Add to monitoring**.
 LI	The list shows *Up* / *Down*, recent latency and uptime. **Check now**, **Pause / resume**, **Delete**.
 LI	A target is only reported down after **several failures in a row** (fewer false alarms) and is up again on the first reply.
@@ -148,3 +149,17 @@ LI	**Sharing** – this computer's shared folders and permissions (warns on *Eve
 LI	**IP profiles** – save several IP configurations (office, home, a device needing a static IP) and apply them quickly, also with auto-revert.
 LI	**Driver** – adapter driver version, device errors, vendor page link; **Search Windows Update**, **Install selected**, **Rescan hardware**. Recommended order: Windows Update → PC maker's page → chip maker's page; never download drivers from unknown sites.
 Q	i	Change actions run through PowerShell on Windows 10+; on Linux `nmcli` / `ip` are used when present. The demo mode (`TNK_DEMO=1`) only shows, it runs no command.
+H2	19-device-logs-syslog--snmp-trap	19. Device logs (syslog / SNMP trap)
+P	**Monitoring › Device logs** turns this computer into a **central log receiver**: routers, switches, firewalls, NAS, UPS, printers, Wi-Fi access points… send **syslog** (RFC 5424 / RFC 3164, UDP or TCP) and **SNMP traps** (v1, v2c, v3, including *informs*) to this computer's IP. tNetKit classifies each event, suggests **what to do** and sends alerts through the channels set up in section 14.
+P	**Getting started**
+OL	1.	Click **Settings…** – choose the listening ports. Standard ports: syslog **514**, SNMP trap **162** (Windows default). On Linux / macOS ports below 1024 need root, so the default is **1514 / 1162** – use these ports when configuring devices.
+OL	2.	**Allowed sources:** empty = all private IPs; or list ranges / IPs (`192.168.1.0/24, 10.0.0.1-10.0.0.50`). Packets from other addresses are dropped, not stored. Each source is limited to 300 packets / second (flood protection).
+OL	3.	**SNMP:** enter the accepted v1 / v2c **communities** (use your own string, not `public`) and/or **SNMPv3 users** (recommended), one per line `name;SHA|SHA-256;auth password;AES|none;privacy password` – passwords of at least 8 characters. HMAC-SHA-96, HMAC-SHA-256 and AES-128 are supported; MD5 / DES are **not** (obsolete). Packets with a wrong community, wrong password or replayed are rejected and logged as *Rejected* so you know.
+OL	4.	Click **START RECEIVING**. On Windows click **Open firewall ports** (asks for admin rights once, opens for Domain / Private networks and for the tNetKit program only).
+OL	5.	On each device set the syslog server / trap receiver to **this computer's IP** and the port from step 1 (e.g. Cisco: `logging host 192.168.1.50 transport udp port 514`, `snmp-server host 192.168.1.50 version 2c <community>`).
+OL	6.	Click **Send test** to send one syslog message and one trap to this computer – the line *Tin thử từ tNetKit* means the receiver works.
+P	**Event list:** time, device (its Inventory name if set), type, severity (syslog 0–7), rule, message. Filter by text / IP, level and type. Select a row for details and **What to do**. The ☰ button: open the log folder, export the filtered view as CSV, copy, reload 7 days.
+P	**Built-in rules** (standard trap OIDs and common vendor keywords): critical errors, *link down* / *link up*, device restart, failed login, wrong SNMP community / authentication, hardware (power supply, fan, temperature), loop / broadcast storm / MAC flapping, Spanning Tree change, IP conflict, DHCP pool exhausted, configuration change, VPN down, BGP / OSPF neighbor lost, UPS on battery, disk / RAID failure. In **Settings…** add your own **alert keywords** (one per line, `/expression/` = regex) or a **mute** list (still stored, no alert).
+P	**Alerts:** enable *Send alerts via configured channels*, pick the level (*Warning and above* or *Critical only*) and the **dedup** time (same device, rule and message alert once per N minutes). Events close together are grouped into one message.
+P	**Storage:** one file per day `logs/devlog-YYYY-MM-DD.jsonl` in the data folder, kept N days and up to M MB (Settings…). Logs **stay on this computer**, nothing is sent anywhere except the alerts you set up. Starting / stopping the receiver and changing its settings are written to `audit.log`. The receiver runs while the app is open (also minimised to the tray); to run it all the time use `--agent` or `--logserver` (command line).
+Q	i	Not supported yet: syslog over TLS (port 6514), SNMPv3 MD5 / DES, acknowledging v3 informs. The receiver only **listens**, it never queries devices.

@@ -54,6 +54,17 @@ type
     { bảng điều khiển web (--serve): cổng, mã truy cập }
     ServePort: Integer;
     ServeToken: string;
+    { nhận nhật ký thiết bị (tnk_logrecv): syslog UDP / TCP, SNMP trap; nguồn được phép (trống = mọi IP nội bộ);
+      community v2c & người dùng SNMPv3 lưu dạng Protect; giữ N ngày / tối đa M MB; cảnh báo theo quy tắc }
+    LogOn, LogSyslogOn, LogTcpOn, LogTrapOn: Boolean;
+    LogSyslogPort, LogTrapPort: Integer;
+    LogBind, LogAllow: string;
+    LogCommunities, LogV3Users: string;
+    LogKeepDays, LogMaxMB: Integer;
+    LogAlertOn: Boolean;
+    LogAlertLevel: Integer;       // 1 = cảnh báo từ mức Chú ý · 2 = chỉ Nghiêm trọng
+    LogDedupMin: Integer;         // cùng một sự kiện từ cùng thiết bị: chỉ cảnh báo lại sau N phút
+    LogWatch, LogMute: string;    // từ khoá / regex thêm (mỗi dòng một mục): cảnh báo · bỏ qua
     constructor Create;
     destructor Destroy; override;
     procedure Remember(const Target: string);
@@ -248,6 +259,23 @@ begin
   DeepIdentify := True;
   McpScan := True;
   ServePort := 8765;
+  LogSyslogOn := True;
+  LogTcpOn := True;
+  LogTrapOn := True;
+  { cổng chuẩn 514 / 162: Windows mở được không cần quyền quản trị; Linux / macOS cổng < 1024 cần root → cổng thay thế }
+  {$IFDEF WINDOWS}
+  LogSyslogPort := 514;
+  LogTrapPort := 162;
+  {$ELSE}
+  LogSyslogPort := 1514;
+  LogTrapPort := 1162;
+  {$ENDIF}
+  LogBind := '0.0.0.0';
+  LogKeepDays := 30;
+  LogMaxMB := 200;
+  LogAlertOn := True;
+  LogAlertLevel := 1;
+  LogDedupMin := 10;
 end;
 
 destructor TSettings.Destroy;
@@ -375,6 +403,23 @@ begin
       McpScan := o.Get('mcpScan', McpScan);
       ServePort := o.Get('servePort', ServePort);
       ServeToken := o.Get('serveToken', ServeToken);
+      LogOn := o.Get('logOn', LogOn);
+      LogSyslogOn := o.Get('logSyslogOn', LogSyslogOn);
+      LogTcpOn := o.Get('logTcpOn', LogTcpOn);
+      LogTrapOn := o.Get('logTrapOn', LogTrapOn);
+      LogSyslogPort := o.Get('logSyslogPort', LogSyslogPort);
+      LogTrapPort := o.Get('logTrapPort', LogTrapPort);
+      LogBind := o.Get('logBind', LogBind);
+      LogAllow := o.Get('logAllow', LogAllow);
+      LogCommunities := o.Get('logCommunities', LogCommunities);
+      LogV3Users := o.Get('logV3Users', LogV3Users);
+      LogKeepDays := Max(1, o.Get('logKeepDays', LogKeepDays));
+      LogMaxMB := Max(10, o.Get('logMaxMB', LogMaxMB));
+      LogAlertOn := o.Get('logAlertOn', LogAlertOn);
+      LogAlertLevel := EnsureRange(o.Get('logAlertLevel', LogAlertLevel), 0, 2);
+      LogDedupMin := EnsureRange(o.Get('logDedupMin', LogDedupMin), 0, 1440);
+      LogWatch := o.Get('logWatch', LogWatch);
+      LogMute := o.Get('logMute', LogMute);
       GatewayMacs.CommaText := o.Get('gatewayMacs', '');
       a := o.Find('recent') as TJSONArray;
       if a <> nil then
@@ -472,6 +517,23 @@ begin
         o.Add('mcpScan', McpScan);
         o.Add('servePort', ServePort);
         o.Add('serveToken', ServeToken);
+        o.Add('logOn', LogOn);
+        o.Add('logSyslogOn', LogSyslogOn);
+        o.Add('logTcpOn', LogTcpOn);
+        o.Add('logTrapOn', LogTrapOn);
+        o.Add('logSyslogPort', LogSyslogPort);
+        o.Add('logTrapPort', LogTrapPort);
+        o.Add('logBind', LogBind);
+        o.Add('logAllow', LogAllow);
+        o.Add('logCommunities', LogCommunities);
+        o.Add('logV3Users', LogV3Users);
+        o.Add('logKeepDays', LogKeepDays);
+        o.Add('logMaxMB', LogMaxMB);
+        o.Add('logAlertOn', LogAlertOn);
+        o.Add('logAlertLevel', LogAlertLevel);
+        o.Add('logDedupMin', LogDedupMin);
+        o.Add('logWatch', LogWatch);
+        o.Add('logMute', LogMute);
         o.Add('gatewayMacs', GatewayMacs.CommaText);
         a := TJSONArray.Create;
         for i := 0 to RecentTargets.Count - 1 do

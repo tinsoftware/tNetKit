@@ -208,7 +208,9 @@ nên làm ngoài giờ.
 
 ## 14. Giám sát & cảnh báo
 
-**Thẻ Giám sát** theo dõi liên tục những máy quan trọng (router, máy chủ, camera, trang web nội bộ):
+**Thẻ Giám sát** có 2 trang: **Giám sát kết nối** (dưới đây) và **Nhật ký thiết bị** – nhận syslog / SNMP trap (mục 19).
+
+**Giám sát kết nối** theo dõi liên tục những máy quan trọng (router, máy chủ, camera, trang web nội bộ):
 
 - Gõ **mục tiêu**: `192.168.1.1` (ping) · `192.168.1.10:3389` (cổng TCP) · `https://intranet.congty.local` (trang web), đặt tên
   và chu kỳ kiểm tra (giây) rồi bấm **Thêm**. Từ thẻ Quét mạng: nhấp phải thiết bị › **Thêm vào giám sát**.
@@ -320,3 +322,44 @@ rồi mới xin quyền (Windows: UAC; Linux: pkexec) – từng lần, không c
 
 > Các thao tác thay đổi hiện chạy bằng PowerShell trên Windows 10+; trên Linux dùng `nmcli` / `ip` khi có. Bản mẫu
 > (`TNK_DEMO=1`) chỉ hiện, không chạy lệnh nào.
+
+## 19. Nhật ký thiết bị (syslog / SNMP trap)
+
+**Thẻ Giám sát › Nhật ký thiết bị** biến máy này thành **bộ nhận nhật ký tập trung**: router, switch, tường lửa, NAS, UPS, máy in,
+điểm phát Wi-Fi… gửi **syslog** (RFC 5424 / RFC 3164, UDP hoặc TCP) và **SNMP trap** (v1, v2c, v3, cả *inform*) về IP máy này.
+tNetKit phân loại từng sự kiện, gợi ý **cách xử lý** và gửi cảnh báo qua kênh đã cài ở mục 14.
+
+**Bắt đầu**
+
+1. Bấm **Cài đặt…** – chọn cổng nhận. Cổng chuẩn: syslog **514**, SNMP trap **162** (mặc định trên Windows). Trên Linux / macOS
+   cổng dưới 1024 cần quyền root nên mặc định là **1514 / 1162** – khi cấu hình thiết bị nhớ điền đúng cổng này.
+2. **Nguồn được phép:** để trống = mọi IP nội bộ; hoặc liệt kê dải / IP (`192.168.1.0/24, 10.0.0.1-10.0.0.50`). Gói từ địa chỉ
+   khác bị bỏ, không lưu. Mỗi nguồn tối đa 300 gói / giây (chống ngập).
+3. **SNMP:** điền **community** v1 / v2c được chấp nhận (nên đặt chuỗi riêng, không dùng `public`) và/hoặc **người dùng SNMPv3**
+   (khuyên dùng), mỗi dòng `tên;SHA|SHA-256;mật khẩu xác thực;AES|none;mật khẩu mã hoá` – mật khẩu từ 8 ký tự. Hỗ trợ
+   HMAC-SHA-96, HMAC-SHA-256 và AES-128; **không** hỗ trợ MD5 / DES (đã lỗi thời). Gói sai community, sai mật khẩu, phát lại
+   đều bị từ chối và ghi lại dòng *Bị từ chối* để bạn biết.
+4. Bấm **BẬT NHẬN**. Trên Windows bấm **Mở cổng tường lửa** (xin quyền quản trị một lần, chỉ mở cho mạng Domain / Riêng tư và
+   chỉ cho chương trình tNetKit).
+5. Trên từng thiết bị, khai báo máy chủ syslog / trap receiver là **IP máy này** và cổng ở bước 1 (VD Cisco: `logging host
+   192.168.1.50 transport udp port 514`, `snmp-server host 192.168.1.50 version 2c <community>`).
+6. Bấm **Gửi thử** để tự gửi một dòng syslog và một trap tới chính máy này – thấy dòng *Tin thử từ tNetKit* là bộ nhận đã chạy.
+
+**Danh sách sự kiện:** thời gian, thiết bị (tên đặt trong Kho thiết bị nếu có), loại, mức (*severity* syslog 0–7), quy tắc,
+nội dung. Lọc theo chữ / IP, mức và loại. Chọn một dòng để xem chi tiết và **Cách xử lý**. Nút ☰: mở thư mục nhật ký, xuất CSV
+phần đang lọc, sao chép, đọc lại 7 ngày.
+
+**Quy tắc có sẵn** (theo OID chuẩn của trap và từ khoá phổ biến của các hãng): lỗi mức nghiêm trọng, cổng *link down* / *link up*,
+thiết bị khởi động lại, đăng nhập thất bại, sai community / xác thực SNMP, phần cứng (nguồn, quạt, nhiệt độ), vòng lặp / bão
+broadcast / MAC flapping, Spanning Tree thay đổi, trùng IP, DHCP cạn địa chỉ, cấu hình thay đổi, VPN rớt, mất láng giềng BGP / OSPF,
+UPS chạy pin, ổ đĩa / RAID lỗi. Trong **Cài đặt…** thêm **từ khoá cảnh báo** của riêng bạn (mỗi dòng một từ, `/biểu thức/` = regex)
+hoặc danh sách **bỏ qua** (vẫn lưu, không cảnh báo).
+
+**Cảnh báo:** bật *Gửi cảnh báo qua kênh đã cài*, chọn mức (*Chú ý trở lên* hoặc *Chỉ Nghiêm trọng*) và thời gian **chống lặp**
+(cùng thiết bị, cùng quy tắc, cùng nội dung chỉ báo một lần trong N phút). Nhiều sự kiện gần nhau được gộp vào một tin.
+
+**Lưu trữ:** mỗi ngày một tệp `logs/devlog-YYYY-MM-DD.jsonl` trong thư mục dữ liệu, giữ N ngày và tối đa M MB (Cài đặt…).
+Nhật ký **chỉ ở trên máy này**, không gửi đi đâu ngoài tin cảnh báo bạn tự cài. Bật / tắt bộ nhận và đổi cài đặt được ghi `audit.log`.
+Bộ nhận chạy khi app mở (kể cả thu nhỏ xuống khay); muốn chạy liên tục dùng `--agent` hoặc `--logserver` (bản dòng lệnh).
+
+> Chưa hỗ trợ: syslog qua TLS (cổng 6514), SNMPv3 MD5 / DES, xác nhận *inform* v3. Bộ nhận chỉ **nghe**, không hỏi ngược thiết bị.

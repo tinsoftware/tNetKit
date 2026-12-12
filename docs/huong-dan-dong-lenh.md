@@ -68,6 +68,17 @@ Scheduler), hoặc ghép vào script. Dữ liệu (kho thiết bị, lịch sử
 
 Máy chủ MCP (`--mcp`) có thêm 4 công cụ chỉ đọc: `host_info`, `diagnose_network`, `connections`, `net_summary`.
 
+**Nhật ký thiết bị (syslog / SNMP trap)**
+
+| Lệnh | Việc làm |
+|---|---|
+| `--logserver [--syslog-port n] [--trap-port n] [--bind ip] [--no-tcp]` | Chạy bộ nhận syslog (UDP + TCP) & SNMP trap (v1 / v2c / v3) theo Cài đặt, in sự kiện ra màn hình; Ctrl+C dừng. Tham số chỉ áp dụng cho lần chạy này |
+| `--logs [n] [--grep <chữ>] [--src <ip>] [--level 0\|1\|2] [--days 7] [--json]` | Đọc nhật ký đã nhận (mới nhất trước, mặc định 50 dòng) |
+| `--send-syslog <máy[:cổng]> [--tcp] [--msg <chữ>]` | Gửi một dòng syslog thử (RFC 5424) – theo phạm vi được phép |
+| `--send-trap <máy[:cổng]> [--community <chuỗi>] [--msg <chữ>]` | Gửi một SNMP trap v2c thử – theo phạm vi được phép |
+
+`--agent` cũng tự chạy bộ nhận khi đã bật trong Cài đặt. Máy chủ MCP có thêm công cụ chỉ đọc `device_logs` (lọc theo chữ, IP nguồn, mức, số ngày).
+
 ## 2. Tùy chọn khi quét
 
 | Tùy chọn | Ý nghĩa |

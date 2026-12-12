@@ -54,6 +54,14 @@ TR	`--connections [--all]`	Kết nối mạng theo chương trình (mặc địn
 TR	`--net-summary [--online] [--json]`	Tổng quan mạng từ lần quét gần nhất: subnet, router (UPnP), DHCP, DNS, NAT / CGNAT, VPN, tường lửa, IPv6, dịch vụ rủi ro + đề xuất; `--online` hỏi thêm IP công cộng
 /T
 P	Máy chủ MCP (`--mcp`) có thêm 4 công cụ chỉ đọc: `host_info`, `diagnose_network`, `connections`, `net_summary`.
+P	**Nhật ký thiết bị (syslog / SNMP trap)**
+TR	Lệnh	Việc làm
+TR	`--logserver [--syslog-port n] [--trap-port n] [--bind ip] [--no-tcp]`	Chạy bộ nhận syslog (UDP + TCP) & SNMP trap (v1 / v2c / v3) theo Cài đặt, in sự kiện ra màn hình; Ctrl+C dừng. Tham số chỉ áp dụng cho lần chạy này
+TR	`--logs [n] [--grep <chữ>] [--src <ip>] [--level 0|1|2] [--days 7] [--json]`	Đọc nhật ký đã nhận (mới nhất trước, mặc định 50 dòng)
+TR	`--send-syslog <máy[:cổng]> [--tcp] [--msg <chữ>]`	Gửi một dòng syslog thử (RFC 5424) – theo phạm vi được phép
+TR	`--send-trap <máy[:cổng]> [--community <chuỗi>] [--msg <chữ>]`	Gửi một SNMP trap v2c thử – theo phạm vi được phép
+/T
+P	`--agent` cũng tự chạy bộ nhận khi đã bật trong Cài đặt. Máy chủ MCP có thêm công cụ chỉ đọc `device_logs` (lọc theo chữ, IP nguồn, mức, số ngày).
 H2	2-tùy-chọn-khi-quét	2. Tùy chọn khi quét
 TR	Tùy chọn	Ý nghĩa
 TR	`--port-list quick|common|all|none|<danh sách>`	Cổng quét trên mỗi máy (mặc định `quick`)

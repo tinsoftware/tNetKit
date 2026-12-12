@@ -155,5 +155,30 @@ $CLI --http http://127.0.0.1:18080/ > $T/o.txt; check "--http" "200" $T/o.txt
 $CLI --audit > $T/o.txt; rc=$?
 [ $rc -eq 0 ] && ok "--audit chạy" || bad "--audit mã $rc"
 
+echo "== nhật ký thiết bị (syslog / SNMP trap)"
+$CLI --logserver --syslog-port 15514 --trap-port 15162 > $T/ls.txt 2>&1 &
+P5=$!
+sleep 1
+$CLI --send-syslog 127.0.0.1:15514 --msg "%LINK-3-UPDOWN: Interface Gi0/2, changed state to down" > /dev/null
+$CLI --send-syslog 127.0.0.1:15514 --tcp --msg "e2e tcp framed" > /dev/null
+$CLI --send-trap 127.0.0.1:15162 --msg "e2e trap" > /dev/null
+printf '<34>Oct 11 22:14:15 sw1 sshd[22]: Failed password for admin from 10.0.0.9\n' > $T/sl.txt
+python3 -c "import socket,sys;s=socket.socket(socket.AF_INET,socket.SOCK_DGRAM);s.sendto(open(sys.argv[1],'rb').read(),('127.0.0.1',15514))" $T/sl.txt
+if command -v snmptrap > /dev/null; then
+  snmptrap -v 1 -c public 127.0.0.1:15162 1.3.6.1.4.1.8072.2.3 10.0.0.1 2 0 '' 1.3.6.1.2.1.2.2.1.1.3 i 3 2>/dev/null
+  snmpinform -v 2c -c public -t 2 -r 0 127.0.0.1:15162 '' 1.3.6.1.6.3.1.1.5.1 > /dev/null 2>&1 && ok "inform v2c được xác nhận" || bad "inform v2c không được xác nhận"
+fi
+sleep 1.5
+kill -INT $P5 2>/dev/null; sleep 0.5
+check "nhận syslog UDP + quy tắc linkdown" "\[linkdown\] syslog" $T/ls.txt
+check "nhận syslog TCP (đếm octet)" "e2e tcp framed" $T/ls.txt
+check "RFC 3164 + quy tắc authfail" "\[authfail\]" $T/ls.txt
+check "nhận SNMP trap v2c" "tNetKitMessage.0=e2e trap" $T/ls.txt
+command -v snmptrap > /dev/null && check "nhận SNMP trap v1 (linkDown)" "trap v1  linkDown" $T/ls.txt
+$CLI --logs 20 --grep linkdown > $T/o.txt; check "--logs đọc lại tệp" "Gi0/2" $T/o.txt
+$CLI --send-trap 8.8.8.8 > /dev/null; rc=$?
+[ $rc -eq 3 ] && ok "--send-trap ngoài phạm vi bị chặn (3)" || bad "--send-trap 8.8.8.8 mã $rc"
+check "nhật ký kiểm toán log-server" "log-server" $TNK_DATA/audit.log
+
 [ $fail -eq 0 ] && echo "== TẤT CẢ ĐẠT" || echo "== CÓ LỖI"
 exit $fail

@@ -13,7 +13,7 @@ uses
   Clipbrd, Math, StrUtils, Process, tnk_field, tnk_ui, tnk_combo, tnk_menu, tnk_subnav, tnk_promo, tnk_brand,
   tnk_i18n, tnk_sys, tnk_net, tnk_sock, tnk_ports, tnk_scan, tnk_model, tnk_oui, tnk_update, tnk_guideform,
   tnk_dialogs, tnk_types, tnk_watch, tnk_monitor, tnk_jobs, tnk_topo, tnk_secaudit, tnk_panels, tnk_mcp, tnk_serve,
-  tnk_netmap, tnk_mapview, tnk_exportform, tnk_report, tnk_admin, tnk_hostview, tnk_netview;
+  tnk_netmap, tnk_mapview, tnk_exportform, tnk_report, tnk_admin, tnk_hostview, tnk_netview, tnk_logview;
 
 type
   { TUpdTask – kiểm tra / tải bản mới }
@@ -65,6 +65,8 @@ type
     TsScan, TsDevices, TsMap, TsMonitor, TsAudit, TsHost, TsTools, TsHistory, TsSettings: TTabSheet;
     MapPanel: TMapPanel;
     MonPanel: TMonitorPanel;
+    MonNav: TTnkSubNav;
+    LogPanel: TDevLogPanel;
     AuditPanel: TAuditPanel;
     HostPanel: THostPanel;
     NetSum: TNetSumPanel;
@@ -2987,6 +2989,7 @@ begin
   AuditPanel.Tick;
   HostPanel.Tick;
   NetSum.Tick;
+  LogPanel.Tick;
   if FTick mod 3 = 0 then
     MonPanel.Tick;
   for v := FSends.Count - 1 downto 0 do
@@ -3014,7 +3017,9 @@ begin
   else if (Key = VK_F1) and (Shift = []) then
   begin
     Key := 0;
-    if Pages.ActivePageIndex in [0..8] then
+    if (Pages.ActivePageIndex = 3) and (MonNav <> nil) and (MonNav.ActivePage = MonNav.PageAt(1)) then
+      ShowGuide(gkUser, '19')   { Giám sát › Nhật ký thiết bị }
+    else if Pages.ActivePageIndex in [0..8] then
       ShowGuide(gkUser, TabSec[Pages.ActivePageIndex])
     else
       ShowGuide(gkUser);
@@ -3132,11 +3137,23 @@ begin
 end;
 
 procedure TMainForm.BuildMonitorTab;
+var
+  pg1, pg2: TPanel;
 begin
   TsMonitor := Pages.AddTabSheet;
   TsMonitor.Caption := _('Giám sát');
-  MonPanel := TMonitorPanel.CreatePanel(Self, TsMonitor);
+  { 2 trang: giám sát kết nối (ping / TCP / HTTP) · nhật ký thiết bị (syslog / SNMP trap) }
+  MonNav := TTnkSubNav.CreateNav(Self, TsMonitor, True);
+  pg1 := MonNav.AddPage(_('Giám sát kết nối'), 'activity');
+  pg2 := MonNav.AddPage(_('Nhật ký thiết bị'), 'scroll-text');
+  MonNav.SetHint(pg1, _('Ping / cổng TCP / trang web theo chu kỳ, báo khi mất kết nối.'));
+  MonNav.SetHint(pg2, _('Nhận syslog & SNMP trap từ router, switch, tường lửa, NAS, UPS… – phân loại, gợi ý xử lý, cảnh báo.'));
+  MonPanel := TMonitorPanel.CreatePanel(Self, pg1);
   MonPanel.OnAlerts := @HandleAlerts;
+  LogPanel := TDevLogPanel.CreatePanel(Self, pg2);
+  LogPanel.OnStatus := @AuditStatus;
+  LogPanel.Demo := EnvUtf8('TNK_DEMO') <> '';
+  LogPanel.StartIfEnabled;
 end;
 
 procedure TMainForm.NetSumToggle(Sender: TObject);
@@ -3408,6 +3425,7 @@ begin
   k := Store.FindKnown(DevKey(d));
   MonPanel.AddTarget(d.IpText, IfThen(UserName(d) <> '', UserName(d), d.DisplayName));
   Pages.ActivePage := TsMonitor;
+  MonNav.ActivePage := MonNav.PageAt(0);
   SetupTray;
 end;
 
@@ -3547,8 +3565,8 @@ begin
   SetStatus(Format(_('Xong · %d thiết bị đang bật · %d lần đầu thấy · %s'), [Length(FDevs), 2, FormatDateTime('hh:nn:ss', Now)]));
 end;
 
-{ chụp ảnh / kiểm thử: TNK_TAB=0..8 (thẻ), TNK_TOOL=0..9 (trang Công cụ), TNK_HOSTPAGE=0..5 (thẻ Máy này), TNK_SETPAGE=0..4,
-  TNK_DLG=about|edit|update|restart|export|newmap|hostip (update / restart: hộp Có bản mới / đếm ngược khởi động lại với bản giả 9.9.9;
+{ chụp ảnh / kiểm thử: TNK_TAB=0..8 (thẻ), TNK_TOOL=0..9 (trang Công cụ), TNK_HOSTPAGE=0..5 (thẻ Máy này), TNK_MONPAGE=0..1 (thẻ Giám sát), TNK_SETPAGE=0..4,
+  TNK_DLG=about|edit|update|restart|export|newmap|hostip|logcfg (update / restart: hộp Có bản mới / đếm ngược khởi động lại với bản giả 9.9.9;
   export: hộp Xuất báo cáo, TNK_EXPORT=0..4 định dạng) }
 procedure TMainForm.TestSetup;
 var
@@ -3563,6 +3581,9 @@ begin
   v := EnvUtf8('TNK_SETPAGE');
   if v <> '' then
     SetNav.ActivePage := SetNav.PageAt(EnsureRange(StrToIntDef(v, 0), 0, SetNav.Count - 1));
+  v := EnvUtf8('TNK_MONPAGE');
+  if (v <> '') and (StrToIntDef(v, 0) >= 0) and (StrToIntDef(v, 0) < MonNav.Count) then
+    MonNav.ActivePage := MonNav.PageAt(StrToIntDef(v, 0));
   v := EnvUtf8('TNK_HOSTPAGE');
   if (v <> '') or (Pages.ActivePage = TsHost) then
   begin
@@ -3618,7 +3639,9 @@ begin
   begin
     cfg := AdapterConfig(HostPanel.Host.Primary);
     ShowIpDialog(Self, HostPanel.Host.Primary, cfg, secs);
-  end;
+  end
+  else if v = 'logcfg' then
+    LogPanel.ShowConfig;
 end;
 
 { sơ đồ mẫu (TNK_DEMO): router → switch / Wi-Fi → thiết bị }

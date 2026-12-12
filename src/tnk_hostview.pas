@@ -163,6 +163,8 @@ type
 function ShowIpDialog(AOwner: TComponent; A: THostAdapter; var C: TIpConfig; out ConfirmSecs: Integer): Boolean;
 { cấu hình IP hiện tại của card → TIpConfig }
 function AdapterConfig(A: THostAdapter): TIpConfig;
+{ xác nhận một thao tác cần quyền: nêu việc sẽ làm, lệnh sẽ chạy (dùng chung trang Nhật ký thiết bị) }
+function ConfirmAction(AOwner: TComponent; const A: TAdminAction): Boolean;
 
 implementation
 

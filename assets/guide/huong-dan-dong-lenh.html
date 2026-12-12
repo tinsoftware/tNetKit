@@ -114,6 +114,14 @@ footer{margin-top:48px;padding-top:14px;border-top:1px solid var(--line);color:v
 <tr><td><code>--net-summary [--online] [--json]</code></td><td>Tổng quan mạng từ lần quét gần nhất: subnet, router (UPnP), DHCP, DNS, NAT / CGNAT, VPN, tường lửa, IPv6, dịch vụ rủi ro + đề xuất; <code>--online</code> hỏi thêm IP công cộng</td></tr>
 </tbody></table></div>
 <p>Máy chủ MCP (<code>--mcp</code>) có thêm 4 công cụ chỉ đọc: <code>host_info</code>, <code>diagnose_network</code>, <code>connections</code>, <code>net_summary</code>.</p>
+<p><strong>Nhật ký thiết bị (syslog / SNMP trap)</strong></p>
+<div class="tbl"><table><thead><tr><th>Lệnh</th><th>Việc làm</th></tr></thead><tbody>
+<tr><td><code>--logserver [--syslog-port n] [--trap-port n] [--bind ip] [--no-tcp]</code></td><td>Chạy bộ nhận syslog (UDP + TCP) &amp; SNMP trap (v1 / v2c / v3) theo Cài đặt, in sự kiện ra màn hình; Ctrl+C dừng. Tham số chỉ áp dụng cho lần chạy này</td></tr>
+<tr><td><code>--logs [n] [--grep &lt;chữ&gt;] [--src &lt;ip&gt;] [--level 0\|1\|2] [--days 7] [--json]</code></td><td>Đọc nhật ký đã nhận (mới nhất trước, mặc định 50 dòng)</td></tr>
+<tr><td><code>--send-syslog &lt;máy[:cổng]&gt; [--tcp] [--msg &lt;chữ&gt;]</code></td><td>Gửi một dòng syslog thử (RFC 5424) – theo phạm vi được phép</td></tr>
+<tr><td><code>--send-trap &lt;máy[:cổng]&gt; [--community &lt;chuỗi&gt;] [--msg &lt;chữ&gt;]</code></td><td>Gửi một SNMP trap v2c thử – theo phạm vi được phép</td></tr>
+</tbody></table></div>
+<p><code>--agent</code> cũng tự chạy bộ nhận khi đã bật trong Cài đặt. Máy chủ MCP có thêm công cụ chỉ đọc <code>device_logs</code> (lọc theo chữ, IP nguồn, mức, số ngày).</p>
 <h2 id="2-tùy-chọn-khi-quét">2. Tùy chọn khi quét</h2>
 <div class="tbl"><table><thead><tr><th>Tùy chọn</th><th>Ý nghĩa</th></tr></thead><tbody>
 <tr><td><code>--port-list quick\|common\|all\|none\|&lt;danh sách&gt;</code></td><td>Cổng quét trên mỗi máy (mặc định <code>quick</code>)</td></tr>

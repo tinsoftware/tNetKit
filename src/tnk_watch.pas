@@ -13,7 +13,7 @@ uses
 
 type
   TAlertKind = (akNewDevice, akGatewayMac, akArpSpoof, akMacMultiIp, akPortsChanged, akGone, akMonitorDown,
-    akMonitorUp, akSecurity, akTest);
+    akMonitorUp, akSecurity, akTest, akDeviceLog);
   TAlert = record
     Kind: TAlertKind;
     Level: Integer;            // 0 thông tin · 1 chú ý · 2 nghiêm trọng
@@ -149,6 +149,7 @@ begin
     akMonitorUp: Result := _('Có kết nối lại');
     akSecurity: Result := _('An toàn');
     akTest: Result := _('Thử');
+    akDeviceLog: Result := _('Nhật ký thiết bị');
   else
     Result := '';
   end;
