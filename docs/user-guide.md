@@ -45,8 +45,8 @@ On first run the **Range** box already holds your network (e.g. `192.168.1.0/24`
 ## 2. Main window
 
 - **Header** (right): Language · Text size · Guide (F1) · About · Settings. When an update exists, **Update available** appears first.
-- **Scan bar:** **Range**, **Ports**, **SCAN** (press again to stop), **Export report**, **Network adapters**.
-- **Tabs:** Scan · Inventory · Network map · Monitoring · Security · Tools · History · Settings.
+- **Scan bar:** **Range**, **Ports**, **SCAN** (press again to stop), **Export report**, **Network adapters** (opens the **This computer** tab, section 18).
+- **Tabs:** Scan · Inventory · Network map · Monitoring · Security · This computer · Tools · History · Settings.
 - **Status bar:** status text and progress while scanning.
 
 Shortcuts: **F5** scan · **Esc** stop · **Ctrl+F** filter · **F2** name a device · **F1** guide for the current tab · **Ctrl+,** settings.
@@ -68,6 +68,14 @@ addresses (same LAN only) → NetBIOS and DNS names → vendor lookup by MAC.
 
 Right-click a device to open its web admin page, Remote Desktop, SSH, its shared folders, scan its ports, ping it, wake it
 (Wake-on-LAN), name it, or copy IP / MAC / the whole row.
+
+**Network summary (after a scan):** when a scan finishes, the **Network summary** pane opens to the right of the table (the
+**Network summary** button shows / hides it). It gathers everything tNetKit knows about the current network: subnet and device
+count, the adapter in use (speed, duplex, Wi-Fi), router / gateway (model via UPnP, WAN connection, admin ports), DHCP server,
+DNS (router, public or internal), NAT (double NAT, carrier-grade NAT), ports opened to the Internet via UPnP, firewall and network
+profile, VPN, IPv6 and legacy / risky services on the network. **Findings** are ranked (Risk · Warning · Info); select one to see
+how to fix it. **Check Internet** asks for your public IP (api.ipify.org) to detect double NAT / CGNAT – only when you click.
+**Copy** to paste it for a colleague or an AI assistant.
 
 ## 4. Reading the results
 
@@ -104,7 +112,7 @@ The Inventory remembers **every device ever seen** (keyed by MAC; by IP for rout
   versions.
 - **Subnet calculator** – `192.168.1.10/24` or `10.0.0.1 255.255.0.0`: network, broadcast, host range, host count.
 - **Wake-on-LAN** – power on a PC by MAC. It must be wired and have Wake-on-LAN enabled in BIOS.
-- **Network adapters** – IP, mask, gateway and MAC of this computer's adapters.
+- **Network adapters** – moved to the **This computer** tab (section 18), together with diagnosis, IP / DNS settings and drivers.
 - **Traceroute / MTR** – the path to a host router by router (hops); MTR measures loss and latency per hop over several rounds.
 - **DNS lookup** – A, AAAA, MX, TXT, NS, CNAME, SOA, SRV, CAA records (enter an IP for a reverse lookup); optional custom DNS server.
 - **SSL/TLS** – certificate (issuer, expiry, name match) and TLS version. From the Scan tab: right-click › Check SSL/TLS.
@@ -181,7 +189,7 @@ the same layout.
 
 ## 12. Troubleshooting
 
-- **No devices found:** check the range (**Network adapters** button); an active VPN may route traffic elsewhere; raise the timeout.
+- **No devices found:** check the range (**Network adapters** button, or **This computer › Overview & diagnosis**); an active VPN may route traffic elsewhere; raise the timeout.
 - **A device you know is on is missing:** it blocks ping and closes every port (sleeping phone, strict firewall) – on Windows,
   same-LAN devices are still found via ARP. Scan again.
 - **No MAC:** the device is behind a router – a network limitation, not a bug.
@@ -202,7 +210,9 @@ after hours.
 
 ## 14. Monitoring & alerts
 
-The **Monitoring** tab keeps watching important hosts (router, servers, cameras, intranet sites):
+The **Monitoring** tab has 2 pages: **Connection monitoring** (below) and **Device logs** – syslog / SNMP trap receiver (section 19).
+
+**Connection monitoring** keeps watching important hosts (router, servers, cameras, intranet sites):
 
 - Enter a **target**: `192.168.1.1` (ping) · `192.168.1.10:3389` (TCP port) · `https://intranet.example.local` (web page), a
   name and a check interval (seconds), then **Add**. From the Scan tab: right-click a device › **Add to monitoring**.
@@ -286,3 +296,76 @@ to match reality (switches, Wi-Fi, branches, virtual machines…).
 
 Each map is a JSON file in the `maps` folder of the app data folder (an older `netmap.json` moves to `maps/main.json`
 automatically) – it is never sent anywhere. The tNetKit web version has the same map list and templates.
+
+## 18. This computer
+
+The **This computer** tab gathers tasks on the PC running tNetKit, in 6 pages (left column). The **Network adapters** button on
+the scan bar opens the Adapters page. Every **read** needs no admin rights; every **change** asks first, shows the exact command,
+then requests elevation (Windows: UAC; Linux: pkexec) – per action, the app itself never runs as admin. Each action is written to
+`audit.log`.
+
+- **Overview & diagnosis** – layer-by-layer troubleshooting like a technician: adapter (physical / link) → IP & DHCP → gateway →
+  DNS → Internet → captive portal → public IP. A path diagram *this computer → adapter → router → Internet → services* is colored
+  by result with latency. Select a step to see details and **how to fix it**; steps with a safe fix show a button (e.g. *Use DNS
+  1.1.1.1*, *Renew IP*). Untick **Also check the Internet** to test the local network only. **Report** saves an HTML page.
+- **Adapters** – every adapter: status, speed, duplex, IP / gateway / DNS, MAC, Wi-Fi (SSID, band, channel, signal, security),
+  driver; the adapter reaching the Internet is marked ★. A 90-second throughput graph. Buttons **Set IP / DNS…**, **Disable /
+  Enable adapter**, **More actions** (restart adapter, renew IP, flush DNS cache, switch Public / Private profile, advanced
+  properties, reset TCP/IP).
+- **Set IP / DNS** – *Automatic (DHCP)* or *Static IP* (IP, prefix length, gateway); **Check for IP conflict** pings / ARPs before
+  applying. Automatic or preset DNS (Cloudflare, Google, Quad9, AdGuard…). **Auto-revert after 60 seconds** (recommended): after
+  applying, test the network and click **KEEP CHANGES**; if the network drops or you do not click, the old settings come back (like
+  *commit confirmed* on network gear).
+- **Network flows** – which program connects where: a band diagram (top 7 programs → top 7 destinations, the rest grouped as
+  *Other*) and the connection table (protocol, addresses, state, process). Band width = **number of connections**, not bytes.
+- **Sharing** – this computer's shared folders and permissions (warns on *Everyone – Full*), mapped drives, SMBv1 / SMB signing /
+  encryption, network discovery per profile. Buttons to turn on discovery & sharing and to list SMB sessions and open files.
+- **IP profiles** – save several IP configurations (office, home, a device needing a static IP) and apply them quickly, also
+  with auto-revert.
+- **Driver** – adapter driver version, device errors, vendor page link; **Search Windows Update**, **Install selected**, **Rescan
+  hardware**. Recommended order: Windows Update → PC maker's page → chip maker's page; never download drivers from unknown sites.
+
+> Change actions run through PowerShell on Windows 10+; on Linux `nmcli` / `ip` are used when present. The demo mode
+> (`TNK_DEMO=1`) only shows, it runs no command.
+
+## 19. Device logs (syslog / SNMP trap)
+
+**Monitoring › Device logs** turns this computer into a **central log receiver**: routers, switches, firewalls, NAS, UPS, printers,
+Wi-Fi access points… send **syslog** (RFC 5424 / RFC 3164, UDP or TCP) and **SNMP traps** (v1, v2c, v3, including *informs*) to this
+computer's IP. tNetKit classifies each event, suggests **what to do** and sends alerts through the channels set up in section 14.
+
+**Getting started**
+
+1. Click **Settings…** – choose the listening ports. Standard ports: syslog **514**, SNMP trap **162** (Windows default). On Linux /
+   macOS ports below 1024 need root, so the default is **1514 / 1162** – use these ports when configuring devices.
+2. **Allowed sources:** empty = all private IPs; or list ranges / IPs (`192.168.1.0/24, 10.0.0.1-10.0.0.50`). Packets from other
+   addresses are dropped, not stored. Each source is limited to 300 packets / second (flood protection).
+3. **SNMP:** enter the accepted v1 / v2c **communities** (use your own string, not `public`) and/or **SNMPv3 users** (recommended),
+   one per line `name;SHA|SHA-256;auth password;AES|none;privacy password` – passwords of at least 8 characters. HMAC-SHA-96,
+   HMAC-SHA-256 and AES-128 are supported; MD5 / DES are **not** (obsolete). Packets with a wrong community, wrong password or
+   replayed are rejected and logged as *Rejected* so you know.
+4. Click **START RECEIVING**. On Windows click **Open firewall ports** (asks for admin rights once, opens for Domain / Private
+   networks and for the tNetKit program only).
+5. On each device set the syslog server / trap receiver to **this computer's IP** and the port from step 1 (e.g. Cisco:
+   `logging host 192.168.1.50 transport udp port 514`, `snmp-server host 192.168.1.50 version 2c <community>`).
+6. Click **Send test** to send one syslog message and one trap to this computer – the line *Tin thử từ tNetKit* means the receiver works.
+
+**Event list:** time, device (its Inventory name if set), type, severity (syslog 0–7), rule, message. Filter by text / IP, level
+and type. Select a row for details and **What to do**. The ☰ button: open the log folder, export the filtered view as CSV, copy,
+reload 7 days.
+
+**Built-in rules** (standard trap OIDs and common vendor keywords): critical errors, *link down* / *link up*, device restart,
+failed login, wrong SNMP community / authentication, hardware (power supply, fan, temperature), loop / broadcast storm / MAC
+flapping, Spanning Tree change, IP conflict, DHCP pool exhausted, configuration change, VPN down, BGP / OSPF neighbor lost, UPS on
+battery, disk / RAID failure. In **Settings…** add your own **alert keywords** (one per line, `/expression/` = regex) or a **mute**
+list (still stored, no alert).
+
+**Alerts:** enable *Send alerts via configured channels*, pick the level (*Warning and above* or *Critical only*) and the **dedup**
+time (same device, rule and message alert once per N minutes). Events close together are grouped into one message.
+
+**Storage:** one file per day `logs/devlog-YYYY-MM-DD.jsonl` in the data folder, kept N days and up to M MB (Settings…).
+Logs **stay on this computer**, nothing is sent anywhere except the alerts you set up. Starting / stopping the receiver and changing
+its settings are written to `audit.log`. The receiver runs while the app is open (also minimised to the tray); to run it all the
+time use `--agent` or `--logserver` (command line).
+
+> Not supported yet: syslog over TLS (port 6514), SNMPv3 MD5 / DES, acknowledging v3 informs. The receiver only **listens**, it never queries devices.

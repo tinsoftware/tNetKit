@@ -13,7 +13,7 @@ uses
   Clipbrd, Math, StrUtils, Process, tnk_field, tnk_ui, tnk_combo, tnk_menu, tnk_subnav, tnk_promo, tnk_brand,
   tnk_i18n, tnk_sys, tnk_net, tnk_sock, tnk_ports, tnk_scan, tnk_model, tnk_oui, tnk_update, tnk_guideform,
   tnk_dialogs, tnk_types, tnk_watch, tnk_monitor, tnk_jobs, tnk_topo, tnk_secaudit, tnk_panels, tnk_mcp, tnk_serve,
-  tnk_netmap, tnk_mapview, tnk_exportform, tnk_report;
+  tnk_netmap, tnk_mapview, tnk_exportform, tnk_report, tnk_admin, tnk_hostview, tnk_netview, tnk_logview;
 
 type
   { TUpdTask – kiểm tra / tải bản mới }
@@ -62,10 +62,17 @@ type
     BtnScan, BtnExport, BtnIfaces: TTnkButton;
     TabBar: TTabBar;
     Pages: TPageControl;
-    TsScan, TsDevices, TsMap, TsMonitor, TsAudit, TsTools, TsHistory, TsSettings: TTabSheet;
+    TsScan, TsDevices, TsMap, TsMonitor, TsAudit, TsHost, TsTools, TsHistory, TsSettings: TTabSheet;
     MapPanel: TMapPanel;
     MonPanel: TMonitorPanel;
+    MonNav: TTnkSubNav;
+    LogPanel: TDevLogPanel;
     AuditPanel: TAuditPanel;
+    HostPanel: THostPanel;
+    NetSum: TNetSumPanel;
+    BtnNetSum: TTnkButton;
+    SpNetSum: TSplitter;
+    FNetSumHidden: Boolean;
     ToolX: TToolPages;
     Tray: TTrayIcon;
     FJob: TJobThread;
@@ -92,7 +99,7 @@ type
     // Công cụ
     ToolNav: TTnkSubNav;
     EPingHost, EPortHost, EPortList, ESubnet, EWolMac, EWolBcast: TEdit;
-    MPing, MPorts, MSubnet, MWol, MIfaces: TMemo;
+    MPing, MPorts, MSubnet, MWol: TMemo;
     BtnPing, BtnPortScan: TTnkButton;
     XPortBanner: TCheckBox;
     // Lịch sử
@@ -186,7 +193,6 @@ type
     procedure PortToolClick(Sender: TObject);
     procedure SubnetClick(Sender: TObject);
     procedure WolClick(Sender: TObject);
-    procedure IfaceToolRefresh(Sender: TObject);
     procedure StopTool;
     // lịch sử
     procedure RefreshHistory;
@@ -234,6 +240,9 @@ type
     procedure BuildMapTab;
     procedure BuildMonitorTab;
     procedure BuildAuditTab;
+    procedure BuildHostTab;
+    procedure NetSumToggle(Sender: TObject);
+    procedure NetSumClose(Sender: TObject);
     function DevsCopy(out Target: string): TDeviceArray;
     procedure HandleAlerts(const A: TAlertArray; const Context: string);
     procedure SetupTray;
@@ -681,7 +690,7 @@ begin
   Pages.ShowTabs := False;   // hàng thẻ tự vẽ (TTabBar) ở trên
   Pages.OnChange := @PagesChange;
   TabBar := TTabBar.Create(Self, Pages);
-  TabBar.Icons := ['radar', 'server', 'map', 'activity', 'shield-check', 'wrench', 'history', 'settings'];
+  TabBar.Icons := ['radar', 'server', 'map', 'activity', 'shield-check', 'laptop', 'wrench', 'history', 'settings'];
   TabBar.Parent := Self;
   TabBar.Align := alTop;
   TabBar.Top := 10000;
@@ -697,6 +706,7 @@ begin
   BuildMapTab;
   BuildMonitorTab;
   BuildAuditTab;
+  BuildHostTab;
   BuildToolsTab;
   BuildHistoryTab;
   BuildSettingsTab;
@@ -723,17 +733,33 @@ begin
   TsScan := Pages.AddTabSheet;
   TsScan.Caption := _('Quét mạng');
   bar := MkBar(TsScan);
+  BtnNetSum := MkBtn(bar, _('Tổng quan mạng'), 'network', bkLight, @NetSumToggle);
+  BtnNetSum.SetBounds(S(14), S(8), BtnNetSum.Width, S(34));
+  BtnNetSum.Hint := _('Subnet, router, DHCP, DNS, NAT / CGNAT, tường lửa, VPN, IPv6, dịch vụ – tự hiện sau khi quét.');
+  BtnNetSum.ShowHint := True;
   EFilter := TEdit.Create(Self);
   EFilter.Parent := bar;
-  EFilter.SetBounds(S(14), S(11), S(340), S(28));
+  EFilter.SetBounds(BtnNetSum.Left + BtnNetSum.Width + S(10), S(11), S(300), S(28));
   EFilter.TextHint := _('Lọc theo IP, tên, MAC, nhà sản xuất, cổng… (Ctrl+F)');
   EFilter.OnChange := @FilterChange;
-  LblCount := MkLabel(bar, '', S(370), S(16));
+  LblCount := MkLabel(bar, '', EFilter.OuterRect.Right + S(14), S(16));
   LblCount.Font.Name := UIFontHead;
   LblCount.Font.Style := [fsBold];
   LblCount.Font.Color := ClrInk;
-  LblDiff := MkLabel(bar, '', S(570), S(16));
+  LblDiff := MkLabel(bar, '', LblCount.Left + S(200), S(16));
   LblDiff.Font.Color := HexToColor(HexLive);
+  NetSum := TNetSumPanel.CreatePanel(Self, TsScan);
+  NetSum.Align := alRight;
+  NetSum.Width := S(460);
+  NetSum.Visible := False;
+  NetSum.GetDevs := @DevsCopy;
+  NetSum.OnStatus := @AuditStatus;
+  NetSum.OnClose := @NetSumClose;
+  NetSum.Demo := EnvUtf8('TNK_DEMO') <> '';
+  SpNetSum := TSplitter.Create(Self);
+  SpNetSum.Parent := TsScan;
+  SpNetSum.Align := alRight;
+  SpNetSum.Visible := False;
   LvScan := MkList(TsScan, ['', _('Địa chỉ IP'), _('Tên'), _('Tên máy'), 'MAC', _('Nhà sản xuất'), _('Loại thiết bị'),
     _('Cổng mở'), _('Độ trễ')], [30, 120, 150, 150, 140, 170, 130, 190, 70]);
   LvScan.SmallImages := KindImages;
@@ -881,14 +907,6 @@ begin
   MWol.Lines.Text := _('Máy cần bật phải cắm dây mạng và bật Wake-on-LAN trong BIOS / card mạng.') + LineEnding +
     _('Máy khác mạng (sau router): điền địa chỉ broadcast của mạng đó, VD 192.168.2.255.');
 
-  // Card mạng
-  pg := ToolNav.AddPage(_('Card mạng'), 'network');
-  bar := TopBar(pg);
-  b := MkBtn(bar, _('Làm mới'), 'refresh-cw', bkLight, @IfaceToolRefresh);
-  b.SetBounds(S(14), S(9), b.Width, S(34));
-  m := OutBox(pg);
-  MIfaces := m;
-  IfaceToolRefresh(nil);
   // công cụ chẩn đoán (0.4)
   ToolX := TToolPages.CreatePages(Self, ToolNav);
 end;
@@ -1557,7 +1575,17 @@ begin
     SetStatus(Format(_('Xong · %d thiết bị đang bật · %d lần đầu thấy · %s'), [Length(FDevs), newCnt,
       FormatDateTime('hh:nn:ss', Now)]));
   if not cancelled then
+  begin
     MapPanel.ScanDone(FDevs);
+    // tổng quan mạng sau khi quét (chỉ trong mạng nội bộ; Internet khi bấm)
+    if not FNetSumHidden then
+    begin
+      NetSum.Visible := True;
+      SpNetSum.Visible := True;
+      SpNetSum.Left := NetSum.Left - SpNetSum.Width;
+    end;
+    NetSum.Refresh;
+  end;
   if Length(al) > 0 then
     HandleAlerts(al, FScanTarget);
 end;
@@ -1972,9 +2000,10 @@ end;
 
 procedure TMainForm.IfacesClick(Sender: TObject);
 begin
-  Pages.ActivePage := TsTools;
-  ToolNav.ActivePage := ToolNav.PageAt(4);
-  IfaceToolRefresh(nil);
+  Pages.ActivePage := TsHost;
+  HostPanel.ShowPage(1);
+  if HostPanel.Host = nil then
+    HostPanel.RefreshHost;
 end;
 
 { ---------- kho thiết bị ---------- }
@@ -2274,28 +2303,6 @@ begin
   end
   else
     MWol.Lines.Add(_('MAC không hợp lệ hoặc không gửi được.'));
-end;
-
-procedure TMainForm.IfaceToolRefresh(Sender: TObject);
-var
-  ifs: TNetIfaceArray;
-  i: Integer;
-begin
-  MIfaces.Clear;
-  ifs := ListIfaces;
-  if Length(ifs) = 0 then
-    MIfaces.Lines.Add(_('Không tìm thấy card mạng có địa chỉ IPv4.'));
-  for i := 0 to High(ifs) do
-  begin
-    MIfaces.Lines.Add(ifs[i].Name + IfThen(ifs[i].Desc <> '', ' – ' + ifs[i].Desc, ''));
-    MIfaces.Lines.Add('  IPv4      ' + IpToStr(ifs[i].Ip) + ' / ' + IpToStr(ifs[i].Mask) + '   ' + _('dải quét') + ': ' +
-      IfaceSubnet(ifs[i]));
-    if ifs[i].Gateway <> 0 then
-      MIfaces.Lines.Add('  Gateway   ' + IpToStr(ifs[i].Gateway));  {noi18n}
-    if ifs[i].Mac <> '' then
-      MIfaces.Lines.Add('  MAC       ' + ifs[i].Mac + '  ' + VendorOf(ifs[i].Mac));  {noi18n}
-    MIfaces.Lines.Add('');
-  end;
 end;
 
 { ---------- lịch sử ---------- }
@@ -2927,6 +2934,8 @@ begin
   TabBar.Sync;
   if Pages.ActivePage = TsDevices then
     RefreshDevices;
+  if (Pages.ActivePage = TsHost) and (HostPanel.Host = nil) then
+    HostPanel.RefreshHost;
 end;
 
 procedure TMainForm.TimerTick(Sender: TObject);
@@ -2978,6 +2987,9 @@ begin
   UpdTick;
   ToolX.Tick;
   AuditPanel.Tick;
+  HostPanel.Tick;
+  NetSum.Tick;
+  LogPanel.Tick;
   if FTick mod 3 = 0 then
     MonPanel.Tick;
   for v := FSends.Count - 1 downto 0 do
@@ -2995,7 +3007,7 @@ end;
 { F1: mở Hướng dẫn đúng mục của thẻ đang xem (số mục giống nhau ở bản Việt / Anh) }
 procedure TMainForm.FormKey(Sender: TObject; var Key: Word; Shift: TShiftState);
 const
-  TabSec: array[0..7] of string = ('3', '5', '17', '14', '15', '6', '7', '8');
+  TabSec: array[0..8] of string = ('3', '5', '17', '14', '15', '18', '6', '7', '8');
 begin
   if (Key = VK_OEM_COMMA) and (Shift = [ssCtrl]) then
   begin
@@ -3005,7 +3017,9 @@ begin
   else if (Key = VK_F1) and (Shift = []) then
   begin
     Key := 0;
-    if Pages.ActivePageIndex in [0..7] then
+    if (Pages.ActivePageIndex = 3) and (MonNav <> nil) and (MonNav.ActivePage = MonNav.PageAt(1)) then
+      ShowGuide(gkUser, '19')   { Giám sát › Nhật ký thiết bị }
+    else if Pages.ActivePageIndex in [0..8] then
       ShowGuide(gkUser, TabSec[Pages.ActivePageIndex])
     else
       ShowGuide(gkUser);
@@ -3123,11 +3137,55 @@ begin
 end;
 
 procedure TMainForm.BuildMonitorTab;
+var
+  pg1, pg2: TPanel;
 begin
   TsMonitor := Pages.AddTabSheet;
   TsMonitor.Caption := _('Giám sát');
-  MonPanel := TMonitorPanel.CreatePanel(Self, TsMonitor);
+  { 2 trang: giám sát kết nối (ping / TCP / HTTP) · nhật ký thiết bị (syslog / SNMP trap) }
+  MonNav := TTnkSubNav.CreateNav(Self, TsMonitor, True);
+  pg1 := MonNav.AddPage(_('Giám sát kết nối'), 'activity');
+  pg2 := MonNav.AddPage(_('Nhật ký thiết bị'), 'scroll-text');
+  MonNav.SetHint(pg1, _('Ping / cổng TCP / trang web theo chu kỳ, báo khi mất kết nối.'));
+  MonNav.SetHint(pg2, _('Nhận syslog & SNMP trap từ router, switch, tường lửa, NAS, UPS… – phân loại, gợi ý xử lý, cảnh báo.'));
+  MonPanel := TMonitorPanel.CreatePanel(Self, pg1);
   MonPanel.OnAlerts := @HandleAlerts;
+  LogPanel := TDevLogPanel.CreatePanel(Self, pg2);
+  LogPanel.OnStatus := @AuditStatus;
+  LogPanel.Demo := EnvUtf8('TNK_DEMO') <> '';
+  LogPanel.StartIfEnabled;
+end;
+
+procedure TMainForm.NetSumToggle(Sender: TObject);
+begin
+  if NetSum.Visible then
+  begin
+    NetSumClose(Self);
+    Exit;
+  end;
+  FNetSumHidden := False;
+  NetSum.Visible := True;
+  SpNetSum.Visible := True;
+  SpNetSum.Left := NetSum.Left - SpNetSum.Width;
+  if (NetSum.Summary = nil) and (FScanner = nil) then
+    NetSum.Refresh;
+end;
+
+procedure TMainForm.NetSumClose(Sender: TObject);
+begin
+  if Sender <> nil then
+    FNetSumHidden := True;
+  NetSum.Visible := False;
+  SpNetSum.Visible := False;
+end;
+
+procedure TMainForm.BuildHostTab;
+begin
+  TsHost := Pages.AddTabSheet;
+  TsHost.Caption := _('Máy này');
+  HostPanel := THostPanel.CreatePanel(Self, TsHost);
+  HostPanel.OnStatus := @AuditStatus;
+  HostPanel.Demo := EnvUtf8('TNK_DEMO') <> '';
 end;
 
 procedure TMainForm.BuildAuditTab;
@@ -3367,6 +3425,7 @@ begin
   k := Store.FindKnown(DevKey(d));
   MonPanel.AddTarget(d.IpText, IfThen(UserName(d) <> '', UserName(d), d.DisplayName));
   Pages.ActivePage := TsMonitor;
+  MonNav.ActivePage := MonNav.PageAt(0);
   SetupTray;
 end;
 
@@ -3446,6 +3505,9 @@ begin
   FNewKeys.Add('DA:A1:19:3C:44:77');
   RefreshScanList;
   RefreshDevices;
+  NetSum.Visible := True;
+  SpNetSum.Visible := True;
+  NetSum.Refresh;
   // 2 thiết bị mới (khớp FNewKeys) – để báo cáo / xuất báo cáo có mục Thay đổi
   SetLength(FDiff, 0);
   for i := 0 to High(FDevs) do
@@ -3503,8 +3565,8 @@ begin
   SetStatus(Format(_('Xong · %d thiết bị đang bật · %d lần đầu thấy · %s'), [Length(FDevs), 2, FormatDateTime('hh:nn:ss', Now)]));
 end;
 
-{ chụp ảnh / kiểm thử: TNK_TAB=0..7 (thẻ), TNK_TOOL=0..10 (trang Công cụ), TNK_SETPAGE=0..4,
-  TNK_DLG=about|edit|update|restart|export|newmap (update / restart: hộp Có bản mới / đếm ngược khởi động lại với bản giả 9.9.9;
+{ chụp ảnh / kiểm thử: TNK_TAB=0..8 (thẻ), TNK_TOOL=0..9 (trang Công cụ), TNK_HOSTPAGE=0..5 (thẻ Máy này), TNK_MONPAGE=0..1 (thẻ Giám sát), TNK_SETPAGE=0..4,
+  TNK_DLG=about|edit|update|restart|export|newmap|hostip|logcfg (update / restart: hộp Có bản mới / đếm ngược khởi động lại với bản giả 9.9.9;
   export: hộp Xuất báo cáo, TNK_EXPORT=0..4 định dạng) }
 procedure TMainForm.TestSetup;
 var
@@ -3519,6 +3581,17 @@ begin
   v := EnvUtf8('TNK_SETPAGE');
   if v <> '' then
     SetNav.ActivePage := SetNav.PageAt(EnsureRange(StrToIntDef(v, 0), 0, SetNav.Count - 1));
+  v := EnvUtf8('TNK_MONPAGE');
+  if (v <> '') and (StrToIntDef(v, 0) >= 0) and (StrToIntDef(v, 0) < MonNav.Count) then
+    MonNav.ActivePage := MonNav.PageAt(StrToIntDef(v, 0));
+  v := EnvUtf8('TNK_HOSTPAGE');
+  if (v <> '') or (Pages.ActivePage = TsHost) then
+  begin
+    HostPanel.RefreshHost;
+    if HostPanel.Demo then
+      HostPanel.StartDiagnose;
+    HostPanel.ShowPage(StrToIntDef(v, 0));
+  end;
   if EnvUtf8('TNK_TOOL') = '1' then
   begin
     EPortHost.Text := '127.0.0.1';  {noi18n}
@@ -3533,6 +3606,8 @@ end;
 procedure TMainForm.TestAsync(Data: PtrInt);
 var
   v: string;
+  cfg: TIpConfig;
+  secs: Integer;
 begin
   v := EnvUtf8('TNK_SCAN');
   if v <> '' then
@@ -3559,7 +3634,14 @@ begin
     MapPanel.NewClick(nil);
   end
   else if v = 'export' then
-    OpenExport(StrToIntDef(EnvUtf8('TNK_EXPORT'), EF_HTML));
+    OpenExport(StrToIntDef(EnvUtf8('TNK_EXPORT'), EF_HTML))
+  else if (v = 'hostip') and (HostPanel.Host <> nil) and (HostPanel.Host.Primary <> nil) then
+  begin
+    cfg := AdapterConfig(HostPanel.Host.Primary);
+    ShowIpDialog(Self, HostPanel.Host.Primary, cfg, secs);
+  end
+  else if v = 'logcfg' then
+    LogPanel.ShowConfig;
 end;
 
 { sơ đồ mẫu (TNK_DEMO): router → switch / Wi-Fi → thiết bị }

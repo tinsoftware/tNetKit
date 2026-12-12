@@ -70,7 +70,9 @@ footer{margin-top:48px;padding-top:14px;border-top:1px solid var(--line);color:v
 <a href="#14-giám-sát--cảnh-báo">14. Giám sát &amp; cảnh báo</a>
 <a href="#15-kiểm-tra-an-toàn">15. Kiểm tra an toàn</a>
 <a href="#16-trợ-lý-ai-mcp--máy-chủ">16. Trợ lý AI, MCP &amp; máy chủ</a>
-<a href="#17-sơ-đồ-mạng">17. Sơ đồ mạng</a></nav>
+<a href="#17-sơ-đồ-mạng">17. Sơ đồ mạng</a>
+<a href="#18-máy-này">18. Máy này</a>
+<a href="#19-nhật-ký-thiết-bị-syslog--snmp-trap">19. Nhật ký thiết bị (syslog / SNMP trap)</a></nav>
 <main><h1 id="hướng-dẫn-sử-dụng-tnetkit">Hướng dẫn sử dụng tNetKit</h1>
 <p><strong>tNetKit</strong> quét mạng nội bộ để biết <strong>có những thiết bị nào đang bật</strong>: địa chỉ IP, tên máy, địa chỉ MAC, nhà sản xuất, loại thiết bị (router, máy tính, máy in, camera, NAS…) và <strong>cổng dịch vụ đang mở</strong>. Mỗi lần quét được lưu lại để <strong>so sánh với lần trước</strong>: thiết bị mới xuất hiện, thiết bị biến mất, đổi IP, đổi cổng. Kết quả xuất ra <strong>báo cáo HTML tiếng Việt</strong> để in hoặc gửi quản lý.</p>
 <p>Không cần cài thêm trình điều khiển (Npcap, WinPcap), không cần quyền quản trị.</p>
@@ -86,8 +88,8 @@ footer{margin-top:48px;padding-top:14px;border-top:1px solid var(--line);color:v
 <h2 id="2-màn-hình-chính">2. Màn hình chính</h2>
 <ul>
 <li><strong>Thanh đầu</strong> (góc phải): Ngôn ngữ · Cỡ chữ · Hướng dẫn (F1) · Giới thiệu · Cài đặt. Khi có bản mới, nút <strong>Có bản mới</strong> hiện ở đầu dãy nút.</li>
-<li><strong>Thanh quét:</strong> ô <strong>Dải quét</strong>, ô <strong>Cổng</strong>, nút <strong>QUÉT</strong> (bấm lần nữa để dừng), <strong>Xuất báo cáo</strong>, nút <strong>Card mạng</strong>.</li>
-<li><strong>Hàng thẻ:</strong> Quét mạng · Kho thiết bị · Sơ đồ mạng · Giám sát · An toàn · Công cụ · Lịch sử · Cài đặt.</li>
+<li><strong>Thanh quét:</strong> ô <strong>Dải quét</strong>, ô <strong>Cổng</strong>, nút <strong>QUÉT</strong> (bấm lần nữa để dừng), <strong>Xuất báo cáo</strong>, nút <strong>Card mạng</strong> (mở thẻ <strong>Máy này</strong>, mục 18).</li>
+<li><strong>Hàng thẻ:</strong> Quét mạng · Kho thiết bị · Sơ đồ mạng · Giám sát · An toàn · Máy này · Công cụ · Lịch sử · Cài đặt.</li>
 <li><strong>Thanh trạng thái</strong> (dưới cùng): trạng thái, thanh tiến độ khi đang quét.</li>
 </ul>
 <p>Phím tắt: <strong>F5</strong> quét · <strong>Esc</strong> dừng · <strong>Ctrl+F</strong> lọc · <strong>F2</strong> đặt tên thiết bị · <strong>F1</strong> hướng dẫn mục đang xem · <strong>Ctrl+,</strong> cài đặt.</p>
@@ -105,6 +107,7 @@ footer{margin-top:48px;padding-top:14px;border-top:1px solid var(--line);color:v
 <p>Mỗi lần quét tối đa 65.536 địa chỉ. Mạng /24 thường quét xong trong 5–15 giây.</p>
 <p><strong>Cách tNetKit tìm thiết bị:</strong> ping ICMP → thử kết nối một số cổng TCP thông dụng (máy chặn ping vẫn tìm được) → đọc bảng ARP để lấy địa chỉ MAC (chỉ máy cùng mạng LAN) → hỏi tên NetBIOS (máy Windows, NAS) và tên DNS → tra nhà sản xuất theo MAC.</p>
 <p>Nhấp phải vào một thiết bị để: mở trang quản trị web, Remote Desktop, SSH, mở thư mục chia sẻ, quét cổng, ping liên tục, bật máy từ xa (Wake-on-LAN), đặt tên &amp; ghi chú, sao chép IP / MAC / cả dòng.</p>
+<p><strong>Tổng quan mạng (sau khi quét):</strong> quét xong, khung <strong>Tổng quan mạng</strong> hiện bên phải bảng (bấm nút <strong>Tổng quan mạng</strong> trên thanh để ẩn / hiện). Khung gom mọi điều tNetKit biết về mạng đang dùng: subnet &amp; số thiết bị, card mạng đang ra mạng (tốc độ, song công, Wi-Fi), router / gateway (model qua UPnP, kết nối WAN, cổng quản trị), máy chủ DHCP, DNS (của router, công cộng hay nội bộ), NAT (NAT kép, CGNAT của nhà mạng), cổng mở ra Internet qua UPnP, tường lửa &amp; hồ sơ mạng, VPN, IPv6 và dịch vụ cũ / rủi ro trong mạng. Phần <strong>Phát hiện</strong> xếp theo mức (Rủi ro · Cảnh báo · Thông tin); chọn một dòng để xem cách xử lý. Nút <strong>Kiểm tra Internet</strong> hỏi IP công cộng (api.ipify.org) để biết có NAT kép / CGNAT – chỉ chạy khi bạn bấm. <strong>Sao chép</strong> để dán cho đồng nghiệp hoặc trợ lý AI.</p>
 <h2 id="4-đọc-kết-quả-quét">4. Đọc kết quả quét</h2>
 <div class="tbl"><table><thead><tr><th>Cột</th><th>Ý nghĩa</th></tr></thead><tbody>
 <tr><td>Địa chỉ IP</td><td><strong>Màu xanh</strong> = thiết bị lần đầu thấy (chưa có trong Kho thiết bị)</td></tr>
@@ -131,7 +134,7 @@ footer{margin-top:48px;padding-top:14px;border-top:1px solid var(--line);color:v
 <li><strong>Quét cổng</strong> – quét một máy với danh sách cổng tùy chọn: <code>common</code>, <code>quick</code>, <code>all</code>, hoặc <code>22,80,443,8000-8100</code>. Bật <strong>Đọc banner</strong> để xem phiên bản dịch vụ (SSH, máy chủ web…).</li>
 <li><strong>Máy tính subnet</strong> – nhập <code>192.168.1.10/24</code> hoặc <code>10.0.0.1 255.255.0.0</code>: địa chỉ mạng, broadcast, dải máy, số máy.</li>
 <li><strong>Wake-on-LAN</strong> – bật máy tính từ xa bằng MAC. Máy cần cắm dây mạng và bật Wake-on-LAN trong BIOS.</li>
-<li><strong>Card mạng</strong> – IP, mặt nạ, gateway, MAC của các card mạng trên máy này.</li>
+<li><strong>Card mạng</strong> – đã chuyển sang thẻ <strong>Máy này</strong> (mục 18), kèm chẩn đoán, đặt IP / DNS, driver.</li>
 <li><strong>Traceroute / MTR</strong> – đường đi tới một máy qua từng router (chặng), MTR đo mất gói &amp; độ trễ từng chặng qua nhiều vòng.</li>
 <li><strong>Tra DNS</strong> – bản ghi A, AAAA, MX, TXT, NS, CNAME, SOA, SRV, CAA (gõ IP để tra tên ngược); chọn máy chủ DNS riêng nếu cần.</li>
 <li><strong>SSL/TLS</strong> – chứng chỉ (ai cấp, hết hạn ngày nào, tên miền khớp chưa), phiên bản TLS. Từ thẻ Quét mạng: nhấp phải › Kiểm tra SSL/TLS.</li>
@@ -184,7 +187,7 @@ footer{margin-top:48px;padding-top:14px;border-top:1px solid var(--line);color:v
 <p><code>tNetKit-cli</code> (Linux: <code>tnkcli</code>) chạy không cần cửa sổ – dùng cho máy chủ, lịch quét định kỳ. Xem <a href="huong-dan-dong-lenh.html">huong-dan-dong-lenh.md</a> hoặc nút <strong>Dòng lệnh</strong> trong cửa sổ Hướng dẫn.</p>
 <h2 id="12-xử-lý-sự-cố">12. Xử lý sự cố</h2>
 <ul>
-<li><strong>Không thấy thiết bị nào:</strong> kiểm tra đúng dải mạng (nút <strong>Card mạng</strong>); máy đang dùng VPN có thể đi sai đường; tăng thời gian chờ.</li>
+<li><strong>Không thấy thiết bị nào:</strong> kiểm tra đúng dải mạng (nút <strong>Card mạng</strong>, hoặc <strong>Máy này › Tổng quan &amp; chẩn đoán</strong>); máy đang dùng VPN có thể đi sai đường; tăng thời gian chờ.</li>
 <li><strong>Thiếu thiết bị biết chắc đang bật:</strong> thiết bị chặn ping và đóng mọi cổng (điện thoại ngủ, máy bật tường lửa chặt) – trên Windows, thiết bị cùng mạng LAN vẫn được tìm qua ARP. Thử quét lại.</li>
 <li><strong>Không có MAC:</strong> thiết bị ở mạng khác (sau router) – đây là giới hạn của mạng, không phải lỗi.</li>
 <li><strong>Nhà sản xuất là "MAC ngẫu nhiên":</strong> điện thoại / laptop bật địa chỉ riêng tư Wi-Fi. Đặt tên trong Kho thiết bị để nhận ra.</li>
@@ -196,7 +199,8 @@ footer{margin-top:48px;padding-top:14px;border-top:1px solid var(--line);color:v
 <p><strong>Dữ liệu lưu ở đâu?</strong> Trong thư mục dữ liệu (Cài đặt › Phạm vi &amp; nhật ký › Thư mục dữ liệu): <code>settings.json</code>, <code>inventory.json</code> (kho thiết bị), <code>history/</code> (các lần quét), <code>audit.log</code>. Không gửi đi đâu.</p>
 <p><strong>Loại thiết bị đoán sai?</strong> Việc đoán dựa trên cổng mở và nhà sản xuất nên có thể sai – đặt tên và nhóm trong Kho thiết bị.</p>
 <h2 id="14-giám-sát--cảnh-báo">14. Giám sát &amp; cảnh báo</h2>
-<p><strong>Thẻ Giám sát</strong> theo dõi liên tục những máy quan trọng (router, máy chủ, camera, trang web nội bộ):</p>
+<p><strong>Thẻ Giám sát</strong> có 2 trang: <strong>Giám sát kết nối</strong> (dưới đây) và <strong>Nhật ký thiết bị</strong> – nhận syslog / SNMP trap (mục 19).</p>
+<p><strong>Giám sát kết nối</strong> theo dõi liên tục những máy quan trọng (router, máy chủ, camera, trang web nội bộ):</p>
 <ul>
 <li>Gõ <strong>mục tiêu</strong>: <code>192.168.1.1</code> (ping) · <code>192.168.1.10:3389</code> (cổng TCP) · <code>https://intranet.congty.local</code> (trang web), đặt tên và chu kỳ kiểm tra (giây) rồi bấm <strong>Thêm</strong>. Từ thẻ Quét mạng: nhấp phải thiết bị › <strong>Thêm vào giám sát</strong>.</li>
 <li>Bảng hiện trạng thái <em>Hoạt động</em> / <em>Mất kết nối</em>, độ trễ gần đây, tỉ lệ hoạt động. <strong>Kiểm tra ngay</strong>, <strong>Tạm dừng / chạy</strong>, <strong>Xóa</strong>.</li>
@@ -244,6 +248,34 @@ footer{margin-top:48px;padding-top:14px;border-top:1px solid var(--line);color:v
 </ul>
 <p>Mẫu chỉ có thiết bị, dây và ghi chú vai trò, <strong>không có địa chỉ IP</strong> – sửa tên, IP theo mạng của bạn, hoặc bấm <strong>Cập nhật từ lần quét</strong> để ghép thiết bị thật vào.</p>
 <p>Mỗi sơ đồ là một tệp JSON trong thư mục <code>maps</code> của thư mục dữ liệu app (sơ đồ cũ <code>netmap.json</code> tự chuyển thành <code>maps/main.json</code>) – không gửi đi đâu. Bản web tNetKit cũng có danh sách sơ đồ và cùng bộ mẫu.</p>
+<h2 id="18-máy-này">18. Máy này</h2>
+<p>Thẻ <strong>Máy này</strong> gom các việc trên chính máy tính đang chạy tNetKit, chia 6 trang (cột trái). Nút <strong>Card mạng</strong> trên thanh quét mở trang Card mạng. Mọi thao tác <strong>đọc</strong> không cần quyền quản trị; thao tác <strong>thay đổi</strong> cấu hình đều hỏi lại, hiện đúng lệnh sẽ chạy, rồi mới xin quyền (Windows: UAC; Linux: pkexec) – từng lần, không chạy app bằng quyền quản trị. Mỗi thao tác ghi <code>audit.log</code>.</p>
+<ul>
+<li><strong>Tổng quan &amp; chẩn đoán</strong> – chẩn đoán từng lớp như kỹ thuật viên: card mạng (lớp vật lý / liên kết) → IP &amp; DHCP → gateway → DNS → Internet → trang đăng nhập Wi-Fi (captive portal) → IP công cộng. Sơ đồ đường đi <em>máy này → card → router → Internet → dịch vụ</em> tô màu theo kết quả, kèm độ trễ. Chọn một bước để xem chi tiết và <strong>cách xử lý</strong>; bước có cách sửa an toàn hiện nút (VD <em>Dùng DNS 1.1.1.1</em>, <em>Xin lại IP</em>). Tắt <strong>Kiểm tra cả Internet</strong> để chỉ kiểm tra trong mạng nội bộ. <strong>Báo cáo</strong> lưu trang HTML.</li>
+<li><strong>Card mạng</strong> – mọi card: trạng thái, tốc độ, song công, IP / gateway / DNS, MAC, Wi-Fi (SSID, băng tần, kênh, tín hiệu, chuẩn bảo mật), driver; card đang ra Internet có dấu ★. Biểu đồ lưu lượng 90 giây. Nút <strong>Đặt IP / DNS…</strong>, <strong>Tắt / Bật card</strong>, <strong>Thao tác khác</strong> (khởi động lại card, xin lại IP, xóa bộ nhớ đệm DNS, đổi hồ sơ Công cộng / Riêng tư, thuộc tính nâng cao, đặt lại TCP/IP).</li>
+<li><strong>Đặt IP / DNS</strong> – <em>Tự động (DHCP)</em> hoặc <em>IP tĩnh</em> (IP, độ dài prefix, gateway); <strong>Kiểm tra IP trùng</strong> ping / ARP trước khi đặt. DNS tự động hoặc chọn sẵn (Cloudflare, Google, Quad9, AdGuard…). Ô <strong>Tự hoàn tác sau 60 giây</strong> (khuyên dùng): áp dụng xong bạn kiểm tra mạng rồi bấm <strong>GIỮ THAY ĐỔI</strong>; mất mạng hoặc không bấm thì cấu hình cũ tự quay lại (kiểu <em>commit confirmed</em> của thiết bị mạng).</li>
+<li><strong>Luồng mạng</strong> – chương trình nào đang kết nối đi đâu: sơ đồ dải (7 chương trình → 7 đích nhiều nhất, còn lại gộp <em>Khác</em>) và bảng kết nối (giao thức, địa chỉ, trạng thái, tiến trình). Độ dày dải = <strong>số kết nối</strong>, chưa phải lưu lượng byte.</li>
+<li><strong>Chia sẻ</strong> – thư mục chia sẻ của máy và quyền (cảnh báo <em>Everyone – Full</em>), ổ mạng đã ánh xạ, SMBv1 / ký số / mã hóa SMB, khám phá mạng theo hồ sơ. Nút bật tìm thiết bị &amp; chia sẻ, xem phiên SMB và tệp đang mở.</li>
+<li><strong>Hồ sơ IP</strong> – lưu nhiều cấu hình IP (công ty, nhà, thiết bị cần IP tĩnh) rồi áp dụng nhanh, cũng có tự hoàn tác.</li>
+<li><strong>Driver</strong> – phiên bản driver card mạng, lỗi thiết bị, link trang hãng; <strong>Tìm trên Windows Update</strong>, <strong>Cài bản đã chọn</strong>, <strong>Quét lại phần cứng</strong>. Thứ tự nên làm: Windows Update → trang hãng máy → trang hãng chip; không tải driver từ trang lạ.</li>
+</ul>
+<blockquote><p>Các thao tác thay đổi hiện chạy bằng PowerShell trên Windows 10+; trên Linux dùng <code>nmcli</code> / <code>ip</code> khi có. Bản mẫu (<code>TNK_DEMO=1</code>) chỉ hiện, không chạy lệnh nào.</p></blockquote>
+<h2 id="19-nhật-ký-thiết-bị-syslog--snmp-trap">19. Nhật ký thiết bị (syslog / SNMP trap)</h2>
+<p><strong>Thẻ Giám sát › Nhật ký thiết bị</strong> biến máy này thành <strong>bộ nhận nhật ký tập trung</strong>: router, switch, tường lửa, NAS, UPS, máy in, điểm phát Wi-Fi… gửi <strong>syslog</strong> (RFC 5424 / RFC 3164, UDP hoặc TCP) và <strong>SNMP trap</strong> (v1, v2c, v3, cả <em>inform</em>) về IP máy này. tNetKit phân loại từng sự kiện, gợi ý <strong>cách xử lý</strong> và gửi cảnh báo qua kênh đã cài ở mục 14.</p>
+<p><strong>Bắt đầu</strong></p>
+<ol>
+<li>Bấm <strong>Cài đặt…</strong> – chọn cổng nhận. Cổng chuẩn: syslog <strong>514</strong>, SNMP trap <strong>162</strong> (mặc định trên Windows). Trên Linux / macOS cổng dưới 1024 cần quyền root nên mặc định là <strong>1514 / 1162</strong> – khi cấu hình thiết bị nhớ điền đúng cổng này.</li>
+<li><strong>Nguồn được phép:</strong> để trống = mọi IP nội bộ; hoặc liệt kê dải / IP (<code>192.168.1.0/24, 10.0.0.1-10.0.0.50</code>). Gói từ địa chỉ khác bị bỏ, không lưu. Mỗi nguồn tối đa 300 gói / giây (chống ngập).</li>
+<li><strong>SNMP:</strong> điền <strong>community</strong> v1 / v2c được chấp nhận (nên đặt chuỗi riêng, không dùng <code>public</code>) và/hoặc <strong>người dùng SNMPv3</strong> (khuyên dùng), mỗi dòng <code>tên;SHA|SHA-256;mật khẩu xác thực;AES|none;mật khẩu mã hoá</code> – mật khẩu từ 8 ký tự. Hỗ trợ HMAC-SHA-96, HMAC-SHA-256 và AES-128; <strong>không</strong> hỗ trợ MD5 / DES (đã lỗi thời). Gói sai community, sai mật khẩu, phát lại đều bị từ chối và ghi lại dòng <em>Bị từ chối</em> để bạn biết.</li>
+<li>Bấm <strong>BẬT NHẬN</strong>. Trên Windows bấm <strong>Mở cổng tường lửa</strong> (xin quyền quản trị một lần, chỉ mở cho mạng Domain / Riêng tư và chỉ cho chương trình tNetKit).</li>
+<li>Trên từng thiết bị, khai báo máy chủ syslog / trap receiver là <strong>IP máy này</strong> và cổng ở bước 1 (VD Cisco: <code>logging host 192.168.1.50 transport udp port 514</code>, <code>snmp-server host 192.168.1.50 version 2c &lt;community&gt;</code>).</li>
+<li>Bấm <strong>Gửi thử</strong> để tự gửi một dòng syslog và một trap tới chính máy này – thấy dòng <em>Tin thử từ tNetKit</em> là bộ nhận đã chạy.</li>
+</ol>
+<p><strong>Danh sách sự kiện:</strong> thời gian, thiết bị (tên đặt trong Kho thiết bị nếu có), loại, mức (<em>severity</em> syslog 0–7), quy tắc, nội dung. Lọc theo chữ / IP, mức và loại. Chọn một dòng để xem chi tiết và <strong>Cách xử lý</strong>. Nút ☰: mở thư mục nhật ký, xuất CSV phần đang lọc, sao chép, đọc lại 7 ngày.</p>
+<p><strong>Quy tắc có sẵn</strong> (theo OID chuẩn của trap và từ khoá phổ biến của các hãng): lỗi mức nghiêm trọng, cổng <em>link down</em> / <em>link up</em>, thiết bị khởi động lại, đăng nhập thất bại, sai community / xác thực SNMP, phần cứng (nguồn, quạt, nhiệt độ), vòng lặp / bão broadcast / MAC flapping, Spanning Tree thay đổi, trùng IP, DHCP cạn địa chỉ, cấu hình thay đổi, VPN rớt, mất láng giềng BGP / OSPF, UPS chạy pin, ổ đĩa / RAID lỗi. Trong <strong>Cài đặt…</strong> thêm <strong>từ khoá cảnh báo</strong> của riêng bạn (mỗi dòng một từ, <code>/biểu thức/</code> = regex) hoặc danh sách <strong>bỏ qua</strong> (vẫn lưu, không cảnh báo).</p>
+<p><strong>Cảnh báo:</strong> bật <em>Gửi cảnh báo qua kênh đã cài</em>, chọn mức (<em>Chú ý trở lên</em> hoặc <em>Chỉ Nghiêm trọng</em>) và thời gian <strong>chống lặp</strong> (cùng thiết bị, cùng quy tắc, cùng nội dung chỉ báo một lần trong N phút). Nhiều sự kiện gần nhau được gộp vào một tin.</p>
+<p><strong>Lưu trữ:</strong> mỗi ngày một tệp <code>logs/devlog-YYYY-MM-DD.jsonl</code> trong thư mục dữ liệu, giữ N ngày và tối đa M MB (Cài đặt…). Nhật ký <strong>chỉ ở trên máy này</strong>, không gửi đi đâu ngoài tin cảnh báo bạn tự cài. Bật / tắt bộ nhận và đổi cài đặt được ghi <code>audit.log</code>. Bộ nhận chạy khi app mở (kể cả thu nhỏ xuống khay); muốn chạy liên tục dùng <code>--agent</code> hoặc <code>--logserver</code> (bản dòng lệnh).</p>
+<blockquote><p>Chưa hỗ trợ: syslog qua TLS (cổng 6514), SNMPv3 MD5 / DES, xác nhận <em>inform</em> v3. Bộ nhận chỉ <strong>nghe</strong>, không hỏi ngược thiết bị.</p></blockquote>
 <footer>Phát triển bởi <b><span class="tin">tin</span><span class="sw">software</span></b> ·
 <a href="https://tinsoftware.net" class="ext" target="_blank">tinsoftware.net</a> · tinsoftware89@gmail.com</footer>
 </main></div><button class="top" title="↑">↑</button>

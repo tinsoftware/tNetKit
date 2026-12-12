@@ -10,7 +10,7 @@ unit tnk_dialogs;
 interface
 
 uses
-  Classes, SysUtils, Forms, Controls, Graphics, StdCtrls, ExtCtrls, tnk_field;
+  Classes, SysUtils, Forms, Controls, Graphics, StdCtrls, ExtCtrls, tnk_field, tnk_ui;
 
 procedure ShowAbout(AOwner: TComponent; OnUpdate: TNotifyEvent = nil; OnGuide: TNotifyEvent = nil);
 { trả về True nếu người dùng bấm LƯU }
@@ -21,6 +21,9 @@ function EditMapNode(AOwner: TComponent; var ALabel, AType, AIp, ANote: string):
 
 { chân hộp thoại cố định (nút Tag = 1 xếp sát lề phải) – dùng chung cho hộp thoại ở unit khác }
 function MakeFooter(F: TForm; W: Integer): TPanel;
+function DlgButton(F: TForm; P: TWinControl; const Cap, Ico: string; K: TBtnKind; X: Integer; Ev: TNotifyEvent): TTnkButton;
+{ chiều cao đoạn chữ khi ngắt dòng theo độ rộng W }
+function WrapH(const Txt: string; AFont: TFont; W: Integer): Integer;
 
 type
   TUpdChoice = (ucLater, ucNow, ucSkip);
@@ -33,7 +36,7 @@ function ShowRestartCountdown(AOwner: TComponent; const Version: string; Seconds
 implementation
 
 uses
-  Math, StrUtils, LCLIntf, tnk_brand, tnk_ui, tnk_i18n, tnk_sys, tnk_combo, tnk_oui, tnk_netmap;
+  Math, StrUtils, LCLIntf, tnk_brand, tnk_i18n, tnk_sys, tnk_combo, tnk_oui, tnk_netmap;
 
 { độ rộng chữ theo phông của nhãn (nhãn chưa hiện thì AutoSize chưa tính được) }
 function TextW(const Txt: string; AFont: TFont): Integer;

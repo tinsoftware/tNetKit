@@ -10,8 +10,8 @@ LI	Windows Defender / phần mềm diệt virus có thể hỏi khi quét lần 
 P	Lần đầu mở, ô **Dải quét** đã điền sẵn dải mạng của máy bạn (VD `192.168.1.0/24`). Bấm **QUÉT** là chạy.
 H2	2-màn-hình-chính	2. Màn hình chính
 LI	**Thanh đầu** (góc phải): Ngôn ngữ · Cỡ chữ · Hướng dẫn (F1) · Giới thiệu · Cài đặt. Khi có bản mới, nút **Có bản mới** hiện ở đầu dãy nút.
-LI	**Thanh quét:** ô **Dải quét**, ô **Cổng**, nút **QUÉT** (bấm lần nữa để dừng), **Xuất báo cáo**, nút **Card mạng**.
-LI	**Hàng thẻ:** Quét mạng · Kho thiết bị · Sơ đồ mạng · Giám sát · An toàn · Công cụ · Lịch sử · Cài đặt.
+LI	**Thanh quét:** ô **Dải quét**, ô **Cổng**, nút **QUÉT** (bấm lần nữa để dừng), **Xuất báo cáo**, nút **Card mạng** (mở thẻ **Máy này**, mục 18).
+LI	**Hàng thẻ:** Quét mạng · Kho thiết bị · Sơ đồ mạng · Giám sát · An toàn · Máy này · Công cụ · Lịch sử · Cài đặt.
 LI	**Thanh trạng thái** (dưới cùng): trạng thái, thanh tiến độ khi đang quét.
 P	Phím tắt: **F5** quét · **Esc** dừng · **Ctrl+F** lọc · **F2** đặt tên thiết bị · **F1** hướng dẫn mục đang xem · **Ctrl+,** cài đặt.
 H2	3-quét-mạng	3. Quét mạng
@@ -25,6 +25,7 @@ OL	3.	Bấm **QUÉT** (F5). Thiết bị hiện dần trong bảng khi được 
 P	Mỗi lần quét tối đa 65.536 địa chỉ. Mạng /24 thường quét xong trong 5–15 giây.
 P	**Cách tNetKit tìm thiết bị:** ping ICMP → thử kết nối một số cổng TCP thông dụng (máy chặn ping vẫn tìm được) → đọc bảng ARP để lấy địa chỉ MAC (chỉ máy cùng mạng LAN) → hỏi tên NetBIOS (máy Windows, NAS) và tên DNS → tra nhà sản xuất theo MAC.
 P	Nhấp phải vào một thiết bị để: mở trang quản trị web, Remote Desktop, SSH, mở thư mục chia sẻ, quét cổng, ping liên tục, bật máy từ xa (Wake-on-LAN), đặt tên & ghi chú, sao chép IP / MAC / cả dòng.
+P	**Tổng quan mạng (sau khi quét):** quét xong, khung **Tổng quan mạng** hiện bên phải bảng (bấm nút **Tổng quan mạng** trên thanh để ẩn / hiện). Khung gom mọi điều tNetKit biết về mạng đang dùng: subnet & số thiết bị, card mạng đang ra mạng (tốc độ, song công, Wi-Fi), router / gateway (model qua UPnP, kết nối WAN, cổng quản trị), máy chủ DHCP, DNS (của router, công cộng hay nội bộ), NAT (NAT kép, CGNAT của nhà mạng), cổng mở ra Internet qua UPnP, tường lửa & hồ sơ mạng, VPN, IPv6 và dịch vụ cũ / rủi ro trong mạng. Phần **Phát hiện** xếp theo mức (Rủi ro · Cảnh báo · Thông tin); chọn một dòng để xem cách xử lý. Nút **Kiểm tra Internet** hỏi IP công cộng (api.ipify.org) để biết có NAT kép / CGNAT – chỉ chạy khi bạn bấm. **Sao chép** để dán cho đồng nghiệp hoặc trợ lý AI.
 H2	4-đọc-kết-quả-quét	4. Đọc kết quả quét
 TR	Cột	Ý nghĩa
 TR	Địa chỉ IP	**Màu xanh** = thiết bị lần đầu thấy (chưa có trong Kho thiết bị)
@@ -48,7 +49,7 @@ LI	**Ping** – ping liên tục một máy, thống kê mất gói và độ tr
 LI	**Quét cổng** – quét một máy với danh sách cổng tùy chọn: `common`, `quick`, `all`, hoặc `22,80,443,8000-8100`. Bật **Đọc banner** để xem phiên bản dịch vụ (SSH, máy chủ web…).
 LI	**Máy tính subnet** – nhập `192.168.1.10/24` hoặc `10.0.0.1 255.255.0.0`: địa chỉ mạng, broadcast, dải máy, số máy.
 LI	**Wake-on-LAN** – bật máy tính từ xa bằng MAC. Máy cần cắm dây mạng và bật Wake-on-LAN trong BIOS.
-LI	**Card mạng** – IP, mặt nạ, gateway, MAC của các card mạng trên máy này.
+LI	**Card mạng** – đã chuyển sang thẻ **Máy này** (mục 18), kèm chẩn đoán, đặt IP / DNS, driver.
 LI	**Traceroute / MTR** – đường đi tới một máy qua từng router (chặng), MTR đo mất gói & độ trễ từng chặng qua nhiều vòng.
 LI	**Tra DNS** – bản ghi A, AAAA, MX, TXT, NS, CNAME, SOA, SRV, CAA (gõ IP để tra tên ngược); chọn máy chủ DNS riêng nếu cần.
 LI	**SSL/TLS** – chứng chỉ (ai cấp, hết hạn ngày nào, tên miền khớp chưa), phiên bản TLS. Từ thẻ Quét mạng: nhấp phải › Kiểm tra SSL/TLS.
@@ -89,7 +90,7 @@ P	Đơn vị, người lập và các phần đã chọn được nhớ cho lầ
 H2	11-bản-dòng-lệnh	11. Bản dòng lệnh
 P	`tNetKit-cli` (Linux: `tnkcli`) chạy không cần cửa sổ – dùng cho máy chủ, lịch quét định kỳ. Xem [huong-dan-dong-lenh.md](huong-dan-dong-lenh.md) hoặc nút **Dòng lệnh** trong cửa sổ Hướng dẫn.
 H2	12-xử-lý-sự-cố	12. Xử lý sự cố
-LI	**Không thấy thiết bị nào:** kiểm tra đúng dải mạng (nút **Card mạng**); máy đang dùng VPN có thể đi sai đường; tăng thời gian chờ.
+LI	**Không thấy thiết bị nào:** kiểm tra đúng dải mạng (nút **Card mạng**, hoặc **Máy này › Tổng quan & chẩn đoán**); máy đang dùng VPN có thể đi sai đường; tăng thời gian chờ.
 LI	**Thiếu thiết bị biết chắc đang bật:** thiết bị chặn ping và đóng mọi cổng (điện thoại ngủ, máy bật tường lửa chặt) – trên Windows, thiết bị cùng mạng LAN vẫn được tìm qua ARP. Thử quét lại.
 LI	**Không có MAC:** thiết bị ở mạng khác (sau router) – đây là giới hạn của mạng, không phải lỗi.
 LI	**Nhà sản xuất là "MAC ngẫu nhiên":** điện thoại / laptop bật địa chỉ riêng tư Wi-Fi. Đặt tên trong Kho thiết bị để nhận ra.
@@ -100,7 +101,8 @@ P	**Có cần Npcap / WinPcap không?** Không. tNetKit dùng chức năng mạn
 P	**Dữ liệu lưu ở đâu?** Trong thư mục dữ liệu (Cài đặt › Phạm vi & nhật ký › Thư mục dữ liệu): `settings.json`, `inventory.json` (kho thiết bị), `history/` (các lần quét), `audit.log`. Không gửi đi đâu.
 P	**Loại thiết bị đoán sai?** Việc đoán dựa trên cổng mở và nhà sản xuất nên có thể sai – đặt tên và nhóm trong Kho thiết bị.
 H2	14-giám-sát--cảnh-báo	14. Giám sát & cảnh báo
-P	**Thẻ Giám sát** theo dõi liên tục những máy quan trọng (router, máy chủ, camera, trang web nội bộ):
+P	**Thẻ Giám sát** có 2 trang: **Giám sát kết nối** (dưới đây) và **Nhật ký thiết bị** – nhận syslog / SNMP trap (mục 19).
+P	**Giám sát kết nối** theo dõi liên tục những máy quan trọng (router, máy chủ, camera, trang web nội bộ):
 LI	Gõ **mục tiêu**: `192.168.1.1` (ping) · `192.168.1.10:3389` (cổng TCP) · `https://intranet.congty.local` (trang web), đặt tên và chu kỳ kiểm tra (giây) rồi bấm **Thêm**. Từ thẻ Quét mạng: nhấp phải thiết bị › **Thêm vào giám sát**.
 LI	Bảng hiện trạng thái *Hoạt động* / *Mất kết nối*, độ trễ gần đây, tỉ lệ hoạt động. **Kiểm tra ngay**, **Tạm dừng / chạy**, **Xóa**.
 LI	Một mục chỉ bị coi là mất kết nối khi lỗi **nhiều lần liền** (tránh báo nhầm), có lại ngay lần đầu trả lời.
@@ -137,3 +139,27 @@ LI2	*Vừa:* Văn phòng + camera giám sát · Quán cà phê / khách sạn �
 LI2	*Phức tạp:* Phòng máy chủ ảo hoá + đám mây · Máy chủ công khai (vùng DMZ) · Trụ sở + chi nhánh qua VPN · Mạng doanh nghiệp 3 lớp (core – phân phối – truy cập).
 P	Mẫu chỉ có thiết bị, dây và ghi chú vai trò, **không có địa chỉ IP** – sửa tên, IP theo mạng của bạn, hoặc bấm **Cập nhật từ lần quét** để ghép thiết bị thật vào.
 P	Mỗi sơ đồ là một tệp JSON trong thư mục `maps` của thư mục dữ liệu app (sơ đồ cũ `netmap.json` tự chuyển thành `maps/main.json`) – không gửi đi đâu. Bản web tNetKit cũng có danh sách sơ đồ và cùng bộ mẫu.
+H2	18-máy-này	18. Máy này
+P	Thẻ **Máy này** gom các việc trên chính máy tính đang chạy tNetKit, chia 6 trang (cột trái). Nút **Card mạng** trên thanh quét mở trang Card mạng. Mọi thao tác **đọc** không cần quyền quản trị; thao tác **thay đổi** cấu hình đều hỏi lại, hiện đúng lệnh sẽ chạy, rồi mới xin quyền (Windows: UAC; Linux: pkexec) – từng lần, không chạy app bằng quyền quản trị. Mỗi thao tác ghi `audit.log`.
+LI	**Tổng quan & chẩn đoán** – chẩn đoán từng lớp như kỹ thuật viên: card mạng (lớp vật lý / liên kết) → IP & DHCP → gateway → DNS → Internet → trang đăng nhập Wi-Fi (captive portal) → IP công cộng. Sơ đồ đường đi *máy này → card → router → Internet → dịch vụ* tô màu theo kết quả, kèm độ trễ. Chọn một bước để xem chi tiết và **cách xử lý**; bước có cách sửa an toàn hiện nút (VD *Dùng DNS 1.1.1.1*, *Xin lại IP*). Tắt **Kiểm tra cả Internet** để chỉ kiểm tra trong mạng nội bộ. **Báo cáo** lưu trang HTML.
+LI	**Card mạng** – mọi card: trạng thái, tốc độ, song công, IP / gateway / DNS, MAC, Wi-Fi (SSID, băng tần, kênh, tín hiệu, chuẩn bảo mật), driver; card đang ra Internet có dấu ★. Biểu đồ lưu lượng 90 giây. Nút **Đặt IP / DNS…**, **Tắt / Bật card**, **Thao tác khác** (khởi động lại card, xin lại IP, xóa bộ nhớ đệm DNS, đổi hồ sơ Công cộng / Riêng tư, thuộc tính nâng cao, đặt lại TCP/IP).
+LI	**Đặt IP / DNS** – *Tự động (DHCP)* hoặc *IP tĩnh* (IP, độ dài prefix, gateway); **Kiểm tra IP trùng** ping / ARP trước khi đặt. DNS tự động hoặc chọn sẵn (Cloudflare, Google, Quad9, AdGuard…). Ô **Tự hoàn tác sau 60 giây** (khuyên dùng): áp dụng xong bạn kiểm tra mạng rồi bấm **GIỮ THAY ĐỔI**; mất mạng hoặc không bấm thì cấu hình cũ tự quay lại (kiểu *commit confirmed* của thiết bị mạng).
+LI	**Luồng mạng** – chương trình nào đang kết nối đi đâu: sơ đồ dải (7 chương trình → 7 đích nhiều nhất, còn lại gộp *Khác*) và bảng kết nối (giao thức, địa chỉ, trạng thái, tiến trình). Độ dày dải = **số kết nối**, chưa phải lưu lượng byte.
+LI	**Chia sẻ** – thư mục chia sẻ của máy và quyền (cảnh báo *Everyone – Full*), ổ mạng đã ánh xạ, SMBv1 / ký số / mã hóa SMB, khám phá mạng theo hồ sơ. Nút bật tìm thiết bị & chia sẻ, xem phiên SMB và tệp đang mở.
+LI	**Hồ sơ IP** – lưu nhiều cấu hình IP (công ty, nhà, thiết bị cần IP tĩnh) rồi áp dụng nhanh, cũng có tự hoàn tác.
+LI	**Driver** – phiên bản driver card mạng, lỗi thiết bị, link trang hãng; **Tìm trên Windows Update**, **Cài bản đã chọn**, **Quét lại phần cứng**. Thứ tự nên làm: Windows Update → trang hãng máy → trang hãng chip; không tải driver từ trang lạ.
+Q	i	Các thao tác thay đổi hiện chạy bằng PowerShell trên Windows 10+; trên Linux dùng `nmcli` / `ip` khi có. Bản mẫu (`TNK_DEMO=1`) chỉ hiện, không chạy lệnh nào.
+H2	19-nhật-ký-thiết-bị-syslog--snmp-trap	19. Nhật ký thiết bị (syslog / SNMP trap)
+P	**Thẻ Giám sát › Nhật ký thiết bị** biến máy này thành **bộ nhận nhật ký tập trung**: router, switch, tường lửa, NAS, UPS, máy in, điểm phát Wi-Fi… gửi **syslog** (RFC 5424 / RFC 3164, UDP hoặc TCP) và **SNMP trap** (v1, v2c, v3, cả *inform*) về IP máy này. tNetKit phân loại từng sự kiện, gợi ý **cách xử lý** và gửi cảnh báo qua kênh đã cài ở mục 14.
+P	**Bắt đầu**
+OL	1.	Bấm **Cài đặt…** – chọn cổng nhận. Cổng chuẩn: syslog **514**, SNMP trap **162** (mặc định trên Windows). Trên Linux / macOS cổng dưới 1024 cần quyền root nên mặc định là **1514 / 1162** – khi cấu hình thiết bị nhớ điền đúng cổng này.
+OL	2.	**Nguồn được phép:** để trống = mọi IP nội bộ; hoặc liệt kê dải / IP (`192.168.1.0/24, 10.0.0.1-10.0.0.50`). Gói từ địa chỉ khác bị bỏ, không lưu. Mỗi nguồn tối đa 300 gói / giây (chống ngập).
+OL	3.	**SNMP:** điền **community** v1 / v2c được chấp nhận (nên đặt chuỗi riêng, không dùng `public`) và/hoặc **người dùng SNMPv3** (khuyên dùng), mỗi dòng `tên;SHA|SHA-256;mật khẩu xác thực;AES|none;mật khẩu mã hoá` – mật khẩu từ 8 ký tự. Hỗ trợ HMAC-SHA-96, HMAC-SHA-256 và AES-128; **không** hỗ trợ MD5 / DES (đã lỗi thời). Gói sai community, sai mật khẩu, phát lại đều bị từ chối và ghi lại dòng *Bị từ chối* để bạn biết.
+OL	4.	Bấm **BẬT NHẬN**. Trên Windows bấm **Mở cổng tường lửa** (xin quyền quản trị một lần, chỉ mở cho mạng Domain / Riêng tư và chỉ cho chương trình tNetKit).
+OL	5.	Trên từng thiết bị, khai báo máy chủ syslog / trap receiver là **IP máy này** và cổng ở bước 1 (VD Cisco: `logging host 192.168.1.50 transport udp port 514`, `snmp-server host 192.168.1.50 version 2c <community>`).
+OL	6.	Bấm **Gửi thử** để tự gửi một dòng syslog và một trap tới chính máy này – thấy dòng *Tin thử từ tNetKit* là bộ nhận đã chạy.
+P	**Danh sách sự kiện:** thời gian, thiết bị (tên đặt trong Kho thiết bị nếu có), loại, mức (*severity* syslog 0–7), quy tắc, nội dung. Lọc theo chữ / IP, mức và loại. Chọn một dòng để xem chi tiết và **Cách xử lý**. Nút ☰: mở thư mục nhật ký, xuất CSV phần đang lọc, sao chép, đọc lại 7 ngày.
+P	**Quy tắc có sẵn** (theo OID chuẩn của trap và từ khoá phổ biến của các hãng): lỗi mức nghiêm trọng, cổng *link down* / *link up*, thiết bị khởi động lại, đăng nhập thất bại, sai community / xác thực SNMP, phần cứng (nguồn, quạt, nhiệt độ), vòng lặp / bão broadcast / MAC flapping, Spanning Tree thay đổi, trùng IP, DHCP cạn địa chỉ, cấu hình thay đổi, VPN rớt, mất láng giềng BGP / OSPF, UPS chạy pin, ổ đĩa / RAID lỗi. Trong **Cài đặt…** thêm **từ khoá cảnh báo** của riêng bạn (mỗi dòng một từ, `/biểu thức/` = regex) hoặc danh sách **bỏ qua** (vẫn lưu, không cảnh báo).
+P	**Cảnh báo:** bật *Gửi cảnh báo qua kênh đã cài*, chọn mức (*Chú ý trở lên* hoặc *Chỉ Nghiêm trọng*) và thời gian **chống lặp** (cùng thiết bị, cùng quy tắc, cùng nội dung chỉ báo một lần trong N phút). Nhiều sự kiện gần nhau được gộp vào một tin.
+P	**Lưu trữ:** mỗi ngày một tệp `logs/devlog-YYYY-MM-DD.jsonl` trong thư mục dữ liệu, giữ N ngày và tối đa M MB (Cài đặt…). Nhật ký **chỉ ở trên máy này**, không gửi đi đâu ngoài tin cảnh báo bạn tự cài. Bật / tắt bộ nhận và đổi cài đặt được ghi `audit.log`. Bộ nhận chạy khi app mở (kể cả thu nhỏ xuống khay); muốn chạy liên tục dùng `--agent` hoặc `--logserver` (bản dòng lệnh).
+Q	i	Chưa hỗ trợ: syslog qua TLS (cổng 6514), SNMPv3 MD5 / DES, xác nhận *inform* v3. Bộ nhận chỉ **nghe**, không hỏi ngược thiết bị.

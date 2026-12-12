@@ -14,7 +14,7 @@ implementation
 uses
   {$IFDEF UNIX}BaseUnix,{$ENDIF} Classes, SysUtils, StrUtils, Math, tnk_brand, tnk_sys, tnk_i18n, tnk_types, tnk_net,
   tnk_sock, tnk_ports, tnk_scan, tnk_model, tnk_oui, tnk_update, tnk_watch, tnk_jobs, tnk_monitor, tnk_topo, tnk_mcp,
-  tnk_serve, tnk_clitools, tnk_report, tnk_maplib;
+  tnk_serve, tnk_clitools, tnk_hostcli, tnk_logcli, tnk_logrecv, tnk_report, tnk_maplib;
 
 function HasOpt(const Name: string): Boolean;
 var
@@ -43,7 +43,7 @@ begin
     HasOpt('--version') or HasOpt('--help') or HasOpt('-h') or HasOpt('--check-update') or HasOpt('--mcp') or
     HasOpt('--mcp-config') or HasOpt('--test-alert') or HasOpt('--monitor') or HasOpt('--agent') or HasOpt('--serve') or
     HasOpt('--topology') or HasOpt('--export-inventory') or HasOpt('--import-inventory') or HasOpt('--serve-token') or
-    HasOpt('--alerts') or ExtraCliMode;
+    HasOpt('--alerts') or ExtraCliMode or HostCliMode or LogCliMode;
 end;
 
 procedure Help;
@@ -73,6 +73,8 @@ begin
   WriteLn('  --topology <file.html> [--target <dải>]   ' + _('sơ đồ mạng từ lần quét gần nhất'));  {noi18n}
   WriteLn('  --export-inventory <file.csv> | --import-inventory <file.csv>  ' + _('xuất / nhập kho thiết bị'));  {noi18n}
   ExtraHelp;
+  HostHelp;
+  LogHelp;
   WriteLn;
   WriteLn(_('Tùy chọn khi quét:'));
   WriteLn('  --port-list quick|common|all|22,80,443   ' + _('cổng cần quét (mặc định quick; none = không quét cổng)'));  {noi18n}
@@ -420,9 +422,15 @@ var
   j: TScanJob;
   r: TScanResult;
   al: TAlertArray;
+  logs: TLogServer;
+  lev: TLogEventArray;
+  lastLog: Int64;
+  i: Integer;
 begin
   HookStop;
   th := nil;
+  logs := nil;
+  lastLog := 0;
   if Serve and not StartServe(th) then
   begin
     th.Free;
@@ -437,6 +445,18 @@ begin
     WriteLn(Format(_('Đang chạy nền: giám sát %d mục'), [Monitors.Count]) +
       IfThen(target <> '', Format(_(', quét %s mỗi %d phút'), [target, every]), '') + '. ' + _('Ctrl+C để dừng.'));
     AuditLog('agent', target + ' every=' + IntToStr(every) + ' (cli)');
+    { nhận syslog / SNMP trap khi đã bật trong Cài đặt }
+    if Store.Settings.LogOn then
+    begin
+      logs := TLogServer.Create(Store.Settings);
+      if logs.ListenText <> '' then
+      begin
+        WriteLn(_('Đang nhận nhật ký thiết bị: ') + logs.ListenText);
+        AuditLog('log-server', logs.ListenText + ' (agent)');   {noi18n}
+      end;
+      if logs.ErrorText <> '' then
+        WriteLn(logs.ErrorText);
+    end;
   end
   else
     WriteLn(_('Ctrl+C để dừng.'));
@@ -446,6 +466,17 @@ begin
       Sleep(500);
       if not Agent then
         Continue;
+      if logs <> nil then
+      begin
+        { in sự kiện từ mức Chú ý (cảnh báo do bộ nhận tự gửi, đã chống lặp) }
+        lev := logs.Snapshot(lastLog, 0);
+        for i := 0 to High(lev) do
+        begin
+          if lev[i].Level >= 1 then
+            WriteLn(EventLine(lev[i]));
+          lastLog := lev[i].Id;
+        end;
+      end;
       al := MonitorAlerts;
       if Length(al) > 0 then
       begin
@@ -485,6 +516,7 @@ begin
       Monitors.Stop;
       Monitors.Save;
     end;
+    logs.Free;
     if th <> nil then
     begin
       // máy chủ HTTP chặn trong Accept – kết thúc cùng tiến trình
@@ -797,6 +829,10 @@ begin
     Result := CmdInvImport
   else if ExtraCliMode then
     Result := RunExtraCli
+  else if HostCliMode then
+    Result := RunHostCli
+  else if LogCliMode then
+    Result := RunLogCli
   else if HasOpt('--check-update') then
   begin
     u := CheckForUpdate;

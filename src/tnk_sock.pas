@@ -67,6 +67,15 @@ function UdpRecvFrom(S: TSock; TimeoutMs: Integer; out FromIp: TIPv4; out FromPo
 { TTL gói multicast (mặc định hệ thống 1) }
 procedure UdpSetMulticastTtl(S: TSock; Ttl: Integer);
 
+{ máy chủ nhận (syslog / SNMP trap): mở cổng nghe UDP / TCP trên BindIp (0 = mọi card). BAD_SOCK + Err khi lỗi
+  (cổng đang bị chiếm, cổng < 1024 cần quyền trên Linux / macOS) }
+function UdpBind(BindIp: TIPv4; Port: Word; out Err: string): TSock;
+function TcpListen(BindIp: TIPv4; Port: Word; out Err: string): TSock;
+{ chờ tối đa TimeoutMs có kết nối mới; BAD_SOCK nếu không có }
+function TcpAccept(L: TSock; TimeoutMs: Integer; out FromIp: TIPv4): TSock;
+{ đọc phần dữ liệu đang có (chờ tối đa TimeoutMs). Closed = đầu kia đã đóng / lỗi }
+function SockRecvAvail(S: TSock; TimeoutMs: Integer; out Closed: Boolean): RawByteString;
+
 implementation
 
 uses
@@ -1036,6 +1045,155 @@ begin
   {$ELSE}
   fpSetSockOpt(S, IPPROTO_IP, {$IFDEF DARWIN}10{$ELSE}33{$ENDIF} {IP_MULTICAST_TTL}, @v, SizeOf(v));
   {$ENDIF}
+end;
+
+{ ---------- máy chủ nhận: bind / listen / accept ---------- }
+
+function LastSockErr: Integer;
+begin
+  {$IFDEF WINDOWS}
+  Result := WSAGetLastError;
+  {$ELSE}
+  Result := fpgeterrno;
+  {$ENDIF}
+end;
+
+function BindErrText(E: Integer; Port: Word): string;
+begin
+  {$IFDEF WINDOWS}
+  if (E = WSAEADDRINUSE) or (E = WSAEACCES) then
+    Result := Format('port %d in use / access denied (error %d)', [Port, E])  {noi18n}
+  else
+    Result := Format('socket error %d', [E]);  {noi18n}
+  {$ELSE}
+  if E = ESysEADDRINUSE then
+    Result := Format('port %d in use (EADDRINUSE)', [Port])  {noi18n}
+  else if E = ESysEACCES then
+    Result := Format('port %d needs root (EACCES) – use a port >= 1024', [Port])  {noi18n}
+  else
+    Result := Format('socket error %d', [E]);  {noi18n}
+  {$ENDIF}
+end;
+
+function BindSock(S: TSock; BindIp: TIPv4; Port: Word; out Err: string): Boolean;
+var
+  a: TSockAddrIn;
+  one: LongInt;
+begin
+  a := MakeAddr(BindIp, Port);
+  one := 1;
+  {$IFDEF WINDOWS}
+  Result := bind(S, PSockAddr(@a)^, SizeOf(a)) = 0;
+  {$ELSE}
+  fpSetSockOpt(S, SOL_SOCKET, SO_REUSEADDR, @one, SizeOf(one));
+  Result := fpBind(S, @a, SizeOf(a)) = 0;
+  {$ENDIF}
+  if Result then
+    Err := ''
+  else
+    Err := BindErrText(LastSockErr, Port);
+  if one = 0 then;
+end;
+
+function UdpBind(BindIp: TIPv4; Port: Word; out Err: string): TSock;
+var
+  sz: LongInt;
+begin
+  Result := UdpSock;
+  if Result = BAD_SOCK then
+  begin
+    Err := 'socket()';  {noi18n}
+    Exit;
+  end;
+  sz := 1 shl 20;   // bộ đệm nhận 1 MB – chịu được loạt gói dồn
+  {$IFDEF WINDOWS}
+  setsockopt(Result, SOL_SOCKET, SO_RCVBUF, @sz, SizeOf(sz));
+  {$ELSE}
+  fpSetSockOpt(Result, SOL_SOCKET, SO_RCVBUF, @sz, SizeOf(sz));
+  {$ENDIF}
+  if not BindSock(Result, BindIp, Port, Err) then
+  begin
+    CloseSock(Result);
+    Result := BAD_SOCK;
+  end;
+end;
+
+function TcpListen(BindIp: TIPv4; Port: Word; out Err: string): TSock;
+begin
+  SockInit;
+  {$IFDEF WINDOWS}
+  Result := socket(AF_INET, SOCK_STREAM, IPPROTO_TCP);
+  {$ELSE}
+  Result := fpSocket(AF_INET, SOCK_STREAM, 0);
+  {$ENDIF}
+  if Result = BAD_SOCK then
+  begin
+    Err := 'socket()';  {noi18n}
+    Exit;
+  end;
+  if not BindSock(Result, BindIp, Port, Err) then
+  begin
+    CloseSock(Result);
+    Result := BAD_SOCK;
+    Exit;
+  end;
+  {$IFDEF WINDOWS}
+  if listen(Result, 16) <> 0 then
+  {$ELSE}
+  if fpListen(Result, 16) <> 0 then
+  {$ENDIF}
+  begin
+    Err := BindErrText(LastSockErr, Port);
+    CloseSock(Result);
+    Result := BAD_SOCK;
+  end;
+end;
+
+function TcpAccept(L: TSock; TimeoutMs: Integer; out FromIp: TIPv4): TSock;
+var
+  a: TSockAddrIn;
+  {$IFDEF WINDOWS}
+  al: LongInt;
+  {$ELSE}
+  al: TSockLen;
+  {$ENDIF}
+begin
+  Result := BAD_SOCK;
+  FromIp := 0;
+  if (L = BAD_SOCK) or not WaitSock(L, False, TimeoutMs) then
+    Exit;
+  FillChar(a, SizeOf(a), 0);
+  al := SizeOf(a);
+  {$IFDEF WINDOWS}
+  Result := accept(L, PSockAddr(@a), @al);
+  {$ELSE}
+  Result := fpAccept(L, @a, @al);
+  {$ENDIF}
+  if Result <> BAD_SOCK then
+    FromIp := BEtoN(LongWord(a.sin_addr.s_addr));
+end;
+
+function SockRecvAvail(S: TSock; TimeoutMs: Integer; out Closed: Boolean): RawByteString;
+var
+  buf: array[0..8191] of AnsiChar;
+  n: Integer;
+begin
+  Result := '';
+  Closed := False;
+  if not WaitSock(S, False, TimeoutMs) then
+    Exit;
+  {$IFDEF WINDOWS}
+  n := recv(S, buf, SizeOf(buf), 0);
+  {$ELSE}
+  n := fpRecv(S, @buf, SizeOf(buf), 0);
+  {$ENDIF}
+  if n <= 0 then
+  begin
+    Closed := True;
+    Exit;
+  end;
+  SetLength(Result, n);
+  Move(buf, Result[1], n);
 end;
 
 end.

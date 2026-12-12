@@ -70,7 +70,9 @@ footer{margin-top:48px;padding-top:14px;border-top:1px solid var(--line);color:v
 <a href="#14-monitoring--alerts">14. Monitoring &amp; alerts</a>
 <a href="#15-security-check">15. Security check</a>
 <a href="#16-ai-assistant-mcp--server">16. AI assistant, MCP &amp; server</a>
-<a href="#17-network-map">17. Network map</a></nav>
+<a href="#17-network-map">17. Network map</a>
+<a href="#18-this-computer">18. This computer</a>
+<a href="#19-device-logs-syslog--snmp-trap">19. Device logs (syslog / SNMP trap)</a></nav>
 <main><h1 id="tnetkit-user-guide">tNetKit User Guide</h1>
 <p><strong>tNetKit</strong> scans your local network to see <strong>which devices are online</strong>: IP address, host name, MAC address, vendor, device type (router, PC, printer, camera, NAS…) and <strong>open service ports</strong>. Every scan is saved so you can <strong>compare it with the previous one</strong>: new devices, devices gone, IP changes, port changes. Results export to an <strong>HTML report</strong> you can print or send.</p>
 <p>No extra drivers (Npcap, WinPcap) and no administrator rights are needed.</p>
@@ -86,8 +88,8 @@ footer{margin-top:48px;padding-top:14px;border-top:1px solid var(--line);color:v
 <h2 id="2-main-window">2. Main window</h2>
 <ul>
 <li><strong>Header</strong> (right): Language · Text size · Guide (F1) · About · Settings. When an update exists, <strong>Update available</strong> appears first.</li>
-<li><strong>Scan bar:</strong> <strong>Range</strong>, <strong>Ports</strong>, <strong>SCAN</strong> (press again to stop), <strong>Export report</strong>, <strong>Network adapters</strong>.</li>
-<li><strong>Tabs:</strong> Scan · Inventory · Network map · Monitoring · Security · Tools · History · Settings.</li>
+<li><strong>Scan bar:</strong> <strong>Range</strong>, <strong>Ports</strong>, <strong>SCAN</strong> (press again to stop), <strong>Export report</strong>, <strong>Network adapters</strong> (opens the <strong>This computer</strong> tab, section 18).</li>
+<li><strong>Tabs:</strong> Scan · Inventory · Network map · Monitoring · Security · This computer · Tools · History · Settings.</li>
 <li><strong>Status bar:</strong> status text and progress while scanning.</li>
 </ul>
 <p>Shortcuts: <strong>F5</strong> scan · <strong>Esc</strong> stop · <strong>Ctrl+F</strong> filter · <strong>F2</strong> name a device · <strong>F1</strong> guide for the current tab · <strong>Ctrl+,</strong> settings.</p>
@@ -105,6 +107,7 @@ footer{margin-top:48px;padding-top:14px;border-top:1px solid var(--line);color:v
 <p>Up to 65,536 addresses per scan. A /24 usually finishes in 5–15 seconds.</p>
 <p><strong>How devices are found:</strong> ICMP ping → TCP connect to a few common ports (finds hosts that block ping) → ARP table for MAC addresses (same LAN only) → NetBIOS and DNS names → vendor lookup by MAC.</p>
 <p>Right-click a device to open its web admin page, Remote Desktop, SSH, its shared folders, scan its ports, ping it, wake it (Wake-on-LAN), name it, or copy IP / MAC / the whole row.</p>
+<p><strong>Network summary (after a scan):</strong> when a scan finishes, the <strong>Network summary</strong> pane opens to the right of the table (the <strong>Network summary</strong> button shows / hides it). It gathers everything tNetKit knows about the current network: subnet and device count, the adapter in use (speed, duplex, Wi-Fi), router / gateway (model via UPnP, WAN connection, admin ports), DHCP server, DNS (router, public or internal), NAT (double NAT, carrier-grade NAT), ports opened to the Internet via UPnP, firewall and network profile, VPN, IPv6 and legacy / risky services on the network. <strong>Findings</strong> are ranked (Risk · Warning · Info); select one to see how to fix it. <strong>Check Internet</strong> asks for your public IP (api.ipify.org) to detect double NAT / CGNAT – only when you click. <strong>Copy</strong> to paste it for a colleague or an AI assistant.</p>
 <h2 id="4-reading-the-results">4. Reading the results</h2>
 <div class="tbl"><table><thead><tr><th>Column</th><th>Meaning</th></tr></thead><tbody>
 <tr><td>IP address</td><td><strong>Blue</strong> = seen for the first time (not yet in the Inventory)</td></tr>
@@ -131,7 +134,7 @@ footer{margin-top:48px;padding-top:14px;border-top:1px solid var(--line);color:v
 <li><strong>Port scan</strong> – one host with a custom list: <code>common</code>, <code>quick</code>, <code>all</code> or <code>22,80,443,8000-8100</code>. <strong>Read banners</strong> shows service versions.</li>
 <li><strong>Subnet calculator</strong> – <code>192.168.1.10/24</code> or <code>10.0.0.1 255.255.0.0</code>: network, broadcast, host range, host count.</li>
 <li><strong>Wake-on-LAN</strong> – power on a PC by MAC. It must be wired and have Wake-on-LAN enabled in BIOS.</li>
-<li><strong>Network adapters</strong> – IP, mask, gateway and MAC of this computer's adapters.</li>
+<li><strong>Network adapters</strong> – moved to the <strong>This computer</strong> tab (section 18), together with diagnosis, IP / DNS settings and drivers.</li>
 <li><strong>Traceroute / MTR</strong> – the path to a host router by router (hops); MTR measures loss and latency per hop over several rounds.</li>
 <li><strong>DNS lookup</strong> – A, AAAA, MX, TXT, NS, CNAME, SOA, SRV, CAA records (enter an IP for a reverse lookup); optional custom DNS server.</li>
 <li><strong>SSL/TLS</strong> – certificate (issuer, expiry, name match) and TLS version. From the Scan tab: right-click › Check SSL/TLS.</li>
@@ -184,7 +187,7 @@ footer{margin-top:48px;padding-top:14px;border-top:1px solid var(--line);color:v
 <p><code>tNetKit-cli</code> (Linux: <code>tnkcli</code>) runs without a window – for servers and scheduled scans. See <a href="huong-dan-dong-lenh.html">huong-dan-dong-lenh.md</a> or the <strong>Command line</strong> button in the Guide window.</p>
 <h2 id="12-troubleshooting">12. Troubleshooting</h2>
 <ul>
-<li><strong>No devices found:</strong> check the range (<strong>Network adapters</strong> button); an active VPN may route traffic elsewhere; raise the timeout.</li>
+<li><strong>No devices found:</strong> check the range (<strong>Network adapters</strong> button, or <strong>This computer › Overview &amp; diagnosis</strong>); an active VPN may route traffic elsewhere; raise the timeout.</li>
 <li><strong>A device you know is on is missing:</strong> it blocks ping and closes every port (sleeping phone, strict firewall) – on Windows, same-LAN devices are still found via ARP. Scan again.</li>
 <li><strong>No MAC:</strong> the device is behind a router – a network limitation, not a bug.</li>
 <li><strong>Vendor is "Random MAC":</strong> Wi-Fi privacy address. Name it in the Inventory.</li>
@@ -196,7 +199,8 @@ footer{margin-top:48px;padding-top:14px;border-top:1px solid var(--line);color:v
 <p><strong>Where is data stored?</strong> In the data folder (Settings › Scope &amp; audit › Data folder): <code>settings.json</code>, <code>inventory.json</code>, <code>history/</code>, <code>audit.log</code>. Nothing is sent anywhere.</p>
 <p><strong>Wrong device type?</strong> Types are guessed from ports and vendor – set a name and group in the Inventory.</p>
 <h2 id="14-monitoring--alerts">14. Monitoring &amp; alerts</h2>
-<p>The <strong>Monitoring</strong> tab keeps watching important hosts (router, servers, cameras, intranet sites):</p>
+<p>The <strong>Monitoring</strong> tab has 2 pages: <strong>Connection monitoring</strong> (below) and <strong>Device logs</strong> – syslog / SNMP trap receiver (section 19).</p>
+<p><strong>Connection monitoring</strong> keeps watching important hosts (router, servers, cameras, intranet sites):</p>
 <ul>
 <li>Enter a <strong>target</strong>: <code>192.168.1.1</code> (ping) · <code>192.168.1.10:3389</code> (TCP port) · <code>https://intranet.example.local</code> (web page), a name and a check interval (seconds), then <strong>Add</strong>. From the Scan tab: right-click a device › <strong>Add to monitoring</strong>.</li>
 <li>The list shows <em>Up</em> / <em>Down</em>, recent latency and uptime. <strong>Check now</strong>, <strong>Pause / resume</strong>, <strong>Delete</strong>.</li>
@@ -244,6 +248,34 @@ footer{margin-top:48px;padding-top:14px;border-top:1px solid var(--line);color:v
 </ul>
 <p>Templates contain only devices, links and role notes, <strong>no IP addresses</strong> – rename devices and set IPs for your network, or press <strong>Update from last scan</strong> to merge your real devices in.</p>
 <p>Each map is a JSON file in the <code>maps</code> folder of the app data folder (an older <code>netmap.json</code> moves to <code>maps/main.json</code> automatically) – it is never sent anywhere. The tNetKit web version has the same map list and templates.</p>
+<h2 id="18-this-computer">18. This computer</h2>
+<p>The <strong>This computer</strong> tab gathers tasks on the PC running tNetKit, in 6 pages (left column). The <strong>Network adapters</strong> button on the scan bar opens the Adapters page. Every <strong>read</strong> needs no admin rights; every <strong>change</strong> asks first, shows the exact command, then requests elevation (Windows: UAC; Linux: pkexec) – per action, the app itself never runs as admin. Each action is written to <code>audit.log</code>.</p>
+<ul>
+<li><strong>Overview &amp; diagnosis</strong> – layer-by-layer troubleshooting like a technician: adapter (physical / link) → IP &amp; DHCP → gateway → DNS → Internet → captive portal → public IP. A path diagram <em>this computer → adapter → router → Internet → services</em> is colored by result with latency. Select a step to see details and <strong>how to fix it</strong>; steps with a safe fix show a button (e.g. <em>Use DNS 1.1.1.1</em>, <em>Renew IP</em>). Untick <strong>Also check the Internet</strong> to test the local network only. <strong>Report</strong> saves an HTML page.</li>
+<li><strong>Adapters</strong> – every adapter: status, speed, duplex, IP / gateway / DNS, MAC, Wi-Fi (SSID, band, channel, signal, security), driver; the adapter reaching the Internet is marked ★. A 90-second throughput graph. Buttons <strong>Set IP / DNS…</strong>, <strong>Disable / Enable adapter</strong>, <strong>More actions</strong> (restart adapter, renew IP, flush DNS cache, switch Public / Private profile, advanced properties, reset TCP/IP).</li>
+<li><strong>Set IP / DNS</strong> – <em>Automatic (DHCP)</em> or <em>Static IP</em> (IP, prefix length, gateway); <strong>Check for IP conflict</strong> pings / ARPs before applying. Automatic or preset DNS (Cloudflare, Google, Quad9, AdGuard…). <strong>Auto-revert after 60 seconds</strong> (recommended): after applying, test the network and click <strong>KEEP CHANGES</strong>; if the network drops or you do not click, the old settings come back (like <em>commit confirmed</em> on network gear).</li>
+<li><strong>Network flows</strong> – which program connects where: a band diagram (top 7 programs → top 7 destinations, the rest grouped as <em>Other</em>) and the connection table (protocol, addresses, state, process). Band width = <strong>number of connections</strong>, not bytes.</li>
+<li><strong>Sharing</strong> – this computer's shared folders and permissions (warns on <em>Everyone – Full</em>), mapped drives, SMBv1 / SMB signing / encryption, network discovery per profile. Buttons to turn on discovery &amp; sharing and to list SMB sessions and open files.</li>
+<li><strong>IP profiles</strong> – save several IP configurations (office, home, a device needing a static IP) and apply them quickly, also with auto-revert.</li>
+<li><strong>Driver</strong> – adapter driver version, device errors, vendor page link; <strong>Search Windows Update</strong>, <strong>Install selected</strong>, <strong>Rescan hardware</strong>. Recommended order: Windows Update → PC maker's page → chip maker's page; never download drivers from unknown sites.</li>
+</ul>
+<blockquote><p>Change actions run through PowerShell on Windows 10+; on Linux <code>nmcli</code> / <code>ip</code> are used when present. The demo mode (<code>TNK_DEMO=1</code>) only shows, it runs no command.</p></blockquote>
+<h2 id="19-device-logs-syslog--snmp-trap">19. Device logs (syslog / SNMP trap)</h2>
+<p><strong>Monitoring › Device logs</strong> turns this computer into a <strong>central log receiver</strong>: routers, switches, firewalls, NAS, UPS, printers, Wi-Fi access points… send <strong>syslog</strong> (RFC 5424 / RFC 3164, UDP or TCP) and <strong>SNMP traps</strong> (v1, v2c, v3, including <em>informs</em>) to this computer's IP. tNetKit classifies each event, suggests <strong>what to do</strong> and sends alerts through the channels set up in section 14.</p>
+<p><strong>Getting started</strong></p>
+<ol>
+<li>Click <strong>Settings…</strong> – choose the listening ports. Standard ports: syslog <strong>514</strong>, SNMP trap <strong>162</strong> (Windows default). On Linux / macOS ports below 1024 need root, so the default is <strong>1514 / 1162</strong> – use these ports when configuring devices.</li>
+<li><strong>Allowed sources:</strong> empty = all private IPs; or list ranges / IPs (<code>192.168.1.0/24, 10.0.0.1-10.0.0.50</code>). Packets from other addresses are dropped, not stored. Each source is limited to 300 packets / second (flood protection).</li>
+<li><strong>SNMP:</strong> enter the accepted v1 / v2c <strong>communities</strong> (use your own string, not <code>public</code>) and/or <strong>SNMPv3 users</strong> (recommended), one per line <code>name;SHA|SHA-256;auth password;AES|none;privacy password</code> – passwords of at least 8 characters. HMAC-SHA-96, HMAC-SHA-256 and AES-128 are supported; MD5 / DES are <strong>not</strong> (obsolete). Packets with a wrong community, wrong password or replayed are rejected and logged as <em>Rejected</em> so you know.</li>
+<li>Click <strong>START RECEIVING</strong>. On Windows click <strong>Open firewall ports</strong> (asks for admin rights once, opens for Domain / Private networks and for the tNetKit program only).</li>
+<li>On each device set the syslog server / trap receiver to <strong>this computer's IP</strong> and the port from step 1 (e.g. Cisco: <code>logging host 192.168.1.50 transport udp port 514</code>, <code>snmp-server host 192.168.1.50 version 2c &lt;community&gt;</code>).</li>
+<li>Click <strong>Send test</strong> to send one syslog message and one trap to this computer – the line <em>Tin thử từ tNetKit</em> means the receiver works.</li>
+</ol>
+<p><strong>Event list:</strong> time, device (its Inventory name if set), type, severity (syslog 0–7), rule, message. Filter by text / IP, level and type. Select a row for details and <strong>What to do</strong>. The ☰ button: open the log folder, export the filtered view as CSV, copy, reload 7 days.</p>
+<p><strong>Built-in rules</strong> (standard trap OIDs and common vendor keywords): critical errors, <em>link down</em> / <em>link up</em>, device restart, failed login, wrong SNMP community / authentication, hardware (power supply, fan, temperature), loop / broadcast storm / MAC flapping, Spanning Tree change, IP conflict, DHCP pool exhausted, configuration change, VPN down, BGP / OSPF neighbor lost, UPS on battery, disk / RAID failure. In <strong>Settings…</strong> add your own <strong>alert keywords</strong> (one per line, <code>/expression/</code> = regex) or a <strong>mute</strong> list (still stored, no alert).</p>
+<p><strong>Alerts:</strong> enable <em>Send alerts via configured channels</em>, pick the level (<em>Warning and above</em> or <em>Critical only</em>) and the <strong>dedup</strong> time (same device, rule and message alert once per N minutes). Events close together are grouped into one message.</p>
+<p><strong>Storage:</strong> one file per day <code>logs/devlog-YYYY-MM-DD.jsonl</code> in the data folder, kept N days and up to M MB (Settings…). Logs <strong>stay on this computer</strong>, nothing is sent anywhere except the alerts you set up. Starting / stopping the receiver and changing its settings are written to <code>audit.log</code>. The receiver runs while the app is open (also minimised to the tray); to run it all the time use <code>--agent</code> or <code>--logserver</code> (command line).</p>
+<blockquote><p>Not supported yet: syslog over TLS (port 6514), SNMPv3 MD5 / DES, acknowledging v3 informs. The receiver only <strong>listens</strong>, it never queries devices.</p></blockquote>
 <footer>Developed by <b><span class="tin">tin</span><span class="sw">software</span></b> ·
 <a href="https://tinsoftware.net" class="ext" target="_blank">tinsoftware.net</a> · tinsoftware89@gmail.com</footer>
 </main></div><button class="top" title="↑">↑</button>
