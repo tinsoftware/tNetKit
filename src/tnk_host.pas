@@ -764,9 +764,9 @@ const
     '$stat=@{}; foreach($s in @(Get-NetAdapterStatistics)){ $stat[$s.Name]=$s }',  {noi18n}
     '$pnp=@{}; foreach($d in @(Get-CimInstance Win32_PnPEntity -Filter "PNPClass=''Net''")){ $pnp[$d.PNPDeviceID]=$d }',  {noi18n}
     '$advm=@{}; foreach($v in @(Get-NetAdapterAdvancedProperty -Name *)){ if(-not $advm[$v.Name]){$advm[$v.Name]=@()}; $advm[$v.Name]+=[ordered]@{n=$v.DisplayName;v="$($v.DisplayValue)";k=$v.RegistryKeyword;rv="$($v.RegistryValue)";c=@($v.ValidDisplayValues);rc=@($v.ValidRegistryValues)} }',  {noi18n}
-    '$seen=@{}; $A=@()',  {noi18n}
+    '$seen=@{}; $AL=@()',  {noi18n}  // không đặt $A: PowerShell không phân biệt hoa thường, trùng biến vòng lặp $a
     'foreach($a in @(Get-NetAdapter)){',  {noi18n}
-    ' $i=[int]$a.ifIndex; $c=$cfg[$i]; $w=$wcfg[$i]; $p=$prof[$i]; $ii=$ipif[$i]; $s=$stat[$a.Name]; $d=$pnp[$a.PnPDeviceID]; $seen[$a.PnPDeviceID]=1',  {noi18n}
+    ' $i=[int]$a.ifIndex; $c=$cfg[$i]; $w=$wcfg[$i]; $p=$prof[$i]; $ii=$ipif[$i]; $s=$stat[$a.Name]; $d=$pnp[$a.PnPDeviceID]; if($a.PnPDeviceID){ $seen[$a.PnPDeviceID]=1 }',  {noi18n}
     ' $o=[ordered]@{idx=$i;name=$a.Name;desc=$a.InterfaceDescription;guid="$($a.InterfaceGuid)";mac=$a.MacAddress;status="$($a.Status)";',  {noi18n}
     '  speed=[int64]$a.Speed;duplex="$($a.FullDuplex)";mtu=[int]$a.MtuSize;media="$($a.PhysicalMediaType)";virt="$($a.Virtual)";hw="$($a.HardwareInterface)";',  {noi18n}
     '  drvp=$a.DriverProvider;drvv=$a.DriverVersion;drvd="$($a.DriverDate)";drvf=$a.DriverFileName;comp=$a.ComponentID;pnpid=$a.PnPDeviceID}',  {noi18n}
@@ -779,10 +779,10 @@ const
     ' if($p){ $o.prof="$($p.NetworkCategory)"; $o.pname=$p.Name; $o.conn="$($p.IPv4Connectivity)" }',  {noi18n}
     ' if($s){ $o.rx=[int64]$s.ReceivedBytes; $o.tx=[int64]$s.SentBytes; $o.rxe=[int64]$s.ReceivedPacketErrors; $o.txe=[int64]$s.OutboundPacketErrors; $o.rxd=[int64]$s.ReceivedDiscardedPackets; $o.txd=[int64]$s.OutboundDiscardedPackets }',  {noi18n}
     ' if($advm[$a.Name]){ $o.adv=$advm[$a.Name] }',  {noi18n}
-    ' $A+=$o }',  {noi18n}
+    ' $AL+=$o }',  {noi18n}
     'foreach($d in @(Get-CimInstance Win32_PnPEntity|?{ $_.ConfigManagerErrorCode -ne 0 -and ($_.PNPClass -eq ''Net'' -or (-not $_.PNPClass -and $_.Name -match ''Ethernet|Network|Wireless|Wi-?Fi|WLAN|LAN'')) })){',  {noi18n}
-    ' if(-not $seen[$d.PNPDeviceID]){ $A+=[ordered]@{idx=-1;name=$d.Name;desc=$d.Name;status=''Error'';prob=[int]$d.ConfigManagerErrorCode;hwid=@($d.HardwareID)[0];pnpid=$d.PNPDeviceID;drvp=$d.Manufacturer} } }',  {noi18n}
-    '$r.adapters=$A',  {noi18n}
+    ' if(-not $seen[$d.PNPDeviceID]){ $AL+=[ordered]@{idx=-1;name=$d.Name;desc=$d.Name;status=''Error'';prob=[int]$d.ConfigManagerErrorCode;hwid=@($d.HardwareID)[0];pnpid=$d.PNPDeviceID;drvp=$d.Manufacturer} } }',  {noi18n}
+    '$r.adapters=$AL',  {noi18n}
     '$r.routes=@(Get-NetRoute -AddressFamily IPv4|?{ $_.DestinationPrefix -notmatch ''^(224\.|255\.255\.255\.255|127\.)'' -and -not ($_.DestinationPrefix -match ''/32$'' -and $_.NextHop -eq ''0.0.0.0'') }|%{ [ordered]@{d=$_.DestinationPrefix;n=$_.NextHop;i=[int]$_.InterfaceIndex;a=$_.InterfaceAlias;m=[int]($_.RouteMetric+$_.InterfaceMetric)} })',  {noi18n}
     '$r.fw=@(Get-NetFirewallProfile|%{ [ordered]@{n="$($_.Name)";e="$($_.Enabled)";i="$($_.DefaultInboundAction)";o="$($_.DefaultOutboundAction)"} })',  {noi18n}
     '$r.fwprod=(@(Get-CimInstance -Namespace root/SecurityCenter2 -ClassName FirewallProduct|%{$_.displayName})+@(Get-CimInstance -Namespace root/SecurityCenter2 -ClassName AntiVirusProduct|%{$_.displayName})|Select-Object -Unique) -join '', ''',  {noi18n}
@@ -790,7 +790,7 @@ const
     'if($is.ProxyEnable -eq 1){ $r.proxy=$is.ProxyServer; $r.bypass=$is.ProxyOverride }; $r.pac=$is.AutoConfigURL',  {noi18n}
     '$r.vpn=@(@(Get-VpnConnection)+@(Get-VpnConnection -AllUserConnection)|%{ [ordered]@{n=$_.Name;s=$_.ServerAddress;st="$($_.ConnectionStatus)";t="$($_.TunnelType)"} })',  {noi18n}
     '$r.shares=@(Get-CimInstance Win32_Share|%{ [ordered]@{n=$_.Name;p=$_.Path;d=$_.Description;t=[int64]$_.Type} })',  {noi18n}
-    '$acc=@{}; foreach($x in @(Get-SmbShareAccess -Name *)){ $acc[$x.Name]+=@("$($x.AccountName): $($x.AccessControlType) $($x.AccessRight)") }',  {noi18n}
+    '$acc=@{}; foreach($x in @($r.shares|%{ Get-SmbShareAccess -Name $_.n -ErrorAction SilentlyContinue })){ $acc[$x.Name]+=@("$($x.AccountName): $($x.AccessControlType) $($x.AccessRight)") }',  {noi18n}
     'foreach($sh in $r.shares){ if($acc[$sh.n]){ $sh.a=($acc[$sh.n] -join ''; '') } }',  {noi18n}
     '$r.mapped=@(Get-SmbMapping|%{ [ordered]@{l=$_.LocalPath;r=$_.RemotePath;s="$($_.Status)"} })',  {noi18n}
     'if($r.mapped.Count -eq 0){ $r.mapped=@(Get-CimInstance Win32_MappedLogicalDisk|%{ [ordered]@{l=$_.DeviceID;r=$_.ProviderName;s="$($_.Status)"} }) }',  {noi18n}

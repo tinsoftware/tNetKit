@@ -142,6 +142,12 @@ jobs:
           if ($LASTEXITCODE -ne 3) { throw "địa chỉ công cộng phải bị chặn (mã 3), được $LASTEXITCODE" }
           Stop-Process -Id $srv.Id -Force -ErrorAction SilentlyContinue
           $global:LASTEXITCODE = 0
+          # Máy này: phải đọc được card mạng (lỗi cũ: biến $A trùng $a trong PowerShell → danh sách card luôn trống)
+          ./bin/tNetKit-cli.exe --host-info --json > out/host.json
+          $hj = Get-Content out/host.json -Raw | ConvertFrom-Json
+          if (@($hj.adapters).Count -lt 1) { Get-Content out/host.json; throw 'host-info: không đọc được card mạng nào' }
+          ./bin/tNetKit-cli.exe --doctor
+          $global:LASTEXITCODE = 0
       - name: Chạy thử agent kiểm kê (PowerShell thu thập · máy nhận · gửi mã hoá)
         run: |
           [Console]::OutputEncoding = [Text.Encoding]::UTF8

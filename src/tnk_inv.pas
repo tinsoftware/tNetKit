@@ -148,7 +148,8 @@ const
     'if (-not $adm) { $adm = @(Get-LocalGroupMember -SID ''S-1-5-32-544'' | ForEach-Object { "$($_.Name)" }) }' + #10 +
     '$r.admins = @($adm | Sort-Object -Unique)' + #10 +
     '$r.localUsers = @(Get-LocalUser | Where-Object { $_.Enabled } | ForEach-Object { "$($_.Name)" })' + #10 +
-    '$r.shares = @(Get-SmbShare | Where-Object { $_.Name -notmatch ''\$$'' } | ForEach-Object { [ordered]@{ name = "$($_.Name)"; path = "$($_.Path)" } })' + #10 +
+    '$sh = @(Get-SmbShare -ErrorAction SilentlyContinue); if (-not $sh) { $sh = @(Get-CimInstance Win32_Share) }' + #10 +
+    '$r.shares = @($sh | Where-Object { $_.Name -notmatch ''\$$'' } | ForEach-Object { [ordered]@{ name = "$($_.Name)"; path = "$($_.Path)" } })' + #10 +
     '$r | ConvertTo-Json -Depth 5 -Compress';
 {$ENDIF}
 

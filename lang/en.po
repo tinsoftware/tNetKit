@@ -113,55 +113,55 @@ msgstr "The adapter will disconnect for a few seconds while applying."
 msgid "Xem phiên kết nối và tệp đang mở qua chia sẻ"
 msgstr "View sessions and files open through shares"
 
-#: src/tnk_admin.pas:542
+#: src/tnk_admin.pas:543
 msgid "Quét lại phần cứng (tìm thiết bị / driver mới)"
 msgstr "Rescan hardware (find new devices / drivers)"
 
-#: src/tnk_admin.pas:554
+#: src/tnk_admin.pas:555
 msgid "Tìm driver mới qua Windows Update"
 msgstr "Search for new drivers on Windows Update"
 
-#: src/tnk_admin.pas:564
+#: src/tnk_admin.pas:565
 msgid "Trên Linux: cập nhật driver theo kernel / gói của bản phân phối (apt, dnf, fwupdmgr)."
 msgstr "On Linux: drivers are updated with the kernel / distribution packages (apt, dnf, fwupdmgr)."
 
-#: src/tnk_admin.pas:574
+#: src/tnk_admin.pas:575
 msgid "Cài driver từ Windows Update"
 msgstr "Install drivers from Windows Update"
 
-#: src/tnk_admin.pas:731 src/tnk_admin.pas:824
+#: src/tnk_admin.pas:732 src/tnk_admin.pas:825
 msgid "Bạn đã không cho phép quyền quản trị – không có gì thay đổi."
 msgstr "You did not allow administrator rights – nothing was changed."
 
-#: src/tnk_admin.pas:732
+#: src/tnk_admin.pas:733
 msgid "Không chạy được với quyền quản trị: "
 msgstr "Could not run with administrator rights: "
 
-#: src/tnk_admin.pas:753
+#: src/tnk_admin.pas:754
 msgid "Không nhận được kết quả."
 msgstr "No result received."
 
-#: src/tnk_admin.pas:791
+#: src/tnk_admin.pas:792
 msgid "Cần pkexec (polkit) để chạy với quyền quản trị."
 msgstr "pkexec (polkit) is required to run with administrator rights."
 
-#: src/tnk_admin.pas:791
+#: src/tnk_admin.pas:792
 msgid "Lệnh: "
 msgstr "Command: "
 
-#: src/tnk_admin.pas:840 src/tnk_doctor.pas:313 src/tnk_logcli.pas:244 src/tnk_panels.pas:225
+#: src/tnk_admin.pas:841 src/tnk_doctor.pas:313 src/tnk_logcli.pas:244 src/tnk_panels.pas:225
 msgid "Lỗi: "
 msgstr "Error: "
 
-#: src/tnk_admin.pas:864
+#: src/tnk_admin.pas:865
 msgid "Mở cổng tường lửa cho nhận nhật ký thiết bị (syslog %d, SNMP trap %d)"
 msgstr "Open firewall ports for device log receiving (syslog %d, SNMP trap %d)"
 
-#: src/tnk_admin.pas:879 src/tnk_admin.pas:901
+#: src/tnk_admin.pas:880 src/tnk_admin.pas:902
 msgid "Chỉ mở cho mạng Domain / Riêng tư, không mở khi máy ở mạng Công cộng."
 msgstr "Opened for Domain / Private networks only, not when this computer is on a Public network."
 
-#: src/tnk_admin.pas:894
+#: src/tnk_admin.pas:895
 msgid "Mở cổng tường lửa cho máy nhận kiểm kê máy trạm (TCP %d)"
 msgstr "Open firewall port for the endpoint inventory collector (TCP %d)"
 
@@ -1145,7 +1145,7 @@ msgstr "Network profile · firewall · proxy · VPN"
 msgid "không trả lời"
 msgstr "no reply"
 
-#: src/tnk_doctor.pas:223 src/tnk_doctor.pas:1229 src/tnk_doctor.pas:1238 src/tnk_doctor.pas:1239
+#: src/tnk_doctor.pas:223 src/tnk_doctor.pas:1233 src/tnk_doctor.pas:1242 src/tnk_doctor.pas:1243
 msgid "trung bình %s · dao động %s · mất %s%%"
 msgstr "average %s · jitter %s · loss %s%%"
 
@@ -1153,7 +1153,7 @@ msgstr "average %s · jitter %s · loss %s%%"
 msgid "(đo bằng kết nối TCP)"
 msgstr "(measured with TCP connections)"
 
-#: src/tnk_doctor.pas:239 src/tnk_doctor.pas:1232
+#: src/tnk_doctor.pas:239 src/tnk_doctor.pas:1236
 msgid "không có trả lời"
 msgstr "no reply"
 
@@ -1161,7 +1161,7 @@ msgstr "no reply"
 msgid "Bật card"
 msgstr "Enable adapter"
 
-#: src/tnk_doctor.pas:440 src/tnk_doctor.pas:1224
+#: src/tnk_doctor.pas:440 src/tnk_doctor.pas:1228
 msgid "Mở trang Driver"
 msgstr "Open the Driver page"
 
@@ -1181,7 +1181,7 @@ msgstr "Wi-Fi: turn Wi-Fi on (hotkey / airplane mode), pick the right network an
 msgid "Card \"%s\" đang bị tắt."
 msgstr "Adapter \"%s\" is disabled."
 
-#: src/tnk_doctor.pas:463 src/tnk_doctor.pas:1220
+#: src/tnk_doctor.pas:463 src/tnk_doctor.pas:1224
 msgid "Card đang dùng: %s (%s)"
 msgstr "Adapter in use: %s (%s)"
 
@@ -1213,11 +1213,11 @@ msgstr "Open"
 msgid "Bảo mật Wi-Fi yếu / không mã hóa – đổi router sang WPA2-AES hoặc WPA3."
 msgstr "Weak / no Wi-Fi encryption – switch the router to WPA2-AES or WPA3."
 
-#: src/tnk_doctor.pas:490 src/tnk_doctor.pas:1221
+#: src/tnk_doctor.pas:490 src/tnk_doctor.pas:1225
 msgid "Tốc độ liên kết: "
 msgstr "Link speed: "
 
-#: src/tnk_doctor.pas:490 src/tnk_doctor.pas:1221 src/tnk_netinfo.pas:488
+#: src/tnk_doctor.pas:490 src/tnk_doctor.pas:1225 src/tnk_netinfo.pas:488
 msgid "song công (full duplex)"
 msgstr "full duplex"
 
@@ -1233,11 +1233,11 @@ msgstr "The cable only runs at 10 Mbps."
 msgid "Thay dây Cat5e / Cat6, kiểm tra đầu bấm; thử cổng switch khác."
 msgstr "Replace the cable with Cat5e / Cat6, check the connectors; try another switch port."
 
-#: src/tnk_doctor.pas:501 src/tnk_doctor.pas:1219
+#: src/tnk_doctor.pas:501 src/tnk_doctor.pas:1223
 msgid "Cáp chạy 100 Mbps (chưa đạt 1 Gbps)."
 msgstr "The cable runs at 100 Mbps (not 1 Gbps)."
 
-#: src/tnk_doctor.pas:502 src/tnk_doctor.pas:1223
+#: src/tnk_doctor.pas:502 src/tnk_doctor.pas:1227
 msgid "Nếu switch / router hỗ trợ 1 Gbps: dây có thể chỉ nối 4 sợi hoặc đầu bấm lỗi – thay dây Cat5e / Cat6."
 msgstr "If the switch / router supports 1 Gbps: the cable may have only 4 wires connected or a bad connector – replace it with Cat5e / Cat6."
 
@@ -1273,11 +1273,11 @@ msgstr "Check that the router / DHCP server is working; try renewing the IP."
 msgid "Xin lại IP"
 msgstr "Renew IP"
 
-#: src/tnk_doctor.pas:541 src/tnk_doctor.pas:1226
+#: src/tnk_doctor.pas:541 src/tnk_doctor.pas:1230
 msgid "IPv4: %s/%d · %s"
 msgstr "IPv4: %s/%d · %s"
 
-#: src/tnk_doctor.pas:541 src/tnk_doctor.pas:1226
+#: src/tnk_doctor.pas:541 src/tnk_doctor.pas:1230
 msgid "tự động (DHCP)"
 msgstr "automatic (DHCP)"
 
@@ -1285,7 +1285,7 @@ msgstr "automatic (DHCP)"
 msgid "đặt tĩnh"
 msgstr "static"
 
-#: src/tnk_doctor.pas:544 src/tnk_doctor.pas:1226
+#: src/tnk_doctor.pas:544 src/tnk_doctor.pas:1230
 msgid "Máy chủ DHCP: "
 msgstr "DHCP server: "
 
@@ -1329,7 +1329,7 @@ msgstr "The gateway is not in the same subnet as the IP address."
 msgid "Sai mặt nạ mạng hoặc sai gateway khi đặt IP tĩnh – sửa lại cấu hình IP."
 msgstr "Wrong subnet mask or gateway in the static IP settings – fix the IP configuration."
 
-#: src/tnk_doctor.pas:579 src/tnk_doctor.pas:1225
+#: src/tnk_doctor.pas:579 src/tnk_doctor.pas:1229
 msgid "%s/%d – hợp lệ."
 msgstr "%s/%d – valid."
 
@@ -1341,7 +1341,7 @@ msgstr "No gateway (default gateway) – the computer cannot reach other network
 msgid "IP tĩnh: điền gateway (thường là địa chỉ của router, VD .1). DHCP: router không cấp gateway – kiểm tra router."
 msgstr "Static IP: enter the gateway (usually the router address, e.g. .1). DHCP: the router gives no gateway – check the router."
 
-#: src/tnk_doctor.pas:617 src/tnk_doctor.pas:1229
+#: src/tnk_doctor.pas:617 src/tnk_doctor.pas:1233
 msgid "Gateway %s: %s"
 msgstr "Gateway %s: %s"
 
@@ -1365,7 +1365,7 @@ msgstr "Wi-Fi: you may be on an isolated guest network (client isolation)."
 msgid "Mất %s%% gói tới router – mạng nội bộ không ổn định."
 msgstr "%s%% packet loss to the router – the local network is unstable."
 
-#: src/tnk_doctor.pas:642 src/tnk_doctor.pas:1228
+#: src/tnk_doctor.pas:642 src/tnk_doctor.pas:1232
 msgid "Router %s trả lời (%s)."
 msgstr "Router %s replies (%s)."
 
@@ -1377,11 +1377,11 @@ msgstr "No DNS server – websites cannot be opened by name."
 msgid "Đặt DNS tự động (DHCP) hoặc nhập DNS công cộng như 1.1.1.1 / 8.8.8.8."
 msgstr "Set DNS to automatic (DHCP) or enter a public DNS such as 1.1.1.1 / 8.8.8.8."
 
-#: src/tnk_doctor.pas:667 src/tnk_doctor.pas:706 src/tnk_doctor.pas:713 src/tnk_doctor.pas:1233
+#: src/tnk_doctor.pas:667 src/tnk_doctor.pas:706 src/tnk_doctor.pas:713 src/tnk_doctor.pas:1237
 msgid "Dùng DNS 1.1.1.1"
 msgstr "Use DNS 1.1.1.1"
 
-#: src/tnk_doctor.pas:683 src/tnk_doctor.pas:1232
+#: src/tnk_doctor.pas:683 src/tnk_doctor.pas:1236
 msgid "%s trả lời %s"
 msgstr "%s replies in %s"
 
@@ -1389,7 +1389,7 @@ msgstr "%s replies in %s"
 msgid "%s có trả lời nhưng báo lỗi: %s"
 msgstr "%s replies but with an error: %s"
 
-#: src/tnk_doctor.pas:695 src/tnk_doctor.pas:1232
+#: src/tnk_doctor.pas:695 src/tnk_doctor.pas:1236
 msgid "%s KHÔNG trả lời (%s)"
 msgstr "%s does NOT reply (%s)"
 
@@ -1417,11 +1417,11 @@ msgstr "No DNS server replies."
 msgid "Thường do mất Internet hoặc tường lửa chặn cổng 53 – xem bước Internet."
 msgstr "Usually because the Internet is down or a firewall blocks port 53 – see the Internet step."
 
-#: src/tnk_doctor.pas:727 src/tnk_doctor.pas:1231
+#: src/tnk_doctor.pas:727 src/tnk_doctor.pas:1235
 msgid "%d/%d máy chủ DNS trả lời."
 msgstr "%d/%d DNS servers reply."
 
-#: src/tnk_doctor.pas:728 src/tnk_doctor.pas:1233
+#: src/tnk_doctor.pas:728 src/tnk_doctor.pas:1237
 msgid "Bỏ máy chủ DNS không trả lời khỏi cấu hình để tránh chậm khi phân giải tên."
 msgstr "Remove the DNS server that does not reply from the configuration to avoid slow name lookups."
 
@@ -1437,7 +1437,7 @@ msgstr "DNS works (%s)."
 msgid "Bỏ qua (chỉ kiểm tra mạng nội bộ)."
 msgstr "Skipped (local network only)."
 
-#: src/tnk_doctor.pas:763 src/tnk_doctor.pas:1235
+#: src/tnk_doctor.pas:763 src/tnk_doctor.pas:1239
 msgid "Kết nối TCP %s:443 – %s"
 msgstr "TCP connection %s:443 – %s"
 
@@ -1445,7 +1445,7 @@ msgstr "TCP connection %s:443 – %s"
 msgid "Kết nối TCP %s:443 – không được"
 msgstr "TCP connection %s:443 – failed"
 
-#: src/tnk_doctor.pas:777 src/tnk_doctor.pas:1235
+#: src/tnk_doctor.pas:777 src/tnk_doctor.pas:1239
 msgid "Kiểm tra trang đăng nhập Wi-Fi: không có (204)."
 msgstr "Wi-Fi sign-in page check: none (204)."
 
@@ -1461,7 +1461,7 @@ msgstr "Returned code %s %s"
 msgid "Mở trang đăng nhập"
 msgstr "Open sign-in page"
 
-#: src/tnk_doctor.pas:789 src/tnk_doctor.pas:1236
+#: src/tnk_doctor.pas:789 src/tnk_doctor.pas:1240
 msgid "IP công cộng: "
 msgstr "Public IP: "
 
@@ -1485,7 +1485,7 @@ msgstr "Fix the earlier steps (adapter, IP, router) first."
 msgid "Máy đang dùng proxy – trình duyệt có thể vẫn vào được qua proxy dù kết nối trực tiếp bị chặn."
 msgstr "This computer uses a proxy – the browser may still work through the proxy even if direct connections are blocked."
 
-#: src/tnk_doctor.pas:807 src/tnk_doctor.pas:1234
+#: src/tnk_doctor.pas:807 src/tnk_doctor.pas:1238
 msgid "Ra Internet bình thường."
 msgstr "Internet access is normal."
 
@@ -1493,11 +1493,11 @@ msgstr "Internet access is normal."
 msgid "Bỏ qua (không liên lạc được router)."
 msgstr "Skipped (cannot reach the router)."
 
-#: src/tnk_doctor.pas:828 src/tnk_doctor.pas:1238
+#: src/tnk_doctor.pas:828 src/tnk_doctor.pas:1242
 msgid "Tới router: "
 msgstr "To the router: "
 
-#: src/tnk_doctor.pas:833 src/tnk_doctor.pas:1239
+#: src/tnk_doctor.pas:833 src/tnk_doctor.pas:1243
 msgid "Tới Internet (1.1.1.1): "
 msgstr "To the Internet (1.1.1.1): "
 
@@ -1521,19 +1521,19 @@ msgstr "The local network is fine, the INTERNET path is slow / losing packets �
 msgid "Kiểm tra có máy nào đang tải nặng (camera, sao lưu, cập nhật); nếu kéo dài, báo nhà mạng kèm báo cáo này."
 msgstr "Check for devices downloading heavily (cameras, backups, updates); if it persists, report it to the ISP with this report."
 
-#: src/tnk_doctor.pas:853 src/tnk_doctor.pas:1237
+#: src/tnk_doctor.pas:853 src/tnk_doctor.pas:1241
 msgid "Độ trễ và mất gói ở mức tốt."
 msgstr "Latency and packet loss are good."
 
-#: src/tnk_doctor.pas:874 src/tnk_doctor.pas:1241
+#: src/tnk_doctor.pas:874 src/tnk_doctor.pas:1245
 msgid "Mạng đang ở chế độ Công cộng (Public) – Windows chặn dò tìm máy khác và chia sẻ tệp / máy in."
 msgstr "The network is set to Public – Windows blocks discovery of other computers and file / printer sharing."
 
-#: src/tnk_doctor.pas:875 src/tnk_doctor.pas:1244
+#: src/tnk_doctor.pas:875 src/tnk_doctor.pas:1248
 msgid "Mạng văn phòng / gia đình đáng tin: chuyển sang Riêng tư (Private). Wi-Fi quán cà phê, sân bay: giữ Public."
 msgstr "Trusted office / home network: switch to Private. Café or airport Wi-Fi: keep Public."
 
-#: src/tnk_doctor.pas:876 src/tnk_doctor.pas:1245
+#: src/tnk_doctor.pas:876 src/tnk_doctor.pas:1249
 msgid "Chuyển sang Riêng tư"
 msgstr "Switch to Private"
 
@@ -1549,11 +1549,11 @@ msgstr "Windows Firewall is OFF for profile: "
 msgid "Bật lại tường lửa (trừ khi đã có tường lửa khác quản lý tập trung)."
 msgstr "Turn the firewall back on (unless another firewall is centrally managed)."
 
-#: src/tnk_doctor.pas:892 src/tnk_doctor.pas:1242
+#: src/tnk_doctor.pas:892 src/tnk_doctor.pas:1246
 msgid "Tường lửa Windows: bật ở mọi hồ sơ"
 msgstr "Windows Firewall: on for all profiles"
 
-#: src/tnk_doctor.pas:894 src/tnk_doctor.pas:1242
+#: src/tnk_doctor.pas:894 src/tnk_doctor.pas:1246
 msgid "Phần mềm bảo vệ: "
 msgstr "Security software: "
 
@@ -1581,99 +1581,99 @@ msgstr "All Internet traffic goes through the VPN (full tunnel): "
 msgid "Card VPN đang bật (split tunnel – chỉ một phần lưu lượng qua VPN): "
 msgstr "VPN adapter on (split tunnel – only part of the traffic goes through the VPN): "
 
-#: src/tnk_doctor.pas:935 src/tnk_doctor.pas:1243
+#: src/tnk_doctor.pas:939 src/tnk_doctor.pas:1247
 msgid "Có %d tuyến mặc định (VD vừa cắm dây vừa bật Wi-Fi) – máy dùng tuyến có metric nhỏ nhất: %s."
 msgstr "There are %d default routes (e.g. cable and Wi-Fi at the same time) – the computer uses the one with the lowest metric: %s."
 
-#: src/tnk_doctor.pas:941
+#: src/tnk_doctor.pas:945
 msgid "MTU nhỏ (%d) – có thể gây lỗi mở một số trang / VPN."
 msgstr "Small MTU (%d) – may break some websites / VPNs."
 
-#: src/tnk_doctor.pas:945
+#: src/tnk_doctor.pas:949
 msgid "Cấu hình máy không có gì bất thường."
 msgstr "Nothing unusual in the computer settings."
 
-#: src/tnk_doctor.pas:946
+#: src/tnk_doctor.pas:950
 msgid "Có vài điểm cần biết (xem chi tiết)."
 msgstr "A few things worth knowing (see details)."
 
-#: src/tnk_doctor.pas:948
+#: src/tnk_doctor.pas:952
 msgid "Có cấu hình nên xem lại."
 msgstr "Some settings should be reviewed."
 
-#: src/tnk_doctor.pas:969
+#: src/tnk_doctor.pas:973
 msgid "Bỏ qua – chưa có card mạng kết nối."
 msgstr "Skipped – no connected network adapter."
 
-#: src/tnk_doctor.pas:996
+#: src/tnk_doctor.pas:1000
 msgid "Lỗi ở bước %d – %s: %s"
 msgstr "Failed at step %d – %s: %s"
 
-#: src/tnk_doctor.pas:1009 src/tnk_doctor.pas:1247
+#: src/tnk_doctor.pas:1013 src/tnk_doctor.pas:1251
 msgid "Mạng chạy được, cần chú ý bước %d – %s: %s"
 msgstr "The network works, step %d needs attention – %s: %s"
 
-#: src/tnk_doctor.pas:1015
+#: src/tnk_doctor.pas:1019
 msgid "Mạng của máy này hoạt động tốt."
 msgstr "This computer's network works well."
 
-#: src/tnk_doctor.pas:1062 src/tnk_hostview.pas:953 src/tnk_hostview.pas:1310
+#: src/tnk_doctor.pas:1066 src/tnk_hostview.pas:953 src/tnk_hostview.pas:1310
 msgid "Chẩn đoán mạng"
 msgstr "Network diagnosis"
 
-#: src/tnk_doctor.pas:1121
+#: src/tnk_doctor.pas:1125
 msgid "Báo cáo chẩn đoán mạng"
 msgstr "Network diagnosis report"
 
-#: src/tnk_doctor.pas:1136
+#: src/tnk_doctor.pas:1140
 msgid "bước lỗi"
 msgstr "failed steps"
 
-#: src/tnk_doctor.pas:1138
+#: src/tnk_doctor.pas:1142
 msgid "card đang dùng"
 msgstr "adapter in use"
 
-#: src/tnk_doctor.pas:1142 src/tnk_netinfo.pas:675 src/tnk_netinfo.pas:677 src/tnk_webtools.pas:237
+#: src/tnk_doctor.pas:1146 src/tnk_netinfo.pas:675 src/tnk_netinfo.pas:677 src/tnk_webtools.pas:237
 msgid "IP công cộng"
 msgstr "Public IP"
 
-#: src/tnk_doctor.pas:1146
+#: src/tnk_doctor.pas:1150
 msgid "Các bước kiểm tra"
 msgstr "Checks"
 
-#: src/tnk_doctor.pas:1150 src/tnk_hostview.pas:998
+#: src/tnk_doctor.pas:1154 src/tnk_hostview.pas:998
 msgid "Bước"
 msgstr "Step"
 
-#: src/tnk_doctor.pas:1150 src/tnk_hostview.pas:998
+#: src/tnk_doctor.pas:1154 src/tnk_hostview.pas:998
 msgid "Kết quả"
 msgstr "Result"
 
-#: src/tnk_doctor.pas:1150 src/tnk_main.pas:993 src/tnk_report.pas:233
+#: src/tnk_doctor.pas:1154 src/tnk_main.pas:993 src/tnk_report.pas:233
 msgid "Chi tiết"
 msgstr "Details"
 
-#: src/tnk_doctor.pas:1150
+#: src/tnk_doctor.pas:1154
 msgid "Cách xử lý"
 msgstr "How to fix"
 
-#: src/tnk_doctor.pas:1167 src/tnk_hostview.pas:902 src/tnk_hostview.pas:1044 src/tnk_hostview.pas:1192
+#: src/tnk_doctor.pas:1171 src/tnk_hostview.pas:902 src/tnk_hostview.pas:1044 src/tnk_hostview.pas:1192
 msgid "Card mạng"
 msgstr "Adapters"
 
-#: src/tnk_doctor.pas:1171
+#: src/tnk_doctor.pas:1175
 msgid "Card"
 msgstr "Adapter"
 
-#: src/tnk_doctor.pas:1171 src/tnk_hostcli.pas:179 src/tnk_hostview.pas:1044 src/tnk_hostview.pas:1079
+#: src/tnk_doctor.pas:1175 src/tnk_hostcli.pas:179 src/tnk_hostview.pas:1044 src/tnk_hostview.pas:1079
 msgid "Trạng thái"
 msgstr "Status"
 
-#: src/tnk_doctor.pas:1171
+#: src/tnk_doctor.pas:1175
 msgid "IPv4 · gateway · DNS"
 msgstr "IPv4 · gateway · DNS"
 
-#: src/tnk_doctor.pas:1188
+#: src/tnk_doctor.pas:1192
 msgid "Chẩn đoán chỉ đọc – tNetKit không thay đổi cấu hình khi kiểm tra."
 msgstr "Read-only diagnosis – tNetKit does not change any settings while checking."
 
@@ -2529,7 +2529,7 @@ msgstr "Drivers on Windows Update"
 msgid "Hãng"
 msgstr "Vendor"
 
-#: src/tnk_hostview.pas:1187 src/tnk_inv.pas:1525
+#: src/tnk_hostview.pas:1187 src/tnk_inv.pas:1526
 msgid "Model"
 msgstr "Model"
 
@@ -2697,11 +2697,11 @@ msgstr "Other (%d)"
 msgid "Độ dày dải = số kết nối (không phải lưu lượng)"
 msgstr "Band width = number of connections (not traffic)"
 
-#: src/tnk_hostview.pas:2478 src/tnk_hostview.pas:2490 src/tnk_inv.pas:1678 src/tnk_inv.pas:1683
+#: src/tnk_hostview.pas:2478 src/tnk_hostview.pas:2490 src/tnk_inv.pas:1679 src/tnk_inv.pas:1684
 msgid "bật"
 msgstr "on"
 
-#: src/tnk_hostview.pas:2480 src/tnk_hostview.pas:2492 src/tnk_inv.pas:1678 src/tnk_inv.pas:1683
+#: src/tnk_hostview.pas:2480 src/tnk_hostview.pas:2492 src/tnk_inv.pas:1679 src/tnk_inv.pas:1684
 msgid "tắt"
 msgstr "off"
 
@@ -2857,235 +2857,235 @@ msgstr "Done: %s."
 msgid "Không thành công: %s."
 msgstr "Failed: %s."
 
-#: src/tnk_inv.pas:1123 src/tnk_inv.pas:1183
+#: src/tnk_inv.pas:1124 src/tnk_inv.pas:1184
 msgid "Địa chỉ máy nhận không hợp lệ"
 msgstr "Invalid collector address"
 
-#: src/tnk_inv.pas:1128 src/tnk_tls.pas:902
+#: src/tnk_inv.pas:1129 src/tnk_tls.pas:902
 msgid "Không phân giải được tên %s"
 msgstr "Could not resolve name %s"
 
-#: src/tnk_inv.pas:1135
+#: src/tnk_inv.pas:1136
 msgid "Không kết nối được %s:%d (máy nhận chưa chạy / tường lửa chặn)"
 msgstr "Cannot connect to %s:%d (collector not running / blocked by firewall)"
 
-#: src/tnk_inv.pas:1147
+#: src/tnk_inv.pas:1148
 msgid "Gửi không được"
 msgstr "Send failed"
 
-#: src/tnk_inv.pas:1159
+#: src/tnk_inv.pas:1160
 msgid "Máy nhận trả lời không đúng"
 msgstr "Unexpected reply from collector"
 
-#: src/tnk_inv.pas:1189
+#: src/tnk_inv.pas:1190
 msgid "Cần curl để gửi qua HTTPS"
 msgstr "curl is required to send over HTTPS"
 
-#: src/tnk_inv.pas:1221 src/tnk_invcli.pas:217
+#: src/tnk_inv.pas:1222 src/tnk_invcli.pas:217
 msgid "Chưa cấu hình máy nhận (server) và mã đăng ký (token)"
 msgstr "Collector (server) and enrollment token are not configured"
 
-#: src/tnk_inv.pas:1247
+#: src/tnk_inv.pas:1248
 msgid "Máy nhận từ chối: sai mã đăng ký hoặc máy này không được phép"
 msgstr "Rejected by collector: wrong enrollment token or this computer is not allowed"
 
-#: src/tnk_inv.pas:1248
+#: src/tnk_inv.pas:1249
 msgid "Máy nhận từ chối: đồng hồ máy này lệch quá 15 phút / gói gửi lại"
 msgstr "Rejected by collector: clock off by more than 15 minutes / replayed report"
 
-#: src/tnk_inv.pas:1249
+#: src/tnk_inv.pas:1250
 msgid "Máy nhận đã đủ số máy trạm của bản miễn phí – cần kích hoạt Pro trên máy nhận"
 msgstr "The collector has reached the free edition's endpoint limit – activate Pro on the collector"
 
-#: src/tnk_inv.pas:1250
+#: src/tnk_inv.pas:1251
 msgid "Báo cáo quá lớn"
 msgstr "Report too large"
 
-#: src/tnk_inv.pas:1251
+#: src/tnk_inv.pas:1252
 msgid "Máy nhận đang bận (gửi quá nhiều) – thử lại sau"
 msgstr "Collector busy (too many requests) – try again later"
 
-#: src/tnk_inv.pas:1253
+#: src/tnk_inv.pas:1254
 msgid "Máy nhận trả lỗi HTTP %d"
 msgstr "Collector returned HTTP %d"
 
-#: src/tnk_inv.pas:1402 src/tnk_invsrv.pas:916
+#: src/tnk_inv.pas:1403 src/tnk_invsrv.pas:916
 msgid "Mất liên lạc: không gửi báo cáo từ %s"
 msgstr "Offline: no report since %s"
 
-#: src/tnk_inv.pas:1413
+#: src/tnk_inv.pas:1414
 msgid "Ổ %s sắp đầy: còn %s GB (%d%%)"
 msgstr "Drive %s almost full: %s GB left (%d%%)"
 
-#: src/tnk_inv.pas:1418
+#: src/tnk_inv.pas:1419
 msgid "Chưa cập nhật bản vá %d ngày (lần cuối %s)"
 msgstr "No updates for %d days (last %s)"
 
-#: src/tnk_inv.pas:1421
+#: src/tnk_inv.pas:1422
 msgid "Đang chờ khởi động lại để hoàn tất cập nhật"
 msgstr "Restart pending to finish updates"
 
-#: src/tnk_inv.pas:1450
+#: src/tnk_inv.pas:1451
 msgid "Phần mềm diệt virus đang tắt"
 msgstr "Antivirus is turned off"
 
-#: src/tnk_inv.pas:1452
+#: src/tnk_inv.pas:1453
 msgid "Mẫu nhận diện virus đã cũ"
 msgstr "Antivirus signatures are out of date"
 
-#: src/tnk_inv.pas:1454
+#: src/tnk_inv.pas:1455
 msgid "UAC (kiểm soát tài khoản) đang tắt"
 msgstr "UAC (User Account Control) is turned off"
 
-#: src/tnk_inv.pas:1456
+#: src/tnk_inv.pas:1457
 msgid "SMBv1 (giao thức cũ, không an toàn) đang bật"
 msgstr "SMBv1 (legacy, insecure protocol) is enabled"
 
-#: src/tnk_inv.pas:1458
+#: src/tnk_inv.pas:1459
 msgid "Máy xách tay chưa mã hoá ổ đĩa (BitLocker)"
 msgstr "Laptop drive not encrypted (BitLocker)"
 
-#: src/tnk_inv.pas:1470
+#: src/tnk_inv.pas:1471
 msgid "Tường lửa đang tắt: %s"
 msgstr "Firewall is off: %s"
 
-#: src/tnk_inv.pas:1523 src/tnk_inv.pas:1618 src/tnk_invcli.pas:326 src/tnk_invsrv.pas:262
+#: src/tnk_inv.pas:1524 src/tnk_inv.pas:1619 src/tnk_invcli.pas:326 src/tnk_invsrv.pas:262
 msgid "Tên máy"
 msgstr "Host name"
 
-#: src/tnk_inv.pas:1524 src/tnk_inv.pas:1622 src/tnk_invsrv.pas:263
+#: src/tnk_inv.pas:1525 src/tnk_inv.pas:1623 src/tnk_invsrv.pas:263
 msgid "Số sê-ri"
 msgstr "Serial number"
 
-#: src/tnk_inv.pas:1528 src/tnk_inv.pas:1626 src/tnk_invcli.pas:326 src/tnk_invsrv.pas:262
+#: src/tnk_inv.pas:1529 src/tnk_inv.pas:1627 src/tnk_invcli.pas:326 src/tnk_invsrv.pas:262
 msgid "Hệ điều hành"
 msgstr "Operating system"
 
-#: src/tnk_inv.pas:1529
+#: src/tnk_inv.pas:1530
 msgid "Bản dựng hệ điều hành"
 msgstr "OS build"
 
-#: src/tnk_inv.pas:1540
+#: src/tnk_inv.pas:1541
 msgid "Thêm vào nhóm quản trị: %s"
 msgstr "Added to administrators: %s"
 
-#: src/tnk_inv.pas:1543
+#: src/tnk_inv.pas:1544
 msgid "Rời nhóm quản trị: %s"
 msgstr "Removed from administrators: %s"
 
-#: src/tnk_inv.pas:1564
+#: src/tnk_inv.pas:1565
 msgid "Cài mới: %s %s"
 msgstr "Installed: %s %s"
 
-#: src/tnk_inv.pas:1572
+#: src/tnk_inv.pas:1573
 msgid "Gỡ bỏ: %s"
 msgstr "Uninstalled: %s"
 
-#: src/tnk_inv.pas:1575
+#: src/tnk_inv.pas:1576
 msgid "Cập nhật phiên bản %d phần mềm"
 msgstr "%d programs updated to a new version"
 
-#: src/tnk_inv.pas:1617
+#: src/tnk_inv.pas:1618
 msgid "MÁY"
 msgstr "COMPUTER"
 
-#: src/tnk_inv.pas:1619
+#: src/tnk_inv.pas:1620
 msgid "Miền / nhóm"
 msgstr "Domain / workgroup"
 
-#: src/tnk_inv.pas:1620
+#: src/tnk_inv.pas:1621
 msgid "Người đang đăng nhập"
 msgstr "Signed-in user"
 
-#: src/tnk_inv.pas:1621 src/tnk_invsrv.pas:263
+#: src/tnk_inv.pas:1622 src/tnk_invsrv.pas:263
 msgid "Hãng / model"
 msgstr "Manufacturer / model"
 
-#: src/tnk_inv.pas:1628
+#: src/tnk_inv.pas:1629
 msgid "Cài đặt lúc"
 msgstr "Installed on"
 
-#: src/tnk_inv.pas:1629
+#: src/tnk_inv.pas:1630
 msgid "Khởi động lúc"
 msgstr "Last boot"
 
-#: src/tnk_inv.pas:1630 src/tnk_invcli.pas:326 src/tnk_invsrv.pas:262 src/tnk_invview.pas:496
+#: src/tnk_inv.pas:1631 src/tnk_invcli.pas:326 src/tnk_invsrv.pas:262 src/tnk_invview.pas:496
 msgid "Chi nhánh"
 msgstr "Site"
 
-#: src/tnk_inv.pas:1631
+#: src/tnk_inv.pas:1632
 msgid "Phiên bản agent"
 msgstr "Agent version"
 
-#: src/tnk_inv.pas:1632
+#: src/tnk_inv.pas:1633
 msgid "Gửi từ IP"
 msgstr "Sent from IP"
 
-#: src/tnk_inv.pas:1637
+#: src/tnk_inv.pas:1638
 msgid "Ổ ĐĨA"
 msgstr "DRIVES"
 
-#: src/tnk_inv.pas:1642
+#: src/tnk_inv.pas:1643
 msgid "trống %s / %s"
 msgstr "%s free of %s"
 
-#: src/tnk_inv.pas:1650
+#: src/tnk_inv.pas:1651
 msgid "CARD MẠNG"
 msgstr "NETWORK ADAPTERS"
 
-#: src/tnk_inv.pas:1661
+#: src/tnk_inv.pas:1662
 msgid "BẢO VỆ"
 msgstr "PROTECTION"
 
-#: src/tnk_inv.pas:1666 src/tnk_invsrv.pas:264
+#: src/tnk_inv.pas:1667 src/tnk_invsrv.pas:264
 msgid "Diệt virus"
 msgstr "Antivirus"
 
-#: src/tnk_inv.pas:1667 src/tnk_inv.pas:1670 src/tnk_jobs.pas:147 src/tnk_main.pas:3121
+#: src/tnk_inv.pas:1668 src/tnk_inv.pas:1671 src/tnk_jobs.pas:147 src/tnk_main.pas:3121
 msgid "đang bật"
 msgstr "online"
 
-#: src/tnk_inv.pas:1667 src/tnk_inv.pas:1670
+#: src/tnk_inv.pas:1668 src/tnk_inv.pas:1671
 msgid "đang tắt"
 msgstr "off"
 
-#: src/tnk_inv.pas:1668
+#: src/tnk_inv.pas:1669
 msgid "mẫu nhận diện cũ"
 msgstr "signatures out of date"
 
-#: src/tnk_inv.pas:1671
+#: src/tnk_inv.pas:1672
 msgid "mẫu nhận diện"
 msgstr "signatures"
 
-#: src/tnk_inv.pas:1679 src/tnk_maplib.pas:428 src/tnk_maplib.pas:464 src/tnk_maplib.pas:480
+#: src/tnk_inv.pas:1680 src/tnk_maplib.pas:428 src/tnk_maplib.pas:464 src/tnk_maplib.pas:480
 msgid "Tường lửa"
 msgstr "Firewall"
 
-#: src/tnk_inv.pas:1685
+#: src/tnk_inv.pas:1686
 msgid "Remote Desktop"
 msgstr "Remote Desktop"
 
-#: src/tnk_inv.pas:1689 src/tnk_invsrv.pas:264
+#: src/tnk_inv.pas:1690 src/tnk_invsrv.pas:264
 msgid "Cập nhật gần nhất"
 msgstr "Last update"
 
-#: src/tnk_inv.pas:1690
+#: src/tnk_inv.pas:1691
 msgid "Nhóm quản trị máy"
 msgstr "Local administrators"
 
-#: src/tnk_inv.pas:1691
+#: src/tnk_inv.pas:1692
 msgid "Tài khoản cục bộ"
 msgstr "Local accounts"
 
-#: src/tnk_inv.pas:1696
+#: src/tnk_inv.pas:1697
 msgid "THƯ MỤC CHIA SẺ"
 msgstr "SHARED FOLDERS"
 
-#: src/tnk_inv.pas:1706
+#: src/tnk_inv.pas:1707
 msgid "BẢN VÁ (%d)"
 msgstr "UPDATES (%d)"
 
-#: src/tnk_inv.pas:1717
+#: src/tnk_inv.pas:1718
 msgid "PHẦN MỀM (%d)"
 msgstr "SOFTWARE (%d)"
 
