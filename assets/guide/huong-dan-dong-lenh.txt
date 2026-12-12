@@ -10,6 +10,7 @@ TR	`--ping <máy> [-n số]`	Ping (mặc định 4 lần)
 TR	`--subnet <ip/prefix>`	Máy tính subnet
 TR	`--wol <MAC> [--bcast ip]`	Gửi gói Wake-on-LAN
 TR	`--vendor <MAC>`	Tra nhà sản xuất theo MAC
+TR	`--mac-info "<MAC, tiền tố hoặc cả bảng arp -a>"`	Tra MAC chi tiết: các dạng viết, hãng, MAC ngẫu nhiên / máy ảo / multicast, có trong lần quét / Kho thiết bị không (mã thoát 2 khi không thấy MAC nào)
 TR	`--history`	Các lần quét đã lưu
 TR	`--diff`	So sánh 2 lần quét gần nhất cùng dải
 TR	`--inventory`	Kho thiết bị

@@ -132,6 +132,8 @@ type
 
 { khóa thiết bị trong kho }
 function DevKey(D: TDevice): string;
+{ MAC (AA:BB:…) hoặc tiền tố (AA:BB:CC) có trong lần quét Devs / kho thiết bị không – dòng mô tả, '' nếu không thấy }
+function MacSeenText(const Mac: string; const Devs: TDeviceArray): string;
 { tên người dùng tự đặt cho thiết bị (kho thiết bị) – '' nếu chưa đặt }
 function UserName(D: TDevice): string;
 { trạng thái duyệt cho bảng tóm tắt: chưa (chưa có trong kho) · đã duyệt · chưa duyệt }
@@ -665,6 +667,47 @@ begin
     Result := D.Mac
   else
     Result := 'ip:' + D.IpText;
+end;
+
+function MacSeenText(const Mac: string; const Devs: TDeviceArray): string;
+var
+  sl: TStringList;
+  i: Integer;
+  k: TKnown;
+  pre: Boolean;
+  nm: string;
+begin
+  pre := Length(Mac) = 8;
+  sl := TStringList.Create;
+  try
+    for i := 0 to High(Devs) do
+      if (Devs[i].Mac <> '') and ((pre and AnsiStartsStr(Mac + ':', Devs[i].Mac)) or (not pre and (Devs[i].Mac = Mac))) then
+        sl.Add('  ' + _('Đang bật (lần quét này): ') + Devs[i].IpText + IfThen(pre, '  ' + Devs[i].Mac, '') +
+          IfThen(Devs[i].DisplayName <> '', '  ·  ' + Devs[i].DisplayName, ''));
+    Store.Lock;
+    try
+      for i := 0 to Store.KnownCount - 1 do
+      begin
+        k := Store.KnownAt(i);
+        if (k.Mac = '') or not ((pre and AnsiStartsStr(Mac + ':', k.Mac)) or (not pre and (k.Mac = Mac))) then
+          Continue;
+        nm := k.Name;
+        if nm = '' then
+          nm := k.LastName;
+        sl.Add('  ' + _('Trong kho thiết bị: ') + IfThen(nm <> '', nm, _('(chưa đặt tên)')) + IfThen(pre, '  ' + k.Mac, '') +
+          IfThen(k.Group <> '', '  ·  ' + k.Group, '') + '  ·  IP ' + k.LastIp + '  ·  ' +   {noi18n}
+          Format(_('thấy lần cuối %s'), [FormatDateTime('dd"/"mm"/"yyyy hh":"nn', k.LastSeen)]) +
+          IfThen(not k.Approved, '  ·  ' + _('chưa duyệt'), ''));
+        if sl.Count >= 60 then
+          Break;
+      end;
+    finally
+      Store.Unlock;
+    end;
+    Result := TrimRight(sl.Text);
+  finally
+    sl.Free;
+  end;
 end;
 
 function TStore.MergeScan(const Devs: TDeviceArray; When: TDateTime): Integer;

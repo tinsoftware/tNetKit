@@ -39,7 +39,7 @@ end;
 function IsCliMode: Boolean;
 begin
   Result := HasOpt('--scan') or HasOpt('--ports') or HasOpt('--ping') or HasOpt('--ifaces') or HasOpt('--subnet') or
-    HasOpt('--wol') or HasOpt('--vendor') or HasOpt('--map-templates') or HasOpt('--history') or HasOpt('--diff') or HasOpt('--inventory') or
+    HasOpt('--wol') or HasOpt('--vendor') or HasOpt('--mac-info') or HasOpt('--map-templates') or HasOpt('--history') or HasOpt('--diff') or HasOpt('--inventory') or
     HasOpt('--version') or HasOpt('--help') or HasOpt('-h') or HasOpt('--check-update') or HasOpt('--mcp') or
     HasOpt('--mcp-config') or HasOpt('--test-alert') or HasOpt('--monitor') or HasOpt('--agent') or HasOpt('--serve') or
     HasOpt('--topology') or HasOpt('--export-inventory') or HasOpt('--import-inventory') or HasOpt('--serve-token') or
@@ -58,6 +58,7 @@ begin
   WriteLn('  tNetKit-cli --subnet 192.168.1.10/24                   ' + _('máy tính subnet'));  {noi18n}
   WriteLn('  tNetKit-cli --wol AA:BB:CC:DD:EE:FF [--bcast <ip>]     ' + _('gửi gói Wake-on-LAN'));  {noi18n}
   WriteLn('  tNetKit-cli --vendor AA:BB:CC:DD:EE:FF                 ' + _('tra nhà sản xuất theo MAC'));  {noi18n}
+  WriteLn('  tNetKit-cli --mac-info "<MAC, tiền tố, bảng arp -a…>"  ' + _('tra MAC chi tiết: hãng, loại địa chỉ, có trong kho / lần quét không'));  {noi18n}
   WriteLn('  tNetKit-cli --history | --diff | --inventory           ' + _('lịch sử quét, so sánh 2 lần gần nhất, kho thiết bị'));  {noi18n}
   WriteLn;
   WriteLn(_('Cảnh báo, giám sát, máy chủ:'));
@@ -726,6 +727,39 @@ begin
   end;
 end;
 
+function CmdMacInfo: Integer;
+var
+  macs: TStringList;
+  devs: TDeviceArray;
+  t, seen, src: string;
+  w: TDateTime;
+  i: Integer;
+begin
+  Result := 0;
+  src := OptVal('--mac-info');
+  macs := ExtractMacs(src);
+  devs := LoadLastScan('', t, w);
+  try
+    if macs.Count = 0 then
+    begin
+      WriteLn(_('Không thấy địa chỉ MAC nào (VD AA:BB:CC:DD:EE:FF, aa-bb-cc-dd-ee-ff, aabb.ccdd.eeff hoặc tiền tố AA:BB:CC).'));
+      Exit(2);
+    end;
+    for i := 0 to macs.Count - 1 do
+    begin
+      if i > 0 then
+        WriteLn;
+      WriteLn(MacInfoText(macs[i]));
+      seen := MacSeenText(macs[i], devs);
+      if seen <> '' then
+        WriteLn(seen);
+    end;
+  finally
+    macs.Free;
+    FreeDevices(devs);
+  end;
+end;
+
 function CmdHistory: Integer;
 var
   h: THistArray;
@@ -819,6 +853,8 @@ begin
     WriteLn(TemplatesJson)
   else if HasOpt('--vendor') then
     WriteLn(IfThen(VendorOf(OptVal('--vendor')) <> '', VendorOf(OptVal('--vendor')), _('Không rõ')))
+  else if HasOpt('--mac-info') then
+    Result := CmdMacInfo
   else if HasOpt('--history') then
     Result := CmdHistory
   else if HasOpt('--diff') then

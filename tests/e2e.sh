@@ -180,6 +180,15 @@ $CLI --send-trap 8.8.8.8 > /dev/null; rc=$?
 [ $rc -eq 3 ] && ok "--send-trap ngoài phạm vi bị chặn (3)" || bad "--send-trap 8.8.8.8 mã $rc"
 check "nhật ký kiểm toán log-server" "log-server" $TNK_DATA/audit.log
 
+echo "== tra MAC"
+printf '  192.168.1.1   b8-27-eb-12-34-56   dynamic\n  192.168.1.9   02:42:ac:11:00:02\n' > $T/arp.txt
+$CLI --mac-info "$(cat $T/arp.txt)" > $T/o.txt
+check "--mac-info tách MAC từ bảng arp" "B8:27:EB:12:34:56" $T/o.txt
+check "--mac-info tra hãng" "Raspberry Pi" $T/o.txt
+check "--mac-info nhận MAC Docker" "02:42:AC:11:00:02" $T/o.txt
+$CLI --mac-info "192.168.1.1 abc" > /dev/null; rc=$?
+[ $rc -eq 2 ] && ok "--mac-info không có MAC (2)" || bad "--mac-info không có MAC trả $rc"
+
 echo "== máy trạm (agent kiểm kê)"
 TOK=$($CLI --inv-token | tail -1)
 [ ${#TOK} -ge 32 ] && ok "--inv-token tạo mã đăng ký" || bad "--inv-token: '$TOK'"

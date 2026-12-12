@@ -43,7 +43,7 @@
 | `tnk_sys` | `DataDir` (`TNK_DATA`), `TLineProcess`, `FindTool`, khóa 1 phiên, `RelaunchSelf` | không |
 | `tnk_net` | IPv4: `ParseTargets` (CIDR / khoảng / tên máy, tối đa `MAX_SCAN_HOSTS`), `CalcSubnet`, `IsPrivateIp`, `ListIfaces` (Windows `GetAdaptersInfo`; Unix `getifaddrs` + `/proc/net/route`), `ResolveHost`, MAC | không |
 | `tnk_sock` | thăm dò mạng: `IcmpPing` (Windows `IcmpSendEcho`; Unix ICMP DGRAM – cần `ping_group_range`, không có thì -1), `TcpSweep` (connect không chặn, lô 32), `TcpBanner`, `NetBiosQuery` (UDP 137), `ArpLookup` (Windows `SendARP`) / `ReadArpTable` (`/proc/net/arp`, `arp -an`), `ReverseDns`, `SendWol`; máy nghe: `UdpBind`, `TcpListen`, `TcpAccept`, `SockRecvAvail` | không |
-| `tnk_oui` | `VendorOf(mac)` – tra nhị phân trên tài nguyên `OUI_DB` (zlib), "MAC ngẫu nhiên" khi bit quản lý cục bộ | không |
+| `tnk_oui` | `VendorOf(mac)` – tra nhị phân trên tài nguyên `OUI_DB` (zlib), "MAC ngẫu nhiên" khi bit quản lý cục bộ; `ExtractMacs` (tách MAC / tiền tố từ chữ bất kỳ, bảng `arp -a`), `MacInfoText` (dạng viết, OUI, LAA / multicast, dải đặc biệt VRRP / HSRP / máy ảo) | không |
 | `tnk_ports` | bảng 64 dịch vụ TCP (`SVCS`: tên, mô tả, mức rủi ro 0/1/2), bộ `quick` / `common` / `all`, `ParsePorts`, `BannerProbe` | không |
 | `tnk_scan` | `TScanner` (luồng điều phối + nhóm `TScanWorker`): ICMP → TCP cổng thăm dò → ARP → NetBIOS / DNS / nhà sản xuất / cổng → `GuessKind`; `Version`, `Snapshot` (bản sao) | không |
 | `tnk_model` | `TSettings`, `TKnown` (kho thiết bị, khóa = MAC hoặc `ip:x`), `TStore` (settings.json, inventory.json), lịch sử `history/scan-*.json`, `DiffScans`, `CheckScope`, `AuditLog`, xuất CSV / JSON / HTML | không |
@@ -132,7 +132,7 @@
   (biên dịch chéo `bin/tNetKit.exe` trên Linux, lần đầu ~5 phút).
 - **Chạy thử bản dòng lệnh** (dịch vụ giả trên 127.0.0.1, không cần mạng ngoài): `bash tests/e2e.sh`.
 - Ảnh giao diện: `TNK_DATA=<thư mục tạm> TNK_DEMO=1 TNK_TAB=0..8 xvfb-run ./bin/tNetKit` (0 Quét mạng · 1 Kho thiết bị · 2 Sơ đồ mạng · 3 Giám sát ·
-  4 An toàn · 5 Máy này · 6 Công cụ · 7 Lịch sử · 8 Cài đặt); `TNK_TOOL=0..9` (trang Công cụ: Ping · Quét cổng · Subnet · WoL ·
+  4 An toàn · 5 Máy này · 6 Công cụ · 7 Lịch sử · 8 Cài đặt); `TNK_TOOL=0..10` (trang Công cụ: Ping · Quét cổng · Subnet · WoL · Tra MAC (`TNK_MAC=<chữ>` tự tra) ·
   Traceroute/MTR · DNS · SSL/TLS · HTTP · WHOIS · Nhận diện), `TNK_HOSTPAGE=0..5` (trang Máy này: Tổng quan & chẩn đoán · Card mạng ·
   Luồng mạng · Chia sẻ · Hồ sơ IP · Driver), `TNK_SETPAGE=0..4` (Chung · Quét · Phạm vi · Cảnh báo & lịch quét · Trợ lý AI & máy chủ), `TNK_MONPAGE=0..1` (thẻ Giám sát: Giám sát kết nối · Nhật ký thiết bị), `TNK_DEVPAGE=0..1` (thẻ Kho thiết bị: Thiết bị mạng · Máy trạm (agent)), `TNK_DLG=about|edit|update|restart|export|newmap|hostip|logcfg|invcfg|invkit` (`TNK_EXPORT=0..4` định dạng),
   `TNK_SCAN=<dải>` (tự quét khi mở). `TNK_DATA` cũng tắt tự kiểm tra cập nhật.

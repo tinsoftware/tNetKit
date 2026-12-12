@@ -118,6 +118,12 @@ The Inventory remembers **every device ever seen** (keyed by MAC; by IP for rout
   versions.
 - **Subnet calculator** – `192.168.1.10/24` or `10.0.0.1 255.255.0.0`: network, broadcast, host range, host count.
 - **Wake-on-LAN** – power on a PC by MAC. It must be wired and have Wake-on-LAN enabled in BIOS.
+- **MAC lookup** – vendor from the IEEE OUI table built into the app (no Internet, nothing is sent). Accepts any format
+  (`AA:BB:CC:DD:EE:FF`, `aa-bb-…`, `aabb.ccdd.eeff`, prefix `AA:BB:CC`); **Paste & look up** takes a whole `arp -a`, `ip neigh` or
+  switch MAC table. Flags random MACs (phones / laptops with a *private Wi-Fi address*), virtual machines (VMware, Hyper-V,
+  VirtualBox, KVM, Docker), VRRP / HSRP virtual MACs, multicast / broadcast, and whether the MAC is **online** in the last scan or
+  **in the device inventory**. Type a vendor name (e.g. `hikvision`) to list all its devices. From the Scan tab: right-click ›
+  **MAC & vendor lookup**.
 - **Network adapters** – moved to the **This computer** tab (section 18), together with diagnosis, IP / DNS settings and drivers.
 - **Traceroute / MTR** – the path to a host router by router (hops); MTR measures loss and latency per hop over several rounds.
 - **DNS lookup** – A, AAAA, MX, TXT, NS, CNAME, SOA, SRV, CAA records (enter an IP for a reverse lookup); optional custom DNS server.

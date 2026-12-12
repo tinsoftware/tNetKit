@@ -50,6 +50,7 @@ LI	**Ping** – ping liên tục một máy, thống kê mất gói và độ tr
 LI	**Quét cổng** – quét một máy với danh sách cổng tùy chọn: `common`, `quick`, `all`, hoặc `22,80,443,8000-8100`. Bật **Đọc banner** để xem phiên bản dịch vụ (SSH, máy chủ web…).
 LI	**Máy tính subnet** – nhập `192.168.1.10/24` hoặc `10.0.0.1 255.255.0.0`: địa chỉ mạng, broadcast, dải máy, số máy.
 LI	**Wake-on-LAN** – bật máy tính từ xa bằng MAC. Máy cần cắm dây mạng và bật Wake-on-LAN trong BIOS.
+LI	**Tra MAC** – nhà sản xuất theo bảng OUI của IEEE nhúng sẵn (không cần Internet, không gửi đi đâu). Nhận mọi dạng viết (`AA:BB:CC:DD:EE:FF`, `aa-bb-…`, `aabb.ccdd.eeff`, tiền tố `AA:BB:CC`); **Dán & tra** cả bảng `arp -a`, `ip neigh` hoặc bảng MAC của switch. Cho biết MAC ngẫu nhiên (điện thoại / laptop bật *địa chỉ Wi-Fi riêng tư*), máy ảo (VMware, Hyper-V, VirtualBox, KVM, Docker), MAC ảo VRRP / HSRP, multicast / broadcast, và MAC đó **đang bật** trong lần quét hay **có trong Kho thiết bị**. Gõ tên hãng (VD `hikvision`) để liệt kê mọi thiết bị của hãng đó. Từ thẻ Quét mạng: nhấp phải › **Tra MAC & nhà sản xuất**.
 LI	**Card mạng** – đã chuyển sang thẻ **Máy này** (mục 18), kèm chẩn đoán, đặt IP / DNS, driver.
 LI	**Traceroute / MTR** – đường đi tới một máy qua từng router (chặng), MTR đo mất gói & độ trễ từng chặng qua nhiều vòng.
 LI	**Tra DNS** – bản ghi A, AAAA, MX, TXT, NS, CNAME, SOA, SRV, CAA (gõ IP để tra tên ngược); chọn máy chủ DNS riêng nếu cần.

@@ -17,6 +17,7 @@ Scheduler), hoặc ghép vào script. Dữ liệu (kho thiết bị, lịch sử
 | `--subnet <ip/prefix>` | Máy tính subnet |
 | `--wol <MAC> [--bcast ip]` | Gửi gói Wake-on-LAN |
 | `--vendor <MAC>` | Tra nhà sản xuất theo MAC |
+| `--mac-info "<MAC, tiền tố hoặc cả bảng arp -a>"` | Tra MAC chi tiết: các dạng viết, hãng, MAC ngẫu nhiên / máy ảo / multicast, có trong lần quét / Kho thiết bị không (mã thoát 2 khi không thấy MAC nào) |
 | `--history` | Các lần quét đã lưu |
 | `--diff` | So sánh 2 lần quét gần nhất cùng dải |
 | `--inventory` | Kho thiết bị |
