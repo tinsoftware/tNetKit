@@ -114,7 +114,7 @@ begin
       nm := k.Name;
     Result := Result + '| ' + d.IpText + IfThen(d.IsGateway, ' (router)', '') + IfThen(d.IsSelf, ' (' + _('máy này') + ')', '') +
       ' | ' + nm + ' | ' + d.Mac + ' | ' + d.Vendor + ' | ' + KindName(d.Kind) + ' | ' + d.PortsText(30) + ' | ' +
-      IfThen(k = nil, _('chưa'), IfThen(k.Approved, _('đã duyệt'), _('chưa duyệt'))) + ' |' + LineEnding;
+      ApprText(k) + ' |' + LineEnding;
   end;
 end;
 

@@ -79,12 +79,13 @@ LI	Mặc định tNetKit **chỉ quét dải nội bộ**: 10.0.0.0/8, 172.16.0.
 LI	Cần quét địa chỉ công cộng (VD IP tĩnh của công ty): thêm dải vào **Dải công cộng được phép thêm**, hoặc bật **Cho quét địa chỉ IP công cộng** – chỉ khi đã có văn bản cho phép.
 LI	**Nhật ký kiểm toán** (`audit.log` trong thư mục dữ liệu) ghi thời gian, tài khoản máy tính và dải của mọi lần quét, quét cổng, Wake-on-LAN, đổi phạm vi – để chứng minh khi cần.
 H2	10-báo-cáo	10. Báo cáo
-P	**Xuất báo cáo** (thanh quét) có 3 dạng:
-LI	**Báo cáo HTML** – trang tiếng Việt có tổng quan (số thiết bị, thiết bị mới, cổng rủi ro), bảng thay đổi và bảng thiết bị. Mở bằng trình duyệt, **Ctrl+P** để in hoặc lưu PDF.
-LI	**CSV** – mở bằng Excel (đúng dấu tiếng Việt).
-LI	**JSON** – cho phần mềm khác đọc.
-LI	**Sơ đồ mạng (HTML)** – sơ đồ ở thẻ **Sơ đồ mạng** (mục 17), mở bằng trình duyệt; chưa vẽ sơ đồ thì xuất sơ đồ tự động Internet › router › thiết bị theo loại (báo cáo HTML cũng kèm sơ đồ).
-LI	**Sao chép tóm tắt cho trợ lý AI** – xem mục 16.
+P	**Xuất báo cáo** (thanh quét) mở hộp thoại có **xem trước**: bên trái chọn định dạng & nội dung, bên phải xem từng trang A4 đúng như khi in (đổi tuỳ chọn là bản xem trước cập nhật ngay; ô **Vừa khung / 50–150%** để phóng to).
+LI	**Báo cáo HTML (in / lưu PDF)** – trang có thanh tiêu đề (tiêu đề, **Đơn vị**, **Người lập**, dải quét, thời gian) và các phần chọn được: **Tổng quan** (số thiết bị, thay đổi, thiết bị mở giao thức cũ, phát hiện mức cao), **Thay đổi so với lần trước**, **Danh sách thiết bị** (kèm/bỏ **cột MAC & nhà sản xuất**), **Kiểm tra an toàn** (điểm, xếp loại, phát hiện – chạy ở thẻ An toàn trước), **Sơ đồ mạng** (sơ đồ đã vẽ ở mục 17, chưa vẽ thì tự dựng). Mở bằng trình duyệt, **Ctrl+P** để in hoặc lưu PDF.
+LI	**Bảng CSV (Excel)** – mở bằng Excel (đúng dấu tiếng Việt).
+LI	**JSON** – dữ liệu đầy đủ cho phần mềm khác.
+LI	**Sơ đồ mạng (HTML)** – chỉ có sơ đồ, mở bằng trình duyệt.
+LI	**Tóm tắt cho trợ lý AI (sao chép)** – không lưu tệp, chép vào bộ nhớ tạm (mục 16).
+P	Đơn vị, người lập và các phần đã chọn được nhớ cho lần sau. Báo cáo tạo từ dòng lệnh (`--html`) và thẻ Lịch sử dùng cùng mẫu.
 H2	11-bản-dòng-lệnh	11. Bản dòng lệnh
 P	`tNetKit-cli` (Linux: `tnkcli`) chạy không cần cửa sổ – dùng cho máy chủ, lịch quét định kỳ. Xem [huong-dan-dong-lenh.md](huong-dan-dong-lenh.md) hoặc nút **Dòng lệnh** trong cửa sổ Hướng dẫn.
 H2	12-xử-lý-sự-cố	12. Xử lý sự cố
@@ -117,7 +118,7 @@ LI	**Thăm dò xác nhận** (tùy chọn): gửi thêm gói vô hại để xá
 LI	**Báo cáo HTML** xuất danh sách phát hiện để gửi bộ phận IT. Báo cáo quét (mục 10) cũng kèm phần kiểm tra an toàn.
 P	Phát hiện mức Cao được gửi như cảnh báo (nếu đã bật kênh gửi).
 H2	16-trợ-lý-ai-mcp--máy-chủ	16. Trợ lý AI, MCP & máy chủ
-LI	**Sao chép tóm tắt cho trợ lý AI** (Xuất báo cáo): chép tóm tắt mạng (thiết bị, cổng rủi ro, thay đổi, phát hiện) dạng văn bản để dán vào ChatGPT, Claude, Gemini… và hỏi tiếp. Xem lại trước khi gửi nếu có tên máy nội bộ.
+LI	**Tóm tắt cho trợ lý AI** (Xuất báo cáo › định dạng *Tóm tắt cho trợ lý AI*): chép tóm tắt mạng (thiết bị, cổng rủi ro, thay đổi, phát hiện) dạng văn bản để dán vào ChatGPT, Claude, Gemini… và hỏi tiếp. Xem lại trước khi gửi nếu có tên máy nội bộ.
 LI	**MCP** (Cài đặt › Trợ lý AI & máy chủ): tNetKit là máy chủ **MCP** (Model Context Protocol) để trợ lý AI trên máy bạn (Claude Desktop, Cursor, VS Code…) tự hỏi tNetKit: kho thiết bị, lần quét gần nhất, so sánh, tra DNS, kiểm tra TLS, kiểm tra an toàn… Bấm **Sao chép** cấu hình mẫu rồi dán vào cấu hình MCP của trợ lý. Công cụ quét chỉ bật khi tích **Cho trợ lý AI quét mạng**, và vẫn theo phạm vi được phép (mục 9), ghi nhật ký. tNetKit không tự gửi dữ liệu cho dịch vụ AI nào.
 LI	**Bảng điều khiển web** (chỉ xem): `tNetKit-cli --serve` mở trang tại `http://127.0.0.1:8765` – giám sát, cảnh báo gần đây, lần quét gần nhất, sơ đồ mạng. Mở cho máy khác (`--bind 0.0.0.0`) thì bắt buộc **mã truy cập** (Cài đặt › Trợ lý AI & máy chủ › Tạo mã mới; mở `…/?token=<mã>` một lần).
 LI	**Chạy nền trên máy chủ:** `tNetKit-cli --agent --target 192.168.1.0/24 --every 60` = lịch quét + giám sát + gửi cảnh báo, chạy như dịch vụ (Task Scheduler / systemd). Thêm `--serve` để có bảng điều khiển. Xem [huong-dan-dong-lenh.md](huong-dan-dong-lenh.md).

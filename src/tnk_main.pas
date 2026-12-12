@@ -13,7 +13,7 @@ uses
   Clipbrd, Math, StrUtils, Process, tnk_field, tnk_ui, tnk_combo, tnk_menu, tnk_subnav, tnk_promo, tnk_brand,
   tnk_i18n, tnk_sys, tnk_net, tnk_sock, tnk_ports, tnk_scan, tnk_model, tnk_oui, tnk_update, tnk_guideform,
   tnk_dialogs, tnk_types, tnk_watch, tnk_monitor, tnk_jobs, tnk_topo, tnk_secaudit, tnk_panels, tnk_mcp, tnk_serve,
-  tnk_netmap, tnk_mapview;
+  tnk_netmap, tnk_mapview, tnk_exportform, tnk_report;
 
 type
   { TUpdTask – kiểm tra / tải bản mới }
@@ -55,7 +55,7 @@ type
     Header: TTnkHeader;
     HdrBar: TPanel;
     BtnUpd, BtnLang, BtnZoom, BtnHelp, BtnAbout, BtnSettings: TTnkButton;
-    LangMenu, ZoomMenu, ExportMenu, ScanMenu: TTnkPopup;
+    LangMenu, ZoomMenu, ScanMenu: TTnkPopup;
     ScanBar: TPanel;
     LblTarget, LblPorts: TLabel;
     CTarget, CPorts: TTnkCombo;
@@ -169,7 +169,7 @@ type
     procedure MCopyMac(Sender: TObject);
     procedure MCopyRow(Sender: TObject);
     procedure ExportClick(Sender: TObject);
-    procedure ExportPick(Sender: TObject);
+    procedure OpenExport(Fmt: Integer);
     procedure IfacesClick(Sender: TObject);
     procedure EditDevice(const Key, Ip, Mac, Vendor, Host: string);
     // kho thiết bị
@@ -647,15 +647,6 @@ begin
   BtnIfaces.IconOnly := True;
   BtnIfaces.Hint := _('Card mạng của máy này');
   BtnIfaces.ShowHint := True;
-  ExportMenu := TTnkPopup.Create(Self);
-  ExportMenu.Items.Add(NewItem(_('Báo cáo HTML…'), 0, False, True, @ExportPick, 0, ''));
-  ExportMenu.Items.Add(NewItem(_('Bảng CSV (Excel)…'), 0, False, True, @ExportPick, 0, ''));
-  ExportMenu.Items.Add(NewItem('JSON…', 0, False, True, @ExportPick, 0, ''));  {noi18n}
-  ExportMenu.Items.Add(NewItem(_('Sơ đồ mạng (HTML)…'), 0, False, True, @ExportPick, 0, ''));
-  ExportMenu.Items.Add(NewItem(_('Sao chép tóm tắt cho trợ lý AI'), 0, False, True, @ExportPick, 0, ''));
-  for i := 0 to 4 do
-    ExportMenu.Items[i].Tag := i;
-  ExportMenu.SetIcons(['file-text', 'file-down', 'file-down', 'map', 'bot']);
   ScanBar.OnResize := @ScanBarResize;
 
   // thanh trạng thái (1 dòng): trạng thái · tiến độ | ô giới thiệu app tinsoftware (góc phải)
@@ -1958,73 +1949,25 @@ begin
 end;
 
 procedure TMainForm.ExportClick(Sender: TObject);
-var
-  p: TPoint;
 begin
-  p := BtnExport.ClientToScreen(Point(0, BtnExport.Height));
-  ExportMenu.PopUp(p.X, p.Y);
+  OpenExport(EF_HTML);
 end;
 
-procedure TMainForm.ExportPick(Sender: TObject);
+procedure TMainForm.OpenExport(Fmt: Integer);
 var
-  dlg: TSaveDialog;
-  k: Integer;
-  base: string;
+  mj, msg: string;
 begin
   if Length(FDevs) = 0 then
   begin
     MessageDlg(AppName, _('Chưa có kết quả quét để xuất.'), mtInformation, [mbOK], 0);
     Exit;
   end;
-  k := (Sender as TMenuItem).Tag;
-  if k = 4 then
-  begin
-    Clipboard.AsText := AiSummary(FDevs, FDiff, AuditPanel.Findings, FScanTarget, FScanWhen);
-    SetStatus(_('Đã sao chép tóm tắt – dán vào trợ lý AI (Claude, ChatGPT…) để hỏi.'));
-    Exit;
-  end;
-  base := 'tNetKit-' + FormatDateTime('yyyymmdd-hhnn', FScanWhen);  {noi18n}
-  dlg := TSaveDialog.Create(Self);
-  try
-    dlg.Options := dlg.Options + [ofOverwritePrompt];
-    case k of
-      0: begin dlg.Filter := 'HTML (*.html)|*.html'; dlg.DefaultExt := 'html'; end;  {noi18n}
-      1: begin dlg.Filter := 'CSV (*.csv)|*.csv'; dlg.DefaultExt := 'csv'; end;  {noi18n}
-      3: begin dlg.Filter := 'HTML (*.html)|*.html'; dlg.DefaultExt := 'html'; base := base + '-' + _('so-do'); end;  {noi18n}
-    else
-      begin dlg.Filter := 'JSON (*.json)|*.json'; dlg.DefaultExt := 'json'; end;  {noi18n}
-    end;
-    dlg.FileName := base + '.' + dlg.DefaultExt;
-    if not dlg.Execute then
-      Exit;
-    case k of
-      0:
-        begin
-          ExportHtml(dlg.FileName, FScanTarget, FScanWhen, FDevs, FDiff);
-          AppendHtmlBlock(dlg.FileName, '<h2>' + _('Sơ đồ mạng') + '</h2>' + TopologySvg(FDevs) +
-            FindingsHtml(AuditPanel.Findings));
-        end;
-      1: ExportCsv(dlg.FileName, FDevs);
-      3: if MapPanel.Map.Count > 0 then
-           with TStringList.Create do
-             try
-               Text := MapPanel.Map.HtmlOf;
-               WriteBOM := False;
-               SaveToFile(dlg.FileName);
-             finally
-               Free;
-             end
-         else
-           ExportTopology(dlg.FileName, FDevs, FScanTarget, FScanWhen);
-    else
-      ExportJson(dlg.FileName, FScanTarget, FScanWhen, FDevs);
-    end;
-    SetStatus(_('Đã xuất: ') + dlg.FileName);
-    if k in [0, 3] then
-      OpenDocument(dlg.FileName);
-  finally
-    dlg.Free;
-  end;
+  mj := '';
+  if MapPanel.Map.Count > 0 then
+    mj := MapPanel.Map.ToJson;
+  if ShowExportDialog(Self, FScanTarget, FScanWhen, FDevs, FDiff, AuditPanel.Findings, mj,
+    AiSummary(FDevs, FDiff, AuditPanel.Findings, FScanTarget, FScanWhen), msg, Fmt) and (msg <> '') then
+    SetStatus(msg);
 end;
 
 procedure TMainForm.IfacesClick(Sender: TObject);
@@ -2478,7 +2421,7 @@ begin
     if a <> nil then
       d := DiffScans(a, b);
     fn := ChangeFileExt(FHist[i].FileName, '.html');
-    ExportHtml(fn, FHist[i].Target, w, b, d);
+    ExportReportHtml(fn, FHist[i].Target, w, b, d);
     OpenDocument(fn);
   finally
     FreeDevices(a);
@@ -3422,7 +3365,7 @@ begin
   if d = nil then
     Exit;
   k := Store.FindKnown(DevKey(d));
-  MonPanel.AddTarget(d.IpText, IfThen((k <> nil) and (k.Name <> ''), k.Name, d.DisplayName));
+  MonPanel.AddTarget(d.IpText, IfThen(UserName(d) <> '', UserName(d), d.DisplayName));
   Pages.ActivePage := TsMonitor;
   SetupTray;
 end;
@@ -3503,7 +3446,19 @@ begin
   FNewKeys.Add('DA:A1:19:3C:44:77');
   RefreshScanList;
   RefreshDevices;
-  LblDiff.Caption := Format(_('%d thay đổi so với lần quét trước (xem thẻ Lịch sử)'), [2]);
+  // 2 thiết bị mới (khớp FNewKeys) – để báo cáo / xuất báo cáo có mục Thay đổi
+  SetLength(FDiff, 0);
+  for i := 0 to High(FDevs) do
+    if FNewKeys.IndexOf(FDevs[i].Mac) >= 0 then
+    begin
+      SetLength(FDiff, Length(FDiff) + 1);
+      FDiff[High(FDiff)].Kind := dfNew;
+      FDiff[High(FDiff)].Key := FDevs[i].Mac;
+      FDiff[High(FDiff)].Ip := FDevs[i].IpText;
+      FDiff[High(FDiff)].Name := FDevs[i].DisplayName;
+      FDiff[High(FDiff)].Detail := FDevs[i].Vendor;
+    end;
+  LblDiff.Caption := Format(_('%d thay đổi so với lần quét trước (xem thẻ Lịch sử)'), [Length(FDiff)]);
   // giám sát & an toàn mẫu (không lưu, không chạy luồng kiểm tra)
   if Monitors.Count = 0 then
     for i := 0 to 4 do
@@ -3549,7 +3504,8 @@ begin
 end;
 
 { chụp ảnh / kiểm thử: TNK_TAB=0..7 (thẻ), TNK_TOOL=0..10 (trang Công cụ), TNK_SETPAGE=0..4,
-  TNK_DLG=about|edit|update|restart (hai mục cuối: hộp Có bản mới / đếm ngược khởi động lại với bản giả 9.9.9) }
+  TNK_DLG=about|edit|update|restart|export (update / restart: hộp Có bản mới / đếm ngược khởi động lại với bản giả 9.9.9;
+  export: hộp Xuất báo cáo, TNK_EXPORT=0..4 định dạng) }
 procedure TMainForm.TestSetup;
 var
   v: string;
@@ -3596,7 +3552,9 @@ begin
   else if v = 'update' then
     ShowUpdateDialog(Self, '9.9.9', '- ' + _('Sơ đồ mạng') + LineEnding + '- ' + _('Giám sát'), True)  {noi18n}
   else if v = 'restart' then
-    ShowRestartCountdown(Self, '9.9.9', 10);  {noi18n}
+    ShowRestartCountdown(Self, '9.9.9', 10)  {noi18n}
+  else if v = 'export' then
+    OpenExport(StrToIntDef(EnvUtf8('TNK_EXPORT'), EF_HTML));
 end;
 
 { sơ đồ mẫu (TNK_DEMO): router → switch / Wi-Fi → thiết bị }

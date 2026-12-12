@@ -137,13 +137,11 @@ type
 { markdown gọn về lần quét (+ thay đổi, phát hiện an toàn) để dán cho trợ lý AI }
 function AiSummary(const Devs: TDeviceArray; const Diff: TDiffArray; const F: TFindingArray; const Target: string;
   When: TDateTime): string;
-{ chèn khối HTML trước </body> của tệp báo cáo }
-procedure AppendHtmlBlock(const FileName, Block: string);
 
 implementation
 
 uses
-  tnk_brand, tnk_i18n, tnk_net, tnk_dns, tnk_discover, tnk_trace, tnk_tls, tnk_webtools;
+  tnk_brand, tnk_i18n, tnk_net, tnk_dns, tnk_discover, tnk_trace, tnk_tls, tnk_webtools, tnk_report;
 
 { ---------- TBgTask ---------- }
 
@@ -1047,6 +1045,7 @@ var
   dlg: TSaveDialog;
   devs: TDeviceArray;
   t: string;
+  o: TReportOpts;
 begin
   if not Assigned(GetDevs) then
     Exit;
@@ -1061,8 +1060,10 @@ begin
     dlg.Options := dlg.Options + [ofOverwritePrompt];
     if not dlg.Execute then
       Exit;
-    ExportHtml(dlg.FileName, t, IfThen(FWhen > 0, FWhen, Now), devs, nil);
-    AppendHtmlBlock(dlg.FileName, FindingsHtml(Findings));
+    o := DefaultReportOpts;
+    o.Title := _('Báo cáo kiểm tra an toàn');
+    o.Parts := RP_OVERVIEW or RP_SECURITY;
+    WriteText(dlg.FileName, ReportHtml(BuildReport(o, t, IfThen(FWhen > 0, FWhen, Now), devs, nil, Findings, '')));
     OpenDocument(dlg.FileName);
   finally
     dlg.Free;
@@ -1071,22 +1072,6 @@ begin
 end;
 
 { ---------- tiện ích ---------- }
-
-procedure AppendHtmlBlock(const FileName, Block: string);
-var
-  h: string;
-  p: Integer;
-begin
-  if Block = '' then
-    Exit;
-  h := ReadText(FileName);
-  p := RPos('</body>', h);
-  if p > 0 then
-    Insert(Block, h, p)
-  else
-    h := h + Block;
-  WriteText(FileName, h);
-end;
 
 function AiSummary(const Devs: TDeviceArray; const Diff: TDiffArray; const F: TFindingArray; const Target: string;
   When: TDateTime): string;
@@ -1109,8 +1094,7 @@ begin
     if (k <> nil) and (k.Name <> '') then
       nm := k.Name;
     Result := Result + '| ' + d.IpText + IfThen(d.IsGateway, ' (router)', '') + ' | ' + nm + ' | ' + d.Mac + ' | ' +
-      d.Vendor + ' | ' + KindName(d.Kind) + ' | ' + d.PortsText(30) + ' | ' +
-      IfThen(k = nil, _('chưa'), IfThen(k.Approved, _('đã duyệt'), _('chưa duyệt'))) + ' |' + LineEnding;
+      d.Vendor + ' | ' + KindName(d.Kind) + ' | ' + d.PortsText(30) + ' | ' + ApprText(k) + ' |' + LineEnding;
   end;
   if Length(Diff) > 0 then
   begin

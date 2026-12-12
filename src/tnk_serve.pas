@@ -177,7 +177,7 @@ begin
       Inc(n);
       k := Store.FindKnown(DevKey(d));
       rows := rows + '<tr' + IfThen((k <> nil) and not k.Approved, ' class="new"', '') + '><td>' + H(d.IpText) + '</td><td>' +
-        H(IfThen((k <> nil) and (k.Name <> ''), k.Name, d.DisplayName)) + '</td><td>' + H(d.Mac) + '</td><td>' +
+        H(IfThen(UserName(d) <> '', UserName(d), d.DisplayName)) + '</td><td>' + H(d.Mac) + '</td><td>' +
         H(d.Vendor) + '</td><td>' + H(KindName(d.Kind)) + '</td><td>' + H(d.PortsText(12)) + '</td></tr>';
     end;
     Result := '<!DOCTYPE html><html lang="' + IfThen(IsVi, 'vi', 'en') + '"><head><meta charset="utf-8">' +
