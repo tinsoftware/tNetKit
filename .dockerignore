@@ -1,0 +1,11 @@
+bin/
+lib/
+out/
+shots/
+pkg/
+web/
+docs/
+tests/
+lang/
+assets/guide/
+*.exe

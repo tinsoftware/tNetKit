@@ -400,7 +400,8 @@ trên đường truyền, nhưng nên đặt máy nhận trong mạng nội bộ
    làm mọi agent cũ bị từ chối cho tới khi cài lại).
 2. Bấm **BẬT NHẬN**. Trên Windows bấm **Mở cổng tường lửa** (xin quyền quản trị một lần, chỉ mạng Domain / Riêng tư).
 3. Máy nhận chạy khi app mở (kể cả thu nhỏ xuống khay). Chạy liên tục trên máy chủ: `tNetKit-cli --collector` hoặc `--agent`
-   (khi đã bật trong Cài đặt).
+   (khi đã bật trong Cài đặt). Trên NAS / máy chủ Linux có Docker: `docker compose up -d` với `Dockerfile` + `docker-compose.yml`
+   kèm mã nguồn (máy nhận + bộ nhận nhật ký, dữ liệu ở `./data`) – Hướng dẫn dòng lệnh mục 5.
 
 **Cài agent – bấm Bộ cài agent…**: chọn địa chỉ máy nhận, chi nhánh, chu kỳ gửi (mặc định 240 phút, ±10% để các máy không gửi
 cùng lúc). Có sẵn lệnh cài một máy; **LƯU BỘ CÀI** tạo thư mục gồm:

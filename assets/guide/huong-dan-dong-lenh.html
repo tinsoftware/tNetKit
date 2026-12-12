@@ -57,7 +57,8 @@ footer{margin-top:48px;padding-top:14px;border-top:1px solid var(--line);color:v
 <div class="wrap"><nav aria-label="Mục lục"><a href="#1-lệnh">1. Lệnh</a>
 <a href="#2-tùy-chọn-khi-quét">2. Tùy chọn khi quét</a>
 <a href="#3-ví-dụ">3. Ví dụ</a>
-<a href="#4-mã-thoát">4. Mã thoát</a></nav>
+<a href="#4-mã-thoát">4. Mã thoát</a>
+<a href="#5-docker--nas--máy-nhận-chạy-nền">5. Docker / NAS – máy nhận chạy nền</a></nav>
 <main><h1 id="tnetkit--bản-dòng-lệnh">tNetKit – Bản dòng lệnh</h1>
 <p><code>tNetKit-cli</code> (Windows: <code>tNetKit-cli.exe</code> cạnh <code>tNetKit.exe</code>; Linux: <code>tnkcli</code>) chạy không mở cửa sổ: dùng cho máy chủ, lịch quét định kỳ (cron, Task Scheduler), hoặc ghép vào script. Dữ liệu (kho thiết bị, lịch sử, nhật ký) dùng chung với bản giao diện.</p>
 <blockquote class="warn"><p>⚠️ Chỉ quét mạng bạn quản lý hoặc được cho phép bằng văn bản. Địa chỉ công cộng bị chặn (mã thoát 3) trừ khi thêm <code>--allow-public</code> hoặc đã cho phép trong Cài đặt. Mọi lần quét được ghi vào <code>audit.log</code>.</p></blockquote>
@@ -177,6 +178,13 @@ tNetKit-cli --agent --serve --target 192.168.1.0/24 --every 60</code></pre>
 <tr><td>3</td><td>Bị chặn vì ngoài phạm vi được phép</td></tr>
 <tr><td>4</td><td>Cần tính năng PRO (hết dùng thử, chưa kích hoạt) – xem <code>--license</code></td></tr>
 </tbody></table></div>
+<h2 id="5-docker--nas--máy-nhận-chạy-nền">5. Docker / NAS – máy nhận chạy nền</h2>
+<p><code>Dockerfile</code> + <code>docker-compose.yml</code> ở thư mục gốc mã nguồn (cùng cách bản máy chủ tFolderAudit): chạy <code>tNetKit-cli --agent --with-collector --with-logs</code> = máy nhận kiểm kê máy trạm (TCP 8770) + bộ nhận syslog / SNMP trap + giám sát + cảnh báo, không cần mở giao diện. <code>--with-collector</code> / <code>--with-logs</code> chỉ bật cho lần chạy đó (không đổi Cài đặt); lần đầu tự tạo mã đăng ký.</p>
+<pre><code>docker compose up -d                                  # Synology: Container Manager › Project › Create
+docker compose exec tnetkit tnetkit --inv-token       # mã đăng ký cho agent máy trạm (--server &lt;IP NAS&gt;:8770)
+docker compose exec tnetkit tnetkit --endpoints       # máy trạm đã báo cáo
+docker compose exec tnetkit tnetkit --shares --csv /data/chia-se.csv   # chia sẻ cho tFolderAudit</code></pre>
+<p>Dữ liệu ở <code>./data</code> (cài đặt, mã đăng ký, <code>endpoints/</code>, <code>logs/</code>, <code>audit.log</code>). Cổng: 8770/tcp, syslog 514 → 1514 (UDP / TCP), trap 162 → 1162 (UDP) – thiết bị gửi tới IP của NAS. Cấu hình cảnh báo (Telegram / email / webhook – PRO): chép <code>settings.json</code> từ bản máy tính vào <code>./data</code> hoặc sửa tay rồi khởi động lại container. Quét dải mạng định kỳ (PRO) cần thấy mạng LAN thật: <code>network_mode: host</code> và thêm <code>--target 192.168.1.0/24 --every 60</code>. Bảng điều khiển web <code>--serve --bind 0.0.0.0</code> cho máy khác xem là PRO.</p>
 <footer>Phát triển bởi <b><span class="tin">tin</span><span class="sw">software</span></b> ·
 <a href="https://tinsoftware.net" class="ext" target="_blank">tinsoftware.net</a> · tinsoftware89@gmail.com</footer>
 </main></div><button class="top" title="↑">↑</button>

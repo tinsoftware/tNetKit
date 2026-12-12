@@ -288,7 +288,7 @@ footer{margin-top:48px;padding-top:14px;border-top:1px solid var(--line);color:v
 <ol>
 <li>Bấm <strong>Cài đặt…</strong> – cổng, địa chỉ nghe, <strong>nguồn được phép</strong> (trống = mọi IP nội bộ), xem / sao chép / <strong>tạo mã mới</strong> (mã mới làm mọi agent cũ bị từ chối cho tới khi cài lại).</li>
 <li>Bấm <strong>BẬT NHẬN</strong>. Trên Windows bấm <strong>Mở cổng tường lửa</strong> (xin quyền quản trị một lần, chỉ mạng Domain / Riêng tư).</li>
-<li>Máy nhận chạy khi app mở (kể cả thu nhỏ xuống khay). Chạy liên tục trên máy chủ: <code>tNetKit-cli --collector</code> hoặc <code>--agent</code> (khi đã bật trong Cài đặt).</li>
+<li>Máy nhận chạy khi app mở (kể cả thu nhỏ xuống khay). Chạy liên tục trên máy chủ: <code>tNetKit-cli --collector</code> hoặc <code>--agent</code> (khi đã bật trong Cài đặt). Trên NAS / máy chủ Linux có Docker: <code>docker compose up -d</code> với <code>Dockerfile</code> + <code>docker-compose.yml</code> kèm mã nguồn (máy nhận + bộ nhận nhật ký, dữ liệu ở <code>./data</code>) – Hướng dẫn dòng lệnh mục 5.</li>
 </ol>
 <p><strong>Cài agent – bấm Bộ cài agent…</strong>: chọn địa chỉ máy nhận, chi nhánh, chu kỳ gửi (mặc định 240 phút, ±10% để các máy không gửi cùng lúc). Có sẵn lệnh cài một máy; <strong>LƯU BỘ CÀI</strong> tạo thư mục gồm:</p>
 <ul>

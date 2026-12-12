@@ -3,6 +3,7 @@
 #  - linux-test: kiểm tra bản dịch + hướng dẫn, build, chạy thử bản dòng lệnh với dịch vụ giả trên 127.0.0.1, chụp ảnh giao diện.
 #  - windows: build exe portable, chạy thử dòng lệnh (IcmpSendEcho / SendARP thật), chạy thử agent kiểm kê, chụp ảnh giao diện, đóng gói zip, Release.
 #  - agent-msi: dựng tNetKit-agent.msi (wixl) từ bộ triển khai agent của job windows → artifact + Release.
+#  - docker: dựng image máy nhận (Dockerfile), chạy thử: agent gửi báo cáo vào container, syslog vào container.
 name: tNetKit
 on:
   push:
@@ -282,3 +283,28 @@ jobs:
           path: |
             kit/tNetKit-agent.msi
             tNetKit-agent-kit.zip
+
+  docker:
+    runs-on: ubuntu-24.04
+    steps:
+      - uses: actions/checkout@v4
+      - name: Dựng image
+        run: docker build -t tnetkit:ci .
+      - name: Chạy thử máy nhận trong container
+        run: |
+          set -e
+          D=$(mktemp -d)
+          docker run -d --name tnk --network host -v $D:/data tnetkit:ci
+          sleep 3
+          docker logs tnk
+          curl -fsS http://127.0.0.1:8770/api/inv/ping | grep -q '"ok":true'
+          TOK=$(docker exec tnk tnetkit --inv-token)
+          docker cp tnk:/usr/local/bin/tnetkit ./tnetkit-cli
+          A=$(mktemp -d)
+          TNK_DATA=$A ./tnetkit-cli --inv-push --server 127.0.0.1:8770 --token "$TOK" --site CI
+          sleep 2
+          docker exec tnk tnetkit --endpoints | grep -q ' CI ' || { docker exec tnk tnetkit --endpoints; exit 1; }
+          ./tnetkit-cli --send-syslog 127.0.0.1:1514 > /dev/null
+          sleep 1
+          docker exec tnk tnetkit --logs | grep -q 'syslog' || { echo 'container chưa nhận syslog'; exit 1; }
+          docker rm -f tnk

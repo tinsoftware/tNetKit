@@ -154,3 +154,21 @@ Quét định kỳ mỗi sáng 7:30 (Linux, cron):
 | 2 | Tham số sai / không tìm thấy máy · `--doctor` có bước lỗi |
 | 3 | Bị chặn vì ngoài phạm vi được phép |
 | 4 | Cần tính năng PRO (hết dùng thử, chưa kích hoạt) – xem `--license` |
+
+## 5. Docker / NAS – máy nhận chạy nền
+
+`Dockerfile` + `docker-compose.yml` ở thư mục gốc mã nguồn (cùng cách bản máy chủ tFolderAudit): chạy `tNetKit-cli --agent
+--with-collector --with-logs` = máy nhận kiểm kê máy trạm (TCP 8770) + bộ nhận syslog / SNMP trap + giám sát + cảnh báo, không cần
+mở giao diện. `--with-collector` / `--with-logs` chỉ bật cho lần chạy đó (không đổi Cài đặt); lần đầu tự tạo mã đăng ký.
+
+```
+docker compose up -d                                  # Synology: Container Manager › Project › Create
+docker compose exec tnetkit tnetkit --inv-token       # mã đăng ký cho agent máy trạm (--server <IP NAS>:8770)
+docker compose exec tnetkit tnetkit --endpoints       # máy trạm đã báo cáo
+docker compose exec tnetkit tnetkit --shares --csv /data/chia-se.csv   # chia sẻ cho tFolderAudit
+```
+
+Dữ liệu ở `./data` (cài đặt, mã đăng ký, `endpoints/`, `logs/`, `audit.log`). Cổng: 8770/tcp, syslog 514 → 1514 (UDP / TCP), trap
+162 → 1162 (UDP) – thiết bị gửi tới IP của NAS. Cấu hình cảnh báo (Telegram / email / webhook – PRO): chép `settings.json` từ bản máy
+tính vào `./data` hoặc sửa tay rồi khởi động lại container. Quét dải mạng định kỳ (PRO) cần thấy mạng LAN thật: `network_mode: host`
+và thêm `--target 192.168.1.0/24 --every 60`. Bảng điều khiển web `--serve --bind 0.0.0.0` cho máy khác xem là PRO.

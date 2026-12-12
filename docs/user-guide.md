@@ -408,7 +408,9 @@ collector on the internal network / VPN.
    new token makes every old agent fail until it is reinstalled).
 2. Click **START RECEIVING**. On Windows click **Open firewall ports** (asks for admin rights once, Domain / Private networks only).
 3. The collector runs while the app is open (also minimised to the tray). To run it all the time on a server: `tNetKit-cli
-   --collector`, or `--agent` (when enabled in Settings).
+   --collector`, or `--agent` (when enabled in Settings). On a NAS / Linux server with Docker: `docker compose up -d` with the
+   `Dockerfile` + `docker-compose.yml` shipped with the source (collector + device log receiver, data in `./data`) – Command-line
+   guide section 5.
 
 **Install the agent – click Agent kit…**: pick the collector address, site and send interval (default 240 minutes, ±10% so
 computers do not all send at once). It shows the commands for one computer; **SAVE KIT** creates a folder with:

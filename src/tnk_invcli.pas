@@ -14,6 +14,8 @@ interface
 function InvCliMode: Boolean;
 function RunInvCli: Integer;
 procedure InvHelp;
+{ mã đăng ký của máy nhận – tạo mới (và lưu) nếu chưa có }
+function InvEnsureToken: string;
 { chạy vòng lặp agent (dịch vụ / --inv-agent / --agent); dừng khi InvStop hoặc SvcStopRequested }
 procedure AgentLoop;
 
@@ -247,6 +249,11 @@ begin
   finally
     Store.Unlock;
   end;
+end;
+
+function InvEnsureToken: string;
+begin
+  Result := EnsureToken;
 end;
 
 function CmdToken: Integer;

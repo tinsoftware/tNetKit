@@ -69,6 +69,7 @@ begin
   WriteLn('  --monitor list|check|add <mục tiêu>|del <mã> [--name x] [--every 60]');  {noi18n}
   WriteLn('                                            ' + _('giám sát ping / cổng TCP / web'));  {noi18n}
   WriteLn('  --agent [--target <dải>] [--every 60]     ' + _('chạy nền: lịch quét + giám sát + cảnh báo'));  {noi18n}
+  WriteLn('          [--with-collector] [--with-logs]   ' + _('bật máy nhận kiểm kê / bộ nhận nhật ký cho lần chạy này (Docker, NAS)'));  {noi18n}
   WriteLn('  --serve [--port 8765] [--bind 127.0.0.1]  ' + _('bảng điều khiển web chỉ xem (kèm --agent được)'));  {noi18n}
   WriteLn('  --serve-token                             ' + _('mã truy cập khi mở bảng điều khiển ra mạng'));  {noi18n}
   WriteLn('  --mcp  |  --mcp-config                    ' + _('máy chủ MCP cho trợ lý AI (stdio) / cấu hình mẫu'));  {noi18n}
@@ -535,6 +536,16 @@ begin
     target := '';
   end;
   next := Now;
+  { chạy trong Docker / dịch vụ không có giao diện: bật bộ nhận cho lần chạy này (không ghi vào Cài đặt) }
+  if Agent and HasOpt('--with-collector') then
+  begin
+    InvEnsureToken;   // lưu mã đăng ký (lần đầu) trước khi đổi cờ bật – cờ chỉ có hiệu lực trong bộ nhớ
+    Store.Settings.InvOn := True;
+    if OptVal('--inv-port') <> '' then
+      Store.Settings.InvPort := StrToIntDef(OptVal('--inv-port'), Store.Settings.InvPort);
+  end;
+  if Agent and HasOpt('--with-logs') then
+    Store.Settings.LogOn := True;
   if Agent then
   begin
     Monitors.Start;
@@ -572,6 +583,7 @@ begin
     while not CliStop do
     begin
       Sleep(500);
+      Flush(Output);   // Docker / systemd: đầu ra không phải terminal – đẩy nhật ký ra ngay
       if not Agent then
         Continue;
       if logs <> nil then

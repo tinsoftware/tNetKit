@@ -107,6 +107,13 @@
 - Thao tác thay đổi cấu hình máy (thẻ Máy này) đi qua `tnk_admin`: hỏi lại + hiện đúng lệnh, xin quyền từng lần, đổi IP / DNS có
   tự hoàn tác, ghi `audit.log`; bản mẫu `TNK_DEMO=1` không chạy lệnh nào. App không bao giờ tự chạy bằng quyền quản trị.
 
+## Docker / NAS
+
+- `Dockerfile` (fpc 2 tầng, `ARG BASE=debian:bookworm-slim`) + `docker-compose.yml` + `.dockerignore`: `tnkcli --agent --with-collector
+  --with-logs` (bật máy nhận / bộ nhận nhật ký **cho lần chạy đó**, không ghi vào Cài đặt; mã đăng ký tự tạo, lưu `/data`). Cổng 8770/tcp,
+  1514 udp+tcp, 1162 udp (compose ánh xạ 514 / 162). Chạy root trong container như tFolderAudit (thư mục bind do Docker tạo thuộc root).
+  CI job `docker` dựng image + đẩy báo cáo agent + syslog vào container. Đổi cổng mặc định thì sửa cả 3 tệp.
+
 ## Bản web (`web/`)
 
 - Cloudflare Worker `tnetkit` → `tnetkit.tinsoftware.net` (Workers Builds: root `web/`, `npx wrangler deploy`); không khoá bí mật.

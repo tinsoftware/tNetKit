@@ -172,7 +172,7 @@ P	**Bảo mật:** mỗi máy nhận có một **mã đăng ký**. Agent nén b�
 P	**Bật máy nhận**
 OL	1.	Bấm **Cài đặt…** – cổng, địa chỉ nghe, **nguồn được phép** (trống = mọi IP nội bộ), xem / sao chép / **tạo mã mới** (mã mới làm mọi agent cũ bị từ chối cho tới khi cài lại).
 OL	2.	Bấm **BẬT NHẬN**. Trên Windows bấm **Mở cổng tường lửa** (xin quyền quản trị một lần, chỉ mạng Domain / Riêng tư).
-OL	3.	Máy nhận chạy khi app mở (kể cả thu nhỏ xuống khay). Chạy liên tục trên máy chủ: `tNetKit-cli --collector` hoặc `--agent` (khi đã bật trong Cài đặt).
+OL	3.	Máy nhận chạy khi app mở (kể cả thu nhỏ xuống khay). Chạy liên tục trên máy chủ: `tNetKit-cli --collector` hoặc `--agent` (khi đã bật trong Cài đặt). Trên NAS / máy chủ Linux có Docker: `docker compose up -d` với `Dockerfile` + `docker-compose.yml` kèm mã nguồn (máy nhận + bộ nhận nhật ký, dữ liệu ở `./data`) – Hướng dẫn dòng lệnh mục 5.
 P	**Cài agent – bấm Bộ cài agent…**: chọn địa chỉ máy nhận, chi nhánh, chu kỳ gửi (mặc định 240 phút, ±10% để các máy không gửi cùng lúc). Có sẵn lệnh cài một máy; **LƯU BỘ CÀI** tạo thư mục gồm:
 LI	`install-agent.ps1` / `uninstall-agent.ps1` – cài / gỡ trên một máy (quyền quản trị); chép vào *Program Files\tinsoftware\tNetKit Agent*, tạo dịch vụ Windows **tNetKitAgent** (tự khởi động lại khi lỗi), ghi cấu hình vào registry chỉ quản trị viên & SYSTEM đọc.
 LI	`tnetkit-agent.wxs` + `build-msi.cmd` (WiX Toolset 3) / `build-msi.sh` (wixl) → `tNetKit-agent.msi`. Cài im lặng: `msiexec /i tNetKit-agent.msi /qn SERVER=192.168.1.10 TOKEN=<mã> SITE=HQ INTERVAL=240`. Nâng cấp MSI không cần nhập lại thông số.

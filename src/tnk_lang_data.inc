@@ -3,7 +3,7 @@
 const
   EMB_LANGS = 'en';
 
-  EMB_EN: array[0..4113] of string = (
+  EMB_EN: array[0..4115] of string = (
     '  (portable – cạnh file exe)',
     '  (portable – next to the exe)',
     ' (+%d mục)',
@@ -3444,6 +3444,8 @@ const
     'read-only web dashboard (can be combined with --agent)',
     'bật',
     'on',
+    'bật máy nhận kiểm kê / bộ nhận nhật ký cho lần chạy này (Docker, NAS)',
+    'turn on the inventory collector / device log receiver for this run (Docker, NAS)',
     'bật một phần',
     'partly on',
     'bỏ tra tên / đọc dòng chào dịch vụ',

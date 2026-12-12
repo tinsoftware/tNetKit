@@ -288,7 +288,7 @@ footer{margin-top:48px;padding-top:14px;border-top:1px solid var(--line);color:v
 <ol>
 <li>Click <strong>Settings…</strong> – port, listen address, <strong>allowed sources</strong> (empty = any private IP), view / copy / <strong>create a new token</strong> (a new token makes every old agent fail until it is reinstalled).</li>
 <li>Click <strong>START RECEIVING</strong>. On Windows click <strong>Open firewall ports</strong> (asks for admin rights once, Domain / Private networks only).</li>
-<li>The collector runs while the app is open (also minimised to the tray). To run it all the time on a server: <code>tNetKit-cli --collector</code>, or <code>--agent</code> (when enabled in Settings).</li>
+<li>The collector runs while the app is open (also minimised to the tray). To run it all the time on a server: <code>tNetKit-cli --collector</code>, or <code>--agent</code> (when enabled in Settings). On a NAS / Linux server with Docker: <code>docker compose up -d</code> with the <code>Dockerfile</code> + <code>docker-compose.yml</code> shipped with the source (collector + device log receiver, data in <code>./data</code>) – Command-line guide section 5.</li>
 </ol>
 <p><strong>Install the agent – click Agent kit…</strong>: pick the collector address, site and send interval (default 240 minutes, ±10% so computers do not all send at once). It shows the commands for one computer; <strong>SAVE KIT</strong> creates a folder with:</p>
 <ul>
