@@ -78,7 +78,7 @@ function myip(req) {
   const ip = clientIp(req), cf = req.cf || {};
   return json({
     ok: true, ip, v: ipVer(ip), asn: cf.asn || null, org: cf.asOrganization || '', country: cf.country || '', city: cf.city || '',
-    region: cf.region || '', timezone: cf.timezone || '', colo: cf.colo || '', http: cf.httpProtocol || '', tls: cf.tlsVersion || '',
+    region: cf.region || '', timezone: cf.timezone || '', http: cf.httpProtocol || '', tls: cf.tlsVersion || '',
     ua: (req.headers.get('user-agent') || '').slice(0, 300),
   });
 }

@@ -181,7 +181,7 @@ async function vIp(el) {
   if (!j.ok) { el.innerHTML = errBox(errText(j)); return; }
   const loc = [j.city, j.region, j.country].filter(Boolean).join(', ');
   el.innerHTML = `<div class="bigip"><span class="mono">${h(j.ip)}</span><button type="button" class="btn sm" data-copy="${h(j.ip)}">${ic('copy')}<span>${h(C.copy)}</span></button></div>
-    ${kv([[C.iVer, 'IPv' + (j.v || '?')], [C.iAsn, j.asn ? 'AS' + j.asn + (j.org ? ' · ' + h(j.org) : '') : '–', 'w2'], [C.iLoc, h(loc || '–')], [C.iTz, h(j.timezone || '–')], [C.iColo, h(j.colo || '–')], [C.iProto, h([j.http, j.tls].filter(Boolean).join(' · ') || '–')]])}
+    ${kv([[C.iVer, 'IPv' + (j.v || '?')], [C.iAsn, j.asn ? 'AS' + j.asn + (j.org ? ' · ' + h(j.org) : '') : '–', 'w2'], [C.iLoc, h(loc || '–')], [C.iTz, h(j.timezone || '–')], [C.iProto, h([j.http, j.tls].filter(Boolean).join(' · ') || '–')]])}
     <p class="small muted">${h(C.iNote)}</p>
     <div class="row"><button type="button" class="btn sm" data-goto="ports">${ic('radar')}<span>${h(C.iCheckPorts)}</span></button><button type="button" class="btn sm" data-goto="whois|${h(j.ip)}">${ic('landmark')}<span>${h(C.iWhois)}</span></button></div>`;
 }
