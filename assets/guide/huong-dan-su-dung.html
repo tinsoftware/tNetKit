@@ -72,7 +72,8 @@ footer{margin-top:48px;padding-top:14px;border-top:1px solid var(--line);color:v
 <a href="#16-trợ-lý-ai-mcp--máy-chủ">16. Trợ lý AI, MCP &amp; máy chủ</a>
 <a href="#17-sơ-đồ-mạng">17. Sơ đồ mạng</a>
 <a href="#18-máy-này">18. Máy này</a>
-<a href="#19-nhật-ký-thiết-bị-syslog--snmp-trap">19. Nhật ký thiết bị (syslog / SNMP trap)</a></nav>
+<a href="#19-nhật-ký-thiết-bị-syslog--snmp-trap">19. Nhật ký thiết bị (syslog / SNMP trap)</a>
+<a href="#20-máy-trạm-agent-kiểm-kê">20. Máy trạm (agent kiểm kê)</a></nav>
 <main><h1 id="hướng-dẫn-sử-dụng-tnetkit">Hướng dẫn sử dụng tNetKit</h1>
 <p><strong>tNetKit</strong> quét mạng nội bộ để biết <strong>có những thiết bị nào đang bật</strong>: địa chỉ IP, tên máy, địa chỉ MAC, nhà sản xuất, loại thiết bị (router, máy tính, máy in, camera, NAS…) và <strong>cổng dịch vụ đang mở</strong>. Mỗi lần quét được lưu lại để <strong>so sánh với lần trước</strong>: thiết bị mới xuất hiện, thiết bị biến mất, đổi IP, đổi cổng. Kết quả xuất ra <strong>báo cáo HTML tiếng Việt</strong> để in hoặc gửi quản lý.</p>
 <p>Không cần cài thêm trình điều khiển (Npcap, WinPcap), không cần quyền quản trị.</p>
@@ -121,6 +122,7 @@ footer{margin-top:48px;padding-top:14px;border-top:1px solid var(--line);color:v
 </tbody></table></div>
 <blockquote><p>💡 Cổng <strong>đỏ</strong> nên được tắt hoặc thay bằng giao thức mã hóa (Telnet → SSH, FTP → SFTP). Cổng <strong>cam</strong> chỉ nên mở cho mạng quản trị, không mở ra Internet.</p></blockquote>
 <h2 id="5-kho-thiết-bị">5. Kho thiết bị</h2>
+<p>Thẻ có 2 trang (cột trái): <strong>Thiết bị mạng</strong> (mọi thiết bị tìm thấy khi quét – mô tả dưới đây) và <strong>Máy trạm (agent)</strong> – kiểm kê máy Windows / Linux do agent gửi về (mục 20).</p>
 <p>Kho thiết bị ghi nhớ <strong>mọi thiết bị đã từng thấy</strong> (nhận theo MAC; máy khác mạng nhận theo IP): lần đầu thấy, lần cuối thấy, IP gần nhất, cùng <strong>tên, nhóm, ghi chú</strong> bạn đặt.</p>
 <ul>
 <li><strong>Đặt tên &amp; ghi chú</strong> (F2 hoặc nhấp đúp): đặt tên dễ hiểu (VD <em>Máy in phòng kế toán</em>), xếp nhóm (Hạ tầng, Camera, Văn phòng…), ghi chú, đánh dấu <strong>Đã duyệt</strong>.</li>
@@ -276,6 +278,29 @@ footer{margin-top:48px;padding-top:14px;border-top:1px solid var(--line);color:v
 <p><strong>Cảnh báo:</strong> bật <em>Gửi cảnh báo qua kênh đã cài</em>, chọn mức (<em>Chú ý trở lên</em> hoặc <em>Chỉ Nghiêm trọng</em>) và thời gian <strong>chống lặp</strong> (cùng thiết bị, cùng quy tắc, cùng nội dung chỉ báo một lần trong N phút). Nhiều sự kiện gần nhau được gộp vào một tin.</p>
 <p><strong>Lưu trữ:</strong> mỗi ngày một tệp <code>logs/devlog-YYYY-MM-DD.jsonl</code> trong thư mục dữ liệu, giữ N ngày và tối đa M MB (Cài đặt…). Nhật ký <strong>chỉ ở trên máy này</strong>, không gửi đi đâu ngoài tin cảnh báo bạn tự cài. Bật / tắt bộ nhận và đổi cài đặt được ghi <code>audit.log</code>. Bộ nhận chạy khi app mở (kể cả thu nhỏ xuống khay); muốn chạy liên tục dùng <code>--agent</code> hoặc <code>--logserver</code> (bản dòng lệnh).</p>
 <blockquote><p>Chưa hỗ trợ: syslog qua TLS (cổng 6514), SNMPv3 MD5 / DES, xác nhận <em>inform</em> v3. Bộ nhận chỉ <strong>nghe</strong>, không hỏi ngược thiết bị.</p></blockquote>
+<h2 id="20-máy-trạm-agent-kiểm-kê">20. Máy trạm (agent kiểm kê)</h2>
+<p><strong>Thẻ Kho thiết bị › Máy trạm (agent)</strong> dành cho quản trị miền / IT nội bộ: cài <strong>agent</strong> (dịch vụ nhỏ chạy ngầm) lên các máy Windows / Linux, mỗi máy tự gửi <strong>kiểm kê</strong> về một máy chạy tNetKit (<strong>máy nhận</strong>). Không cần mở cổng trên máy trạm, không cần tài khoản quản trị miền để đọc từ xa.</p>
+<p><strong>Agent gửi gì:</strong> tên máy, miền / nhóm, người đang đăng nhập, hãng / model / số sê-ri, CPU, RAM, BIOS, hệ điều hành &amp; bản dựng, ổ đĩa (dung lượng, còn trống), card mạng (IP, MAC), phần mềm đã cài (tên, phiên bản, hãng), bản vá đã cài, diệt virus, tường lửa, BitLocker, UAC, Remote Desktop, SMBv1, chờ khởi động lại, nhóm quản trị máy, tài khoản cục bộ, thư mục chia sẻ. Agent <strong>không</strong> thu phím gõ, ảnh màn hình, nội dung tệp, lịch sử duyệt web hay mật khẩu. <strong>Thông báo cho nhân viên</strong> trước khi triển khai (Nghị định 13/2023/NĐ-CP, GDPR) – xem trước đúng nội dung sẽ gửi: <code>tNetKit-cli --inv-collect</code>.</p>
+<p><strong>Bảo mật:</strong> mỗi máy nhận có một <strong>mã đăng ký</strong>. Agent nén báo cáo, mã hoá AES-128 và ký HMAC-SHA256 bằng khoá sinh từ mã này; máy nhận từ chối gói sai mã / sai chữ ký (401), lệch giờ quá 15 phút hoặc gửi lại gói cũ (409), nguồn ngoài danh sách được phép (403), quá 20 lần / phút / IP (429). Kênh là HTTP (cổng mặc định <strong>8770</strong>) với mã hoá ở tầng ứng dụng – nội dung không đọc được trên đường truyền, nhưng nên đặt máy nhận trong mạng nội bộ / VPN.</p>
+<p><strong>Bật máy nhận</strong></p>
+<ol>
+<li>Bấm <strong>Cài đặt…</strong> – cổng, địa chỉ nghe, <strong>nguồn được phép</strong> (trống = mọi IP nội bộ), xem / sao chép / <strong>tạo mã mới</strong> (mã mới làm mọi agent cũ bị từ chối cho tới khi cài lại).</li>
+<li>Bấm <strong>BẬT NHẬN</strong>. Trên Windows bấm <strong>Mở cổng tường lửa</strong> (xin quyền quản trị một lần, chỉ mạng Domain / Riêng tư).</li>
+<li>Máy nhận chạy khi app mở (kể cả thu nhỏ xuống khay). Chạy liên tục trên máy chủ: <code>tNetKit-cli --collector</code> hoặc <code>--agent</code> (khi đã bật trong Cài đặt).</li>
+</ol>
+<p><strong>Cài agent – bấm Bộ cài agent…</strong>: chọn địa chỉ máy nhận, chi nhánh, chu kỳ gửi (mặc định 240 phút, ±10% để các máy không gửi cùng lúc). Có sẵn lệnh cài một máy; <strong>LƯU BỘ CÀI</strong> tạo thư mục gồm:</p>
+<ul>
+<li><code>install-agent.ps1</code> / <code>uninstall-agent.ps1</code> – cài / gỡ trên một máy (quyền quản trị); chép vào <em>Program Files\tinsoftware\tNetKit Agent</em>, tạo dịch vụ Windows <strong>tNetKitAgent</strong> (tự khởi động lại khi lỗi), ghi cấu hình vào registry chỉ quản trị viên &amp; SYSTEM đọc.</li>
+<li><code>tnetkit-agent.wxs</code> + <code>build-msi.cmd</code> (WiX Toolset 3) / <code>build-msi.sh</code> (wixl) → <code>tNetKit-agent.msi</code>. Cài im lặng: <code>msiexec /i tNetKit-agent.msi /qn SERVER=192.168.1.10 TOKEN=&lt;mã&gt; SITE=HQ INTERVAL=240</code>. Nâng cấp MSI không cần nhập lại thông số.</li>
+<li><code>gpo\tNetKit.admx</code> + <code>en-US</code>, <code>vi-VN</code> – mẫu Group Policy: <strong>Administrative Templates › tinsoftware › tNetKit Agent</strong> (máy nhận, mã đăng ký, chi nhánh, chu kỳ). Chính sách GPO được ưu tiên hơn giá trị MSI / tệp <code>agent.json</code>.</li>
+<li><code>linux/</code> – <code>install-agent.sh</code> + dịch vụ systemd <code>tnetkit-agent.service</code>.</li>
+</ul>
+<p><strong>Triển khai cả miền:</strong> tạo MSI → chép ADMX / ADML vào <em>SYSVOL\…\Policies\PolicyDefinitions</em> → GPO <em>Computer Configuration › Policies › Software Settings › Software installation</em> trỏ tới MSI (đường dẫn UNC) → đặt máy nhận / mã / chi nhánh trong Administrative Templates cho từng OU. Máy trạm nhận MSI ở lần khởi động sau.</p>
+<blockquote class="warn"><p>⚠️ Cài bằng MSI / GPO thì mã đăng ký trong registry người dùng trên máy đó đọc được (install-agent.ps1 khoá quyền đọc) – chỉ dùng trong miền tin cậy; nghi lộ mã thì <strong>Tạo mã mới</strong> và cập nhật GPO.</p></blockquote>
+<p><strong>Danh sách máy trạm:</strong> tên máy, chi nhánh, người dùng, hệ điều hành, IP, báo cáo lần cuối, tình trạng. Lọc theo chữ (cả tên phần mềm, số sê-ri), chi nhánh, tình trạng. Chọn một máy để xem <strong>tình trạng</strong>, <strong>kiểm kê đầy đủ</strong> và <strong>thay đổi gần đây</strong>. Nút ☰: xuất CSV, sao chép chi tiết, xoá máy khỏi danh sách, mở thư mục dữ liệu (<code>endpoints/</code>).</p>
+<p><strong>Tình trạng &amp; cảnh báo</strong> (Cài đặt… › Cảnh báo, gửi qua kênh ở mục 14): ổ đĩa trống dưới N% (nghiêm trọng khi dưới 5%), lâu không cập nhật bản vá (N ngày), chờ khởi động lại, diệt virus tắt / mẫu cũ, tường lửa tắt, UAC tắt, SMBv1 bật, máy xách tay chưa BitLocker, <strong>mất liên lạc</strong> (không gửi quá N giờ). <strong>Thay đổi</strong> giữa hai lần gửi được ghi <code>endpoints/changes.jsonl</code>: thêm / bớt quản trị viên (thêm quản trị viên = nghiêm trọng), đổi RAM / CPU / model / số sê-ri, đổi hệ điều hành, cài / gỡ phần mềm (chỉ báo khi bật <em>Báo cả khi cài / gỡ phần mềm</em>), máy mới đăng ký.</p>
+<p><strong>Nhiều chi nhánh:</strong> mỗi chi nhánh chạy một máy nhận, trong Cài đặt… điền <strong>Tên chi nhánh</strong>, <strong>Máy nhận trung tâm</strong> và <strong>mã của trung tâm</strong>. Máy nhận chi nhánh xử lý &amp; cảnh báo tại chỗ rồi chuyển tiếp mọi báo cáo lên trung tâm (mất mạng thì giữ lại trong <code>endpoints/outbox/</code>, gửi lại mỗi phút). Trung tâm thấy mọi máy, lọc theo chi nhánh.</p>
+<p><strong>Xem trên web:</strong> <code>--serve</code> có thêm trang <strong>/endpoints</strong> (nhóm theo chi nhánh, chỉ xem) và <strong>/api/endpoints</strong> (JSON); trợ lý AI đọc qua công cụ MCP <code>endpoints</code>. Bật / tắt máy nhận, tạo mã, lưu bộ cài, xoá máy được ghi <code>audit.log</code>.</p>
 <footer>Phát triển bởi <b><span class="tin">tin</span><span class="sw">software</span></b> ·
 <a href="https://tinsoftware.net" class="ext" target="_blank">tinsoftware.net</a> · tinsoftware89@gmail.com</footer>
 </main></div><button class="top" title="↑">↑</button>

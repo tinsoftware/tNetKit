@@ -180,5 +180,41 @@ $CLI --send-trap 8.8.8.8 > /dev/null; rc=$?
 [ $rc -eq 3 ] && ok "--send-trap ngoài phạm vi bị chặn (3)" || bad "--send-trap 8.8.8.8 mã $rc"
 check "nhật ký kiểm toán log-server" "log-server" $TNK_DATA/audit.log
 
+echo "== máy trạm (agent kiểm kê)"
+TOK=$($CLI --inv-token | tail -1)
+[ ${#TOK} -ge 32 ] && ok "--inv-token tạo mã đăng ký" || bad "--inv-token: '$TOK'"
+$CLI --collector --port 18770 > $T/col.txt 2>&1 &
+P6=$!
+sleep 1
+curl -s --noproxy '*' http://127.0.0.1:18770/api/inv/ping > $T/o.txt; check "máy nhận trả lời ping" '"ok":true' $T/o.txt
+$CLI --inv-collect --json > $T/inv.json; check "--inv-collect --json" '"kind" : "tnk-inventory"' $T/inv.json
+$CLI --inv-push --server 127.0.0.1:18770 --token "$TOK" --site E2E > /dev/null; rc=$?
+[ $rc -eq 0 ] && ok "--inv-push đúng mã (0)" || bad "--inv-push đúng mã trả $rc"
+$CLI --inv-push --server 127.0.0.1:18770 --token sai-ma-dang-ky-e2e-0000000000 > /dev/null; rc=$?
+[ $rc -eq 1 ] && ok "--inv-push sai mã bị từ chối (1)" || bad "--inv-push sai mã trả $rc"
+code=$(curl -s --noproxy '*' -o /dev/null -w '%{http_code}' -X POST --data '{"kind":"tnk-inv-envelope"}' http://127.0.0.1:18770/api/inv/report)
+[ "$code" = 400 ] && ok "gói sai định dạng bị từ chối (400)" || bad "gói giả trả $code"
+sleep 0.5
+kill -INT $P6 2>/dev/null; sleep 0.5
+check "máy nhận ghi lần từ chối" "HTTP 401" $T/col.txt
+$CLI --endpoints --json > $T/o.txt; check "--endpoints có máy vừa gửi (chi nhánh E2E)" '"site" : "E2E"' $T/o.txt
+ID=$(python3 -c "import json,sys;print(json.load(open(sys.argv[1]))[0]['id'])" $T/o.txt 2>/dev/null)
+$CLI --endpoint "$ID" --json > $T/o.txt; check "--endpoint đọc báo cáo đầy đủ" '"software"' $T/o.txt
+$CLI --endpoint-changes 5 > $T/o.txt; [ -s $T/o.txt ] && ok "--endpoint-changes" || bad "--endpoint-changes rỗng"
+$CLI --inv-kit $T/kit --server 192.168.1.10 --token "$TOK" --site HQ > /dev/null
+for f in install-agent.ps1 tnetkit-agent.wxs gpo/tNetKit.admx gpo/vi-VN/tNetKit.adml linux/tnetkit-agent.service agent.json; do
+  [ -s "$T/kit/$f" ] || bad "--inv-kit thiếu $f"
+done
+[ -s "$T/kit/agent.json" ] && ok "--inv-kit tạo bộ triển khai"
+if command -v xmllint > /dev/null; then
+  xmllint --noout $T/kit/gpo/tNetKit.admx $T/kit/gpo/en-US/tNetKit.adml $T/kit/gpo/vi-VN/tNetKit.adml $T/kit/tnetkit-agent.wxs 2>/dev/null &&
+    ok "ADMX / ADML / WXS là XML hợp lệ" || bad "ADMX / ADML / WXS lỗi XML"
+fi
+if command -v wixl > /dev/null; then
+  printf 'MZ' > $T/kit/tNetKit-agent.exe
+  (cd $T/kit && wixl -a x64 -o tNetKit-agent.msi tnetkit-agent.wxs) > /dev/null 2>&1 && ok "wixl tạo MSI" || bad "wixl không tạo được MSI"
+fi
+check "nhật ký kiểm toán inv-collector" "inv-collector" $TNK_DATA/audit.log
+
 [ $fail -eq 0 ] && echo "== TẤT CẢ ĐẠT" || echo "== CÓ LỖI"
 exit $fail

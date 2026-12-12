@@ -14,7 +14,7 @@ implementation
 uses
   {$IFDEF UNIX}BaseUnix,{$ENDIF} Classes, SysUtils, StrUtils, Math, tnk_brand, tnk_sys, tnk_i18n, tnk_types, tnk_net,
   tnk_sock, tnk_ports, tnk_scan, tnk_model, tnk_oui, tnk_update, tnk_watch, tnk_jobs, tnk_monitor, tnk_topo, tnk_mcp,
-  tnk_serve, tnk_clitools, tnk_hostcli, tnk_logcli, tnk_logrecv, tnk_report, tnk_maplib;
+  tnk_serve, tnk_clitools, tnk_hostcli, tnk_logcli, tnk_logrecv, tnk_invcli, tnk_invsrv, tnk_report, tnk_maplib;
 
 function HasOpt(const Name: string): Boolean;
 var
@@ -43,7 +43,7 @@ begin
     HasOpt('--version') or HasOpt('--help') or HasOpt('-h') or HasOpt('--check-update') or HasOpt('--mcp') or
     HasOpt('--mcp-config') or HasOpt('--test-alert') or HasOpt('--monitor') or HasOpt('--agent') or HasOpt('--serve') or
     HasOpt('--topology') or HasOpt('--export-inventory') or HasOpt('--import-inventory') or HasOpt('--serve-token') or
-    HasOpt('--alerts') or ExtraCliMode or HostCliMode or LogCliMode;
+    HasOpt('--alerts') or ExtraCliMode or HostCliMode or LogCliMode or InvCliMode;
 end;
 
 procedure Help;
@@ -75,6 +75,7 @@ begin
   ExtraHelp;
   HostHelp;
   LogHelp;
+  InvHelp;
   WriteLn;
   WriteLn(_('Tùy chọn khi quét:'));
   WriteLn('  --port-list quick|common|all|22,80,443   ' + _('cổng cần quét (mặc định quick; none = không quét cổng)'));  {noi18n}
@@ -423,6 +424,7 @@ var
   r: TScanResult;
   al: TAlertArray;
   logs: TLogServer;
+  inv: TInvServer;
   lev: TLogEventArray;
   lastLog: Int64;
   i: Integer;
@@ -430,6 +432,7 @@ begin
   HookStop;
   th := nil;
   logs := nil;
+  inv := nil;
   lastLog := 0;
   if Serve and not StartServe(th) then
   begin
@@ -457,6 +460,18 @@ begin
       if logs.ErrorText <> '' then
         WriteLn(logs.ErrorText);
     end;
+    { nhận báo cáo kiểm kê từ agent máy trạm khi đã bật }
+    if Store.Settings.InvOn then
+    begin
+      inv := TInvServer.Create(Store.Settings, False);
+      if inv.ListenText <> '' then
+      begin
+        WriteLn(_('Máy nhận kiểm kê đang nghe: ') + inv.ListenText);
+        AuditLog('inv-collector', inv.ListenText + ' (agent)');   {noi18n}
+      end;
+      if inv.ErrorText <> '' then
+        WriteLn(inv.ErrorText);
+    end;
   end
   else
     WriteLn(_('Ctrl+C để dừng.'));
@@ -477,6 +492,8 @@ begin
           lastLog := lev[i].Id;
         end;
       end;
+      if inv <> nil then
+        Write(inv.TakeLog);
       al := MonitorAlerts;
       if Length(al) > 0 then
       begin
@@ -517,6 +534,7 @@ begin
       Monitors.Save;
     end;
     logs.Free;
+    inv.Free;
     if th <> nil then
     begin
       // máy chủ HTTP chặn trong Accept – kết thúc cùng tiến trình
@@ -833,6 +851,8 @@ begin
     Result := RunHostCli
   else if LogCliMode then
     Result := RunLogCli
+  else if InvCliMode then
+    Result := RunInvCli
   else if HasOpt('--check-update') then
   begin
     u := CheckForUpdate;

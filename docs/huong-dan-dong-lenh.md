@@ -79,6 +79,24 @@ Máy chủ MCP (`--mcp`) có thêm 4 công cụ chỉ đọc: `host_info`, `diag
 
 `--agent` cũng tự chạy bộ nhận khi đã bật trong Cài đặt. Máy chủ MCP có thêm công cụ chỉ đọc `device_logs` (lọc theo chữ, IP nguồn, mức, số ngày).
 
+**Máy trạm (agent kiểm kê)** – hướng dẫn sử dụng mục 20
+
+| Lệnh | Việc làm |
+|---|---|
+| `--inv-collect [--json]` | Xem thông tin agent sẽ gửi từ máy này (không gửi gì) |
+| `--inv-push [--server <máy[:cổng]>] [--token <mã>] [--site <tên>]` | Thu thập và gửi một lần (mặc định đọc GPO › registry › `agent.json`) |
+| `--inv-agent [--now]` | Gửi định kỳ (chạy nền, chu kỳ ±10%, lỗi thì thử lại sau 15 → 120 phút); Ctrl+C dừng |
+| `--inv-service` | Chạy như dịch vụ Windows (do MSI / `install-agent.ps1` cài – không chạy tay) |
+| `--collector [--port 8770] [--bind ip]` | Máy nhận: nhận báo cáo từ agent, in sự kiện; tự tạo mã đăng ký nếu chưa có |
+| `--inv-token [--new]` | Xem / tạo lại mã đăng ký của máy nhận |
+| `--endpoints [--site <tên>] [--json]` | Danh sách máy trạm đã báo cáo |
+| `--endpoint <tên\|id\|ip> [--json]` | Kiểm kê đầy đủ + tình trạng + thay đổi của một máy |
+| `--endpoint-changes [n]` | Thay đổi gần đây của mọi máy (mặc định 50) |
+| `--inv-kit <thư mục> [--server … --token … --site … --interval …] [--exe <tệp>]` | Tạo bộ triển khai: MSI (wxs + build-msi), PowerShell, mẫu GPO (ADMX / ADML), systemd |
+
+Mã thoát `--inv-push`: 0 đã gửi · 1 lỗi. `--agent` cũng tự chạy máy nhận khi đã bật trong Cài đặt; `--serve` có trang `/endpoints`
+và `/api/endpoints`. Máy chủ MCP có thêm công cụ chỉ đọc `endpoints` (lọc theo tên, chi nhánh; kèm thay đổi).
+
 ## 2. Tùy chọn khi quét
 
 | Tùy chọn | Ý nghĩa |

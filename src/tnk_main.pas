@@ -13,7 +13,7 @@ uses
   Clipbrd, Math, StrUtils, Process, tnk_field, tnk_ui, tnk_combo, tnk_menu, tnk_subnav, tnk_promo, tnk_brand,
   tnk_i18n, tnk_sys, tnk_net, tnk_sock, tnk_ports, tnk_scan, tnk_model, tnk_oui, tnk_update, tnk_guideform,
   tnk_dialogs, tnk_types, tnk_watch, tnk_monitor, tnk_jobs, tnk_topo, tnk_secaudit, tnk_panels, tnk_mcp, tnk_serve,
-  tnk_netmap, tnk_mapview, tnk_exportform, tnk_report, tnk_admin, tnk_hostview, tnk_netview, tnk_logview;
+  tnk_netmap, tnk_mapview, tnk_exportform, tnk_report, tnk_admin, tnk_hostview, tnk_netview, tnk_logview, tnk_invview;
 
 type
   { TUpdTask – kiểm tra / tải bản mới }
@@ -67,6 +67,8 @@ type
     MonPanel: TMonitorPanel;
     MonNav: TTnkSubNav;
     LogPanel: TDevLogPanel;
+    DevNav: TTnkSubNav;
+    InvPanel: TEndpointPanel;
     AuditPanel: TAuditPanel;
     HostPanel: THostPanel;
     NetSum: TNetSumPanel;
@@ -790,11 +792,17 @@ end;
 
 procedure TMainForm.BuildDevicesTab;
 var
-  bar: TPanel;
+  bar, pg1, pg2: TPanel;
 begin
   TsDevices := Pages.AddTabSheet;
   TsDevices.Caption := _('Kho thiết bị');
-  bar := MkBar(TsDevices);
+  { 2 trang: thiết bị mạng (từ các lần quét) · máy trạm (agent gửi kiểm kê về) }
+  DevNav := TTnkSubNav.CreateNav(Self, TsDevices, True);
+  pg1 := DevNav.AddPage(_('@trang|Thiết bị mạng'), 'network');
+  pg2 := DevNav.AddPage(_('Máy trạm (agent)'), 'laptop');
+  DevNav.SetHint(pg1, _('Mọi thiết bị tìm thấy khi quét: đặt tên, nhóm, ghi chú, duyệt thiết bị lạ.'));
+  DevNav.SetHint(pg2, _('Kiểm kê máy Windows / Linux trong miền do agent gửi về: phần cứng, phần mềm, bản vá, diệt virus, quản trị viên.'));
+  bar := MkBar(pg1);
   EDevFilter := TEdit.Create(Self);
   EDevFilter.Parent := bar;
   EDevFilter.SetBounds(S(14), S(11), S(260), S(28));
@@ -807,11 +815,15 @@ begin
   MkBtn(bar, _('Nhập CSV'), 'upload', bkLight, @DevImportClick);
   LblDevCount := MkLabel(bar, '', bar.Tag + S(12), S(16));
   LblDevCount.Font.Color := ClrMuted;
-  LvDev := MkList(TsDevices, ['', _('Tên'), _('IP gần nhất'), 'MAC', _('Nhà sản xuất'), _('Nhóm'), _('Ghi chú'),
+  LvDev := MkList(pg1, ['', _('Tên'), _('IP gần nhất'), 'MAC', _('Nhà sản xuất'), _('Nhóm'), _('Ghi chú'),
     _('Lần đầu thấy'), _('Lần cuối thấy'), _('Trạng thái')], [30, 190, 120, 140, 180, 120, 200, 120, 120, 110]);
   LvDev.SmallImages := KindImages;
   LvDev.OnDblClick := @DevDblClick;
   LvDev.OnCustomDrawSubItem := @DevCustomDraw;
+  InvPanel := TEndpointPanel.CreatePanel(Self, pg2);
+  InvPanel.OnStatus := @AuditStatus;
+  InvPanel.Demo := EnvUtf8('TNK_DEMO') <> '';
+  InvPanel.StartIfEnabled;
 end;
 
 procedure TMainForm.BuildToolsTab;
@@ -2990,6 +3002,7 @@ begin
   HostPanel.Tick;
   NetSum.Tick;
   LogPanel.Tick;
+  InvPanel.Tick;
   if FTick mod 3 = 0 then
     MonPanel.Tick;
   for v := FSends.Count - 1 downto 0 do
@@ -3019,6 +3032,8 @@ begin
     Key := 0;
     if (Pages.ActivePageIndex = 3) and (MonNav <> nil) and (MonNav.ActivePage = MonNav.PageAt(1)) then
       ShowGuide(gkUser, '19')   { Giám sát › Nhật ký thiết bị }
+    else if (Pages.ActivePageIndex = 1) and (DevNav <> nil) and (DevNav.ActivePage = DevNav.PageAt(1)) then
+      ShowGuide(gkUser, '20')   { Kho thiết bị › Máy trạm (agent) }
     else if Pages.ActivePageIndex in [0..8] then
       ShowGuide(gkUser, TabSec[Pages.ActivePageIndex])
     else
@@ -3426,6 +3441,7 @@ begin
   MonPanel.AddTarget(d.IpText, IfThen(UserName(d) <> '', UserName(d), d.DisplayName));
   Pages.ActivePage := TsMonitor;
   MonNav.ActivePage := MonNav.PageAt(0);
+  DevNav.ActivePage := DevNav.PageAt(0);
   SetupTray;
 end;
 
@@ -3565,7 +3581,7 @@ begin
   SetStatus(Format(_('Xong · %d thiết bị đang bật · %d lần đầu thấy · %s'), [Length(FDevs), 2, FormatDateTime('hh:nn:ss', Now)]));
 end;
 
-{ chụp ảnh / kiểm thử: TNK_TAB=0..8 (thẻ), TNK_TOOL=0..9 (trang Công cụ), TNK_HOSTPAGE=0..5 (thẻ Máy này), TNK_MONPAGE=0..1 (thẻ Giám sát), TNK_SETPAGE=0..4,
+{ chụp ảnh / kiểm thử: TNK_TAB=0..8 (thẻ), TNK_TOOL=0..9 (trang Công cụ), TNK_HOSTPAGE=0..5 (thẻ Máy này), TNK_MONPAGE=0..1 (thẻ Giám sát), TNK_DEVPAGE=0..1 (thẻ Kho thiết bị), TNK_SETPAGE=0..4,
   TNK_DLG=about|edit|update|restart|export|newmap|hostip|logcfg (update / restart: hộp Có bản mới / đếm ngược khởi động lại với bản giả 9.9.9;
   export: hộp Xuất báo cáo, TNK_EXPORT=0..4 định dạng) }
 procedure TMainForm.TestSetup;
@@ -3581,6 +3597,9 @@ begin
   v := EnvUtf8('TNK_SETPAGE');
   if v <> '' then
     SetNav.ActivePage := SetNav.PageAt(EnsureRange(StrToIntDef(v, 0), 0, SetNav.Count - 1));
+  v := EnvUtf8('TNK_DEVPAGE');
+  if (v <> '') and (StrToIntDef(v, 0) >= 0) and (StrToIntDef(v, 0) < DevNav.Count) then
+    DevNav.ActivePage := DevNav.PageAt(StrToIntDef(v, 0));
   v := EnvUtf8('TNK_MONPAGE');
   if (v <> '') and (StrToIntDef(v, 0) >= 0) and (StrToIntDef(v, 0) < MonNav.Count) then
     MonNav.ActivePage := MonNav.PageAt(StrToIntDef(v, 0));
@@ -3641,7 +3660,11 @@ begin
     ShowIpDialog(Self, HostPanel.Host.Primary, cfg, secs);
   end
   else if v = 'logcfg' then
-    LogPanel.ShowConfig;
+    LogPanel.ShowConfig
+  else if v = 'invcfg' then
+    InvPanel.ShowConfig
+  else if v = 'invkit' then
+    InvPanel.ShowKit;
 end;
 
 { sơ đồ mẫu (TNK_DEMO): router → switch / Wi-Fi → thiết bị }

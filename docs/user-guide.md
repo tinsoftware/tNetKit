@@ -32,6 +32,9 @@ Product page: https://tinsoftware.net/app/tnetkit · Support: tinsoftware89@gmai
 15. [Security check](#15-security-check)
 16. [AI assistant, MCP & server](#16-ai-assistant-mcp--server)
 17. [Network map](#17-network-map)
+18. [This computer](#18-this-computer)
+19. [Device logs (syslog / SNMP trap)](#19-device-logs-syslog--snmp-trap)
+20. [Endpoints (inventory agent)](#20-endpoints-inventory-agent)
 
 ## 1. Install & first run
 
@@ -94,6 +97,9 @@ how to fix it. **Check Internet** asks for your public IP (api.ipify.org) to det
 > be reachable from the admin network, never from the Internet.
 
 ## 5. Device inventory
+
+The tab has 2 pages (left column): **Network devices** (everything found by scans – described below) and **Endpoints (agent)** –
+inventory of Windows / Linux computers sent by the agent (section 20).
 
 The Inventory remembers **every device ever seen** (keyed by MAC; by IP for routed hosts): first seen, last seen, last IP and the
 **name, group and note** you give it.
@@ -369,3 +375,67 @@ its settings are written to `audit.log`. The receiver runs while the app is open
 time use `--agent` or `--logserver` (command line).
 
 > Not supported yet: syslog over TLS (port 6514), SNMPv3 MD5 / DES, acknowledging v3 informs. The receiver only **listens**, it never queries devices.
+
+## 20. Endpoints (inventory agent)
+
+**Inventory tab › Endpoints (agent)** is for domain / in-house IT: install the **agent** (a small background service) on Windows /
+Linux computers and each one sends its **inventory** to a computer running tNetKit (the **collector**). No inbound port on the
+endpoints, no domain admin account for remote queries.
+
+**What the agent sends:** host name, domain / workgroup, signed-in user, manufacturer / model / serial number, CPU, RAM, BIOS,
+operating system & build, drives (size, free space), network adapters (IP, MAC), installed software (name, version, publisher),
+installed updates, antivirus, firewall, BitLocker, UAC, Remote Desktop, SMBv1, pending restart, local administrators, local accounts,
+shared folders. The agent does **not** collect keystrokes, screenshots, file contents, browsing history or passwords. **Inform
+employees** before deploying (GDPR / local privacy law) – preview exactly what is sent with `tNetKit-cli --inv-collect`.
+
+**Security:** each collector has an **enrollment token**. The agent compresses the report, encrypts it with AES-128 and signs it
+with HMAC-SHA256 using keys derived from that token; the collector rejects a wrong token / signature (401), a clock off by more than
+15 minutes or a replayed report (409), sources outside the allowed list (403) and more than 20 requests / minute / IP (429). The
+transport is HTTP (default port **8770**) with application-layer encryption – the content is unreadable on the wire, but keep the
+collector on the internal network / VPN.
+
+**Turn on the collector**
+
+1. Click **Settings…** – port, listen address, **allowed sources** (empty = any private IP), view / copy / **create a new token** (a
+   new token makes every old agent fail until it is reinstalled).
+2. Click **START RECEIVING**. On Windows click **Open firewall ports** (asks for admin rights once, Domain / Private networks only).
+3. The collector runs while the app is open (also minimised to the tray). To run it all the time on a server: `tNetKit-cli
+   --collector`, or `--agent` (when enabled in Settings).
+
+**Install the agent – click Agent kit…**: pick the collector address, site and send interval (default 240 minutes, ±10% so
+computers do not all send at once). It shows the commands for one computer; **SAVE KIT** creates a folder with:
+
+- `install-agent.ps1` / `uninstall-agent.ps1` – install / remove on one computer (as administrator); copies to *Program
+  Files\tinsoftware\tNetKit Agent*, creates the Windows service **tNetKitAgent** (restarts on failure) and writes the settings to a
+  registry key readable only by administrators & SYSTEM.
+- `tnetkit-agent.wxs` + `build-msi.cmd` (WiX Toolset 3) / `build-msi.sh` (wixl) → `tNetKit-agent.msi`. Silent install:
+  `msiexec /i tNetKit-agent.msi /qn SERVER=192.168.1.10 TOKEN=<token> SITE=HQ INTERVAL=240`. MSI upgrades keep the values.
+- `gpo\tNetKit.admx` + `en-US`, `vi-VN` – Group Policy template: **Administrative Templates › tinsoftware › tNetKit Agent**
+  (collector, token, site, interval). GPO policy wins over MSI values / `agent.json`.
+- `linux/` – `install-agent.sh` + systemd service `tnetkit-agent.service`.
+
+**Domain-wide deployment:** build the MSI → copy the ADMX / ADML files to *SYSVOL\…\Policies\PolicyDefinitions* → a GPO
+*Computer Configuration › Policies › Software Settings › Software installation* pointing to the MSI (UNC path) → set collector /
+token / site under Administrative Templates per OU. Endpoints install the MSI at their next restart.
+
+> ⚠️ With MSI / GPO the token in the registry is readable by local users (install-agent.ps1 restricts it) – use only in a trusted
+> domain; if the token may have leaked, **Create new token** and update the GPO.
+
+**Endpoint list:** host name, site, user, operating system, IP, last report, status. Filter by text (also software names, serial
+numbers), site and status. Select a computer to see its **status**, the **full inventory** and **recent changes**. ☰ button: export
+CSV, copy details, remove a computer from the list, open the data folder (`endpoints/`).
+
+**Status & alerts** (Settings… › Alerts, sent through the channels from section 14): free disk below N% (critical below 5%), no
+updates for N days, pending restart, antivirus off / outdated signatures, firewall off, UAC off, SMBv1 on, laptop without BitLocker,
+**offline** (no report for more than N hours). **Changes** between two reports are written to `endpoints/changes.jsonl`:
+administrators added / removed (added = critical), RAM / CPU / model / serial changed, OS changed, software installed / removed (only
+alerted when *Also alert on software installs / removals* is on), new endpoint enrolled.
+
+**Multiple sites:** run one collector per site and fill in **Site name**, **Central collector** and **Central token** in Settings….
+The branch collector checks and alerts locally, then relays every report to the central one (queued in `endpoints/outbox/` while
+the link is down, retried every minute). The central collector sees every computer and filters by site.
+
+**Web view:** `--serve` adds a read-only **/endpoints** page (grouped by site) and **/api/endpoints** (JSON); AI assistants read
+it through the MCP tool `endpoints`. Starting / stopping the collector, creating a token, saving a kit and removing computers are
+written to `audit.log`.
+

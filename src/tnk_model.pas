@@ -65,6 +65,14 @@ type
     LogAlertLevel: Integer;       // 1 = cảnh báo từ mức Chú ý · 2 = chỉ Nghiêm trọng
     LogDedupMin: Integer;         // cùng một sự kiện từ cùng thiết bị: chỉ cảnh báo lại sau N phút
     LogWatch, LogMute: string;    // từ khoá / regex thêm (mỗi dòng một mục): cảnh báo · bỏ qua
+    { máy nhận kiểm kê máy trạm (agent gửi về qua HTTP, gói mã hoá AES + HMAC bằng mã đăng ký InvToken – lưu dạng Protect) }
+    InvOn: Boolean;
+    InvPort: Integer;
+    InvBind, InvAllow, InvToken: string;
+    InvAlertOn, InvAlertSoftware: Boolean;
+    InvDiskPct, InvPatchDays, InvOfflineHours: Integer;
+    InvSiteName: string;                // tên chi nhánh của máy nhận này (khi chuyển tiếp lên máy chủ trung tâm)
+    InvUpstream, InvUpstreamToken: string;   // máy chủ trung tâm (chi nhánh chuyển tiếp lên) – mã lưu dạng Protect
     constructor Create;
     destructor Destroy; override;
     procedure Remember(const Target: string);
@@ -276,6 +284,12 @@ begin
   LogAlertOn := True;
   LogAlertLevel := 1;
   LogDedupMin := 10;
+  InvPort := 8770;
+  InvBind := '0.0.0.0';
+  InvAlertOn := True;
+  InvDiskPct := 10;
+  InvPatchDays := 45;
+  InvOfflineHours := 72;
 end;
 
 destructor TSettings.Destroy;
@@ -420,6 +434,19 @@ begin
       LogDedupMin := EnsureRange(o.Get('logDedupMin', LogDedupMin), 0, 1440);
       LogWatch := o.Get('logWatch', LogWatch);
       LogMute := o.Get('logMute', LogMute);
+      InvOn := o.Get('invOn', InvOn);
+      InvPort := EnsureRange(o.Get('invPort', InvPort), 1, 65535);
+      InvBind := o.Get('invBind', InvBind);
+      InvAllow := o.Get('invAllow', InvAllow);
+      InvToken := o.Get('invToken', InvToken);
+      InvAlertOn := o.Get('invAlertOn', InvAlertOn);
+      InvAlertSoftware := o.Get('invAlertSoftware', InvAlertSoftware);
+      InvDiskPct := EnsureRange(o.Get('invDiskPct', InvDiskPct), 0, 50);
+      InvPatchDays := EnsureRange(o.Get('invPatchDays', InvPatchDays), 0, 365);
+      InvOfflineHours := EnsureRange(o.Get('invOfflineHours', InvOfflineHours), 0, 24 * 60);
+      InvSiteName := o.Get('invSiteName', InvSiteName);
+      InvUpstream := o.Get('invUpstream', InvUpstream);
+      InvUpstreamToken := o.Get('invUpstreamToken', InvUpstreamToken);
       GatewayMacs.CommaText := o.Get('gatewayMacs', '');
       a := o.Find('recent') as TJSONArray;
       if a <> nil then
@@ -534,6 +561,19 @@ begin
         o.Add('logDedupMin', LogDedupMin);
         o.Add('logWatch', LogWatch);
         o.Add('logMute', LogMute);
+        o.Add('invOn', InvOn);
+        o.Add('invPort', InvPort);
+        o.Add('invBind', InvBind);
+        o.Add('invAllow', InvAllow);
+        o.Add('invToken', InvToken);
+        o.Add('invAlertOn', InvAlertOn);
+        o.Add('invAlertSoftware', InvAlertSoftware);
+        o.Add('invDiskPct', InvDiskPct);
+        o.Add('invPatchDays', InvPatchDays);
+        o.Add('invOfflineHours', InvOfflineHours);
+        o.Add('invSiteName', InvSiteName);
+        o.Add('invUpstream', InvUpstream);
+        o.Add('invUpstreamToken', InvUpstreamToken);
         o.Add('gatewayMacs', GatewayMacs.CommaText);
         a := TJSONArray.Create;
         for i := 0 to RecentTargets.Count - 1 do
