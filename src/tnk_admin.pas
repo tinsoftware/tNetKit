@@ -521,14 +521,15 @@ function ActSmbSessions: TAdminAction;
 begin
   Result := NewAct('smb_sessions', _('Xem phiên kết nối và tệp đang mở qua chia sẻ'));
   {$IFDEF WINDOWS}
-  Result.Preview := 'Get-SmbSession; Get-SmbOpenFile; Get-SmbShareAccess -Name *';  {noi18n}
+  Result.Preview := 'Get-SmbSession; Get-SmbOpenFile; Get-SmbShareAccess -Name <từng chia sẻ>';  {noi18n}
   Result.Script :=
     'L "== Phiên kết nối =="' + LineEnding +  {noi18n}
     'L (Get-SmbSession | Select-Object ClientComputerName,ClientUserName,NumOpens,Dialect,SecondsExists | Format-Table -AutoSize | Out-String -Width 200)' + LineEnding +  {noi18n}
     'L "== Tệp đang mở =="' + LineEnding +  {noi18n}
     'L (Get-SmbOpenFile | Select-Object ClientComputerName,ClientUserName,Path | Format-Table -AutoSize | Out-String -Width 250)' + LineEnding +  {noi18n}
     'L "== Quyền chia sẻ =="' + LineEnding +  {noi18n}
-    'L (Get-SmbShareAccess -Name * | Select-Object Name,AccountName,AccessControlType,AccessRight | Format-Table -AutoSize | Out-String -Width 200)';  {noi18n}
+    '$sa=@(Get-CimInstance Win32_Share | ForEach-Object { Get-SmbShareAccess -Name $_.Name -ErrorAction SilentlyContinue })' + LineEnding +  {noi18n}
+    'if($sa.Count){ L ($sa | Select-Object Name,AccountName,AccessControlType,AccessRight | Format-Table -AutoSize | Out-String -Width 200) } else { L "(không đọc được quyền chia sẻ nào)" }';  {noi18n}
   {$ELSE}
   if FindTool('smbstatus') = '' then
     Exit(Unsupported('smb_sessions', Result.Title));

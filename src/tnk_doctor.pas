@@ -932,8 +932,12 @@ begin
   if nDef > 1 then
   begin
     C.Worse(dsInfo);
+    if a <> nil then   // không dùng IfThen(a <> nil, a.Name, …): IfThen tính cả hai nhánh → Access violation khi a = nil
+      off := a.Name
+    else
+      off := '?';
     C.Det(Format(_('Có %d tuyến mặc định (VD vừa cắm dây vừa bật Wi-Fi) – máy dùng tuyến có metric nhỏ nhất: %s.'),
-      [nDef, IfThen(a <> nil, a.Name, '?')]));
+      [nDef, off]));
   end;
   if (a <> nil) and (a.Mtu > 0) and (a.Mtu < 1400) and (a.Kind <> akVpn) then
   begin
