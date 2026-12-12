@@ -5,11 +5,11 @@
 h1,h2,h3,.brand,.btn,.grade,.bigip,.stats b{font-family:"Chakra Petch","Exo 2",system-ui,sans-serif}a{color:var(--c)}
 .ic{width:18px;height:18px;flex:none;vertical-align:-3px}
 .mono .muted{font-family:"Exo 2",system-ui,sans-serif}.mono{font-family:ui-monospace,SFMono-Regular,Menlo,Consolas,"Liberation Mono",monospace;font-size:.92em}
-header{display:flex;align-items:center;gap:10px;max-width:1180px;margin:0 auto;padding:14px 16px}
+header{display:flex;align-items:center;gap:10px;max-width:1080px;margin:0 auto;padding:14px 16px}
 .brand{display:flex;align-items:center;gap:10px;text-decoration:none;color:var(--ink);font-weight:700;font-size:22px;line-height:1}
 .brand img{width:38px;height:38px}.brand b{color:var(--t)}.brand i{font-style:normal;color:var(--brand)}.brand small{display:block;font:500 12px "Exo 2",sans-serif;color:var(--muted);margin-top:3px}
 .eco-ics{display:flex;gap:6px;margin-left:auto}.eco-ic{display:inline-grid;place-items:center;width:34px;height:34px;border-radius:999px;border:1px solid var(--line);background:var(--card);color:var(--ink);text-decoration:none;cursor:pointer;padding:0}.eco-ic:hover{border-color:var(--c)}
-main{max-width:1180px;margin:0 auto;padding:8px 16px 32px}
+main{max-width:1080px;margin:0 auto;padding:8px 16px 32px}
 h1{font-size:30px;margin:18px 0 6px}.lead{color:var(--muted);margin:0 0 16px}
 .box{background:var(--card);border:1px solid var(--line);border-radius:16px;padding:16px;min-width:0}
 .btn{display:inline-flex;align-items:center;justify-content:center;gap:8px;border:1px solid var(--line);border-radius:12px;padding:10px 16px;font-weight:700;font-size:15px;letter-spacing:.3px;background:var(--card);color:var(--ink);cursor:pointer;text-decoration:none;white-space:nowrap}
@@ -20,7 +20,7 @@ h1{font-size:30px;margin:18px 0 6px}.lead{color:var(--muted);margin:0 0 16px}
 .ok{color:var(--ok)}.bad{color:var(--err)}.warn{color:var(--warn)}.nw{white-space:nowrap}.fp{word-break:break-all}
 .rights{color:var(--muted);font-size:13px;margin:18px 2px 0;display:flex;gap:8px}
 .desk{margin-top:22px}.desk h2{font-size:19px;margin:0 0 8px;display:flex;gap:8px;align-items:center}.desk ul{margin:0 0 4px;padding-left:20px;color:var(--muted)}
-footer{max-width:1180px;margin:0 auto;padding:16px;border-top:1px solid var(--line);color:var(--muted);font-size:13px;text-align:center}footer a{color:var(--muted)}footer small{font-size:12px}
+footer{max-width:1080px;margin:0 auto;padding:16px;border-top:1px solid var(--line);color:var(--muted);font-size:13px;text-align:center}footer a{color:var(--muted)}footer small{font-size:12px}
 .spin{animation:sp 1s linear infinite}@keyframes sp{to{transform:rotate(360deg)}}
 /* thanh công cụ */
 .tools{display:flex;flex-wrap:wrap;gap:6px;margin:0 0 12px}
