@@ -69,6 +69,11 @@ LI	**Scope & audit:** see section 9.
 LI	**Alerts & scheduled scans:** see section 14.
 LI	**AI assistant & server:** MCP, web dashboard port, access token, mDNS (.local) names while scanning, SNMP community – see section 16.
 P	Press **SAVE SETTINGS** to apply. Changing language or text size asks to restart the app.
+P	**Automatic updates** (Settings › General › tNetKit updates):
+LI	**Check for updates at startup** – at most once every 6 hours.
+LI	**Download & install updates automatically** (Windows / macOS): a new version is downloaded in the background and verified with SHA-256; when no scan is running, tNetKit counts down 10 seconds and restarts on the new version. **Later** installs it when you quit. With this option off, only the **Update available** button appears in the header – click it to read *What's new* and choose **UPDATE NOW** · **Later** · **Skip this version**.
+LI	**Check for updates** checks now; **Clean up old versions** removes old versions / temporary files from previous updates (also done automatically on start).
+LI	Linux or a read-only app folder: tNetKit only tells you about the new version and opens the download page.
 H2	9-scan-scope--audit-log	9. Scan scope & audit log
 LI	By default tNetKit **only scans private ranges**: 10.0.0.0/8, 172.16.0.0/12, 192.168.0.0/16, 100.64.0.0/10, 169.254.0.0/16, 127.0.0.0/8.
 LI	To scan public addresses (e.g. your company's static IPs) add them to **Extra allowed public ranges**, or enable **Allow public IP addresses** – only with written permission.

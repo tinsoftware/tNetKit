@@ -157,6 +157,13 @@ footer{margin-top:48px;padding-top:14px;border-top:1px solid var(--line);color:v
 <li><strong>AI assistant &amp; server:</strong> MCP, web dashboard port, access token, mDNS (.local) names while scanning, SNMP community – see section 16.</li>
 </ul>
 <p>Press <strong>SAVE SETTINGS</strong> to apply. Changing language or text size asks to restart the app.</p>
+<p><strong>Automatic updates</strong> (Settings › General › tNetKit updates):</p>
+<ul>
+<li><strong>Check for updates at startup</strong> – at most once every 6 hours.</li>
+<li><strong>Download &amp; install updates automatically</strong> (Windows / macOS): a new version is downloaded in the background and verified with SHA-256; when no scan is running, tNetKit counts down 10 seconds and restarts on the new version. <strong>Later</strong> installs it when you quit. With this option off, only the <strong>Update available</strong> button appears in the header – click it to read <em>What's new</em> and choose <strong>UPDATE NOW</strong> · <strong>Later</strong> · <strong>Skip this version</strong>.</li>
+<li><strong>Check for updates</strong> checks now; <strong>Clean up old versions</strong> removes old versions / temporary files from previous updates (also done automatically on start).</li>
+<li>Linux or a read-only app folder: tNetKit only tells you about the new version and opens the download page.</li>
+</ul>
 <h2 id="9-scan-scope--audit-log">9. Scan scope &amp; audit log</h2>
 <ul>
 <li>By default tNetKit <strong>only scans private ranges</strong>: 10.0.0.0/8, 172.16.0.0/12, 192.168.0.0/16, 100.64.0.0/10, 169.254.0.0/16, 127.0.0.0/8.</li>

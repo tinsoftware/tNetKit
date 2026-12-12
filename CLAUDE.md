@@ -66,7 +66,7 @@
 | `tnk_ui`, `tnk_field`, `tnk_combo`, `tnk_menu`, `tnk_subnav`, `tnk_assets` | bộ giao diện tGKIT (chép tVideoAuto) | có |
 | `tnk_promo` | ô giới thiệu app tinsoftware ở thanh trạng thái (`SISTER_APPS`) | có |
 | `tnk_guideform` | cửa sổ Hướng dẫn tự vẽ (`ShowGuide(gkUser / gkCli, mục)`), F1 mở mục của thẻ đang xem | có |
-| `tnk_dialogs` | Giới thiệu (`ShowAbout`), Đặt tên & ghi chú thiết bị (`EditDeviceInfo`), sửa thiết bị trên sơ đồ (`EditMapNode`) | có |
+| `tnk_dialogs` | Giới thiệu (`ShowAbout`), Đặt tên & ghi chú thiết bị (`EditDeviceInfo`), sửa thiết bị trên sơ đồ (`EditMapNode`), Có bản mới (`ShowUpdateDialog`), đếm ngược khởi động lại (`ShowRestartCountdown`) | có |
 | `tnk_main` | cửa sổ chính: thanh quét, thẻ Quét mạng · Kho thiết bị · Sơ đồ mạng · Giám sát · An toàn · Công cụ · Lịch sử · Cài đặt, khay hệ thống, lịch quét | có |
 
 - Luồng nền (**`TScanner`**, `TToolTask`, `TBgTask`, `TJobThread`, `TMonitorThread`, `TUpdTask`) **không gọi ngược** vào giao diện: đồng hồ 300 ms hỏi `Version` / `Finished` rồi vẽ lại.
@@ -107,10 +107,15 @@
 - **Chạy thử bản dòng lệnh** (dịch vụ giả trên 127.0.0.1, không cần mạng ngoài): `bash tests/e2e.sh`.
 - Ảnh giao diện: `TNK_DATA=<thư mục tạm> TNK_DEMO=1 TNK_TAB=0..7 xvfb-run ./bin/tNetKit` (0 Quét mạng · 1 Kho thiết bị · 2 Sơ đồ mạng · 3 Giám sát ·
   4 An toàn · 5 Công cụ · 6 Lịch sử · 7 Cài đặt); `TNK_TOOL=0..10` (trang Công cụ: Ping · Quét cổng · Subnet · WoL · Card mạng ·
-  Traceroute/MTR · DNS · SSL/TLS · HTTP · WHOIS · Nhận diện), `TNK_SETPAGE=0..4` (Chung · Quét · Phạm vi · Cảnh báo & lịch quét · Trợ lý AI & máy chủ), `TNK_DLG=about|edit`,
+  Traceroute/MTR · DNS · SSL/TLS · HTTP · WHOIS · Nhận diện), `TNK_SETPAGE=0..4` (Chung · Quét · Phạm vi · Cảnh báo & lịch quét · Trợ lý AI & máy chủ), `TNK_DLG=about|edit|update|restart`,
   `TNK_SCAN=<dải>` (tự quét khi mở). `TNK_DATA` cũng tắt tự kiểm tra cập nhật.
 - `Application.Scaled := False` (tnk.lpr): kích thước đã nhân DPI qua `S()`.
 - Tự cập nhật: `UpdateRepo` (`tinsoftware/tNetKit-releases`) → `UpdateRepo2` (`tinsoftware/tNetKit`) → `UpdateJsonUrl` (tinsoftware.net).
+  Cách làm như tFolderAudit / tVideoAuto: mở app ~5 giây thì kiểm tra nếu cách lần trước ≥ 6 giờ (`AutoUpdDue`, `LastUpdCheck`);
+  `AutoInstall` (mặc định bật, Windows / macOS) → tải ở nền (`StartUpdDownload`, % trên `BtnUpd`) → lúc rảnh (không quét, cửa sổ đang hiện)
+  `ShowRestartCountdown` 10 giây → `RestartToUpdate`; *Để sau* / thoát từ khay → cài khi thoát (`FormDestroy` gọi `ApplyUpdate`).
+  Tắt `AutoInstall`: chỉ hiện nút + `ShowUpdateDialog` (ghi chú phát hành · Bỏ qua bản này · Để sau · CẬP NHẬT NGAY). Cài đặt › Chung:
+  Kiểm tra cập nhật · Dọn dẹp bản cũ. Chụp ảnh hộp thoại: `TNK_DLG=update|restart`.
 - Phát hành: Actions › Run workflow › tích *Phát hành bản mới* – số tự tăng `VERSION` + `.n` (0.1.0, 0.1.1…). **Không** tự đổi
   `VERSION` khi chủ dự án chưa yêu cầu.
 - **Hướng dẫn sử dụng** `docs/huong-dan-su-dung.md` (vi) + `docs/user-guide.md` (en) + `docs/huong-dan-dong-lenh.md`: đổi tính năng →

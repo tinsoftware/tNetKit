@@ -1,6 +1,8 @@
 { tNetKit – hộp thoại theo mẫu tGKIT (docs/tGKIT.md mục 7): thanh đầu · nội dung cuộn · chân cố định.
   - Giới thiệu (phiên bản, tác giả 1 dòng, quyền riêng tư, phạm vi được phép quét, phím tắt) – nút Kiểm tra bản mới · ĐÓNG
-  - Đặt tên & ghi chú thiết bị (dữ liệu cá nhân – tô xanh lá #3E8C66) }
+  - Đặt tên & ghi chú thiết bị (dữ liệu cá nhân – tô xanh lá #3E8C66)
+  - Có bản mới (ghi chú phát hành · Bỏ qua bản này · Để sau · CẬP NHẬT NGAY) và đếm ngược khởi động lại sau khi tải xong
+    (cùng cách tự cập nhật của tFolderAudit / tVideoAuto) }
 unit tnk_dialogs;
 
 {$mode objfpc}{$H+}
@@ -16,6 +18,14 @@ function EditDeviceInfo(AOwner: TComponent; const Title, Info: string; var AName
   var AApproved: Boolean; Groups: TStrings): Boolean;
 { sửa một thiết bị trên sơ đồ mạng (tên, loại, IP, ghi chú) – True nếu bấm LƯU }
 function EditMapNode(AOwner: TComponent; var ALabel, AType, AIp, ANote: string): Boolean;
+
+type
+  TUpdChoice = (ucLater, ucNow, ucSkip);
+
+{ hộp "Có bản mới": SelfUpdate = tự tải & cài được (Windows / macOS, thư mục ghi được), không thì nút chính mở trang tải }
+function ShowUpdateDialog(AOwner: TComponent; const Version, Notes: string; SelfUpdate: Boolean): TUpdChoice;
+{ "Đã tải bản mới – khởi động lại sau N giây": True = khởi động lại (bấm ngay hoặc hết giờ) }
+function ShowRestartCountdown(AOwner: TComponent; const Version: string; Seconds: Integer): Boolean;
 
 implementation
 
@@ -579,6 +589,251 @@ begin
       AIp := Copy(Trim(eIp.Text), 1, 100);
       ANote := Copy(Trim(mNote.Text), 1, 2000);
     end;
+  finally
+    f.Free;
+  end;
+end;
+
+{ ---------- Có bản mới ---------- }
+
+type
+  TUpdDlg = class(TForm)
+  private
+    procedure NowClick(Sender: TObject);
+    procedure SkipClick(Sender: TObject);
+    procedure LaterClick(Sender: TObject);
+  end;
+
+procedure TUpdDlg.NowClick(Sender: TObject);
+begin
+  ModalResult := mrYes;
+end;
+
+procedure TUpdDlg.SkipClick(Sender: TObject);
+begin
+  ModalResult := mrIgnore;
+end;
+
+procedure TUpdDlg.LaterClick(Sender: TObject);
+begin
+  ModalResult := mrCancel;
+end;
+
+function DlgButton(F: TForm; P: TWinControl; const Cap, Ico: string; K: TBtnKind; X: Integer;
+  Ev: TNotifyEvent): TTnkButton;
+begin
+  Result := TTnkButton.Create(F);
+  Result.Parent := P;
+  Result.Kind := K;
+  Result.Icon := Ico;
+  Result.Caption := Cap;
+  Result.Height := S(36);
+  Result.FitWidth;
+  Result.SetBounds(X, S(12), Result.Width, S(36));
+  Result.OnClick := Ev;
+end;
+
+function ShowUpdateDialog(AOwner: TComponent; const Version, Notes: string; SelfUpdate: Boolean): TUpdChoice;
+var
+  f: TUpdDlg;
+  hd: TTnkHeader;
+  sb: TScrollBox;
+  ft: TPanel;
+  w, y, lx, cw: Integer;
+  lb: TLabel;
+  m: TMemo;
+  b: TTnkButton;
+  txt: string;
+begin
+  f := TUpdDlg.CreateNew(AOwner, 1);
+  try
+    f.Caption := _('Có bản mới');
+    f.BorderStyle := bsDialog;
+    f.Position := poOwnerFormCenter;
+    f.Font.Name := UIFontBody;
+    f.Font.Size := FS(9);
+    f.Color := clWhite;
+    w := S(600);
+    f.ClientWidth := w;
+    hd := TTnkHeader.Create(f);
+    hd.Parent := f;
+    hd.Align := alTop;
+    hd.Height := S(60);
+    hd.SubTitle := _('Có bản mới');
+    ft := MakeFooter(f, w);
+    b := DlgButton(f, ft, _('Bỏ qua bản này'), '', bkLight, S(24), @f.SkipClick);
+    DlgButton(f, ft, _('Để sau'), '', bkLight, b.Left + b.Width + S(8), @f.LaterClick);
+    if SelfUpdate then
+      b := DlgButton(f, ft, _('Cập nhật ngay'), 'cloud-download', bkPrimary, 0, @f.NowClick)
+    else
+      b := DlgButton(f, ft, _('Mở trang tải'), 'external-link', bkPrimary, 0, @f.NowClick);
+    b.Upper := True;
+    b.FitWidth;
+    b.Left := w - S(24) - b.Width;
+    b.Tag := 1;   // lề phải – TFooterPanel.Resize
+    sb := MakeScroll(f);
+    lx := S(24);
+    cw := w - S(48);
+    y := S(16);
+    lb := TLabel.Create(f);
+    lb.Parent := sb;
+    lb.ShowAccelChar := False;
+    lb.Font.Name := UIFontHead;
+    lb.Font.Size := FS(13);
+    lb.Font.Style := [fsBold];
+    lb.Font.Color := ClrInk;
+    lb.Caption := AppName + ' ' + Version;
+    lb.SetBounds(lx, y, cw, S(28));
+    Inc(y, S(32));
+    if SelfUpdate then
+      txt := Format(_('Bạn đang dùng bản %s. Bản mới được tải từ trang phát hành chính thức, kiểm tra mã SHA-256 rồi cài; tNetKit tự mở lại.'), [AppVersion])
+    else
+      txt := Format(_('Bạn đang dùng bản %s. Bản này không tự cài được (Linux hoặc thư mục app không ghi được) – mở trang tải để tải bản mới.'), [AppVersion]);
+    lb := TLabel.Create(f);
+    lb.Parent := sb;
+    lb.AutoSize := False;
+    lb.WordWrap := True;
+    lb.ShowAccelChar := False;
+    lb.Font.Color := ClrMuted;
+    lb.Caption := txt;
+    lb.SetBounds(lx, y, cw, WrapH(txt, lb.Font, cw));
+    Inc(y, lb.Height + S(14));
+    lb := TLabel.Create(f);
+    lb.Parent := sb;
+    lb.ShowAccelChar := False;
+    lb.Font.Name := UIFontHead;
+    lb.Font.Style := [fsBold];
+    lb.Font.Color := ClrText;
+    lb.Caption := _('Có gì mới');
+    lb.SetBounds(lx, y, cw, S(22));
+    Inc(y, S(28));
+    m := TMemo.Create(f);
+    m.Parent := sb;
+    m.ReadOnly := True;
+    m.ScrollBars := ssAutoVertical;
+    m.WordWrap := True;
+    m.SetBounds(lx, y, cw, S(200));
+    if Trim(Notes) = '' then
+      m.Text := _('Chưa có ghi chú cho bản này.')
+    else
+      m.Text := Trim(Notes);
+    Inc(y, S(216));
+    f.ClientHeight := Min(hd.Height + y + ft.Height, Screen.WorkAreaHeight * 85 div 100 - S(40));
+    f.ActiveControl := b;
+    case f.ShowModal of
+      mrYes: Result := ucNow;
+      mrIgnore: Result := ucSkip;
+    else
+      Result := ucLater;
+    end;
+  finally
+    f.Free;
+  end;
+end;
+
+{ ---------- Đếm ngược khởi động lại ---------- }
+
+type
+  TRestartDlg = class(TForm)
+  private
+    FLeft: Integer;
+    FVer: string;
+    Lbl: TLabel;
+    Tmr: TTimer;
+    procedure Tick(Sender: TObject);
+    procedure NowClick(Sender: TObject);
+    procedure LaterClick(Sender: TObject);
+    procedure UpdateText;
+  end;
+
+procedure TRestartDlg.UpdateText;
+begin
+  Lbl.Caption := Format(_('Đã tải và kiểm tra xong tNetKit %s. App sẽ khởi động lại sau %d giây để cài bản mới.'), [FVer, FLeft]);
+end;
+
+procedure TRestartDlg.Tick(Sender: TObject);
+begin
+  Dec(FLeft);
+  if FLeft <= 0 then
+  begin
+    Tmr.Enabled := False;
+    ModalResult := mrYes;
+  end
+  else
+    UpdateText;
+end;
+
+procedure TRestartDlg.NowClick(Sender: TObject);
+begin
+  Tmr.Enabled := False;
+  ModalResult := mrYes;
+end;
+
+procedure TRestartDlg.LaterClick(Sender: TObject);
+begin
+  Tmr.Enabled := False;
+  ModalResult := mrCancel;
+end;
+
+function ShowRestartCountdown(AOwner: TComponent; const Version: string; Seconds: Integer): Boolean;
+var
+  f: TRestartDlg;
+  hd: TTnkHeader;
+  ft: TPanel;
+  w: Integer;
+  b: TTnkButton;
+  note: TLabel;
+  txt: string;
+begin
+  f := TRestartDlg.CreateNew(AOwner, 1);
+  try
+    f.Caption := _('Cập nhật tNetKit');
+    f.BorderStyle := bsDialog;
+    f.Position := poOwnerFormCenter;
+    f.Font.Name := UIFontBody;
+    f.Font.Size := FS(9);
+    f.Color := clWhite;
+    f.FormStyle := fsStayOnTop;
+    w := S(520);
+    f.ClientWidth := w;
+    f.FVer := Version;
+    f.FLeft := Seconds;
+    hd := TTnkHeader.Create(f);
+    hd.Parent := f;
+    hd.Align := alTop;
+    hd.Height := S(60);
+    hd.SubTitle := _('Cập nhật tNetKit');
+    ft := MakeFooter(f, w);
+    DlgButton(f, ft, _('Để sau'), '', bkLight, S(24), @f.LaterClick);
+    b := DlgButton(f, ft, _('Khởi động lại ngay'), 'refresh-cw', bkPrimary, 0, @f.NowClick);
+    b.Upper := True;
+    b.FitWidth;
+    b.Left := w - S(24) - b.Width;
+    b.Tag := 1;
+    f.Lbl := TLabel.Create(f);
+    f.Lbl.Parent := f;
+    f.Lbl.AutoSize := False;
+    f.Lbl.WordWrap := True;
+    f.Lbl.ShowAccelChar := False;
+    f.Lbl.Font.Color := ClrInk;
+    f.UpdateText;
+    f.Lbl.SetBounds(S(24), hd.Height + S(18), w - S(48), WrapH(f.Lbl.Caption, f.Lbl.Font, w - S(48)) + S(4));
+    txt := _('Để sau: bản mới sẽ được cài khi bạn thoát tNetKit.');
+    note := TLabel.Create(f);
+    note.Parent := f;
+    note.AutoSize := False;
+    note.WordWrap := True;
+    note.ShowAccelChar := False;
+    note.Font.Color := ClrMuted;
+    note.Caption := txt;
+    note.SetBounds(S(24), f.Lbl.Top + f.Lbl.Height + S(8), w - S(48), WrapH(txt, note.Font, w - S(48)));
+    f.ClientHeight := note.Top + note.Height + S(20) + ft.Height;
+    f.Tmr := TTimer.Create(f);
+    f.Tmr.Interval := 1000;
+    f.Tmr.OnTimer := @f.Tick;
+    f.Tmr.Enabled := True;
+    f.ActiveControl := b;
+    Result := f.ShowModal = mrYes;
   finally
     f.Free;
   end;
