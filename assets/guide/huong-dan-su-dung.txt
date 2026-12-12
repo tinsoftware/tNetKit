@@ -130,5 +130,10 @@ LI	**Nối dây:** bấm nút **Nối dây** (hoặc **Ctrl+L**), bấm thiết 
 LI	**Sửa thiết bị:** nhấp đúp (hoặc chuột phải › Sửa…) để đặt tên, loại, địa chỉ IP, ghi chú. Tên bạn đặt ở Kho thiết bị hiện màu xanh lá.
 LI	**Di chuyển & xem:** kéo thiết bị để đặt chỗ (bắt lưới 10 px, giữ **Shift** để đặt tự do); kéo nền để cuộn; lăn chuột để phóng to / thu nhỏ; **Vừa khung** để xem toàn bộ; **Tự sắp xếp** để xếp lại dạng cây. **Delete** xóa mục đang chọn, **Ctrl+Z** hoàn tác (50 bước).
 LI	**Xuất:** ảnh **PNG** (nét gấp đôi), **SVG**, trang **HTML** (in / lưu PDF), tệp **JSON** (mở và sửa tiếp bằng bản web tNetKit), hoặc **Sao chép JSON**. **Nhập JSON** để mở lại sơ đồ đã lưu hoặc sơ đồ vẽ ở bản web.
-LI	**Sơ đồ mới:** xóa sơ đồ để vẽ lại từ đầu (Ctrl+Z để hoàn tác).
-P	Sơ đồ tự lưu vào `netmap.json` trong thư mục dữ liệu của app – không gửi đi đâu.
+LI	**Danh sách sơ đồ** (cột trái): mọi sơ đồ đang vẽ / đã lưu, mới sửa nằm trên, kèm số thiết bị và giờ sửa. Bấm một sơ đồ để mở (sơ đồ đang mở tự lưu trước). Chuột phải: **Đổi tên…**, **Nhân bản**, **Mở thư mục sơ đồ**, **Xóa sơ đồ**. **Nhập JSON** mở tệp thành một sơ đồ mới trong danh sách.
+LI	**Sơ đồ mới** (nút **Mới** trên danh sách): đặt tên rồi chọn cách bắt đầu – **Sơ đồ trống**, **Từ lần quét gần nhất**, hoặc một trong **10 mẫu phổ biến** xếp theo mức độ:
+LI2	*Đơn giản:* Gia đình / phòng nhỏ · Văn phòng nhỏ có switch.
+LI2	*Vừa:* Văn phòng + camera giám sát · Quán cà phê / khách sạn – Wi-Fi khách riêng · Công ty nhiều tầng / phòng ban · Hai đường Internet dự phòng.
+LI2	*Phức tạp:* Phòng máy chủ ảo hoá + đám mây · Máy chủ công khai (vùng DMZ) · Trụ sở + chi nhánh qua VPN · Mạng doanh nghiệp 3 lớp (core – phân phối – truy cập).
+P	Mẫu chỉ có thiết bị, dây và ghi chú vai trò, **không có địa chỉ IP** – sửa tên, IP theo mạng của bạn, hoặc bấm **Cập nhật từ lần quét** để ghép thiết bị thật vào.
+P	Mỗi sơ đồ là một tệp JSON trong thư mục `maps` của thư mục dữ liệu app (sơ đồ cũ `netmap.json` tự chuyển thành `maps/main.json`) – không gửi đi đâu. Bản web tNetKit cũng có danh sách sơ đồ và cùng bộ mẫu.

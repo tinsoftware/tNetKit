@@ -14,7 +14,7 @@ implementation
 uses
   {$IFDEF UNIX}BaseUnix,{$ENDIF} Classes, SysUtils, StrUtils, Math, tnk_brand, tnk_sys, tnk_i18n, tnk_types, tnk_net,
   tnk_sock, tnk_ports, tnk_scan, tnk_model, tnk_oui, tnk_update, tnk_watch, tnk_jobs, tnk_monitor, tnk_topo, tnk_mcp,
-  tnk_serve, tnk_clitools, tnk_report;
+  tnk_serve, tnk_clitools, tnk_report, tnk_maplib;
 
 function HasOpt(const Name: string): Boolean;
 var
@@ -39,7 +39,7 @@ end;
 function IsCliMode: Boolean;
 begin
   Result := HasOpt('--scan') or HasOpt('--ports') or HasOpt('--ping') or HasOpt('--ifaces') or HasOpt('--subnet') or
-    HasOpt('--wol') or HasOpt('--vendor') or HasOpt('--history') or HasOpt('--diff') or HasOpt('--inventory') or
+    HasOpt('--wol') or HasOpt('--vendor') or HasOpt('--map-templates') or HasOpt('--history') or HasOpt('--diff') or HasOpt('--inventory') or
     HasOpt('--version') or HasOpt('--help') or HasOpt('-h') or HasOpt('--check-update') or HasOpt('--mcp') or
     HasOpt('--mcp-config') or HasOpt('--test-alert') or HasOpt('--monitor') or HasOpt('--agent') or HasOpt('--serve') or
     HasOpt('--topology') or HasOpt('--export-inventory') or HasOpt('--import-inventory') or HasOpt('--serve-token') or
@@ -764,6 +764,9 @@ begin
     Result := CmdSubnet
   else if HasOpt('--wol') then
     Result := CmdWol
+  else if HasOpt('--map-templates') then
+    // bộ mẫu sơ đồ mạng (JSON) cho bản web: scripts/gen-web-templates.sh
+    WriteLn(TemplatesJson)
   else if HasOpt('--vendor') then
     WriteLn(IfThen(VendorOf(OptVal('--vendor')) <> '', VendorOf(OptVal('--vendor')), _('Không rõ')))
   else if HasOpt('--history') then

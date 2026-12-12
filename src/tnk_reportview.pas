@@ -51,7 +51,6 @@ type
     procedure BoxResize(Sender: TObject);
     procedure UpdateLabel;
     procedure DrawPage(Cv: TCanvas; P, X0, Y0: Integer; K: Double);
-    procedure DrawMap(Cv: TCanvas; M: TNetMap; X, Y, W, H: Integer);
     function Wrap(const S: string; WidthMm: Double; Pt: Double; const FontName: string; Bold: Boolean): TStringArray;
   public
     constructor Create(AOwner: TComponent); override;
@@ -61,6 +60,9 @@ type
     procedure SetMessage(const S: string);
     property Pages: Integer read FPages;
   end;
+
+{ vẽ sơ đồ thu gọn vừa khung (X, Y, W, H) – xem trước báo cáo, ảnh mẫu sơ đồ }
+procedure DrawMapThumb(Cv: TCanvas; M: TNetMap; X, Y, W, H: Integer);
 
 implementation
 
@@ -522,7 +524,7 @@ begin
   Relayout;
 end;
 
-procedure TReportPreview.DrawMap(Cv: TCanvas; M: TNetMap; X, Y, W, H: Integer);
+procedure DrawMapThumb(Cv: TCanvas; M: TNetMap; X, Y, W, H: Integer);
 var
   x1, y1, x2, y2, k, ox, oy: Double;
   i, nx, ny, nw, nh, ic: Integer;
@@ -790,7 +792,7 @@ begin
           Cv.Pen.Color := HexToColor('#E2E8F0');
           Cv.RoundRect(MX(MG), MY(it.Y), MX(MG + CW), MY(it.Y + it.H - 1), Round(3 * K), Round(3 * K));
           if (it.Block <= High(FMaps)) and (FMaps[it.Block] <> nil) then
-            DrawMap(Cv, FMaps[it.Block], MX(MG + 2), MY(it.Y + 2), Round((CW - 4) * K), Round((it.H - 5) * K));
+            DrawMapThumb(Cv, FMaps[it.Block], MX(MG + 2), MY(it.Y + 2), Round((CW - 4) * K), Round((it.H - 5) * K));
           Cv.Brush.Style := bsClear;
         end;
     end;

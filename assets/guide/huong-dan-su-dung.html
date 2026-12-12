@@ -235,9 +235,15 @@ footer{margin-top:48px;padding-top:14px;border-top:1px solid var(--line);color:v
 <li><strong>Sửa thiết bị:</strong> nhấp đúp (hoặc chuột phải › Sửa…) để đặt tên, loại, địa chỉ IP, ghi chú. Tên bạn đặt ở Kho thiết bị hiện màu xanh lá.</li>
 <li><strong>Di chuyển &amp; xem:</strong> kéo thiết bị để đặt chỗ (bắt lưới 10 px, giữ <strong>Shift</strong> để đặt tự do); kéo nền để cuộn; lăn chuột để phóng to / thu nhỏ; <strong>Vừa khung</strong> để xem toàn bộ; <strong>Tự sắp xếp</strong> để xếp lại dạng cây. <strong>Delete</strong> xóa mục đang chọn, <strong>Ctrl+Z</strong> hoàn tác (50 bước).</li>
 <li><strong>Xuất:</strong> ảnh <strong>PNG</strong> (nét gấp đôi), <strong>SVG</strong>, trang <strong>HTML</strong> (in / lưu PDF), tệp <strong>JSON</strong> (mở và sửa tiếp bằng bản web tNetKit), hoặc <strong>Sao chép JSON</strong>. <strong>Nhập JSON</strong> để mở lại sơ đồ đã lưu hoặc sơ đồ vẽ ở bản web.</li>
-<li><strong>Sơ đồ mới:</strong> xóa sơ đồ để vẽ lại từ đầu (Ctrl+Z để hoàn tác).</li>
+<li><strong>Danh sách sơ đồ</strong> (cột trái): mọi sơ đồ đang vẽ / đã lưu, mới sửa nằm trên, kèm số thiết bị và giờ sửa. Bấm một sơ đồ để mở (sơ đồ đang mở tự lưu trước). Chuột phải: <strong>Đổi tên…</strong>, <strong>Nhân bản</strong>, <strong>Mở thư mục sơ đồ</strong>, <strong>Xóa sơ đồ</strong>. <strong>Nhập JSON</strong> mở tệp thành một sơ đồ mới trong danh sách.</li>
+<li><strong>Sơ đồ mới</strong> (nút <strong>Mới</strong> trên danh sách): đặt tên rồi chọn cách bắt đầu – <strong>Sơ đồ trống</strong>, <strong>Từ lần quét gần nhất</strong>, hoặc một trong <strong>10 mẫu phổ biến</strong> xếp theo mức độ:<ul>
+<li><em>Đơn giản:</em> Gia đình / phòng nhỏ · Văn phòng nhỏ có switch.</li>
+<li><em>Vừa:</em> Văn phòng + camera giám sát · Quán cà phê / khách sạn – Wi-Fi khách riêng · Công ty nhiều tầng / phòng ban · Hai đường Internet dự phòng.</li>
+<li><em>Phức tạp:</em> Phòng máy chủ ảo hoá + đám mây · Máy chủ công khai (vùng DMZ) · Trụ sở + chi nhánh qua VPN · Mạng doanh nghiệp 3 lớp (core – phân phối – truy cập).</li>
+</ul></li>
 </ul>
-<p>Sơ đồ tự lưu vào <code>netmap.json</code> trong thư mục dữ liệu của app – không gửi đi đâu.</p>
+<p>Mẫu chỉ có thiết bị, dây và ghi chú vai trò, <strong>không có địa chỉ IP</strong> – sửa tên, IP theo mạng của bạn, hoặc bấm <strong>Cập nhật từ lần quét</strong> để ghép thiết bị thật vào.</p>
+<p>Mỗi sơ đồ là một tệp JSON trong thư mục <code>maps</code> của thư mục dữ liệu app (sơ đồ cũ <code>netmap.json</code> tự chuyển thành <code>maps/main.json</code>) – không gửi đi đâu. Bản web tNetKit cũng có danh sách sơ đồ và cùng bộ mẫu.</p>
 <footer>Phát triển bởi <b><span class="tin">tin</span><span class="sw">software</span></b> ·
 <a href="https://tinsoftware.net" class="ext" target="_blank">tinsoftware.net</a> · tinsoftware89@gmail.com</footer>
 </main></div><button class="top" title="↑">↑</button>

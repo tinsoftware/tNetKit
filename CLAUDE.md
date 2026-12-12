@@ -54,13 +54,14 @@
 | `tnk_watch` | cảnh báo: `BuildScanAlerts` (thiết bị lạ, MAC router đổi / giả mạo ARP, đổi cổng, biến mất), gửi Telegram / SMTP / webhook qua curl (`-K` tệp cấu hình – không lộ mật khẩu trên dòng lệnh), `alerts.log` | không |
 | `tnk_monitor` | giám sát ping / TCP / HTTP (`monitors.json`, luồng nền, sự kiện đổi trạng thái sau N lần lỗi) | không |
 | `tnk_topo` | sơ đồ mạng tự động SVG / HTML (khi chưa vẽ sơ đồ) | không |
-| `tnk_netmap` | `TNetMap` – sơ đồ mạng vẽ tay: thiết bị + dây, `MergeScan` (dựng / cập nhật từ lần quét), `AutoLayout`, JSON `kind:netmap` (dùng chung bản web), SVG / HTML, `netmap.json` | không |
+| `tnk_netmap` | `TNetMap` – sơ đồ mạng vẽ tay: thiết bị + dây, `MergeScan` (dựng / cập nhật từ lần quét), `AutoLayout`, JSON `kind:netmap` (dùng chung bản web), SVG / HTML | không |
+| `tnk_maplib` | nhiều sơ đồ: thư mục `maps/` (`MapFile`, `current.txt`, `netmap.json` cũ → `maps/main.json`), `ListMaps`, `NewMapFile`; 10 mẫu `MAP_TEMPLATES` (mức 1–3, không IP) + `BuildTemplate`, `TemplatesJson` (`--map-templates` → `scripts/gen-web-templates.sh` sinh `web/public/map-templates.<vi/en>.json` – đổi mẫu thì chạy lại) | không |
 | `tnk_dns`, `tnk_trace`, `tnk_discover`, `tnk_tls`, `tnk_webtools` | DNS (UDP tự dựng gói), traceroute / MTR, mDNS / SSDP / SNMP v2c, bắt tay TLS đọc chứng chỉ, HTTP / RDAP / IP công cộng (curl) | không |
 | `tnk_report` | báo cáo dạng tài liệu (`BuildReport` → khối KPI / bảng / đoạn / sơ đồ; `ReportHtml` A4 in được; `ExportReportHtml` dùng chung CLI / Lịch sử) – xem trước và tệp xuất cùng một nguồn | không |
 | `tnk_secaudit` | kiểm tra an toàn **chỉ đọc** (`AuditDevices`, điểm / hạng, `FindingsHtml`) | không |
 | `tnk_mcp` | máy chủ MCP stdio (JSON-RPC) – 13 công cụ lõi + công cụ đăng ký thêm; công cụ quét chỉ khi `McpScan`, theo `CheckScope` | không |
 | `tnk_serve` | bảng điều khiển web chỉ xem (`fphttpserver`, GET, mã truy cập khi không phải 127.0.0.1) | không |
-| `tnk_mapview` | thẻ Sơ đồ mạng: `TMapCanvas` (kéo, nối dây, phóng to, hoàn tác) + `TMapPanel` (thanh công cụ, xuất PNG / SVG / HTML / JSON, tự lưu) | có |
+| `tnk_mapview` | thẻ Sơ đồ mạng: `TMapCanvas` (kéo, nối dây, phóng to, hoàn tác) + `TMapPanel` (danh sách sơ đồ bên trái, thanh công cụ, xuất PNG / SVG / HTML / JSON, tự lưu) + hộp Sơ đồ mới `TNewMapForm` (trống · từ lần quét · mẫu) | có |
 | `tnk_panels` | thẻ Giám sát, An toàn, 6 trang công cụ mới, `TBgTask` (luồng nền công cụ / gửi cảnh báo) | có |
 | `tnk_update`, `tnk_license`, `tnk_ed25519`, `tnk_sha256` | tự cập nhật 3 nguồn; mã kích hoạt tKit (`TNK1-…`, chép tFolderAudit) | không |
 | `tnk_i18n`, `tnk_guide` | `_()` + bản dịch nhúng; Hướng dẫn nhúng `assets/tnk_guide.res` | không |
@@ -80,7 +81,7 @@
 
 - Cloudflare Worker `tnetkit` → `tnetkit.tinsoftware.net` (Workers Builds: root `web/`, `npx wrangler deploy`); không khoá bí mật.
 - Công cụ chạy trên trình duyệt: subnet, tra MAC (`public/oui.json` – `npm run oui` từ `oui-data`), **sơ đồ mạng**
-  (`public/netmap.js` + `mapedit.js`, JSON `kind:netmap` **giống** `tnk_netmap` – đổi trường thì sửa cả hai). Qua Worker (`src/api.js`, chỉ GET,
+  (`public/netmap.js` + `mapedit.js`, JSON `kind:netmap` **giống** `tnk_netmap` – đổi trường thì sửa cả hai; nhiều sơ đồ trong localStorage `tnk-web.maps` / `tnk-web.map.<id>`, mẫu `public/map-templates.*.json` sinh từ app máy tính). Qua Worker (`src/api.js`, chỉ GET,
   giới hạn lượt): IP của tôi, DNS (DoH), kiểm tra web (chặn SSRF – không gọi IP nội bộ), WHOIS (RDAP, bỏ email / SĐT),
   cổng mở **chỉ IP của chính người xem** (`CF-Connecting-IP`, không nhận tham số host, bỏ cổng 25).
 - Kiểm tra: `cd web && npm test`; chạy thử `npx wrangler dev`; thử 400px & 1280px, sáng / tối, vi / en.
@@ -110,7 +111,7 @@
 - **Chạy thử bản dòng lệnh** (dịch vụ giả trên 127.0.0.1, không cần mạng ngoài): `bash tests/e2e.sh`.
 - Ảnh giao diện: `TNK_DATA=<thư mục tạm> TNK_DEMO=1 TNK_TAB=0..7 xvfb-run ./bin/tNetKit` (0 Quét mạng · 1 Kho thiết bị · 2 Sơ đồ mạng · 3 Giám sát ·
   4 An toàn · 5 Công cụ · 6 Lịch sử · 7 Cài đặt); `TNK_TOOL=0..10` (trang Công cụ: Ping · Quét cổng · Subnet · WoL · Card mạng ·
-  Traceroute/MTR · DNS · SSL/TLS · HTTP · WHOIS · Nhận diện), `TNK_SETPAGE=0..4` (Chung · Quét · Phạm vi · Cảnh báo & lịch quét · Trợ lý AI & máy chủ), `TNK_DLG=about|edit|update|restart|export` (`TNK_EXPORT=0..4` định dạng),
+  Traceroute/MTR · DNS · SSL/TLS · HTTP · WHOIS · Nhận diện), `TNK_SETPAGE=0..4` (Chung · Quét · Phạm vi · Cảnh báo & lịch quét · Trợ lý AI & máy chủ), `TNK_DLG=about|edit|update|restart|export|newmap` (`TNK_EXPORT=0..4` định dạng),
   `TNK_SCAN=<dải>` (tự quét khi mở). `TNK_DATA` cũng tắt tự kiểm tra cập nhật.
 - `Application.Scaled := False` (tnk.lpr): kích thước đã nhân DPI qua `S()`.
 - Tự cập nhật: `UpdateRepo` (`tinsoftware/tNetKit-releases`) → `UpdateRepo2` (`tinsoftware/tNetKit`) → `UpdateJsonUrl` (tinsoftware.net).
