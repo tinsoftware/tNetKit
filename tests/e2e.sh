@@ -253,5 +253,17 @@ check "agent báo cần Pro" "Pro" $T/o.txt
 kill -INT $P7 2>/dev/null; sleep 0.5
 check "máy nhận ghi lần từ chối vì Pro" "PRO" $T/col2.txt
 
+echo "== tích hợp tFolderAudit (thư mục chia sẻ máy trạm)"
+TNK_DEMO=1 $CLI --shares > $T/o.txt
+check "--shares liệt kê chia sẻ (dữ liệu mẫu)" 'SRV-FILE01.KeToan' $T/o.txt
+TNK_DEMO=1 $CLI --shares --site BR-DN > $T/o.txt
+check "--shares --site lọc chi nhánh" "^0 " $T/o.txt
+TNK_DEMO=1 $CLI --shares --csv $T/shares.csv > /dev/null
+check "--shares --csv cột đầu là UNC" 'Path;Host;Share;Local path' $T/shares.csv
+check "--shares --csv có dòng chia sẻ" 'SRV-FILE01.Chung;SRV-FILE01;Chung;D:.Share.Chung;HQ' $T/shares.csv
+TNK_DEMO=1 TNK_TFA=/khong-co $CLI --shares --tfa > $T/o.txt; rc=$?
+[ $rc -eq 2 ] && ok "--shares --tfa khi chưa có tFolderAudit (2)" || bad "--shares --tfa trả $rc"
+check "--shares --tfa chỉ trang tải" "tinsoftware.net/app/tfolderaudit" $T/o.txt
+
 [ $fail -eq 0 ] && echo "== TẤT CẢ ĐẠT" || echo "== CÓ LỖI"
 exit $fail

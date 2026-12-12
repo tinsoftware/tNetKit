@@ -93,6 +93,7 @@ Máy chủ MCP (`--mcp`) có thêm 4 công cụ chỉ đọc: `host_info`, `diag
 | `--endpoints [--site <tên>] [--json]` | Danh sách máy trạm đã báo cáo |
 | `--endpoint <tên\|id\|ip> [--json]` | Kiểm kê đầy đủ + tình trạng + thay đổi của một máy |
 | `--endpoint-changes [n]` | Thay đổi gần đây của mọi máy (mặc định 50) |
+| `--shares [--site <tên>] [--csv <tệp>] [--tfa [--page perm\|files]]` | Thư mục chia sẻ SMB máy trạm báo về (`\\máy\chia sẻ`); `--csv` cho tFolderAudit (`tFolderAudit-cli --import-sources <tệp>`); `--tfa` mở tFolderAudit quét chung một cây (mã 2 khi chưa có tFolderAudit) |
 | `--inv-kit <thư mục> [--server … --token … --site … --interval …] [--exe <tệp>]` | Tạo bộ triển khai: MSI (wxs + build-msi), PowerShell, mẫu GPO (ADMX / ADML), systemd |
 
 Mã thoát `--inv-push`: 0 đã gửi · 1 lỗi. `--agent` cũng tự chạy máy nhận khi đã bật trong Cài đặt; `--serve` có trang `/endpoints`

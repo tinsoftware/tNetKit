@@ -134,6 +134,7 @@ footer{margin-top:48px;padding-top:14px;border-top:1px solid var(--line);color:v
 <tr><td><code>--endpoints [--site &lt;tên&gt;] [--json]</code></td><td>Danh sách máy trạm đã báo cáo</td></tr>
 <tr><td><code>--endpoint &lt;tên\|id\|ip&gt; [--json]</code></td><td>Kiểm kê đầy đủ + tình trạng + thay đổi của một máy</td></tr>
 <tr><td><code>--endpoint-changes [n]</code></td><td>Thay đổi gần đây của mọi máy (mặc định 50)</td></tr>
+<tr><td><code>--shares [--site &lt;tên&gt;] [--csv &lt;tệp&gt;] [--tfa [--page perm\|files]]</code></td><td>Thư mục chia sẻ SMB máy trạm báo về (<code>\\máy\chia sẻ</code>); <code>--csv</code> cho tFolderAudit (<code>tFolderAudit-cli --import-sources &lt;tệp&gt;</code>); <code>--tfa</code> mở tFolderAudit quét chung một cây (mã 2 khi chưa có tFolderAudit)</td></tr>
 <tr><td><code>--inv-kit &lt;thư mục&gt; [--server … --token … --site … --interval …] [--exe &lt;tệp&gt;]</code></td><td>Tạo bộ triển khai: MSI (wxs + build-msi), PowerShell, mẫu GPO (ADMX / ADML), systemd</td></tr>
 </tbody></table></div>
 <p>Mã thoát <code>--inv-push</code>: 0 đã gửi · 1 lỗi. <code>--agent</code> cũng tự chạy máy nhận khi đã bật trong Cài đặt; <code>--serve</code> có trang <code>/endpoints</code> và <code>/api/endpoints</code>. Máy chủ MCP có thêm công cụ chỉ đọc <code>endpoints</code> (lọc theo tên, chi nhánh; kèm thay đổi).</p>

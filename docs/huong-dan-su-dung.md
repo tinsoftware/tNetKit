@@ -327,7 +327,8 @@ rồi mới xin quyền (Windows: UAC; Linux: pkexec) – từng lần, không c
 - **Luồng mạng** – chương trình nào đang kết nối đi đâu: sơ đồ dải (7 chương trình → 7 đích nhiều nhất, còn lại gộp *Khác*) và
   bảng kết nối (giao thức, địa chỉ, trạng thái, tiến trình). Độ dày dải = **số kết nối**, chưa phải lưu lượng byte.
 - **Chia sẻ** – thư mục chia sẻ của máy và quyền (cảnh báo *Everyone – Full*), ổ mạng đã ánh xạ, SMBv1 / ký số / mã hóa SMB,
-  khám phá mạng theo hồ sơ. Nút bật tìm thiết bị & chia sẻ, xem phiên SMB và tệp đang mở.
+  khám phá mạng theo hồ sơ. Nút bật tìm thiết bị & chia sẻ, xem phiên SMB và tệp đang mở. **Mở bằng tFolderAudit** (nút hoặc
+  chuột phải): quét chia sẻ đang chọn ở thẻ Phân quyền / File lớn nhất (mục 20).
 - **Hồ sơ IP** – lưu nhiều cấu hình IP (công ty, nhà, thiết bị cần IP tĩnh) rồi áp dụng nhanh, cũng có tự hoàn tác.
 - **Driver** – phiên bản driver card mạng, lỗi thiết bị, link trang hãng; **Tìm trên Windows Update**, **Cài bản đã chọn**,
   **Quét lại phần cứng**. Thứ tự nên làm: Windows Update → trang hãng máy → trang hãng chip; không tải driver từ trang lạ.
@@ -421,7 +422,18 @@ Templates cho từng OU. Máy trạm nhận MSI ở lần khởi động sau.
 
 **Danh sách máy trạm:** tên máy, chi nhánh, người dùng, hệ điều hành, IP, báo cáo lần cuối, tình trạng. Lọc theo chữ (cả tên phần
 mềm, số sê-ri), chi nhánh, tình trạng. Chọn một máy để xem **tình trạng**, **kiểm kê đầy đủ** và **thay đổi gần đây**.
-Nút ☰: xuất CSV, sao chép chi tiết, xoá máy khỏi danh sách, mở thư mục dữ liệu (`endpoints/`).
+Nút ☰ (hoặc chuột phải trên danh sách): xuất CSV, sao chép chi tiết, xoá máy khỏi danh sách, mở thư mục dữ liệu (`endpoints/`).
+
+**Dùng cùng tFolderAudit** (app kiểm kê dung lượng & phân quyền thư mục của tinsoftware – https://tinsoftware.net/app/tfolderaudit):
+agent Windows báo thư mục chia sẻ SMB (bỏ chia sẻ ẩn có `$`), từ ☰ / chuột phải:
+
+- **Mở chia sẻ máy này bằng tFolderAudit** – quét `\\máy\chia sẻ`, mở thẳng thẻ Phân quyền (nhiều chia sẻ → một cây).
+- **Tìm thư mục lớn trên ổ sắp đầy** – máy có ổ dưới ngưỡng % trống: mở `\\máy\C$` ở thẻ File lớn nhất (chia sẻ quản trị cần tài khoản
+  quản trị trên máy đó). Cảnh báo ổ đầy cũng nhắc thao tác này.
+- **Quét mọi chia sẻ đang hiện** / **Xuất chia sẻ cho tFolderAudit…** (CSV, cột đầu `\\máy\chia sẻ` – lưu thành bộ nguồn quét).
+
+tNetKit tìm tFolderAudit cạnh tNetKit, thư mục `..\tFolderAudit`, menu Explorer *Quét bằng tFolderAudit*, Program Files, PATH hoặc
+biến `TNK_TFA`; không thấy thì mời tải hoặc chọn tệp (ghi nhớ). tNetKit chỉ mở tFolderAudit với tham số, không đọc dữ liệu của nó.
 
 **Tình trạng & cảnh báo** (Cài đặt… › Cảnh báo, gửi qua kênh ở mục 14): ổ đĩa trống dưới N% (nghiêm trọng khi dưới 5%), lâu không
 cập nhật bản vá (N ngày), chờ khởi động lại, diệt virus tắt / mẫu cũ, tường lửa tắt, UAC tắt, SMBv1 bật, máy xách tay chưa BitLocker,

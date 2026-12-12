@@ -660,7 +660,11 @@ begin
           begin
             AppendChange(e.Id, e.Name, e.Site, lv, code, txt);
             Note(who + ': ' + txt);
-            QueueAlert(akEndpoint, lv, e.Id + '|' + code, e.Ip, who, txt);
+            if code = 'disk' then   {noi18n}
+              QueueAlert(akEndpoint, lv, e.Id + '|' + code, e.Ip, who, txt + ' – ' +
+                _('tìm thư mục lớn: tNetKit › Kho thiết bị › Máy trạm › chuột phải › Tìm thư mục lớn trên ổ sắp đầy (tFolderAudit)'))
+            else
+              QueueAlert(akEndpoint, lv, e.Id + '|' + code, e.Ip, who, txt);
           end;
         end;
       finally

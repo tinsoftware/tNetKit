@@ -25,7 +25,7 @@ implementation
 uses
   {$IFDEF UNIX}BaseUnix,{$ENDIF}
   Classes, SysUtils, StrUtils, Math, DateUtils, fpjson, tnk_sys, tnk_i18n, tnk_brand, tnk_model, tnk_watch, tnk_mcp,
-  tnk_inv, tnk_invsrv, tnk_invkit, tnk_winsvc;
+  tnk_inv, tnk_invsrv, tnk_invkit, tnk_winsvc, tnk_tfa;
 
 {$IFDEF UNIX}
 procedure OnSig(Sig: cint); cdecl;
@@ -66,7 +66,7 @@ function InvCliMode: Boolean;
 begin
   Result := HasOpt('--inv-collect') or HasOpt('--inv-push') or HasOpt('--inv-agent') or HasOpt('--inv-service') or   {noi18n}
     HasOpt('--collector') or HasOpt('--inv-token') or HasOpt('--endpoints') or HasOpt('--endpoint') or   {noi18n}
-    HasOpt('--endpoint-changes') or HasOpt('--inv-kit');   {noi18n}
+    HasOpt('--endpoint-changes') or HasOpt('--inv-kit') or HasOpt('--shares');   {noi18n}
 end;
 
 procedure InvHelp;
@@ -81,6 +81,7 @@ begin
   WriteLn('  --inv-token [--new]                                        ' + _('xem / tạo lại mã đăng ký của máy nhận'));  {noi18n}
   WriteLn('  --endpoints [--site s] [--json] · --endpoint <tên|ip> [--json] · --endpoint-changes [n]');  {noi18n}
   WriteLn('  --inv-kit <thư mục> [--server ip] [--token t] [--site s]   ' + _('tạo bộ triển khai: MSI, PowerShell, mẫu GPO, systemd'));  {noi18n}
+  WriteLn('  --shares [--site s] [--csv tệp] [--tfa [--page perm|files]]  ' + _('thư mục chia sẻ máy trạm báo về; CSV cho tFolderAudit; --tfa mở tFolderAudit'));  {noi18n}
 end;
 
 { cấu hình agent hiệu lực: tham số dòng lệnh › GPO › MSI › agent.json }
@@ -483,6 +484,75 @@ begin
   end;
 end;
 
+{ --shares: thư mục chia sẻ SMB các máy trạm báo về → bảng / CSV (tFolderAudit --import-sources) / mở tFolderAudit }
+function CmdShares: Integer;
+var
+  a: TEndpointArray;
+  sh: TShareArray;
+  demo: TJSONArray;
+  r: TJSONObject;
+  i: Integer;
+  fn, err, exe: string;
+begin
+  sh := nil;
+  if EnvUtf8('TNK_DEMO') = '1' then
+  begin
+    demo := DemoReports;
+    try
+      for i := 0 to demo.Count - 1 do
+        AddShares(sh, TJSONObject(demo[i]), OptVal('--site'));
+    finally
+      demo.Free;
+    end;
+  end
+  else
+  begin
+    a := LoadEndpoints(Store.Settings);
+    try
+      for i := 0 to High(a) do
+      begin
+        r := LoadEndpointReport(a[i].Id);
+        try
+          AddShares(sh, r, OptVal('--site'));
+        finally
+          r.Free;
+        end;
+      end;
+    finally
+      FreeEndpoints(a);
+    end;
+  end;
+  fn := OptVal('--csv');
+  if fn <> '' then
+  begin
+    WriteText(fn, #$EF#$BB#$BF + SharesCsv(sh));
+    WriteLn(Format(_('Đã ghi %d thư mục chia sẻ: %s'), [Length(sh), fn]));
+    WriteLn(_('Nhập vào tFolderAudit: tFolderAudit-cli --import-sources <tệp> --name <tên bộ nguồn>'));
+  end
+  else
+  begin
+    for i := 0 to High(sh) do
+      WriteLn(PadRight(ShareUnc(sh[i]), 36) + ' ' + PadRight(sh[i].Path, 28) + ' ' + sh[i].Site);
+    WriteLn(Format(_('%d thư mục chia sẻ.'), [Length(sh)]));
+  end;
+  Result := 0;
+  if HasOpt('--tfa') then
+  begin
+    exe := FindTfa('');
+    if exe = '' then
+    begin
+      WriteLn(_('Chưa tìm thấy tFolderAudit trên máy này.') + ' ' + TFA_URL);
+      Exit(2);
+    end;
+    if not OpenSharesInTfa(exe, sh, OptVal('--name', TFA_SET_NAME), OptVal('--page'), err) then
+    begin
+      WriteLn(err);
+      Exit(1);
+    end;
+    WriteLn(_('Đã mở tFolderAudit: ') + exe);
+  end;
+end;
+
 function RunInvCli: Integer;
 begin
   if HasOpt('--inv-service') then
@@ -499,6 +569,8 @@ begin
     Result := CmdToken
   else if HasOpt('--inv-kit') then
     Result := CmdKit
+  else if HasOpt('--shares') then
+    Result := CmdShares
   else if HasOpt('--endpoint-changes') then
   begin
     Write(ChangesText('', StrToIntDef(OptVal('--endpoint-changes'), 50)));

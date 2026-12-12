@@ -69,7 +69,7 @@
 | `tnk_logcli` | `--logserver`, `--logs`, `--send-syslog`, `--send-trap` + công cụ MCP chỉ đọc `device_logs` | không |
 | `tnk_inv` | **agent kiểm kê máy trạm**: `CollectInventory` (Windows PowerShell CIM / registry `PS_INV`; Linux `/proc`, `/sys`, dpkg / rpm), `MachineId`, cấu hình `LoadAgentCfg` (cờ CLI › GPO `HKLM\SOFTWARE\Policies\tinsoftware\tNetKit\Agent` › registry MSI › `agent.json`), gói `SealReport` / `OpenReport` (zlib + AES-128-CFB + HMAC-SHA256, khoá từ mã đăng ký, chống phát lại theo `ts`), `PushOnce`, `ComputeIssues`, `DiffReports`, `InventoryText`, `DemoReports` | không |
 | `tnk_invsrv` | **máy nhận** `TInvServer` (HTTP tự dựng, TCP 8770: `/api/inv/ping`, `/api/inv/report`; 403 / 429 / 413 / 401 / 409), lưu `endpoints/<id>.json` + `changes.jsonl`, cảnh báo `akEndpoint`, mất liên lạc, chuyển tiếp lên trung tâm (`endpoints/outbox/`), `LoadEndpoints`, `EndpointsJson` / `EndpointsCsv` | không |
-| `tnk_invcli` | `--inv-collect`, `--inv-push`, `--inv-agent`, `--inv-service`, `--collector`, `--inv-token`, `--endpoints`, `--endpoint`, `--endpoint-changes`, `--inv-kit` + công cụ MCP chỉ đọc `endpoints` | không |
+| `tnk_invcli` | `--inv-collect`, `--inv-push`, `--inv-agent`, `--inv-service`, `--collector`, `--inv-token`, `--endpoints`, `--endpoint`, `--endpoint-changes`, `--inv-kit`, `--shares` (chia sẻ → CSV / tFolderAudit) + công cụ MCP chỉ đọc `endpoints` | không |
 | `tnk_invkit` | bộ triển khai agent: `install-agent.ps1`, WiX `.wxs` (wixl / WiX 3), ADMX / ADML (GPO), systemd, README (`WriteAgentKit`) | không |
 | `tnk_winsvc` | chạy như dịch vụ Windows (`RunService`, `SvcStopRequested`) – ServiceMain / Handler chỉ gọi WinAPI | không |
 | `tnk_mcp` | máy chủ MCP stdio (JSON-RPC) – 13 công cụ lõi + công cụ đăng ký thêm; công cụ quét chỉ khi `McpScan`, theo `CheckScope` | không |
@@ -83,6 +83,8 @@
 | `tnk_update`, `tnk_license`, `tnk_ed25519`, `tnk_sha256` | tự cập nhật 3 nguồn; mã kích hoạt tKit (`TNK-…` online / `TNK1-…` offline, chép tFolderAudit), dùng thử 30 ngày, `TNK_PRO_TEST=locked` giả lập hết dùng thử | không |
 | `tnk_pro` | **tính năng Pro**: `TProFeat` (gửi cảnh báo · quét định kỳ · giám sát > `FREE_MONITORS` · máy nhận > `FREE_ENDPOINTS` · nhiều chi nhánh · web cho máy khác), `ProAllowed`, `ProLockedMsg`, `ProSuffix`, `ProFeatList` | không |
 | `tnk_proform` | hộp **Kích hoạt Pro** (`ShowProActivate`), `ProLockedDlg(F)` (thông báo + nút Kích hoạt Pro…), `ProStateColor` | có |
+| `tnk_tfa` | **tích hợp tFolderAudit**: `FindTfa` (cạnh exe · `..\tFolderAudit` · menu Explorer HKCU · Program Files · PATH · `TNK_TFA` · `TfaPath`), `SharesOf` / `AddShares` (chia sẻ SMB trong báo cáo agent, bỏ `$`), `SharesCsv`, `LowDisks`, `DiskUnc` (`\\máy\C$`), `OpenInTfa` / `OpenSharesInTfa` (chạy `tFolderAudit.exe "<đích>" --page perm\|files` hoặc `--source-file <csv> --name tNetKit`, không chờ) – chỉ gọi bằng tham số, không đọc dữ liệu tFolderAudit; đổi tham số bên tFolderAudit thì sửa ở đây | không |
+| `tnk_tfaui` | `TfaExeOrAsk` (không thấy → Tải tFolderAudit · Chọn tệp… ghi `TfaPath`), `TfaOpen`, `TfaOpenShares`, `TfaExportShares` – dùng ở Máy trạm (☰ / chuột phải) và Máy này › Chia sẻ | có |
 | `tnk_i18n`, `tnk_guide` | `_()` + bản dịch nhúng; Hướng dẫn nhúng `assets/tnk_guide.res` | không |
 | `tnk_ui`, `tnk_field`, `tnk_combo`, `tnk_menu`, `tnk_subnav`, `tnk_assets` | bộ giao diện tGKIT (chép tVideoAuto) | có |
 | `tnk_promo` | ô giới thiệu app tinsoftware ở thanh trạng thái (`SISTER_APPS`) | có |

@@ -73,6 +73,7 @@ type
     InvDiskPct, InvPatchDays, InvOfflineHours: Integer;
     InvSiteName: string;                // tên chi nhánh của máy nhận này (khi chuyển tiếp lên máy chủ trung tâm)
     InvUpstream, InvUpstreamToken: string;   // máy chủ trung tâm (chi nhánh chuyển tiếp lên) – mã lưu dạng Protect
+    TfaPath: string;                    // tFolderAudit.exe người dùng tự chọn (khi FindTfa không tìm thấy)
     constructor Create;
     destructor Destroy; override;
     procedure Remember(const Target: string);
@@ -447,6 +448,7 @@ begin
       InvPatchDays := EnsureRange(o.Get('invPatchDays', InvPatchDays), 0, 365);
       InvOfflineHours := EnsureRange(o.Get('invOfflineHours', InvOfflineHours), 0, 24 * 60);
       InvSiteName := o.Get('invSiteName', InvSiteName);
+      TfaPath := o.Get('tfaPath', TfaPath);
       InvUpstream := o.Get('invUpstream', InvUpstream);
       InvUpstreamToken := o.Get('invUpstreamToken', InvUpstreamToken);
       GatewayMacs.CommaText := o.Get('gatewayMacs', '');
@@ -574,6 +576,7 @@ begin
         o.Add('invPatchDays', InvPatchDays);
         o.Add('invOfflineHours', InvOfflineHours);
         o.Add('invSiteName', InvSiteName);
+        o.Add('tfaPath', TfaPath);
         o.Add('invUpstream', InvUpstream);
         o.Add('invUpstreamToken', InvUpstreamToken);
         o.Add('gatewayMacs', GatewayMacs.CommaText);

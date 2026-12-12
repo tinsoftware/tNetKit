@@ -11,7 +11,7 @@ interface
 
 uses
   Classes, SysUtils, Forms, Controls, Graphics, StdCtrls, ExtCtrls, ComCtrls, Dialogs, LCLIntf, Clipbrd, Math, StrUtils,
-  Menus, fpjson, tnk_types, tnk_ui, tnk_field, tnk_combo, tnk_menu, tnk_inv, tnk_invsrv, tnk_admin;
+  Menus, fpjson, tnk_types, tnk_ui, tnk_field, tnk_combo, tnk_menu, tnk_inv, tnk_invsrv, tnk_admin, tnk_tfa;
 
 type
   TEndpointPanel = class(TPanel)
@@ -44,6 +44,12 @@ type
     procedure MoreFolder(Sender: TObject);
     procedure MoreCopy(Sender: TObject);
     procedure MoreReload(Sender: TObject);
+    procedure TfaSelClick(Sender: TObject);
+    procedure TfaDiskClick(Sender: TObject);
+    procedure TfaAllClick(Sender: TObject);
+    procedure TfaExportClick(Sender: TObject);
+    function SelReport: TJSONObject;
+    function ShownShares: TShareArray;
     procedure FilterChange(Sender: TObject);
     procedure LvSelect(Sender: TObject; Item: TListItem; Selected: Boolean);
     procedure LvDrawItem(Sender: TCustomListView; Item: TListItem; State: TCustomDrawState; var DefaultDraw: Boolean);
@@ -76,7 +82,7 @@ implementation
 
 uses
   tnk_brand, tnk_i18n, tnk_sys, tnk_net, tnk_model, tnk_watch, tnk_dialogs, tnk_panels, tnk_hostview, tnk_invkit, tnk_pro,
-  tnk_proform;
+  tnk_proform, tnk_tfaui;
 
 function EnsureInvToken: string;
 begin
@@ -591,9 +597,14 @@ begin
   MoreMenu.Items.Add(NewItem(_('Sao chép chi tiết máy đang chọn'), 0, False, True, @MoreCopy, 0, ''));
   MoreMenu.Items.Add(NewItem(_('Xoá máy đang chọn khỏi danh sách'), 0, False, True, @MoreDelete, 0, ''));
   MoreMenu.Items.Add(NewLine);
+  MoreMenu.Items.Add(NewItem(_('Mở chia sẻ máy này bằng tFolderAudit (phân quyền)'), 0, False, True, @TfaSelClick, 0, ''));
+  MoreMenu.Items.Add(NewItem(_('Tìm thư mục lớn trên ổ sắp đầy (tFolderAudit)'), 0, False, True, @TfaDiskClick, 0, ''));
+  MoreMenu.Items.Add(NewItem(_('Quét mọi chia sẻ đang hiện bằng tFolderAudit'), 0, False, True, @TfaAllClick, 0, ''));
+  MoreMenu.Items.Add(NewItem(_('Xuất chia sẻ cho tFolderAudit…'), 0, False, True, @TfaExportClick, 0, ''));
+  MoreMenu.Items.Add(NewLine);
   MoreMenu.Items.Add(NewItem(_('Mở thư mục dữ liệu'), 0, False, True, @MoreFolder, 0, ''));
   MoreMenu.Items.Add(NewItem(_('Đọc lại'), 0, False, True, @MoreReload, 0, ''));
-  MoreMenu.SetIcons(['file-down', 'copy', 'trash-2', '', 'folder-open', 'refresh-cw']);
+  MoreMenu.SetIcons(['file-down', 'copy', 'trash-2', '', 'folder-search', 'hard-drive', 'folder-tree', 'share-2', '', 'folder-open', 'refresh-cw']);
   fb := TPanel.Create(Self);
   fb.Parent := Self;
   fb.Align := alTop;
@@ -657,6 +668,7 @@ begin
   Lv := MkLv(Self, Self, [_('Tên máy'), _('Chi nhánh'), _('Người dùng'), _('Hệ điều hành'), 'IP', _('Báo cáo lần cuối'),
     _('Tình trạng')], [140, 80, 150, 190, 110, 100, 440]);
   Lv.OnSelectItem := @LvSelect;
+  Lv.PopupMenu := MoreMenu;
   Lv.OnCustomDrawSubItem := @LvDraw;
   Lv.OnCustomDrawItem := @LvDrawItem;
   UpdateState;
@@ -849,6 +861,117 @@ begin
   FSelId := '';
   if FSrv = nil then
     Reload;
+end;
+
+{ báo cáo đầy đủ của máy đang chọn (người gọi giải phóng); nil nếu chưa chọn }
+function TEndpointPanel.SelReport: TJSONObject;
+var
+  i: Integer;
+begin
+  Result := nil;
+  if (Lv.Selected = nil) or (Lv.Selected.Index > High(FShown)) then
+    Exit;
+  i := FShown[Lv.Selected.Index];
+  if FSrv <> nil then
+    Result := FSrv.Report(FList[i].Id)
+  else if not Demo then
+    Result := LoadEndpointReport(FList[i].Id);
+end;
+
+function TEndpointPanel.ShownShares: TShareArray;
+var
+  i: Integer;
+  r: TJSONObject;
+begin
+  Result := nil;
+  for i := 0 to High(FShown) do
+  begin
+    if FSrv <> nil then
+      r := FSrv.Report(FList[FShown[i]].Id)
+    else if Demo then
+      r := nil
+    else
+      r := LoadEndpointReport(FList[FShown[i]].Id);
+    try
+      AddShares(Result, r);
+    finally
+      r.Free;
+    end;
+  end;
+end;
+
+procedure TEndpointPanel.TfaSelClick(Sender: TObject);
+var
+  r: TJSONObject;
+  sh: TShareArray;
+begin
+  r := SelReport;
+  if r = nil then
+  begin
+    Say(_('Chọn một máy trong danh sách trước.'));
+    Exit;
+  end;
+  try
+    sh := SharesOf(r);
+    if Length(sh) = 0 then
+    begin
+      MessageDlg(AppName, _('Máy này không báo thư mục chia sẻ nào (agent Windows gửi danh sách chia sẻ SMB, bỏ chia sẻ ẩn có $).'),
+        mtInformation, [mbOK], 0);
+      Exit;
+    end;
+    TfaOpenShares(sh, 'perm');  {noi18n}
+  finally
+    r.Free;
+  end;
+end;
+
+procedure TEndpointPanel.TfaDiskClick(Sender: TObject);
+var
+  r: TJSONObject;
+  low: TStringArray;
+  host, u: string;
+begin
+  r := SelReport;
+  if r = nil then
+  begin
+    Say(_('Chọn một máy trong danh sách trước.'));
+    Exit;
+  end;
+  try
+    low := LowDisks(r, Max(Store.Settings.InvDiskPct, 1));
+    host := '';
+    if r.FindPath('host.name') <> nil then  {noi18n}
+      host := r.FindPath('host.name').AsString;  {noi18n}
+    if Length(low) = 0 then
+    begin
+      MessageDlg(AppName, Format(_('Không có ổ nào dưới ngưỡng %d%% trống trên máy này.'), [Store.Settings.InvDiskPct]),
+        mtInformation, [mbOK], 0);
+      Exit;
+    end;
+    u := DiskUnc(host, low[0]);
+    if u = '' then
+    begin
+      MessageDlg(AppName, _('Ổ của máy Linux / macOS không mở qua mạng được – chạy tFolderAudit ngay trên máy đó.'),
+        mtInformation, [mbOK], 0);
+      Exit;
+    end;
+    if MessageDlg(AppName, Format(_('Mở %s bằng tFolderAudit, xem file và thư mục lớn nhất?'), [u]) + LineEnding + LineEnding +
+      _('Chia sẻ quản trị (C$, D$…) cần tài khoản quản trị trên máy đó; Windows hỏi đăng nhập nếu cần.'),
+      mtConfirmation, [mbYes, mbNo], 0) = mrYes then
+      TfaOpen(u, 'files');  {noi18n}
+  finally
+    r.Free;
+  end;
+end;
+
+procedure TEndpointPanel.TfaAllClick(Sender: TObject);
+begin
+  TfaOpenShares(ShownShares, 'perm');  {noi18n}
+end;
+
+procedure TEndpointPanel.TfaExportClick(Sender: TObject);
+begin
+  TfaExportShares(Self, ShownShares);
 end;
 
 procedure TEndpointPanel.MoreFolder(Sender: TObject);
@@ -1135,6 +1258,8 @@ begin
       begin
         txt := IssueText(FList[i].Issues[j], lev, code);
         sl.Add(IfThen(lev >= 2, '!! ', IfThen(lev = 1, '!  ', '·  ')) + txt);   {noi18n}
+        if code = 'disk' then   {noi18n}
+          sl.Add('   → ' + _('Tìm thư mục lớn: chuột phải › Tìm thư mục lớn trên ổ sắp đầy (tFolderAudit)'));   {noi18n}
       end;
     end;
     if FSrv <> nil then

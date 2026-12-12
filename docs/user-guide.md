@@ -333,6 +333,7 @@ then requests elevation (Windows: UAC; Linux: pkexec) – per action, the app it
   *Other*) and the connection table (protocol, addresses, state, process). Band width = **number of connections**, not bytes.
 - **Sharing** – this computer's shared folders and permissions (warns on *Everyone – Full*), mapped drives, SMBv1 / SMB signing /
   encryption, network discovery per profile. Buttons to turn on discovery & sharing and to list SMB sessions and open files.
+  **Open in tFolderAudit** (button or right-click): scans the selected share on the Permissions / Largest files tab (section 20).
 - **IP profiles** – save several IP configurations (office, home, a device needing a static IP) and apply them quickly, also
   with auto-revert.
 - **Driver** – adapter driver version, device errors, vendor page link; **Search Windows Update**, **Install selected**, **Rescan
@@ -429,8 +430,20 @@ token / site under Administrative Templates per OU. Endpoints install the MSI at
 > domain; if the token may have leaked, **Create new token** and update the GPO.
 
 **Endpoint list:** host name, site, user, operating system, IP, last report, status. Filter by text (also software names, serial
-numbers), site and status. Select a computer to see its **status**, the **full inventory** and **recent changes**. ☰ button: export
-CSV, copy details, remove a computer from the list, open the data folder (`endpoints/`).
+numbers), site and status. Select a computer to see its **status**, the **full inventory** and **recent changes**. ☰ button (or
+right-click the list): export CSV, copy details, remove a computer from the list, open the data folder (`endpoints/`).
+
+**Working with tFolderAudit** (tinsoftware's folder size & permission audit app – https://tinsoftware.net/app/tfolderaudit): the
+Windows agent reports SMB shares (hidden `$` shares skipped); from ☰ / right-click:
+
+- **Open this computer's shares in tFolderAudit** – scans `\\host\share` and opens the Permissions tab (several shares → one tree).
+- **Find large folders on a nearly full drive** – for a drive below the free-space threshold, opens `\\host\C$` on the Largest files
+  tab (administrative shares need an administrator account on that computer). The low-disk alert mentions this action too.
+- **Scan all listed shares** / **Export shares for tFolderAudit…** (CSV whose first column is `\\host\share` – saved as a source set).
+
+tNetKit looks for tFolderAudit next to tNetKit, in `..\tFolderAudit`, the Explorer menu *Scan with tFolderAudit*, Program Files, PATH
+or the `TNK_TFA` variable; if it is missing you can download it or pick the file (remembered). tNetKit only starts tFolderAudit
+with arguments and never reads its data.
 
 **Status & alerts** (Settings… › Alerts, sent through the channels from section 14): free disk below N% (critical below 5%), no
 updates for N days, pending restart, antivirus off / outdated signatures, firewall off, UAC off, SMBv1 on, laptop without BitLocker,
