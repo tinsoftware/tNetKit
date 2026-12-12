@@ -66,6 +66,19 @@ test('cấu hình quản trị: SEO, noindex, mã chèn, ads.txt, robots, sitema
   assert.match(ll, /# tNetKit/); assert.match(ll, /\?t=map/);
 });
 
+test('cấu hình quản trị: mô tả, từ khoá, ảnh chia sẻ, Disallow, sơ đồ trang bỏ / thêm, khu vực chèn mid / foot / css / js', async () => {
+  const A = { basic: { seoDesc: 'Mô tả QT', keywords: 'kw-qt', ogImage: 'https://tinsoftware.net/og-qt.jpg', robots: ['/rieng/'], smOff: ['/en'], smAdd: ['/?t=map'], bodyCode: '<b id="bc"></b>', footCode: '<b id="fc"></b>' },
+    zones: { mid: '<i id="zm"></i>', foot: '<i id="zf"></i>', css: '.zq{color:red}', js: 'window.zq=1' } };
+  const r = await get('/', {}, { TNK_BASIC: A }), html = await r.text();
+  assert.match(html, /content="Mô tả QT"/); assert.match(html, /kw-qt/); assert.match(html, /og-qt\.jpg/);
+  assert.match(html, /zone-mid/); assert.match(html, /zone-foot/); assert.match(html, /\.zq\{color:red\}/); assert.match(html, /window\.zq=1/);
+  assert.match(html, /id="bc"/); assert.match(html, /id="fc"/);
+  assert.match(r.headers.get('content-security-policy'), /'unsafe-inline'/);
+  assert.match(await (await get('/robots.txt', {}, { TNK_BASIC: A })).text(), /Disallow: \/rieng\//);
+  const sm = await (await get('/sitemap.xml', {}, { TNK_BASIC: A })).text();
+  assert.doesNotMatch(sm, /<loc>https:\/\/tnetkit\.tinsoftware\.net\/en<\/loc>/); assert.match(sm, /\?t=map/);
+});
+
 test('định tuyến: status, chính sách, /en/…, 404 API, phương thức', async () => {
   const s = await (await get('/api/v1/status')).json();
   assert.equal(s.ok, true); assert.equal(s.index, true);

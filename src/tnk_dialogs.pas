@@ -36,7 +36,7 @@ function ShowRestartCountdown(AOwner: TComponent; const Version: string; Seconds
 implementation
 
 uses
-  Math, StrUtils, LCLIntf, tnk_brand, tnk_i18n, tnk_sys, tnk_combo, tnk_oui, tnk_netmap;
+  Math, StrUtils, LCLIntf, tnk_brand, tnk_i18n, tnk_sys, tnk_combo, tnk_oui, tnk_netmap, tnk_license, tnk_proform;
 
 { độ rộng chữ theo phông của nhãn (nhãn chưa hiện thì AutoSize chưa tính được) }
 function TextW(const Txt: string; AFont: TFont): Integer;
@@ -151,7 +151,9 @@ type
   TAboutForm = class(TForm)
   private
     FOnUpdate, FOnGuide: TNotifyEvent;
+    FProLbl: TLabel;
     procedure UpdClick(Sender: TObject);
+    procedure ProClick(Sender: TObject);
     procedure GuideClick(Sender: TObject);
     procedure LinkClick(Sender: TObject);
     procedure MailClick(Sender: TObject);
@@ -246,6 +248,7 @@ begin
   btn.FitWidth;
   btn.SetBounds(S(24), S(12), btn.Width, S(36));
   btn.OnClick := @UpdClick;
+  DlgButton(Self, ft, _('Kích hoạt Pro'), 'key', bkLight, btn.BoundsRect.Right + S(8), @ProClick);
   btn := TTnkButton.Create(Self);
   btn.Parent := ft;
   btn.Kind := bkPrimary;
@@ -258,6 +261,9 @@ begin
   sb := MakeScroll(Self);
   y := S(14);
   L(_('Phiên bản ') + AppVersion + ' · ' + OSName, True, ClrInk, S(20));
+  FProLbl := L(ProStatusText, True, ProStateColor, S(20));
+  FProLbl.Cursor := crHandPoint;
+  FProLbl.OnClick := @ProClick;
   L(_('Quét mạng tìm thiết bị (IP, MAC, nhà sản xuất, tên máy), quét cổng dịch vụ, kho thiết bị có tên & ghi chú.') + ' ' +
     _('So sánh giữa các lần quét, công cụ mạng (ping, subnet, Wake-on-LAN) và báo cáo HTML / CSV.'), False, ClrText, S(20));
   // tác giả: một dòng
@@ -296,6 +302,13 @@ procedure TAboutForm.UpdClick(Sender: TObject);
 begin
   if Assigned(FOnUpdate) then
     FOnUpdate(Self);
+end;
+
+procedure TAboutForm.ProClick(Sender: TObject);
+begin
+  ShowProActivate(Self);
+  FProLbl.Caption := ProStatusText;
+  FProLbl.Font.Color := ProStateColor;
 end;
 
 procedure TAboutForm.GuideClick(Sender: TObject);

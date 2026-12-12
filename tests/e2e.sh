@@ -180,5 +180,90 @@ $CLI --send-trap 8.8.8.8 > /dev/null; rc=$?
 [ $rc -eq 3 ] && ok "--send-trap ngoài phạm vi bị chặn (3)" || bad "--send-trap 8.8.8.8 mã $rc"
 check "nhật ký kiểm toán log-server" "log-server" $TNK_DATA/audit.log
 
+echo "== tra MAC"
+printf '  192.168.1.1   b8-27-eb-12-34-56   dynamic\n  192.168.1.9   02:42:ac:11:00:02\n' > $T/arp.txt
+$CLI --mac-info "$(cat $T/arp.txt)" > $T/o.txt
+check "--mac-info tách MAC từ bảng arp" "B8:27:EB:12:34:56" $T/o.txt
+check "--mac-info tra hãng" "Raspberry Pi" $T/o.txt
+check "--mac-info nhận MAC Docker" "02:42:AC:11:00:02" $T/o.txt
+$CLI --mac-info "192.168.1.1 abc" > /dev/null; rc=$?
+[ $rc -eq 2 ] && ok "--mac-info không có MAC (2)" || bad "--mac-info không có MAC trả $rc"
+
+echo "== máy trạm (agent kiểm kê)"
+TOK=$($CLI --inv-token | tail -1)
+[ ${#TOK} -ge 32 ] && ok "--inv-token tạo mã đăng ký" || bad "--inv-token: '$TOK'"
+$CLI --collector --port 18770 > $T/col.txt 2>&1 &
+P6=$!
+sleep 1
+curl -s --noproxy '*' http://127.0.0.1:18770/api/inv/ping > $T/o.txt; check "máy nhận trả lời ping" '"ok":true' $T/o.txt
+$CLI --inv-collect --json > $T/inv.json; check "--inv-collect --json" '"kind" : "tnk-inventory"' $T/inv.json
+$CLI --inv-push --server 127.0.0.1:18770 --token "$TOK" --site E2E > /dev/null; rc=$?
+[ $rc -eq 0 ] && ok "--inv-push đúng mã (0)" || bad "--inv-push đúng mã trả $rc"
+$CLI --inv-push --server 127.0.0.1:18770 --token sai-ma-dang-ky-e2e-0000000000 > /dev/null; rc=$?
+[ $rc -eq 1 ] && ok "--inv-push sai mã bị từ chối (1)" || bad "--inv-push sai mã trả $rc"
+code=$(curl -s --noproxy '*' -o /dev/null -w '%{http_code}' -X POST --data '{"kind":"tnk-inv-envelope"}' http://127.0.0.1:18770/api/inv/report)
+[ "$code" = 400 ] && ok "gói sai định dạng bị từ chối (400)" || bad "gói giả trả $code"
+sleep 0.5
+kill -INT $P6 2>/dev/null; sleep 0.5
+check "máy nhận ghi lần từ chối" "HTTP 401" $T/col.txt
+$CLI --endpoints --json > $T/o.txt; check "--endpoints có máy vừa gửi (chi nhánh E2E)" '"site" : "E2E"' $T/o.txt
+ID=$(python3 -c "import json,sys;print(json.load(open(sys.argv[1]))[0]['id'])" $T/o.txt 2>/dev/null)
+$CLI --endpoint "$ID" --json > $T/o.txt; check "--endpoint đọc báo cáo đầy đủ" '"software"' $T/o.txt
+$CLI --endpoint-changes 5 > $T/o.txt; [ -s $T/o.txt ] && ok "--endpoint-changes" || bad "--endpoint-changes rỗng"
+$CLI --inv-kit $T/kit --server 192.168.1.10 --token "$TOK" --site HQ > /dev/null
+for f in install-agent.ps1 tnetkit-agent.wxs gpo/tNetKit.admx gpo/vi-VN/tNetKit.adml linux/tnetkit-agent.service agent.json; do
+  [ -s "$T/kit/$f" ] || bad "--inv-kit thiếu $f"
+done
+[ -s "$T/kit/agent.json" ] && ok "--inv-kit tạo bộ triển khai"
+if command -v xmllint > /dev/null; then
+  xmllint --noout $T/kit/gpo/tNetKit.admx $T/kit/gpo/en-US/tNetKit.adml $T/kit/gpo/vi-VN/tNetKit.adml $T/kit/tnetkit-agent.wxs 2>/dev/null &&
+    ok "ADMX / ADML / WXS là XML hợp lệ" || bad "ADMX / ADML / WXS lỗi XML"
+fi
+if command -v wixl > /dev/null; then
+  printf 'MZ' > $T/kit/tNetKit-agent.exe
+  (cd $T/kit && wixl -a x64 -o tNetKit-agent.msi tnetkit-agent.wxs) > /dev/null 2>&1 && ok "wixl tạo MSI" || bad "wixl không tạo được MSI"
+fi
+check "nhật ký kiểm toán inv-collector" "inv-collector" $TNK_DATA/audit.log
+
+echo "== Pro (dùng thử còn hạn / giả lập đã khoá TNK_PRO_TEST=locked)"
+$CLI --license > $T/o.txt; rc=$?
+[ $rc -eq 0 ] && ok "--license trong dùng thử (0)" || bad "--license dùng thử trả $rc"
+check "--license liệt kê tính năng PRO" "webhook" $T/o.txt
+L=$T/lock; mkdir -p $L/endpoints; cp $TNK_DATA/settings.json $L/
+SRC=$(ls $TNK_DATA/endpoints/*.json | head -1)
+for i in $(seq 1 10); do
+  python3 -c "import json,sys;d=json.load(open(sys.argv[1]));d['id']='fake%02d'%int(sys.argv[2]);json.dump(d,open(sys.argv[3],'w'))" \
+    "$SRC" $i "$L/endpoints/fake$(printf %02d $i).json"
+done
+TNK_PRO_TEST=locked TNK_DATA=$L $CLI --license > /dev/null; rc=$?
+[ $rc -eq 2 ] && ok "--license khi khoá (2)" || bad "--license khoá trả $rc"
+TNK_PRO_TEST=locked TNK_DATA=$L $CLI --serve --bind 0.0.0.0 > $T/o.txt; rc=$?
+[ $rc -eq 4 ] && ok "--serve ra mạng cần Pro (4)" || bad "--serve --bind khoá trả $rc"
+TNK_PRO_TEST=locked TNK_DATA=$L $CLI --test-alert webhook > $T/o.txt 2>&1
+check "gửi cảnh báo ra ngoài cần Pro" "PRO" $T/o.txt
+for i in 1 2 3 4 5; do TNK_PRO_TEST=locked TNK_DATA=$L $CLI --monitor add 127.0.0.$i > /dev/null; done
+TNK_PRO_TEST=locked TNK_DATA=$L $CLI --monitor add 127.0.0.9 > /dev/null; rc=$?
+[ $rc -eq 4 ] && ok "giám sát mục thứ 6 cần Pro (4)" || bad "--monitor add mục thứ 6 trả $rc"
+TNK_PRO_TEST=locked TNK_DATA=$L $CLI --collector --port 18771 > $T/col2.txt 2>&1 &
+P7=$!
+sleep 1
+TNK_DATA=$L $CLI --inv-push --server 127.0.0.1:18771 --token "$TOK" > $T/o.txt 2>&1; rc=$?
+[ $rc -eq 1 ] && ok "máy trạm thứ 11 bị từ chối khi khoá (1)" || bad "--inv-push máy thứ 11 trả $rc"
+check "agent báo cần Pro" "Pro" $T/o.txt
+kill -INT $P7 2>/dev/null; sleep 0.5
+check "máy nhận ghi lần từ chối vì Pro" "PRO" $T/col2.txt
+
+echo "== tích hợp tFolderAudit (thư mục chia sẻ máy trạm)"
+TNK_DEMO=1 $CLI --shares > $T/o.txt
+check "--shares liệt kê chia sẻ (dữ liệu mẫu)" 'SRV-FILE01.KeToan' $T/o.txt
+TNK_DEMO=1 $CLI --shares --site BR-DN > $T/o.txt
+check "--shares --site lọc chi nhánh" "^0 " $T/o.txt
+TNK_DEMO=1 $CLI --shares --csv $T/shares.csv > /dev/null
+check "--shares --csv cột đầu là UNC" 'Path;Host;Share;Local path' $T/shares.csv
+check "--shares --csv có dòng chia sẻ" 'SRV-FILE01.Chung;SRV-FILE01;Chung;D:.Share.Chung;HQ' $T/shares.csv
+TNK_DEMO=1 TNK_TFA=/khong-co $CLI --shares --tfa > $T/o.txt; rc=$?
+[ $rc -eq 2 ] && ok "--shares --tfa khi chưa có tFolderAudit (2)" || bad "--shares --tfa trả $rc"
+check "--shares --tfa chỉ trang tải" "tinsoftware.net/app/tfolderaudit" $T/o.txt
+
 [ $fail -eq 0 ] && echo "== TẤT CẢ ĐẠT" || echo "== CÓ LỖI"
 exit $fail

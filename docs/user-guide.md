@@ -32,6 +32,10 @@ Product page: https://tinsoftware.net/app/tnetkit · Support: tinsoftware89@gmai
 15. [Security check](#15-security-check)
 16. [AI assistant, MCP & server](#16-ai-assistant-mcp--server)
 17. [Network map](#17-network-map)
+18. [This computer](#18-this-computer)
+19. [Device logs (syslog / SNMP trap)](#19-device-logs-syslog--snmp-trap)
+20. [Endpoints (inventory agent)](#20-endpoints-inventory-agent)
+21. [Pro license](#21-pro-license)
 
 ## 1. Install & first run
 
@@ -95,6 +99,9 @@ how to fix it. **Check Internet** asks for your public IP (api.ipify.org) to det
 
 ## 5. Device inventory
 
+The tab has 2 pages (left column): **Network devices** (everything found by scans – described below) and **Endpoints (agent)** –
+inventory of Windows / Linux computers sent by the agent (section 20).
+
 The Inventory remembers **every device ever seen** (keyed by MAC; by IP for routed hosts): first seen, last seen, last IP and the
 **name, group and note** you give it.
 
@@ -112,6 +119,12 @@ The Inventory remembers **every device ever seen** (keyed by MAC; by IP for rout
   versions.
 - **Subnet calculator** – `192.168.1.10/24` or `10.0.0.1 255.255.0.0`: network, broadcast, host range, host count.
 - **Wake-on-LAN** – power on a PC by MAC. It must be wired and have Wake-on-LAN enabled in BIOS.
+- **MAC lookup** – vendor from the IEEE OUI table built into the app (no Internet, nothing is sent). Accepts any format
+  (`AA:BB:CC:DD:EE:FF`, `aa-bb-…`, `aabb.ccdd.eeff`, prefix `AA:BB:CC`); **Paste & look up** takes a whole `arp -a`, `ip neigh` or
+  switch MAC table. Flags random MACs (phones / laptops with a *private Wi-Fi address*), virtual machines (VMware, Hyper-V,
+  VirtualBox, KVM, Docker), VRRP / HSRP virtual MACs, multicast / broadcast, and whether the MAC is **online** in the last scan or
+  **in the device inventory**. Type a vendor name (e.g. `hikvision`) to list all its devices. From the Scan tab: right-click ›
+  **MAC & vendor lookup**.
 - **Network adapters** – moved to the **This computer** tab (section 18), together with diagnosis, IP / DNS settings and drivers.
 - **Traceroute / MTR** – the path to a host router by router (hops); MTR measures loss and latency per hop over several rounds.
 - **DNS lookup** – A, AAAA, MX, TXT, NS, CNAME, SOA, SRV, CAA records (enter an IP for a reverse lookup); optional custom DNS server.
@@ -135,7 +148,7 @@ range**:
 
 ## 8. Settings
 
-- **General:** language, text size, tinsoftware app promo, automatic update check, proxy.
+- **General:** language, text size, tinsoftware app promo, automatic update check, proxy, **Pro license** (see section 21).
 - **Scan:** threads (default 64), timeout (default 700 ms), DNS names, NetBIOS names, banners, save history. Weak Wi-Fi: use 32
   threads; VPN / remote branches: raise the timeout to 1500–3000 ms.
 - **Scope & audit:** see section 9.
@@ -320,6 +333,7 @@ then requests elevation (Windows: UAC; Linux: pkexec) – per action, the app it
   *Other*) and the connection table (protocol, addresses, state, process). Band width = **number of connections**, not bytes.
 - **Sharing** – this computer's shared folders and permissions (warns on *Everyone – Full*), mapped drives, SMBv1 / SMB signing /
   encryption, network discovery per profile. Buttons to turn on discovery & sharing and to list SMB sessions and open files.
+  **Open in tFolderAudit** (button or right-click): scans the selected share on the Permissions / Largest files tab (section 20).
 - **IP profiles** – save several IP configurations (office, home, a device needing a static IP) and apply them quickly, also
   with auto-revert.
 - **Driver** – adapter driver version, device errors, vendor page link; **Search Windows Update**, **Install selected**, **Rescan
@@ -369,3 +383,115 @@ its settings are written to `audit.log`. The receiver runs while the app is open
 time use `--agent` or `--logserver` (command line).
 
 > Not supported yet: syslog over TLS (port 6514), SNMPv3 MD5 / DES, acknowledging v3 informs. The receiver only **listens**, it never queries devices.
+
+## 20. Endpoints (inventory agent)
+
+**Inventory tab › Endpoints (agent)** is for domain / in-house IT: install the **agent** (a small background service) on Windows /
+Linux computers and each one sends its **inventory** to a computer running tNetKit (the **collector**). No inbound port on the
+endpoints, no domain admin account for remote queries.
+
+**What the agent sends:** host name, domain / workgroup, signed-in user, manufacturer / model / serial number, CPU, RAM, BIOS,
+operating system & build, drives (size, free space), network adapters (IP, MAC), installed software (name, version, publisher),
+installed updates, antivirus, firewall, BitLocker, UAC, Remote Desktop, SMBv1, pending restart, local administrators, local accounts,
+shared folders. The agent does **not** collect keystrokes, screenshots, file contents, browsing history or passwords. **Inform
+employees** before deploying (GDPR / local privacy law) – preview exactly what is sent with `tNetKit-cli --inv-collect`.
+
+**Security:** each collector has an **enrollment token**. The agent compresses the report, encrypts it with AES-128 and signs it
+with HMAC-SHA256 using keys derived from that token; the collector rejects a wrong token / signature (401), a clock off by more than
+15 minutes or a replayed report (409), sources outside the allowed list (403) and more than 20 requests / minute / IP (429). The
+transport is HTTP (default port **8770**) with application-layer encryption – the content is unreadable on the wire, but keep the
+collector on the internal network / VPN.
+
+**Turn on the collector**
+
+1. Click **Settings…** – port, listen address, **allowed sources** (empty = any private IP), view / copy / **create a new token** (a
+   new token makes every old agent fail until it is reinstalled).
+2. Click **START RECEIVING**. On Windows click **Open firewall ports** (asks for admin rights once, Domain / Private networks only).
+3. The collector runs while the app is open (also minimised to the tray). To run it all the time on a server: `tNetKit-cli
+   --collector`, or `--agent` (when enabled in Settings). On a NAS / Linux server with Docker: `docker compose up -d` with the
+   `Dockerfile` + `docker-compose.yml` shipped with the source (collector + device log receiver, data in `./data`) – Command-line
+   guide section 5.
+
+**Install the agent – click Agent kit…**: pick the collector address, site and send interval (default 240 minutes, ±10% so
+computers do not all send at once). It shows the commands for one computer; **SAVE KIT** creates a folder with:
+
+- `install-agent.ps1` / `uninstall-agent.ps1` – install / remove on one computer (as administrator); copies to *Program
+  Files\tinsoftware\tNetKit Agent*, creates the Windows service **tNetKitAgent** (restarts on failure) and writes the settings to a
+  registry key readable only by administrators & SYSTEM.
+- `tnetkit-agent.wxs` + `build-msi.cmd` (WiX Toolset 3) / `build-msi.sh` (wixl) → `tNetKit-agent.msi`. Silent install:
+  `msiexec /i tNetKit-agent.msi /qn SERVER=192.168.1.10 TOKEN=<token> SITE=HQ INTERVAL=240`. MSI upgrades keep the values.
+- `gpo\tNetKit.admx` + `en-US`, `vi-VN` – Group Policy template: **Administrative Templates › tinsoftware › tNetKit Agent**
+  (collector, token, site, interval). GPO policy wins over MSI values / `agent.json`.
+- `linux/` – `install-agent.sh` + systemd service `tnetkit-agent.service`.
+
+**Domain-wide deployment:** build the MSI → copy the ADMX / ADML files to *SYSVOL\…\Policies\PolicyDefinitions* → a GPO
+*Computer Configuration › Policies › Software Settings › Software installation* pointing to the MSI (UNC path) → set collector /
+token / site under Administrative Templates per OU. Endpoints install the MSI at their next restart.
+
+> ⚠️ With MSI / GPO the token in the registry is readable by local users (install-agent.ps1 restricts it) – use only in a trusted
+> domain; if the token may have leaked, **Create new token** and update the GPO.
+
+**Endpoint list:** host name, site, user, operating system, IP, last report, status. Filter by text (also software names, serial
+numbers), site and status. Select a computer to see its **status**, the **full inventory** and **recent changes**. ☰ button (or
+right-click the list): export CSV, copy details, remove a computer from the list, open the data folder (`endpoints/`).
+
+**Working with tFolderAudit** (tinsoftware's folder size & permission audit app – https://tinsoftware.net/app/tfolderaudit): the
+Windows agent reports SMB shares (hidden `$` shares skipped); from ☰ / right-click:
+
+- **Open this computer's shares in tFolderAudit** – scans `\\host\share` and opens the Permissions tab (several shares → one tree).
+- **Find large folders on a nearly full drive** – for a drive below the free-space threshold, opens `\\host\C$` on the Largest files
+  tab (administrative shares need an administrator account on that computer). The low-disk alert mentions this action too.
+- **Scan all listed shares** / **Export shares for tFolderAudit…** (CSV whose first column is `\\host\share` – saved as a source set).
+
+tNetKit looks for tFolderAudit next to tNetKit, in `..\tFolderAudit`, the Explorer menu *Scan with tFolderAudit*, Program Files, PATH
+or the `TNK_TFA` variable; if it is missing you can download it or pick the file (remembered). tNetKit only starts tFolderAudit
+with arguments and never reads its data.
+
+**Status & alerts** (Settings… › Alerts, sent through the channels from section 14): free disk below N% (critical below 5%), no
+updates for N days, pending restart, antivirus off / outdated signatures, firewall off, UAC off, SMBv1 on, laptop without BitLocker,
+**offline** (no report for more than N hours). **Changes** between two reports are written to `endpoints/changes.jsonl`:
+administrators added / removed (added = critical), RAM / CPU / model / serial changed, OS changed, software installed / removed (only
+alerted when *Also alert on software installs / removals* is on), new endpoint enrolled.
+
+**Multiple sites:** run one collector per site and fill in **Site name**, **Central collector** and **Central token** in Settings….
+The branch collector checks and alerts locally, then relays every report to the central one (queued in `endpoints/outbox/` while
+the link is down, retried every minute). The central collector sees every computer and filters by site.
+
+**Web view:** `--serve` adds a read-only **/endpoints** page (grouped by site) and **/api/endpoints** (JSON); AI assistants read
+it through the MCP tool `endpoints`. Starting / stopping the collector, creating a token, saving a kit and removing computers are
+written to `audit.log`.
+
+
+## 21. Pro license
+
+tNetKit shares the tKit license system with tFolderAudit and tVideoAuto. **The first run starts a 30-day Pro trial** – no sign-up.
+When the trial ends, PRO features lock; the free part keeps working and no data is lost.
+
+**Always free:** network scan, device inventory, network map, all diagnostic tools, MAC lookup, This computer, security check,
+device logs, history & comparison, reports, MCP for AI assistants, the web dashboard on this computer (127.0.0.1), the inventory
+collector for up to 10 endpoints, connection monitoring for up to 5 targets, agent installers (MSI / GPO).
+
+**PRO features** (marked **· PRO** in the app):
+
+| Feature | Free edition when locked |
+|---|---|
+| Send alerts via Telegram / email / webhook | Alerts are still written to `alerts.log` and shown in the app, just not sent out |
+| Scheduled automatic scans (in the app, `--agent --target`) | Manual scans; `--agent` still runs monitoring, log receiver, collector |
+| Connection monitoring beyond 5 targets | Only the first 5 targets are checked; no new targets |
+| Inventory collector beyond 10 endpoints | Existing endpoints keep reporting; new ones are rejected (the agent says *activate Pro on the collector*) |
+| Multiple sites (relay to a central collector) | No relaying; reports stay at the site |
+| Web dashboard for other computers on the network (`--serve --bind`) | View on this computer only |
+
+**Activation:** **About › Activate Pro** (or Settings › General › Pro license):
+
+- **Short key** `TNK-XXXX-XXXX-XXXX-XXXX` → **Activate** (needs Internet; the server counts seats for your plan).
+- **Long code** `TNK1-…` or **Open .lic file…** – activates without Internet.
+- No Internet on this computer: click *No Internet on this computer?* to open the activation page (with the machine ID) on another
+  device, get a long code / .lic file and bring it over. **Copy machine ID** when you need support.
+- **Remove key from this computer** – an online key gives the seat back for another computer.
+- **Buy / renew Pro** opens the purchase page on tinsoftware.net. Annual plans lock PRO features when they expire; perpetual plans
+  keep working and get new versions up to the date on the key.
+
+Command line: `--license` (status, exit code 2 when locked) · `--activate <key | file.lic>` · `--deactivate`. Commands that need a
+PRO feature while locked return **exit code 4**. Activating / removing a key is written to `audit.log`. The key is stored in
+`license.lic` in the data folder (environment variable `TNK_LICENSE` = key or file path – handy on servers).

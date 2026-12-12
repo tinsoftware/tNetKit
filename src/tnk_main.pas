@@ -13,7 +13,8 @@ uses
   Clipbrd, Math, StrUtils, Process, tnk_field, tnk_ui, tnk_combo, tnk_menu, tnk_subnav, tnk_promo, tnk_brand,
   tnk_i18n, tnk_sys, tnk_net, tnk_sock, tnk_ports, tnk_scan, tnk_model, tnk_oui, tnk_update, tnk_guideform,
   tnk_dialogs, tnk_types, tnk_watch, tnk_monitor, tnk_jobs, tnk_topo, tnk_secaudit, tnk_panels, tnk_mcp, tnk_serve,
-  tnk_netmap, tnk_mapview, tnk_exportform, tnk_report, tnk_admin, tnk_hostview, tnk_netview, tnk_logview;
+  tnk_netmap, tnk_mapview, tnk_exportform, tnk_report, tnk_admin, tnk_hostview, tnk_netview, tnk_logview, tnk_invview,
+  tnk_license, tnk_pro, tnk_proform;
 
 type
   { TUpdTask – kiểm tra / tải bản mới }
@@ -67,6 +68,8 @@ type
     MonPanel: TMonitorPanel;
     MonNav: TTnkSubNav;
     LogPanel: TDevLogPanel;
+    DevNav: TTnkSubNav;
+    InvPanel: TEndpointPanel;
     AuditPanel: TAuditPanel;
     HostPanel: THostPanel;
     NetSum: TNetSumPanel;
@@ -98,8 +101,10 @@ type
     LvDev: TListView;
     // Công cụ
     ToolNav: TTnkSubNav;
-    EPingHost, EPortHost, EPortList, ESubnet, EWolMac, EWolBcast: TEdit;
-    MPing, MPorts, MSubnet, MWol: TMemo;
+    EPingHost, EPortHost, EPortList, ESubnet, EWolMac, EWolBcast, EMacLookup: TEdit;
+    MPing, MPorts, MSubnet, MWol, MMacLookup: TMemo;
+    PgMac: TPanel;
+    MiWake, MiMacLookup, MiCopyMac: TMenuItem;
     BtnPing, BtnPortScan: TTnkButton;
     XPortBanner: TCheckBox;
     // Lịch sử
@@ -109,7 +114,7 @@ type
     // Cài đặt
     SetNav: TTnkSubNav;
     CLang, CZoom: TTnkCombo;
-    LblUpd, LblClean: TLabel;
+    LblUpd, LblClean, LblPro: TLabel;
     XPromo, XAutoUpd, XAutoInst, XResolve, XNetBios, XBanners, XSaveHist, XAllowPublic: TCheckBox;
     SThreads, STimeout: TTnkSpin;
     EProxy, EExtraScope: TEdit;
@@ -193,6 +198,10 @@ type
     procedure PortToolClick(Sender: TObject);
     procedure SubnetClick(Sender: TObject);
     procedure WolClick(Sender: TObject);
+    procedure MacLookupClick(Sender: TObject);
+    procedure MacPasteClick(Sender: TObject);
+    procedure MacKey(Sender: TObject; var Key: Word; Shift: TShiftState);
+    procedure MLookupMac(Sender: TObject);
     procedure StopTool;
     // lịch sử
     procedure RefreshHistory;
@@ -224,6 +233,7 @@ type
     procedure RestartToUpdate;
     function AutoUpdDue: Boolean;
     procedure SCheckUpdate(Sender: TObject);
+    procedure SProActivate(Sender: TObject);
     procedure SCleanUpdates(Sender: TObject);
     procedure ShowLeftovers;
     procedure AskRelaunch;
@@ -775,6 +785,9 @@ begin
   Item(_('Quét cổng phổ biến…'), @MPortScan);
   Item(_('Ping liên tục…'), @MPingHost);
   Item(_('Bật máy từ xa (Wake-on-LAN)'), @MWake);
+  MiWake := mi;
+  Item(_('Tra MAC & nhà sản xuất'), @MLookupMac);
+  MiMacLookup := mi;
   Item(_('Kiểm tra SSL/TLS'), @MTls);
   Item(_('Dò đường (traceroute)'), @MTrace);
   Item(_('Thêm vào giám sát'), @MMonitor);
@@ -782,19 +795,26 @@ begin
   Item(_('Đặt tên & ghi chú… (F2)'), @MRename);
   Item(_('Sao chép IP'), @MCopyIp);
   Item(_('Sao chép MAC'), @MCopyMac);
+  MiCopyMac := mi;
   Item(_('Sao chép cả dòng'), @MCopyRow);
-  ScanMenu.SetIcons(['globe', 'monitor', 'terminal', 'folder-open', '', 'scan-search', 'activity', 'power', 'lock',
+  ScanMenu.SetIcons(['globe', 'monitor', 'terminal', 'folder-open', '', 'scan-search', 'activity', 'power', 'search', 'lock',
     'route', 'bell', '', 'pencil', 'copy', 'copy', 'copy']);
   LvScan.PopupMenu := ScanMenu;
 end;
 
 procedure TMainForm.BuildDevicesTab;
 var
-  bar: TPanel;
+  bar, pg1, pg2: TPanel;
 begin
   TsDevices := Pages.AddTabSheet;
   TsDevices.Caption := _('Kho thiết bị');
-  bar := MkBar(TsDevices);
+  { 2 trang: thiết bị mạng (từ các lần quét) · máy trạm (agent gửi kiểm kê về) }
+  DevNav := TTnkSubNav.CreateNav(Self, TsDevices, True);
+  pg1 := DevNav.AddPage(_('@trang|Thiết bị mạng'), 'network');
+  pg2 := DevNav.AddPage(_('Máy trạm (agent)'), 'laptop');
+  DevNav.SetHint(pg1, _('Mọi thiết bị tìm thấy khi quét: đặt tên, nhóm, ghi chú, duyệt thiết bị lạ.'));
+  DevNav.SetHint(pg2, _('Kiểm kê máy Windows / Linux trong miền do agent gửi về: phần cứng, phần mềm, bản vá, diệt virus, quản trị viên.'));
+  bar := MkBar(pg1);
   EDevFilter := TEdit.Create(Self);
   EDevFilter.Parent := bar;
   EDevFilter.SetBounds(S(14), S(11), S(260), S(28));
@@ -807,11 +827,15 @@ begin
   MkBtn(bar, _('Nhập CSV'), 'upload', bkLight, @DevImportClick);
   LblDevCount := MkLabel(bar, '', bar.Tag + S(12), S(16));
   LblDevCount.Font.Color := ClrMuted;
-  LvDev := MkList(TsDevices, ['', _('Tên'), _('IP gần nhất'), 'MAC', _('Nhà sản xuất'), _('Nhóm'), _('Ghi chú'),
+  LvDev := MkList(pg1, ['', _('Tên'), _('IP gần nhất'), 'MAC', _('Nhà sản xuất'), _('Nhóm'), _('Ghi chú'),
     _('Lần đầu thấy'), _('Lần cuối thấy'), _('Trạng thái')], [30, 190, 120, 140, 180, 120, 200, 120, 120, 110]);
   LvDev.SmallImages := KindImages;
   LvDev.OnDblClick := @DevDblClick;
   LvDev.OnCustomDrawSubItem := @DevCustomDraw;
+  InvPanel := TEndpointPanel.CreatePanel(Self, pg2);
+  InvPanel.OnStatus := @AuditStatus;
+  InvPanel.Demo := EnvUtf8('TNK_DEMO') <> '';
+  InvPanel.StartIfEnabled;
 end;
 
 procedure TMainForm.BuildToolsTab;
@@ -820,6 +844,7 @@ var
   bar: TPanel;
   b: TTnkButton;
   m: TMemo;
+  x2: Integer;
 
   function TopBar(P: TWinControl): TPanel;
   begin
@@ -906,6 +931,28 @@ begin
   MWol := OutBox(pg);
   MWol.Lines.Text := _('Máy cần bật phải cắm dây mạng và bật Wake-on-LAN trong BIOS / card mạng.') + LineEnding +
     _('Máy khác mạng (sau router): điền địa chỉ broadcast của mạng đó, VD 192.168.2.255.');
+
+  // Tra MAC (offline – bảng OUI nhúng sẵn)
+  pg := ToolNav.AddPage(_('Tra MAC'), 'search');
+  PgMac := pg;
+  bar := TopBar(pg);
+  EMacLookup := Ed(bar, _('MAC, tiền tố OUI hoặc tên hãng – VD B8:27:EB:12:34:56, b827.eb12.3456, hikvision'), S(14), S(420));
+  EMacLookup.OnKeyDown := @MacKey;
+  b := MkBtn(bar, _('Tra'), 'search', bkPrimary, @MacLookupClick);
+  b.Upper := True;
+  b.SetBounds(EMacLookup.OuterRect.Right + S(10), S(9), Max(S(110), b.Width), S(34));
+  x2 := b.Left + b.Width + S(8);
+  b := MkBtn(bar, _('Dán & tra'), 'clipboard-copy', bkLight, @MacPasteClick);
+  b.SetBounds(x2, S(9), b.Width, S(34));
+  b.Hint := _('Dán cả bảng "arp -a", "ip neigh" hoặc bảng MAC của switch – tra mọi MAC trong đó.');
+  b.ShowHint := True;
+  MMacLookup := OutBox(pg);
+  MMacLookup.Font.Name := UIFontBody;     // phông mono hiển thị dấu tiếng Việt kém
+  MMacLookup.WordWrap := True;
+  MMacLookup.ScrollBars := ssAutoVertical;
+  MMacLookup.Lines.Text := _('Tra nhà sản xuất theo MAC bằng bảng OUI của IEEE nhúng sẵn trong app – không cần Internet, không gửi đi đâu.') + LineEnding +
+    _('Nhận nhiều dạng viết (AA:BB:CC:DD:EE:FF, aa-bb-…, aabb.ccdd.eeff, tiền tố AA:BB:CC), cho biết MAC ngẫu nhiên / máy ảo / multicast,') + LineEnding +
+    _('và MAC đó có trong lần quét hoặc Kho thiết bị không. Gõ tên hãng (VD hikvision) để tìm mọi thiết bị của hãng đó.');
 
   // công cụ chẩn đoán (0.4)
   ToolX := TToolPages.CreatePages(Self, ToolNav);
@@ -1131,6 +1178,11 @@ begin
   UpdRow(_('Dọn dẹp bản cũ'), 'trash-2', @SCleanUpdates, LblClean);
   ShowLeftovers;
   EProxy := Ed(_('Proxy (khi kiểm tra bản mới)'), _('VD http://proxy.congty.vn:3128 – để trống nếu không dùng.'));
+  Sec(_('Bản quyền Pro'));
+  Note(_('Quét, kho thiết bị, sơ đồ, công cụ chẩn đoán luôn miễn phí. Pro: gửi cảnh báo, quét định kỳ, giám sát nhiều mục, nhiều máy trạm / chi nhánh, bảng điều khiển web trong mạng.'));
+  UpdRow(_('Kích hoạt Pro'), 'key', @SProActivate, LblPro);
+  LblPro.Caption := ProStatusText;
+  LblPro.Font.Color := ProStateColor;
 
   Page(_('Quét'), 'radar');
   Sec(_('Tốc độ'));
@@ -1188,6 +1240,7 @@ begin
 
   Page(_('Cảnh báo & lịch quét'), 'bell');
   Sec(_('Gửi cảnh báo khi'));
+  Note(_('Nhật ký cảnh báo trong app luôn miễn phí; gửi ra Telegram / email / webhook là tính năng PRO.'));
   XAlertOn := Cb(_('Bật cảnh báo'), _('Ghi vào nhật ký cảnh báo và gửi qua các kênh bên dưới (nếu đã điền).'));
   XAlertNew := Cb(_('Thiết bị lạ (lần đầu thấy, chưa duyệt)'));
   XAlertArp := Cb(_('MAC router thay đổi / nghi giả mạo ARP / một MAC nhiều IP'));
@@ -1239,7 +1292,7 @@ begin
   b.OnClick := @TestAlertClick;
   Inc(y, S(44));
   Sec(_('Quét định kỳ'));
-  XSchedOn := Cb(_('Tự quét định kỳ khi app đang mở'),
+  XSchedOn := Cb(_('Tự quét định kỳ khi app đang mở') + ProSuffix,
     _('Máy chủ / máy luôn bật: dùng dòng lệnh tNetKit-cli --agent (chạy nền, không cần mở cửa sổ) – xem Hướng dẫn dòng lệnh.'));
   ESchedTarget := Ed(_('Dải quét'), _('Trống = dải đang chọn trên thanh quét.'));
   SSchedEvery := Sp(_('Mỗi (phút)'), 5, 1440);
@@ -1740,8 +1793,9 @@ begin
   ScanMenu.Items[1].Enabled := d.HasPort(3389) or not d.PortsScanned;
   ScanMenu.Items[2].Enabled := d.HasPort(22) or not d.PortsScanned;
   ScanMenu.Items[3].Enabled := d.HasPort(445) or d.HasPort(139) or not d.PortsScanned;
-  ScanMenu.Items[7].Enabled := d.Mac <> '';
-  ScanMenu.Items[11].Enabled := d.Mac <> '';
+  MiWake.Enabled := d.Mac <> '';
+  MiMacLookup.Enabled := d.Mac <> '';
+  MiCopyMac.Enabled := d.Mac <> '';
 end;
 
 procedure RunDetached(const Exe: string; const Args: array of string);
@@ -1881,6 +1935,108 @@ begin
   EPingHost.Text := d.IpText;
   StopTool;
   PingClick(nil);
+end;
+
+procedure TMainForm.MacKey(Sender: TObject; var Key: Word; Shift: TShiftState);
+begin
+  if Key = VK_RETURN then
+  begin
+    Key := 0;
+    MacLookupClick(nil);
+  end;
+end;
+
+procedure TMainForm.MacPasteClick(Sender: TObject);
+var
+  txt: string;
+begin
+  txt := Clipboard.AsText;
+  if Trim(txt) = '' then
+    Exit;
+  EMacLookup.Text := Copy(StringReplace(StringReplace(Trim(txt), #13, ' ', [rfReplaceAll]), #10, ' ', [rfReplaceAll]), 1, 20000);
+  MacLookupClick(nil);
+end;
+
+procedure TMainForm.MacLookupClick(Sender: TObject);
+var
+  macs, sl: TStringList;
+  q, seen, nm: string;
+  i, n: Integer;
+  k: TKnown;
+begin
+  q := Trim(EMacLookup.Text);
+  if q = '' then
+    Exit;
+  sl := TStringList.Create;
+  macs := ExtractMacs(q);
+  try
+    if macs.Count > 0 then
+    begin
+      if macs.Count > 1 then
+        sl.Add(Format(_('%d địa chỉ'), [macs.Count]));
+      for i := 0 to Min(macs.Count, 300) - 1 do
+      begin
+        if sl.Count > 0 then
+          sl.Add('');
+        sl.Add(MacInfoText(macs[i]));
+        seen := MacSeenText(macs[i], FDevs);
+        if seen <> '' then
+          sl.Add(seen)
+        else if Length(macs[i]) = 17 then
+          sl.Add('  ' + _('Chưa thấy trong lần quét hay Kho thiết bị.'));
+      end;
+    end
+    else
+    begin
+      { không có MAC → tìm thiết bị theo tên hãng }
+      n := 0;
+      sl.Add(Format(_('Thiết bị của hãng "%s":'), [q]));
+      for i := 0 to High(FDevs) do
+        if (FDevs[i].Vendor <> '') and (Pos(LowerCase(q), LowerCase(FDevs[i].Vendor)) > 0) then
+        begin
+          sl.Add('  ' + _('Đang bật: ') + FDevs[i].IpText + '  ' + FDevs[i].Mac + '  ·  ' + FDevs[i].Vendor +
+            IfThen(FDevs[i].DisplayName <> '', '  ·  ' + FDevs[i].DisplayName, ''));
+          Inc(n);
+        end;
+      Store.Lock;
+      try
+        for i := 0 to Store.KnownCount - 1 do
+        begin
+          k := Store.KnownAt(i);
+          if (k.LastVendor = '') or (Pos(LowerCase(q), LowerCase(k.LastVendor)) = 0) then
+            Continue;
+          nm := k.Name;
+          if nm = '' then
+            nm := k.LastName;
+          sl.Add('  ' + _('Trong kho: ') + k.Mac + '  ·  ' + k.LastVendor + '  ·  IP ' + k.LastIp +   {noi18n}
+            IfThen(nm <> '', '  ·  ' + nm, ''));
+          Inc(n);
+        end;
+      finally
+        Store.Unlock;
+      end;
+      if n = 0 then
+        sl.Add('  ' + _('Không có thiết bị nào. Nhập MAC (VD AA:BB:CC:DD:EE:FF) hoặc một phần tên hãng.'));
+    end;
+    MMacLookup.Lines.Text := sl.Text;
+    MMacLookup.SelStart := 0;
+  finally
+    macs.Free;
+    sl.Free;
+  end;
+end;
+
+procedure TMainForm.MLookupMac(Sender: TObject);
+var
+  d: TDevice;
+begin
+  d := SelDevice;
+  if (d = nil) or (d.Mac = '') then
+    Exit;
+  Pages.ActivePage := TsTools;
+  ToolNav.ActivePage := PgMac;
+  EMacLookup.Text := d.Mac;
+  MacLookupClick(nil);
 end;
 
 procedure TMainForm.MWake(Sender: TObject);
@@ -2531,6 +2687,11 @@ var
   err: string;
   t: TIpArray;
 begin
+  if XSchedOn.Checked and not Store.Settings.SchedOn and not ProAllowed(pfSchedule) then
+  begin
+    XSchedOn.Checked := False;
+    ProLockedDlg(pfSchedule);
+  end;
   if (Trim(EExtraScope.Text) <> '') and not ParseTargets(EExtraScope.Text, t, err) then
   begin
     MessageDlg(AppName, _('Không hiểu dải / cổng: ') + err, mtWarning, [mbOK], 0);
@@ -2876,6 +3037,13 @@ begin
   end;
 end;
 
+procedure TMainForm.SProActivate(Sender: TObject);
+begin
+  ShowProActivate(Self);
+  LblPro.Caption := ProStatusText;
+  LblPro.Font.Color := ProStateColor;
+end;
+
 procedure TMainForm.SCheckUpdate(Sender: TObject);
 begin
   StartUpdCheck(True);
@@ -2990,6 +3158,7 @@ begin
   HostPanel.Tick;
   NetSum.Tick;
   LogPanel.Tick;
+  InvPanel.Tick;
   if FTick mod 3 = 0 then
     MonPanel.Tick;
   for v := FSends.Count - 1 downto 0 do
@@ -3019,6 +3188,8 @@ begin
     Key := 0;
     if (Pages.ActivePageIndex = 3) and (MonNav <> nil) and (MonNav.ActivePage = MonNav.PageAt(1)) then
       ShowGuide(gkUser, '19')   { Giám sát › Nhật ký thiết bị }
+    else if (Pages.ActivePageIndex = 1) and (DevNav <> nil) and (DevNav.ActivePage = DevNav.PageAt(1)) then
+      ShowGuide(gkUser, '20')   { Kho thiết bị › Máy trạm (agent) }
     else if Pages.ActivePageIndex in [0..8] then
       ShowGuide(gkUser, TabSec[Pages.ActivePageIndex])
     else
@@ -3324,6 +3495,12 @@ begin
   end;
   if not Store.Settings.SchedOn or (FScanner <> nil) or (Now < FNextSched) then
     Exit;
+  if not ProAllowed(pfSchedule) then
+  begin
+    SetStatus(ProLockedMsg(pfSchedule));
+    FNextSched := Now + 1;   // nhắc lại sau 1 ngày
+    Exit;
+  end;
   tg := Trim(Store.Settings.SchedTarget);
   if tg = '' then
     tg := Trim(CTarget.Text);
@@ -3361,7 +3538,9 @@ begin
     finally
       Screen.Cursor := crDefault;
     end;
-    if ok then
+    if not ok and not ProAllowed(pfAlerts) then
+      ProLockedDlg(pfAlerts)
+    else if ok then
       MessageDlg(AppName, _('Đã gửi thử – kiểm tra tin nhắn / hộp thư.'), mtInformation, [mbOK], 0)
     else
       MessageDlg(AppName, _('Gửi không được: ') + err, mtWarning, [mbOK], 0);
@@ -3426,6 +3605,7 @@ begin
   MonPanel.AddTarget(d.IpText, IfThen(UserName(d) <> '', UserName(d), d.DisplayName));
   Pages.ActivePage := TsMonitor;
   MonNav.ActivePage := MonNav.PageAt(0);
+  DevNav.ActivePage := DevNav.PageAt(0);
   SetupTray;
 end;
 
@@ -3565,7 +3745,7 @@ begin
   SetStatus(Format(_('Xong · %d thiết bị đang bật · %d lần đầu thấy · %s'), [Length(FDevs), 2, FormatDateTime('hh:nn:ss', Now)]));
 end;
 
-{ chụp ảnh / kiểm thử: TNK_TAB=0..8 (thẻ), TNK_TOOL=0..9 (trang Công cụ), TNK_HOSTPAGE=0..5 (thẻ Máy này), TNK_MONPAGE=0..1 (thẻ Giám sát), TNK_SETPAGE=0..4,
+{ chụp ảnh / kiểm thử: TNK_TAB=0..8 (thẻ), TNK_TOOL=0..10 (trang Công cụ), TNK_MAC=<chữ> (tự tra MAC), TNK_HOSTPAGE=0..5 (thẻ Máy này), TNK_MONPAGE=0..1 (thẻ Giám sát), TNK_DEVPAGE=0..1 (thẻ Kho thiết bị), TNK_SETPAGE=0..4,
   TNK_DLG=about|edit|update|restart|export|newmap|hostip|logcfg (update / restart: hộp Có bản mới / đếm ngược khởi động lại với bản giả 9.9.9;
   export: hộp Xuất báo cáo, TNK_EXPORT=0..4 định dạng) }
 procedure TMainForm.TestSetup;
@@ -3578,9 +3758,18 @@ begin
   v := EnvUtf8('TNK_TOOL');
   if v <> '' then
     ToolNav.ActivePage := ToolNav.PageAt(EnsureRange(StrToIntDef(v, 0), 0, ToolNav.Count - 1));
+  v := EnvUtf8('TNK_MAC');
+  if v <> '' then
+  begin
+    EMacLookup.Text := v;
+    MacLookupClick(nil);
+  end;
   v := EnvUtf8('TNK_SETPAGE');
   if v <> '' then
     SetNav.ActivePage := SetNav.PageAt(EnsureRange(StrToIntDef(v, 0), 0, SetNav.Count - 1));
+  v := EnvUtf8('TNK_DEVPAGE');
+  if (v <> '') and (StrToIntDef(v, 0) >= 0) and (StrToIntDef(v, 0) < DevNav.Count) then
+    DevNav.ActivePage := DevNav.PageAt(StrToIntDef(v, 0));
   v := EnvUtf8('TNK_MONPAGE');
   if (v <> '') and (StrToIntDef(v, 0) >= 0) and (StrToIntDef(v, 0) < MonNav.Count) then
     MonNav.ActivePage := MonNav.PageAt(StrToIntDef(v, 0));
@@ -3641,7 +3830,13 @@ begin
     ShowIpDialog(Self, HostPanel.Host.Primary, cfg, secs);
   end
   else if v = 'logcfg' then
-    LogPanel.ShowConfig;
+    LogPanel.ShowConfig
+  else if v = 'invcfg' then
+    InvPanel.ShowConfig
+  else if v = 'pro' then
+    ShowProActivate(Self)
+  else if v = 'invkit' then
+    InvPanel.ShowKit;
 end;
 
 { sơ đồ mẫu (TNK_DEMO): router → switch / Wi-Fi → thiết bị }

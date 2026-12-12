@@ -34,6 +34,7 @@ function PrivProtoName(P: TPrivProto): string;
 function ParseAuthProto(const S: string; out P: TAuthProto): Boolean;
 function ParsePrivProto(const S: string; out P: TPrivProto): Boolean;
 function HexOf(const B: RawByteString): string;
+function HexToRaw(const H: string): RawByteString;
 
 implementation
 

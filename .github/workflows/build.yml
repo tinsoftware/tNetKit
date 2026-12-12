@@ -1,7 +1,9 @@
 # tNetKit (Lazarus / Free Pascal) – giai đoạn 1: bản máy tính (chỉ phát hành bản Windows).
 #  - Tự chạy mỗi lần push / Pull Request, hoặc bấm "Run workflow" (tab Actions › tNetKit).
 #  - linux-test: kiểm tra bản dịch + hướng dẫn, build, chạy thử bản dòng lệnh với dịch vụ giả trên 127.0.0.1, chụp ảnh giao diện.
-#  - windows: build exe portable, chạy thử dòng lệnh (IcmpSendEcho / SendARP thật), chụp ảnh giao diện, đóng gói zip, Release.
+#  - windows: build exe portable, chạy thử dòng lệnh (IcmpSendEcho / SendARP thật), chạy thử agent kiểm kê, chụp ảnh giao diện, đóng gói zip, Release.
+#  - agent-msi: dựng tNetKit-agent.msi (wixl) từ bộ triển khai agent của job windows → artifact + Release.
+#  - docker: dựng image máy nhận (Dockerfile), chạy thử: agent gửi báo cáo vào container, syslog vào container.
 name: tNetKit
 on:
   push:
@@ -56,7 +58,7 @@ jobs:
       - name: Cài Lazarus
         run: |
           sudo apt-get update -q
-          sudo DEBIAN_FRONTEND=noninteractive apt-get install -y -q --no-install-recommends lazarus-3.0 lcl-gtk2-3.0 lcl-units-3.0 fpc xvfb imagemagick
+          sudo DEBIAN_FRONTEND=noninteractive apt-get install -y -q --no-install-recommends lazarus-3.0 lcl-gtk2-3.0 lcl-units-3.0 fpc xvfb imagemagick wixl libxml2-utils
       - name: Kiểm tra bản dịch (i18n)
         run: python3 scripts/i18n.py --check
       - name: Hướng dẫn trong app khớp docs/*.md
@@ -131,6 +133,30 @@ jobs:
           if ($LASTEXITCODE -ne 3) { throw "địa chỉ công cộng phải bị chặn (mã 3), được $LASTEXITCODE" }
           Stop-Process -Id $srv.Id -Force -ErrorAction SilentlyContinue
           $global:LASTEXITCODE = 0
+      - name: Chạy thử agent kiểm kê (PowerShell thu thập · máy nhận · gửi mã hoá)
+        run: |
+          [Console]::OutputEncoding = [Text.Encoding]::UTF8
+          $env:TNK_DATA = "$PWD\out\inv"
+          ./bin/tNetKit-cli.exe --inv-collect --json > out/inv.json
+          if ($LASTEXITCODE -ne 0) { throw "--inv-collect mã thoát $LASTEXITCODE" }
+          $j = Get-Content out/inv.json -Raw | ConvertFrom-Json
+          if (-not $j.host.name) { throw 'Kiểm kê thiếu host.name' }
+          if (@($j.software).Count -lt 1) { throw 'Kiểm kê không có phần mềm nào' }
+          "Máy: $($j.host.name) · $($j.os.name) · $(@($j.software).Count) phần mềm · $(@($j.hotfixes).Count) bản vá"
+          $tok = (./bin/tNetKit-cli.exe --inv-token | Select-Object -Last 1).Trim()
+          $col = Start-Process ./bin/tNetKit-cli.exe -ArgumentList '--collector', '--port', '18770' -PassThru -NoNewWindow
+          Start-Sleep -Seconds 2
+          ./bin/tNetKit-cli.exe --inv-push --server 127.0.0.1:18770 --token $tok --site CI
+          if ($LASTEXITCODE -ne 0) { throw "--inv-push mã thoát $LASTEXITCODE" }
+          ./bin/tNetKit-cli.exe --endpoints
+          Stop-Process -Id $col.Id -Force -ErrorAction SilentlyContinue
+          ./bin/tNetKit-cli.exe --inv-kit out/agent-kit --exe bin/tNetKit-cli.exe --server collector.example.local --token CHANGE-ME --site HQ
+          if (-not (Test-Path out/agent-kit/tNetKit-agent.exe)) { throw 'Bộ triển khai thiếu tNetKit-agent.exe' }
+          $global:LASTEXITCODE = 0
+      - uses: actions/upload-artifact@v4
+        with:
+          name: tNetKit-agent-kit-src
+          path: out/agent-kit/
       - name: Quét mạng của máy CI (ARP / ICMP thật – không bắt buộc)
         continue-on-error: true
         run: |
@@ -230,3 +256,55 @@ jobs:
           name: tNetKit-win-anh-chup
           path: shots/
           if-no-files-found: ignore
+
+  agent-msi:
+    needs: [version, windows]
+    runs-on: ubuntu-24.04
+    steps:
+      - uses: actions/download-artifact@v4
+        with:
+          name: tNetKit-agent-kit-src
+          path: kit
+      - name: Dựng tNetKit-agent.msi (wixl)
+        run: |
+          sudo apt-get update -q && sudo DEBIAN_FRONTEND=noninteractive apt-get install -y -q --no-install-recommends wixl
+          cd kit && sh build-msi.sh
+          # thông số mẫu chỉ để dựng thử – người dùng tạo bộ cài thật trong app (Bộ cài agent…) hoặc --inv-kit
+          rm -f agent.json && cd .. && zip -qr tNetKit-agent-kit.zip kit
+          ls -la kit/tNetKit-agent.msi tNetKit-agent-kit.zip
+      - name: Đưa lên Release
+        if: needs.version.outputs.release == 'true'
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: gh release upload "v${{ needs.version.outputs.ver }}" kit/tNetKit-agent.msi tNetKit-agent-kit.zip --clobber --repo "${{ github.repository }}"
+      - uses: actions/upload-artifact@v4
+        with:
+          name: tNetKit-agent-msi
+          path: |
+            kit/tNetKit-agent.msi
+            tNetKit-agent-kit.zip
+
+  docker:
+    runs-on: ubuntu-24.04
+    steps:
+      - uses: actions/checkout@v4
+      - name: Dựng image
+        run: docker build -t tnetkit:ci .
+      - name: Chạy thử máy nhận trong container
+        run: |
+          set -e
+          D=$(mktemp -d)
+          docker run -d --name tnk --network host -v $D:/data tnetkit:ci
+          sleep 3
+          docker logs tnk
+          curl -fsS http://127.0.0.1:8770/api/inv/ping | grep -q '"ok":true'
+          TOK=$(docker exec tnk tnetkit --inv-token)
+          docker cp tnk:/usr/local/bin/tnetkit ./tnetkit-cli
+          A=$(mktemp -d)
+          TNK_DATA=$A ./tnetkit-cli --inv-push --server 127.0.0.1:8770 --token "$TOK" --site CI
+          sleep 2
+          docker exec tnk tnetkit --endpoints | grep -q ' CI ' || { docker exec tnk tnetkit --endpoints; exit 1; }
+          ./tnetkit-cli --send-syslog 127.0.0.1:1514 > /dev/null
+          sleep 1
+          docker exec tnk tnetkit --logs | grep -q 'syslog' || { echo 'container chưa nhận syslog'; exit 1; }
+          docker rm -f tnk

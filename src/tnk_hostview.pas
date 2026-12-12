@@ -71,6 +71,7 @@ type
     LblFlow: TLabel;
     // Chia sẻ
     LvShare: TListView;
+    ShareMenu: TTnkPopup;
     MShare: TMemo;
     // Hồ sơ
     LvProf: TListView;
@@ -135,6 +136,9 @@ type
     procedure ConnRefreshClick(Sender: TObject);
     procedure DiscoveryClick(Sender: TObject);
     procedure SessionsClick(Sender: TObject);
+    procedure ShareTfaClick(Sender: TObject);
+    procedure ShareTfaFilesClick(Sender: TObject);
+    function SelSharePath: string;
     procedure ProfSaveClick(Sender: TObject);
     procedure ProfApplyClick(Sender: TObject);
     procedure ProfDelClick(Sender: TObject);
@@ -169,7 +173,7 @@ function ConfirmAction(AOwner: TComponent; const A: TAdminAction): Boolean;
 implementation
 
 uses
-  tnk_brand, tnk_i18n, tnk_sys, tnk_model, tnk_oui, tnk_report, tnk_dialogs, tnk_panels, tnk_netinfo;
+  tnk_brand, tnk_i18n, tnk_sys, tnk_model, tnk_oui, tnk_report, tnk_dialogs, tnk_panels, tnk_netinfo, tnk_tfaui;
 
 { ---------- luồng đọc thông tin máy ---------- }
 
@@ -1098,6 +1102,42 @@ begin
   sp.Parent := P;
   sp.Align := alBottom;
   LvShare := MkLv(Self, P, [_('Tên chia sẻ'), _('Đường dẫn'), _('Quyền chia sẻ'), _('Mô tả')], [160, 260, 330, 220]);
+  x := Btn(b, _('Mở bằng tFolderAudit'), 'folder-search', bkLight, RightOf(x), @ShareTfaClick);
+  x.Hint := _('Quét thư mục chia sẻ đang chọn bằng tFolderAudit (app kiểm kê dung lượng & phân quyền thư mục của tinsoftware), mở thẻ Phân quyền.');
+  x.ShowHint := True;
+  ShareMenu := TTnkPopup.Create(Self);
+  ShareMenu.Items.Add(NewItem(_('Mở bằng tFolderAudit (phân quyền)'), 0, False, True, @ShareTfaClick, 0, ''));
+  ShareMenu.Items.Add(NewItem(_('Tìm file lớn nhất bằng tFolderAudit'), 0, False, True, @ShareTfaFilesClick, 0, ''));
+  ShareMenu.SetIcons(['folder-search', 'hard-drive']);
+  LvShare.PopupMenu := ShareMenu;
+end;
+
+{ đường dẫn trên máy này của chia sẻ đang chọn ('' nếu chưa chọn) }
+function THostPanel.SelSharePath: string;
+begin
+  Result := '';
+  if (LvShare.Selected <> nil) and (LvShare.Selected.SubItems.Count > 0) then
+    Result := LvShare.Selected.SubItems[0];
+  if Result = '' then
+    MessageDlg(AppName, _('Chọn một thư mục chia sẻ trong danh sách trước.'), mtInformation, [mbOK], 0);
+end;
+
+procedure THostPanel.ShareTfaClick(Sender: TObject);
+var
+  p: string;
+begin
+  p := SelSharePath;
+  if p <> '' then
+    TfaOpen(p, 'perm');  {noi18n}
+end;
+
+procedure THostPanel.ShareTfaFilesClick(Sender: TObject);
+var
+  p: string;
+begin
+  p := SelSharePath;
+  if p <> '' then
+    TfaOpen(p, 'files');  {noi18n}
 end;
 
 procedure THostPanel.BuildProf(P: TPanel);

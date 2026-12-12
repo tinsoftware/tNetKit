@@ -13,7 +13,7 @@ uses
 
 type
   TAlertKind = (akNewDevice, akGatewayMac, akArpSpoof, akMacMultiIp, akPortsChanged, akGone, akMonitorDown,
-    akMonitorUp, akSecurity, akTest, akDeviceLog);
+    akMonitorUp, akSecurity, akTest, akDeviceLog, akEndpoint);
   TAlert = record
     Kind: TAlertKind;
     Level: Integer;            // 0 thông tin · 1 chú ý · 2 nghiêm trọng
@@ -48,7 +48,7 @@ function Unprotect(const S: string): string;
 implementation
 
 uses
-  StrUtils, Math, base64, fpjson, TypInfo, tnk_sys, tnk_brand, tnk_i18n, tnk_net;
+  StrUtils, Math, base64, fpjson, TypInfo, tnk_sys, tnk_brand, tnk_i18n, tnk_net, tnk_pro;
 
 { ---------- lưu bí mật ---------- }
 
@@ -150,6 +150,7 @@ begin
     akSecurity: Result := _('An toàn');
     akTest: Result := _('Thử');
     akDeviceLog: Result := _('Nhật ký thiết bị');
+    akEndpoint: Result := _('Máy trạm');
   else
     Result := '';
   end;
@@ -521,6 +522,12 @@ begin
   if Length(A) = 0 then
     Exit;
   LogAlerts(A, Context);
+  { bản miễn phí: cảnh báo vẫn ghi alerts.log và hiện trong app, chỉ không gửi ra ngoài }
+  if HasAlertChannel(S) and not ProAllowed(pfAlerts) then
+  begin
+    Err := ProLockedMsg(pfAlerts);
+    Exit(False);
+  end;
   msg := AlertsText(A, Context);
   sent := 0;
   tried := 0;
@@ -559,6 +566,11 @@ var
   msg: string;
 begin
   a := nil;
+  if not ProAllowed(pfAlerts) then
+  begin
+    Err := ProLockedMsg(pfAlerts);
+    Exit(False);
+  end;
   AddAlert(a, akTest, 0, '', '', _('Tin thử từ tNetKit'), _('Kênh cảnh báo hoạt động bình thường.'));
   msg := AlertsText(a, _('gửi thử'));
   case Channel of

@@ -34,6 +34,10 @@ Trang sản phẩm: https://tinsoftware.net/app/tnetkit · Hỗ trợ: tinsoftwa
 15. [Kiểm tra an toàn](#15-kiểm-tra-an-toàn)
 16. [Trợ lý AI, MCP & máy chủ](#16-trợ-lý-ai-mcp--máy-chủ)
 17. [Sơ đồ mạng](#17-sơ-đồ-mạng)
+18. [Máy này](#18-máy-này)
+19. [Nhật ký thiết bị (syslog / SNMP trap)](#19-nhật-ký-thiết-bị-syslog--snmp-trap)
+20. [Máy trạm (agent kiểm kê)](#20-máy-trạm-agent-kiểm-kê)
+21. [Bản quyền Pro](#21-bản-quyền-pro)
 
 ## 1. Cài đặt & mở lần đầu
 
@@ -98,6 +102,9 @@ hoặc trợ lý AI.
 
 ## 5. Kho thiết bị
 
+Thẻ có 2 trang (cột trái): **Thiết bị mạng** (mọi thiết bị tìm thấy khi quét – mô tả dưới đây) và **Máy trạm (agent)** – kiểm kê
+máy Windows / Linux do agent gửi về (mục 20).
+
 Kho thiết bị ghi nhớ **mọi thiết bị đã từng thấy** (nhận theo MAC; máy khác mạng nhận theo IP): lần đầu thấy, lần cuối thấy, IP
 gần nhất, cùng **tên, nhóm, ghi chú** bạn đặt.
 
@@ -116,6 +123,11 @@ gần nhất, cùng **tên, nhóm, ghi chú** bạn đặt.
   banner** để xem phiên bản dịch vụ (SSH, máy chủ web…).
 - **Máy tính subnet** – nhập `192.168.1.10/24` hoặc `10.0.0.1 255.255.0.0`: địa chỉ mạng, broadcast, dải máy, số máy.
 - **Wake-on-LAN** – bật máy tính từ xa bằng MAC. Máy cần cắm dây mạng và bật Wake-on-LAN trong BIOS.
+- **Tra MAC** – nhà sản xuất theo bảng OUI của IEEE nhúng sẵn (không cần Internet, không gửi đi đâu). Nhận mọi dạng viết
+  (`AA:BB:CC:DD:EE:FF`, `aa-bb-…`, `aabb.ccdd.eeff`, tiền tố `AA:BB:CC`); **Dán & tra** cả bảng `arp -a`, `ip neigh` hoặc bảng MAC
+  của switch. Cho biết MAC ngẫu nhiên (điện thoại / laptop bật *địa chỉ Wi-Fi riêng tư*), máy ảo (VMware, Hyper-V, VirtualBox,
+  KVM, Docker), MAC ảo VRRP / HSRP, multicast / broadcast, và MAC đó **đang bật** trong lần quét hay **có trong Kho thiết bị**.
+  Gõ tên hãng (VD `hikvision`) để liệt kê mọi thiết bị của hãng đó. Từ thẻ Quét mạng: nhấp phải › **Tra MAC & nhà sản xuất**.
 - **Card mạng** – đã chuyển sang thẻ **Máy này** (mục 18), kèm chẩn đoán, đặt IP / DNS, driver.
 - **Traceroute / MTR** – đường đi tới một máy qua từng router (chặng), MTR đo mất gói & độ trễ từng chặng qua nhiều vòng.
 - **Tra DNS** – bản ghi A, AAAA, MX, TXT, NS, CNAME, SOA, SRV, CAA (gõ IP để tra tên ngược); chọn máy chủ DNS riêng nếu cần.
@@ -138,7 +150,7 @@ Nút **Mở kết quả** đưa lần quét đó về thẻ Quét mạng; **Báo
 
 ## 8. Cài đặt
 
-- **Chung:** ngôn ngữ, cỡ chữ, ô giới thiệu app tinsoftware, tự kiểm tra bản mới, proxy.
+- **Chung:** ngôn ngữ, cỡ chữ, ô giới thiệu app tinsoftware, tự kiểm tra bản mới, proxy, **Bản quyền Pro** (xem mục 21).
 - **Quét:** số luồng (mặc định 64), thời gian chờ (mặc định 700 ms), tra tên DNS, hỏi tên NetBIOS, đọc banner, lưu lịch sử.
   Mạng Wi-Fi yếu nên giảm còn 32 luồng; quét qua VPN / chi nhánh xa nên tăng thời gian chờ lên 1500–3000 ms.
 - **Phạm vi & nhật ký:** xem mục 9.
@@ -315,7 +327,8 @@ rồi mới xin quyền (Windows: UAC; Linux: pkexec) – từng lần, không c
 - **Luồng mạng** – chương trình nào đang kết nối đi đâu: sơ đồ dải (7 chương trình → 7 đích nhiều nhất, còn lại gộp *Khác*) và
   bảng kết nối (giao thức, địa chỉ, trạng thái, tiến trình). Độ dày dải = **số kết nối**, chưa phải lưu lượng byte.
 - **Chia sẻ** – thư mục chia sẻ của máy và quyền (cảnh báo *Everyone – Full*), ổ mạng đã ánh xạ, SMBv1 / ký số / mã hóa SMB,
-  khám phá mạng theo hồ sơ. Nút bật tìm thiết bị & chia sẻ, xem phiên SMB và tệp đang mở.
+  khám phá mạng theo hồ sơ. Nút bật tìm thiết bị & chia sẻ, xem phiên SMB và tệp đang mở. **Mở bằng tFolderAudit** (nút hoặc
+  chuột phải): quét chia sẻ đang chọn ở thẻ Phân quyền / File lớn nhất (mục 20).
 - **Hồ sơ IP** – lưu nhiều cấu hình IP (công ty, nhà, thiết bị cần IP tĩnh) rồi áp dụng nhanh, cũng có tự hoàn tác.
 - **Driver** – phiên bản driver card mạng, lỗi thiết bị, link trang hãng; **Tìm trên Windows Update**, **Cài bản đã chọn**,
   **Quét lại phần cứng**. Thứ tự nên làm: Windows Update → trang hãng máy → trang hãng chip; không tải driver từ trang lạ.
@@ -363,3 +376,110 @@ Nhật ký **chỉ ở trên máy này**, không gửi đi đâu ngoài tin cả
 Bộ nhận chạy khi app mở (kể cả thu nhỏ xuống khay); muốn chạy liên tục dùng `--agent` hoặc `--logserver` (bản dòng lệnh).
 
 > Chưa hỗ trợ: syslog qua TLS (cổng 6514), SNMPv3 MD5 / DES, xác nhận *inform* v3. Bộ nhận chỉ **nghe**, không hỏi ngược thiết bị.
+
+## 20. Máy trạm (agent kiểm kê)
+
+**Thẻ Kho thiết bị › Máy trạm (agent)** dành cho quản trị miền / IT nội bộ: cài **agent** (dịch vụ nhỏ chạy ngầm) lên các máy
+Windows / Linux, mỗi máy tự gửi **kiểm kê** về một máy chạy tNetKit (**máy nhận**). Không cần mở cổng trên máy trạm, không cần
+tài khoản quản trị miền để đọc từ xa.
+
+**Agent gửi gì:** tên máy, miền / nhóm, người đang đăng nhập, hãng / model / số sê-ri, CPU, RAM, BIOS, hệ điều hành & bản dựng,
+ổ đĩa (dung lượng, còn trống), card mạng (IP, MAC), phần mềm đã cài (tên, phiên bản, hãng), bản vá đã cài, diệt virus, tường lửa,
+BitLocker, UAC, Remote Desktop, SMBv1, chờ khởi động lại, nhóm quản trị máy, tài khoản cục bộ, thư mục chia sẻ.
+Agent **không** thu phím gõ, ảnh màn hình, nội dung tệp, lịch sử duyệt web hay mật khẩu. **Thông báo cho nhân viên** trước khi
+triển khai (Nghị định 13/2023/NĐ-CP, GDPR) – xem trước đúng nội dung sẽ gửi: `tNetKit-cli --inv-collect`.
+
+**Bảo mật:** mỗi máy nhận có một **mã đăng ký**. Agent nén báo cáo, mã hoá AES-128 và ký HMAC-SHA256 bằng khoá sinh từ mã này;
+máy nhận từ chối gói sai mã / sai chữ ký (401), lệch giờ quá 15 phút hoặc gửi lại gói cũ (409), nguồn ngoài danh sách được phép
+(403), quá 20 lần / phút / IP (429). Kênh là HTTP (cổng mặc định **8770**) với mã hoá ở tầng ứng dụng – nội dung không đọc được
+trên đường truyền, nhưng nên đặt máy nhận trong mạng nội bộ / VPN.
+
+**Bật máy nhận**
+
+1. Bấm **Cài đặt…** – cổng, địa chỉ nghe, **nguồn được phép** (trống = mọi IP nội bộ), xem / sao chép / **tạo mã mới** (mã mới
+   làm mọi agent cũ bị từ chối cho tới khi cài lại).
+2. Bấm **BẬT NHẬN**. Trên Windows bấm **Mở cổng tường lửa** (xin quyền quản trị một lần, chỉ mạng Domain / Riêng tư).
+3. Máy nhận chạy khi app mở (kể cả thu nhỏ xuống khay). Chạy liên tục trên máy chủ: `tNetKit-cli --collector` hoặc `--agent`
+   (khi đã bật trong Cài đặt). Trên NAS / máy chủ Linux có Docker: `docker compose up -d` với `Dockerfile` + `docker-compose.yml`
+   kèm mã nguồn (máy nhận + bộ nhận nhật ký, dữ liệu ở `./data`) – Hướng dẫn dòng lệnh mục 5.
+
+**Cài agent – bấm Bộ cài agent…**: chọn địa chỉ máy nhận, chi nhánh, chu kỳ gửi (mặc định 240 phút, ±10% để các máy không gửi
+cùng lúc). Có sẵn lệnh cài một máy; **LƯU BỘ CÀI** tạo thư mục gồm:
+
+- `install-agent.ps1` / `uninstall-agent.ps1` – cài / gỡ trên một máy (quyền quản trị); chép vào *Program Files\tinsoftware\tNetKit
+  Agent*, tạo dịch vụ Windows **tNetKitAgent** (tự khởi động lại khi lỗi), ghi cấu hình vào registry chỉ quản trị viên & SYSTEM đọc.
+- `tnetkit-agent.wxs` + `build-msi.cmd` (WiX Toolset 3) / `build-msi.sh` (wixl) → `tNetKit-agent.msi`. Cài im lặng:
+  `msiexec /i tNetKit-agent.msi /qn SERVER=192.168.1.10 TOKEN=<mã> SITE=HQ INTERVAL=240`. Nâng cấp MSI không cần nhập lại thông số.
+- `gpo\tNetKit.admx` + `en-US`, `vi-VN` – mẫu Group Policy: **Administrative Templates › tinsoftware › tNetKit Agent** (máy nhận,
+  mã đăng ký, chi nhánh, chu kỳ). Chính sách GPO được ưu tiên hơn giá trị MSI / tệp `agent.json`.
+- `linux/` – `install-agent.sh` + dịch vụ systemd `tnetkit-agent.service`.
+
+**Triển khai cả miền:** tạo MSI → chép ADMX / ADML vào *SYSVOL\…\Policies\PolicyDefinitions* → GPO *Computer Configuration ›
+Policies › Software Settings › Software installation* trỏ tới MSI (đường dẫn UNC) → đặt máy nhận / mã / chi nhánh trong Administrative
+Templates cho từng OU. Máy trạm nhận MSI ở lần khởi động sau.
+
+> ⚠️ Cài bằng MSI / GPO thì mã đăng ký trong registry người dùng trên máy đó đọc được (install-agent.ps1 khoá quyền đọc) – chỉ dùng
+> trong miền tin cậy; nghi lộ mã thì **Tạo mã mới** và cập nhật GPO.
+
+**Danh sách máy trạm:** tên máy, chi nhánh, người dùng, hệ điều hành, IP, báo cáo lần cuối, tình trạng. Lọc theo chữ (cả tên phần
+mềm, số sê-ri), chi nhánh, tình trạng. Chọn một máy để xem **tình trạng**, **kiểm kê đầy đủ** và **thay đổi gần đây**.
+Nút ☰ (hoặc chuột phải trên danh sách): xuất CSV, sao chép chi tiết, xoá máy khỏi danh sách, mở thư mục dữ liệu (`endpoints/`).
+
+**Dùng cùng tFolderAudit** (app kiểm kê dung lượng & phân quyền thư mục của tinsoftware – https://tinsoftware.net/app/tfolderaudit):
+agent Windows báo thư mục chia sẻ SMB (bỏ chia sẻ ẩn có `$`), từ ☰ / chuột phải:
+
+- **Mở chia sẻ máy này bằng tFolderAudit** – quét `\\máy\chia sẻ`, mở thẳng thẻ Phân quyền (nhiều chia sẻ → một cây).
+- **Tìm thư mục lớn trên ổ sắp đầy** – máy có ổ dưới ngưỡng % trống: mở `\\máy\C$` ở thẻ File lớn nhất (chia sẻ quản trị cần tài khoản
+  quản trị trên máy đó). Cảnh báo ổ đầy cũng nhắc thao tác này.
+- **Quét mọi chia sẻ đang hiện** / **Xuất chia sẻ cho tFolderAudit…** (CSV, cột đầu `\\máy\chia sẻ` – lưu thành bộ nguồn quét).
+
+tNetKit tìm tFolderAudit cạnh tNetKit, thư mục `..\tFolderAudit`, menu Explorer *Quét bằng tFolderAudit*, Program Files, PATH hoặc
+biến `TNK_TFA`; không thấy thì mời tải hoặc chọn tệp (ghi nhớ). tNetKit chỉ mở tFolderAudit với tham số, không đọc dữ liệu của nó.
+
+**Tình trạng & cảnh báo** (Cài đặt… › Cảnh báo, gửi qua kênh ở mục 14): ổ đĩa trống dưới N% (nghiêm trọng khi dưới 5%), lâu không
+cập nhật bản vá (N ngày), chờ khởi động lại, diệt virus tắt / mẫu cũ, tường lửa tắt, UAC tắt, SMBv1 bật, máy xách tay chưa BitLocker,
+**mất liên lạc** (không gửi quá N giờ). **Thay đổi** giữa hai lần gửi được ghi `endpoints/changes.jsonl`: thêm / bớt quản trị viên
+(thêm quản trị viên = nghiêm trọng), đổi RAM / CPU / model / số sê-ri, đổi hệ điều hành, cài / gỡ phần mềm (chỉ báo khi bật
+*Báo cả khi cài / gỡ phần mềm*), máy mới đăng ký.
+
+**Nhiều chi nhánh:** mỗi chi nhánh chạy một máy nhận, trong Cài đặt… điền **Tên chi nhánh**, **Máy nhận trung tâm** và **mã của
+trung tâm**. Máy nhận chi nhánh xử lý & cảnh báo tại chỗ rồi chuyển tiếp mọi báo cáo lên trung tâm (mất mạng thì giữ lại trong
+`endpoints/outbox/`, gửi lại mỗi phút). Trung tâm thấy mọi máy, lọc theo chi nhánh.
+
+**Xem trên web:** `--serve` có thêm trang **/endpoints** (nhóm theo chi nhánh, chỉ xem) và **/api/endpoints** (JSON); trợ lý AI
+đọc qua công cụ MCP `endpoints`. Bật / tắt máy nhận, tạo mã, lưu bộ cài, xoá máy được ghi `audit.log`.
+
+
+## 21. Bản quyền Pro
+
+tNetKit dùng chung hệ bản quyền tKit với tFolderAudit, tVideoAuto. **Lần chạy đầu tự dùng thử Pro 30 ngày** – không cần đăng ký.
+Hết dùng thử, các tính năng PRO khoá lại, phần miễn phí vẫn dùng bình thường, dữ liệu không mất.
+
+**Luôn miễn phí:** quét mạng, kho thiết bị, sơ đồ mạng, mọi công cụ chẩn đoán, Tra MAC, Máy này, kiểm tra an toàn, nhật ký thiết bị,
+lịch sử & so sánh, báo cáo, MCP cho trợ lý AI, bảng điều khiển web xem trên chính máy này (127.0.0.1), máy nhận kiểm kê tới 10 máy
+trạm, giám sát kết nối tới 5 mục, bộ cài agent (MSI / GPO).
+
+**Tính năng PRO** (nhãn **· PRO** trên giao diện):
+
+| Tính năng | Bản miễn phí khi khoá |
+|---|---|
+| Gửi cảnh báo Telegram / email / webhook | Cảnh báo vẫn ghi `alerts.log` và hiện trong app, chỉ không gửi ra ngoài |
+| Quét định kỳ tự động (trong app, `--agent --target`) | Quét tay; `--agent` vẫn chạy giám sát, nhận nhật ký, máy nhận |
+| Giám sát kết nối trên 5 mục | Chỉ kiểm tra 5 mục đầu; không thêm mục mới |
+| Máy nhận kiểm kê trên 10 máy trạm | Máy đã có vẫn cập nhật; máy mới bị từ chối (agent báo *cần kích hoạt Pro trên máy nhận*) |
+| Nhiều chi nhánh (chuyển tiếp lên máy nhận trung tâm) | Không chuyển tiếp; báo cáo vẫn lưu ở chi nhánh |
+| Bảng điều khiển web cho máy khác trong mạng (`--serve --bind`) | Chỉ xem trên chính máy này |
+
+**Kích hoạt:** **Giới thiệu › Kích hoạt Pro** (hoặc Cài đặt › Chung › Bản quyền Pro):
+
+- **Mã ngắn** `TNK-XXXX-XXXX-XXXX-XXXX` → **Kích hoạt** (cần Internet; máy chủ đếm số máy theo gói đã mua).
+- **Mã dài** `TNK1-…` hoặc **Mở file .lic…** – kích hoạt không cần mạng.
+- Máy không vào được Internet: bấm dòng *Máy không vào được Internet?* để mở trang kích hoạt (kèm mã máy) trên máy khác, nhận mã dài /
+  file .lic rồi mang sang. **Chép mã máy** để gửi khi cần hỗ trợ.
+- **Gỡ mã khỏi máy này** – mã online được trả lại một chỗ máy để dùng cho máy khác.
+- **Mua / gia hạn Pro** mở trang mua trên tinsoftware.net. Gói theo năm hết hạn thì tính năng PRO khoá lại; gói vĩnh viễn dùng mãi,
+  được cập nhật bản mới tới ngày ghi trên mã.
+
+Dòng lệnh: `--license` (tình trạng, mã thoát 2 khi khoá) · `--activate <mã | file.lic>` · `--deactivate`. Lệnh cần tính năng PRO
+khi đang khoá trả **mã thoát 4**. Kích hoạt / gỡ mã được ghi `audit.log`. Mã lưu ở `license.lic` trong thư mục dữ liệu (biến môi trường
+`TNK_LICENSE` = mã hoặc đường dẫn file – tiện cho máy chủ).

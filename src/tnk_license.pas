@@ -726,6 +726,13 @@ begin
     GHasLic := False;
     GLic := Default(TLicense);
     GTrialStart := 0;
+    { kiểm thử: TNK_PRO_TEST=locked giả lập đã hết dùng thử (chỉ khoá bớt, không mở thêm được gì) }
+    if SameText(Trim(SysUtils.GetEnvironmentVariable('TNK_PRO_TEST')), 'locked') then   {noi18n}
+    begin
+      GState := psTrialExpired;
+      GStateDone := True;
+      Exit(GState);
+    end;
     t := LoadLicenseText;
     if (t <> '') and ParseLicense(t, GLic, e) then
     begin

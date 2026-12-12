@@ -57,7 +57,8 @@ footer{margin-top:48px;padding-top:14px;border-top:1px solid var(--line);color:v
 <div class="wrap"><nav aria-label="Mục lục"><a href="#1-lệnh">1. Lệnh</a>
 <a href="#2-tùy-chọn-khi-quét">2. Tùy chọn khi quét</a>
 <a href="#3-ví-dụ">3. Ví dụ</a>
-<a href="#4-mã-thoát">4. Mã thoát</a></nav>
+<a href="#4-mã-thoát">4. Mã thoát</a>
+<a href="#5-docker--nas--máy-nhận-chạy-nền">5. Docker / NAS – máy nhận chạy nền</a></nav>
 <main><h1 id="tnetkit--bản-dòng-lệnh">tNetKit – Bản dòng lệnh</h1>
 <p><code>tNetKit-cli</code> (Windows: <code>tNetKit-cli.exe</code> cạnh <code>tNetKit.exe</code>; Linux: <code>tnkcli</code>) chạy không mở cửa sổ: dùng cho máy chủ, lịch quét định kỳ (cron, Task Scheduler), hoặc ghép vào script. Dữ liệu (kho thiết bị, lịch sử, nhật ký) dùng chung với bản giao diện.</p>
 <blockquote class="warn"><p>⚠️ Chỉ quét mạng bạn quản lý hoặc được cho phép bằng văn bản. Địa chỉ công cộng bị chặn (mã thoát 3) trừ khi thêm <code>--allow-public</code> hoặc đã cho phép trong Cài đặt. Mọi lần quét được ghi vào <code>audit.log</code>.</p></blockquote>
@@ -70,6 +71,7 @@ footer{margin-top:48px;padding-top:14px;border-top:1px solid var(--line);color:v
 <tr><td><code>--subnet &lt;ip/prefix&gt;</code></td><td>Máy tính subnet</td></tr>
 <tr><td><code>--wol &lt;MAC&gt; [--bcast ip]</code></td><td>Gửi gói Wake-on-LAN</td></tr>
 <tr><td><code>--vendor &lt;MAC&gt;</code></td><td>Tra nhà sản xuất theo MAC</td></tr>
+<tr><td><code>--mac-info &quot;&lt;MAC, tiền tố hoặc cả bảng arp -a&gt;&quot;</code></td><td>Tra MAC chi tiết: các dạng viết, hãng, MAC ngẫu nhiên / máy ảo / multicast, có trong lần quét / Kho thiết bị không (mã thoát 2 khi không thấy MAC nào)</td></tr>
 <tr><td><code>--history</code></td><td>Các lần quét đã lưu</td></tr>
 <tr><td><code>--diff</code></td><td>So sánh 2 lần quét gần nhất cùng dải</td></tr>
 <tr><td><code>--inventory</code></td><td>Kho thiết bị</td></tr>
@@ -122,6 +124,28 @@ footer{margin-top:48px;padding-top:14px;border-top:1px solid var(--line);color:v
 <tr><td><code>--send-trap &lt;máy[:cổng]&gt; [--community &lt;chuỗi&gt;] [--msg &lt;chữ&gt;]</code></td><td>Gửi một SNMP trap v2c thử – theo phạm vi được phép</td></tr>
 </tbody></table></div>
 <p><code>--agent</code> cũng tự chạy bộ nhận khi đã bật trong Cài đặt. Máy chủ MCP có thêm công cụ chỉ đọc <code>device_logs</code> (lọc theo chữ, IP nguồn, mức, số ngày).</p>
+<p><strong>Máy trạm (agent kiểm kê)</strong> – hướng dẫn sử dụng mục 20</p>
+<div class="tbl"><table><thead><tr><th>Lệnh</th><th>Việc làm</th></tr></thead><tbody>
+<tr><td><code>--inv-collect [--json]</code></td><td>Xem thông tin agent sẽ gửi từ máy này (không gửi gì)</td></tr>
+<tr><td><code>--inv-push [--server &lt;máy[:cổng]&gt;] [--token &lt;mã&gt;] [--site &lt;tên&gt;]</code></td><td>Thu thập và gửi một lần (mặc định đọc GPO › registry › <code>agent.json</code>)</td></tr>
+<tr><td><code>--inv-agent [--now]</code></td><td>Gửi định kỳ (chạy nền, chu kỳ ±10%, lỗi thì thử lại sau 15 → 120 phút); Ctrl+C dừng</td></tr>
+<tr><td><code>--inv-service</code></td><td>Chạy như dịch vụ Windows (do MSI / <code>install-agent.ps1</code> cài – không chạy tay)</td></tr>
+<tr><td><code>--collector [--port 8770] [--bind ip]</code></td><td>Máy nhận: nhận báo cáo từ agent, in sự kiện; tự tạo mã đăng ký nếu chưa có</td></tr>
+<tr><td><code>--inv-token [--new]</code></td><td>Xem / tạo lại mã đăng ký của máy nhận</td></tr>
+<tr><td><code>--endpoints [--site &lt;tên&gt;] [--json]</code></td><td>Danh sách máy trạm đã báo cáo</td></tr>
+<tr><td><code>--endpoint &lt;tên\|id\|ip&gt; [--json]</code></td><td>Kiểm kê đầy đủ + tình trạng + thay đổi của một máy</td></tr>
+<tr><td><code>--endpoint-changes [n]</code></td><td>Thay đổi gần đây của mọi máy (mặc định 50)</td></tr>
+<tr><td><code>--shares [--site &lt;tên&gt;] [--csv &lt;tệp&gt;] [--tfa [--page perm\|files]]</code></td><td>Thư mục chia sẻ SMB máy trạm báo về (<code>\\máy\chia sẻ</code>); <code>--csv</code> cho tFolderAudit (<code>tFolderAudit-cli --import-sources &lt;tệp&gt;</code>); <code>--tfa</code> mở tFolderAudit quét chung một cây (mã 2 khi chưa có tFolderAudit)</td></tr>
+<tr><td><code>--inv-kit &lt;thư mục&gt; [--server … --token … --site … --interval …] [--exe &lt;tệp&gt;]</code></td><td>Tạo bộ triển khai: MSI (wxs + build-msi), PowerShell, mẫu GPO (ADMX / ADML), systemd</td></tr>
+</tbody></table></div>
+<p>Mã thoát <code>--inv-push</code>: 0 đã gửi · 1 lỗi. <code>--agent</code> cũng tự chạy máy nhận khi đã bật trong Cài đặt; <code>--serve</code> có trang <code>/endpoints</code> và <code>/api/endpoints</code>. Máy chủ MCP có thêm công cụ chỉ đọc <code>endpoints</code> (lọc theo tên, chi nhánh; kèm thay đổi).</p>
+<p><strong>Bản quyền Pro</strong> (dùng thử 30 ngày từ lần chạy đầu – Hướng dẫn sử dụng mục 21):</p>
+<div class="tbl"><table><thead><tr><th>Lệnh</th><th>Việc làm</th></tr></thead><tbody>
+<tr><td><code>--license</code> \| <code>--machine-id</code></td><td>Tình trạng Pro, tổ chức, hạn, danh sách tính năng PRO, mã máy (mã thoát 2 khi đang khoá)</td></tr>
+<tr><td><code>--activate &lt;mã \| file.lic&gt;</code></td><td>Kích hoạt: mã ngắn <code>TNK-XXXX-XXXX-XXXX-XXXX</code> (online) hoặc mã dài <code>TNK1-…</code> / file <code>.lic</code> (không cần mạng)</td></tr>
+<tr><td><code>--deactivate</code></td><td>Gỡ mã khỏi máy này (mã online: trả lại một chỗ máy)</td></tr>
+</tbody></table></div>
+<p>Khi khoá: <code>--scan --alert</code> / <code>--test-alert</code> không gửi ra ngoài, <code>--agent --target</code> bỏ quét định kỳ, <code>--monitor add</code> mục thứ 6, <code>--serve --bind &lt;ip mạng&gt;</code> trả mã thoát 4; máy nhận từ chối máy trạm thứ 11 (HTTP 402).</p>
 <h2 id="2-tùy-chọn-khi-quét">2. Tùy chọn khi quét</h2>
 <div class="tbl"><table><thead><tr><th>Tùy chọn</th><th>Ý nghĩa</th></tr></thead><tbody>
 <tr><td><code>--port-list quick\|common\|all\|none\|&lt;danh sách&gt;</code></td><td>Cổng quét trên mỗi máy (mặc định <code>quick</code>)</td></tr>
@@ -152,7 +176,15 @@ tNetKit-cli --agent --serve --target 192.168.1.0/24 --every 60</code></pre>
 <tr><td>1</td><td>Lỗi khác (không có trả lời, không kiểm tra được bản mới, gửi cảnh báo lỗi, <code>--monitor check</code> có mục mất kết nối…)</td></tr>
 <tr><td>2</td><td>Tham số sai / không tìm thấy máy · <code>--doctor</code> có bước lỗi</td></tr>
 <tr><td>3</td><td>Bị chặn vì ngoài phạm vi được phép</td></tr>
+<tr><td>4</td><td>Cần tính năng PRO (hết dùng thử, chưa kích hoạt) – xem <code>--license</code></td></tr>
 </tbody></table></div>
+<h2 id="5-docker--nas--máy-nhận-chạy-nền">5. Docker / NAS – máy nhận chạy nền</h2>
+<p><code>Dockerfile</code> + <code>docker-compose.yml</code> ở thư mục gốc mã nguồn (cùng cách bản máy chủ tFolderAudit): chạy <code>tNetKit-cli --agent --with-collector --with-logs</code> = máy nhận kiểm kê máy trạm (TCP 8770) + bộ nhận syslog / SNMP trap + giám sát + cảnh báo, không cần mở giao diện. <code>--with-collector</code> / <code>--with-logs</code> chỉ bật cho lần chạy đó (không đổi Cài đặt); lần đầu tự tạo mã đăng ký.</p>
+<pre><code>docker compose up -d                                  # Synology: Container Manager › Project › Create
+docker compose exec tnetkit tnetkit --inv-token       # mã đăng ký cho agent máy trạm (--server &lt;IP NAS&gt;:8770)
+docker compose exec tnetkit tnetkit --endpoints       # máy trạm đã báo cáo
+docker compose exec tnetkit tnetkit --shares --csv /data/chia-se.csv   # chia sẻ cho tFolderAudit</code></pre>
+<p>Dữ liệu ở <code>./data</code> (cài đặt, mã đăng ký, <code>endpoints/</code>, <code>logs/</code>, <code>audit.log</code>). Cổng: 8770/tcp, syslog 514 → 1514 (UDP / TCP), trap 162 → 1162 (UDP) – thiết bị gửi tới IP của NAS. Cấu hình cảnh báo (Telegram / email / webhook – PRO): chép <code>settings.json</code> từ bản máy tính vào <code>./data</code> hoặc sửa tay rồi khởi động lại container. Quét dải mạng định kỳ (PRO) cần thấy mạng LAN thật: <code>network_mode: host</code> và thêm <code>--target 192.168.1.0/24 --every 60</code>. Bảng điều khiển web <code>--serve --bind 0.0.0.0</code> cho máy khác xem là PRO.</p>
 <footer>Phát triển bởi <b><span class="tin">tin</span><span class="sw">software</span></b> ·
 <a href="https://tinsoftware.net" class="ext" target="_blank">tinsoftware.net</a> · tinsoftware89@gmail.com</footer>
 </main></div><button class="top" title="↑">↑</button>
