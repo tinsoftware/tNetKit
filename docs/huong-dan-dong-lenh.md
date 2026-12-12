@@ -57,6 +57,17 @@ Scheduler), hoặc ghép vào script. Dữ liệu (kho thiết bị, lịch sử
 | `--snmp <máy> [--community public]` | Đọc thông tin hệ thống SNMP v2c (theo phạm vi được phép) |
 | `--audit [--target <dải>]` | Kiểm tra an toàn chỉ đọc trên lần quét gần nhất |
 
+**Máy này & tổng quan mạng** (chỉ đọc, không cần quyền quản trị)
+
+| Lệnh | Việc làm |
+|---|---|
+| `--host-info [--json]` | Thông tin máy này: card mạng (tốc độ, Wi-Fi, driver), DNS, route, hồ sơ mạng, tường lửa, proxy, VPN, chia sẻ |
+| `--doctor [--offline] [--report <file.html>]` | Chẩn đoán mạng từng lớp (card → IP/DHCP → gateway → DNS → Internet → captive portal → IP công cộng); `--offline` chỉ kiểm tra nội bộ; mã thoát 2 khi có bước lỗi |
+| `--connections [--all]` | Kết nối mạng theo chương trình (mặc định chỉ TCP đang kết nối / đang nghe và UDP; `--all` thêm kết nối đang đóng như TIME_WAIT) |
+| `--net-summary [--online] [--json]` | Tổng quan mạng từ lần quét gần nhất: subnet, router (UPnP), DHCP, DNS, NAT / CGNAT, VPN, tường lửa, IPv6, dịch vụ rủi ro + đề xuất; `--online` hỏi thêm IP công cộng |
+
+Máy chủ MCP (`--mcp`) có thêm 4 công cụ chỉ đọc: `host_info`, `diagnose_network`, `connections`, `net_summary`.
+
 ## 2. Tùy chọn khi quét
 
 | Tùy chọn | Ý nghĩa |
@@ -98,5 +109,5 @@ Quét định kỳ mỗi sáng 7:30 (Linux, cron):
 |---|---|
 | 0 | Thành công |
 | 1 | Lỗi khác (không có trả lời, không kiểm tra được bản mới, gửi cảnh báo lỗi, `--monitor check` có mục mất kết nối…) |
-| 2 | Tham số sai / không tìm thấy máy |
+| 2 | Tham số sai / không tìm thấy máy · `--doctor` có bước lỗi |
 | 3 | Bị chặn vì ngoài phạm vi được phép |

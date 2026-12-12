@@ -134,6 +134,11 @@ type
     procedure Fill;
   end;
 
+{ nút trên thanh công cụ (cao 34, top 8) · bảng dạng báo cáo (alClient, khung viền) – dùng chung cho thẻ khác }
+function MkBtn(AOwner: TComponent; P: TWinControl; const Cap, AIcon: string; K: TBtnKind; X: Integer;
+  Ev: TNotifyEvent): TTnkButton;
+function MkLv(AOwner: TComponent; P: TWinControl; const Cols: array of string; const W: array of Integer): TListView;
+
 { markdown gọn về lần quét (+ thay đổi, phát hiện an toàn) để dán cho trợ lý AI }
 function AiSummary(const Devs: TDeviceArray; const Diff: TDiffArray; const F: TFindingArray; const Target: string;
   When: TDateTime): string;

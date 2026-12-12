@@ -48,8 +48,8 @@ Lần đầu mở, ô **Dải quét** đã điền sẵn dải mạng của máy
 
 - **Thanh đầu** (góc phải): Ngôn ngữ · Cỡ chữ · Hướng dẫn (F1) · Giới thiệu · Cài đặt. Khi có bản mới, nút **Có bản mới** hiện
   ở đầu dãy nút.
-- **Thanh quét:** ô **Dải quét**, ô **Cổng**, nút **QUÉT** (bấm lần nữa để dừng), **Xuất báo cáo**, nút **Card mạng**.
-- **Hàng thẻ:** Quét mạng · Kho thiết bị · Sơ đồ mạng · Giám sát · An toàn · Công cụ · Lịch sử · Cài đặt.
+- **Thanh quét:** ô **Dải quét**, ô **Cổng**, nút **QUÉT** (bấm lần nữa để dừng), **Xuất báo cáo**, nút **Card mạng** (mở thẻ **Máy này**, mục 18).
+- **Hàng thẻ:** Quét mạng · Kho thiết bị · Sơ đồ mạng · Giám sát · An toàn · Máy này · Công cụ · Lịch sử · Cài đặt.
 - **Thanh trạng thái** (dưới cùng): trạng thái, thanh tiến độ khi đang quét.
 
 Phím tắt: **F5** quét · **Esc** dừng · **Ctrl+F** lọc · **F2** đặt tên thiết bị · **F1** hướng dẫn mục đang xem · **Ctrl+,** cài đặt.
@@ -71,6 +71,14 @@ lấy địa chỉ MAC (chỉ máy cùng mạng LAN) → hỏi tên NetBIOS (má
 
 Nhấp phải vào một thiết bị để: mở trang quản trị web, Remote Desktop, SSH, mở thư mục chia sẻ, quét cổng, ping liên tục, bật máy
 từ xa (Wake-on-LAN), đặt tên & ghi chú, sao chép IP / MAC / cả dòng.
+
+**Tổng quan mạng (sau khi quét):** quét xong, khung **Tổng quan mạng** hiện bên phải bảng (bấm nút **Tổng quan mạng** trên
+thanh để ẩn / hiện). Khung gom mọi điều tNetKit biết về mạng đang dùng: subnet & số thiết bị, card mạng đang ra mạng (tốc độ,
+song công, Wi-Fi), router / gateway (model qua UPnP, kết nối WAN, cổng quản trị), máy chủ DHCP, DNS (của router, công cộng hay
+nội bộ), NAT (NAT kép, CGNAT của nhà mạng), cổng mở ra Internet qua UPnP, tường lửa & hồ sơ mạng, VPN, IPv6 và dịch vụ cũ / rủi ro
+trong mạng. Phần **Phát hiện** xếp theo mức (Rủi ro · Cảnh báo · Thông tin); chọn một dòng để xem cách xử lý. Nút **Kiểm tra
+Internet** hỏi IP công cộng (api.ipify.org) để biết có NAT kép / CGNAT – chỉ chạy khi bạn bấm. **Sao chép** để dán cho đồng nghiệp
+hoặc trợ lý AI.
 
 ## 4. Đọc kết quả quét
 
@@ -108,7 +116,7 @@ gần nhất, cùng **tên, nhóm, ghi chú** bạn đặt.
   banner** để xem phiên bản dịch vụ (SSH, máy chủ web…).
 - **Máy tính subnet** – nhập `192.168.1.10/24` hoặc `10.0.0.1 255.255.0.0`: địa chỉ mạng, broadcast, dải máy, số máy.
 - **Wake-on-LAN** – bật máy tính từ xa bằng MAC. Máy cần cắm dây mạng và bật Wake-on-LAN trong BIOS.
-- **Card mạng** – IP, mặt nạ, gateway, MAC của các card mạng trên máy này.
+- **Card mạng** – đã chuyển sang thẻ **Máy này** (mục 18), kèm chẩn đoán, đặt IP / DNS, driver.
 - **Traceroute / MTR** – đường đi tới một máy qua từng router (chặng), MTR đo mất gói & độ trễ từng chặng qua nhiều vòng.
 - **Tra DNS** – bản ghi A, AAAA, MX, TXT, NS, CNAME, SOA, SRV, CAA (gõ IP để tra tên ngược); chọn máy chủ DNS riêng nếu cần.
 - **SSL/TLS** – chứng chỉ (ai cấp, hết hạn ngày nào, tên miền khớp chưa), phiên bản TLS. Từ thẻ Quét mạng: nhấp phải › Kiểm tra SSL/TLS.
@@ -179,7 +187,7 @@ Bấm **LƯU CÀI ĐẶT** để áp dụng. Đổi ngôn ngữ / cỡ chữ: ap
 
 ## 12. Xử lý sự cố
 
-- **Không thấy thiết bị nào:** kiểm tra đúng dải mạng (nút **Card mạng**); máy đang dùng VPN có thể đi sai đường; tăng thời gian chờ.
+- **Không thấy thiết bị nào:** kiểm tra đúng dải mạng (nút **Card mạng**, hoặc **Máy này › Tổng quan & chẩn đoán**); máy đang dùng VPN có thể đi sai đường; tăng thời gian chờ.
 - **Thiếu thiết bị biết chắc đang bật:** thiết bị chặn ping và đóng mọi cổng (điện thoại ngủ, máy bật tường lửa chặt) – trên
   Windows, thiết bị cùng mạng LAN vẫn được tìm qua ARP. Thử quét lại.
 - **Không có MAC:** thiết bị ở mạng khác (sau router) – đây là giới hạn của mạng, không phải lỗi.
@@ -283,3 +291,32 @@ Thẻ **Sơ đồ mạng** vẽ mạng của bạn thành sơ đồ thiết bị
 
 Mỗi sơ đồ là một tệp JSON trong thư mục `maps` của thư mục dữ liệu app (sơ đồ cũ `netmap.json` tự chuyển thành `maps/main.json`) –
 không gửi đi đâu. Bản web tNetKit cũng có danh sách sơ đồ và cùng bộ mẫu.
+
+## 18. Máy này
+
+Thẻ **Máy này** gom các việc trên chính máy tính đang chạy tNetKit, chia 6 trang (cột trái). Nút **Card mạng** trên thanh quét mở
+trang Card mạng. Mọi thao tác **đọc** không cần quyền quản trị; thao tác **thay đổi** cấu hình đều hỏi lại, hiện đúng lệnh sẽ chạy,
+rồi mới xin quyền (Windows: UAC; Linux: pkexec) – từng lần, không chạy app bằng quyền quản trị. Mỗi thao tác ghi `audit.log`.
+
+- **Tổng quan & chẩn đoán** – chẩn đoán từng lớp như kỹ thuật viên: card mạng (lớp vật lý / liên kết) → IP & DHCP → gateway →
+  DNS → Internet → trang đăng nhập Wi-Fi (captive portal) → IP công cộng. Sơ đồ đường đi *máy này → card → router → Internet →
+  dịch vụ* tô màu theo kết quả, kèm độ trễ. Chọn một bước để xem chi tiết và **cách xử lý**; bước có cách sửa an toàn hiện nút
+  (VD *Dùng DNS 1.1.1.1*, *Xin lại IP*). Tắt **Kiểm tra cả Internet** để chỉ kiểm tra trong mạng nội bộ. **Báo cáo** lưu trang HTML.
+- **Card mạng** – mọi card: trạng thái, tốc độ, song công, IP / gateway / DNS, MAC, Wi-Fi (SSID, băng tần, kênh, tín hiệu, chuẩn
+  bảo mật), driver; card đang ra Internet có dấu ★. Biểu đồ lưu lượng 90 giây. Nút **Đặt IP / DNS…**, **Tắt / Bật card**,
+  **Thao tác khác** (khởi động lại card, xin lại IP, xóa bộ nhớ đệm DNS, đổi hồ sơ Công cộng / Riêng tư, thuộc tính nâng cao,
+  đặt lại TCP/IP).
+- **Đặt IP / DNS** – *Tự động (DHCP)* hoặc *IP tĩnh* (IP, độ dài prefix, gateway); **Kiểm tra IP trùng** ping / ARP trước khi đặt.
+  DNS tự động hoặc chọn sẵn (Cloudflare, Google, Quad9, AdGuard…). Ô **Tự hoàn tác sau 60 giây** (khuyên dùng): áp dụng xong
+  bạn kiểm tra mạng rồi bấm **GIỮ THAY ĐỔI**; mất mạng hoặc không bấm thì cấu hình cũ tự quay lại (kiểu *commit confirmed* của
+  thiết bị mạng).
+- **Luồng mạng** – chương trình nào đang kết nối đi đâu: sơ đồ dải (7 chương trình → 7 đích nhiều nhất, còn lại gộp *Khác*) và
+  bảng kết nối (giao thức, địa chỉ, trạng thái, tiến trình). Độ dày dải = **số kết nối**, chưa phải lưu lượng byte.
+- **Chia sẻ** – thư mục chia sẻ của máy và quyền (cảnh báo *Everyone – Full*), ổ mạng đã ánh xạ, SMBv1 / ký số / mã hóa SMB,
+  khám phá mạng theo hồ sơ. Nút bật tìm thiết bị & chia sẻ, xem phiên SMB và tệp đang mở.
+- **Hồ sơ IP** – lưu nhiều cấu hình IP (công ty, nhà, thiết bị cần IP tĩnh) rồi áp dụng nhanh, cũng có tự hoàn tác.
+- **Driver** – phiên bản driver card mạng, lỗi thiết bị, link trang hãng; **Tìm trên Windows Update**, **Cài bản đã chọn**,
+  **Quét lại phần cứng**. Thứ tự nên làm: Windows Update → trang hãng máy → trang hãng chip; không tải driver từ trang lạ.
+
+> Các thao tác thay đổi hiện chạy bằng PowerShell trên Windows 10+; trên Linux dùng `nmcli` / `ip` khi có. Bản mẫu
+> (`TNK_DEMO=1`) chỉ hiện, không chạy lệnh nào.

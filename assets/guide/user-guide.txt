@@ -10,8 +10,8 @@ LI	Windows Defender or your antivirus may ask on the first scan because the app 
 P	On first run the **Range** box already holds your network (e.g. `192.168.1.0/24`). Press **SCAN**.
 H2	2-main-window	2. Main window
 LI	**Header** (right): Language · Text size · Guide (F1) · About · Settings. When an update exists, **Update available** appears first.
-LI	**Scan bar:** **Range**, **Ports**, **SCAN** (press again to stop), **Export report**, **Network adapters**.
-LI	**Tabs:** Scan · Inventory · Network map · Monitoring · Security · Tools · History · Settings.
+LI	**Scan bar:** **Range**, **Ports**, **SCAN** (press again to stop), **Export report**, **Network adapters** (opens the **This computer** tab, section 18).
+LI	**Tabs:** Scan · Inventory · Network map · Monitoring · Security · This computer · Tools · History · Settings.
 LI	**Status bar:** status text and progress while scanning.
 P	Shortcuts: **F5** scan · **Esc** stop · **Ctrl+F** filter · **F2** name a device · **F1** guide for the current tab · **Ctrl+,** settings.
 H2	3-scanning	3. Scanning
@@ -25,6 +25,7 @@ OL	3.	Press **SCAN** (F5). Devices appear as they are found. Press **STOP** (Esc
 P	Up to 65,536 addresses per scan. A /24 usually finishes in 5–15 seconds.
 P	**How devices are found:** ICMP ping → TCP connect to a few common ports (finds hosts that block ping) → ARP table for MAC addresses (same LAN only) → NetBIOS and DNS names → vendor lookup by MAC.
 P	Right-click a device to open its web admin page, Remote Desktop, SSH, its shared folders, scan its ports, ping it, wake it (Wake-on-LAN), name it, or copy IP / MAC / the whole row.
+P	**Network summary (after a scan):** when a scan finishes, the **Network summary** pane opens to the right of the table (the **Network summary** button shows / hides it). It gathers everything tNetKit knows about the current network: subnet and device count, the adapter in use (speed, duplex, Wi-Fi), router / gateway (model via UPnP, WAN connection, admin ports), DHCP server, DNS (router, public or internal), NAT (double NAT, carrier-grade NAT), ports opened to the Internet via UPnP, firewall and network profile, VPN, IPv6 and legacy / risky services on the network. **Findings** are ranked (Risk · Warning · Info); select one to see how to fix it. **Check Internet** asks for your public IP (api.ipify.org) to detect double NAT / CGNAT – only when you click. **Copy** to paste it for a colleague or an AI assistant.
 H2	4-reading-the-results	4. Reading the results
 TR	Column	Meaning
 TR	IP address	**Blue** = seen for the first time (not yet in the Inventory)
@@ -48,7 +49,7 @@ LI	**Ping** – continuous ping with loss and latency statistics; falls back to 
 LI	**Port scan** – one host with a custom list: `common`, `quick`, `all` or `22,80,443,8000-8100`. **Read banners** shows service versions.
 LI	**Subnet calculator** – `192.168.1.10/24` or `10.0.0.1 255.255.0.0`: network, broadcast, host range, host count.
 LI	**Wake-on-LAN** – power on a PC by MAC. It must be wired and have Wake-on-LAN enabled in BIOS.
-LI	**Network adapters** – IP, mask, gateway and MAC of this computer's adapters.
+LI	**Network adapters** – moved to the **This computer** tab (section 18), together with diagnosis, IP / DNS settings and drivers.
 LI	**Traceroute / MTR** – the path to a host router by router (hops); MTR measures loss and latency per hop over several rounds.
 LI	**DNS lookup** – A, AAAA, MX, TXT, NS, CNAME, SOA, SRV, CAA records (enter an IP for a reverse lookup); optional custom DNS server.
 LI	**SSL/TLS** – certificate (issuer, expiry, name match) and TLS version. From the Scan tab: right-click › Check SSL/TLS.
@@ -89,7 +90,7 @@ P	Organization, author and the chosen sections are remembered. Reports from the 
 H2	11-command-line	11. Command line
 P	`tNetKit-cli` (Linux: `tnkcli`) runs without a window – for servers and scheduled scans. See [huong-dan-dong-lenh.md](huong-dan-dong-lenh.md) or the **Command line** button in the Guide window.
 H2	12-troubleshooting	12. Troubleshooting
-LI	**No devices found:** check the range (**Network adapters** button); an active VPN may route traffic elsewhere; raise the timeout.
+LI	**No devices found:** check the range (**Network adapters** button, or **This computer › Overview & diagnosis**); an active VPN may route traffic elsewhere; raise the timeout.
 LI	**A device you know is on is missing:** it blocks ping and closes every port (sleeping phone, strict firewall) – on Windows, same-LAN devices are still found via ARP. Scan again.
 LI	**No MAC:** the device is behind a router – a network limitation, not a bug.
 LI	**Vendor is "Random MAC":** Wi-Fi privacy address. Name it in the Inventory.
@@ -137,3 +138,13 @@ LI2	*Medium:* Office + security cameras · Café / hotel – separate guest Wi-F
 LI2	*Complex:* Virtualised server room + cloud · Public servers (DMZ) · Head office + branch over VPN · Three-tier enterprise network (core – distribution – access).
 P	Templates contain only devices, links and role notes, **no IP addresses** – rename devices and set IPs for your network, or press **Update from last scan** to merge your real devices in.
 P	Each map is a JSON file in the `maps` folder of the app data folder (an older `netmap.json` moves to `maps/main.json` automatically) – it is never sent anywhere. The tNetKit web version has the same map list and templates.
+H2	18-this-computer	18. This computer
+P	The **This computer** tab gathers tasks on the PC running tNetKit, in 6 pages (left column). The **Network adapters** button on the scan bar opens the Adapters page. Every **read** needs no admin rights; every **change** asks first, shows the exact command, then requests elevation (Windows: UAC; Linux: pkexec) – per action, the app itself never runs as admin. Each action is written to `audit.log`.
+LI	**Overview & diagnosis** – layer-by-layer troubleshooting like a technician: adapter (physical / link) → IP & DHCP → gateway → DNS → Internet → captive portal → public IP. A path diagram *this computer → adapter → router → Internet → services* is colored by result with latency. Select a step to see details and **how to fix it**; steps with a safe fix show a button (e.g. *Use DNS 1.1.1.1*, *Renew IP*). Untick **Also check the Internet** to test the local network only. **Report** saves an HTML page.
+LI	**Adapters** – every adapter: status, speed, duplex, IP / gateway / DNS, MAC, Wi-Fi (SSID, band, channel, signal, security), driver; the adapter reaching the Internet is marked ★. A 90-second throughput graph. Buttons **Set IP / DNS…**, **Disable / Enable adapter**, **More actions** (restart adapter, renew IP, flush DNS cache, switch Public / Private profile, advanced properties, reset TCP/IP).
+LI	**Set IP / DNS** – *Automatic (DHCP)* or *Static IP* (IP, prefix length, gateway); **Check for IP conflict** pings / ARPs before applying. Automatic or preset DNS (Cloudflare, Google, Quad9, AdGuard…). **Auto-revert after 60 seconds** (recommended): after applying, test the network and click **KEEP CHANGES**; if the network drops or you do not click, the old settings come back (like *commit confirmed* on network gear).
+LI	**Network flows** – which program connects where: a band diagram (top 7 programs → top 7 destinations, the rest grouped as *Other*) and the connection table (protocol, addresses, state, process). Band width = **number of connections**, not bytes.
+LI	**Sharing** – this computer's shared folders and permissions (warns on *Everyone – Full*), mapped drives, SMBv1 / SMB signing / encryption, network discovery per profile. Buttons to turn on discovery & sharing and to list SMB sessions and open files.
+LI	**IP profiles** – save several IP configurations (office, home, a device needing a static IP) and apply them quickly, also with auto-revert.
+LI	**Driver** – adapter driver version, device errors, vendor page link; **Search Windows Update**, **Install selected**, **Rescan hardware**. Recommended order: Windows Update → PC maker's page → chip maker's page; never download drivers from unknown sites.
+Q	i	Change actions run through PowerShell on Windows 10+; on Linux `nmcli` / `ip` are used when present. The demo mode (`TNK_DEMO=1`) only shows, it runs no command.

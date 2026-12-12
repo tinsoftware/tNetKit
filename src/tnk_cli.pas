@@ -14,7 +14,7 @@ implementation
 uses
   {$IFDEF UNIX}BaseUnix,{$ENDIF} Classes, SysUtils, StrUtils, Math, tnk_brand, tnk_sys, tnk_i18n, tnk_types, tnk_net,
   tnk_sock, tnk_ports, tnk_scan, tnk_model, tnk_oui, tnk_update, tnk_watch, tnk_jobs, tnk_monitor, tnk_topo, tnk_mcp,
-  tnk_serve, tnk_clitools, tnk_report, tnk_maplib;
+  tnk_serve, tnk_clitools, tnk_hostcli, tnk_report, tnk_maplib;
 
 function HasOpt(const Name: string): Boolean;
 var
@@ -43,7 +43,7 @@ begin
     HasOpt('--version') or HasOpt('--help') or HasOpt('-h') or HasOpt('--check-update') or HasOpt('--mcp') or
     HasOpt('--mcp-config') or HasOpt('--test-alert') or HasOpt('--monitor') or HasOpt('--agent') or HasOpt('--serve') or
     HasOpt('--topology') or HasOpt('--export-inventory') or HasOpt('--import-inventory') or HasOpt('--serve-token') or
-    HasOpt('--alerts') or ExtraCliMode;
+    HasOpt('--alerts') or ExtraCliMode or HostCliMode;
 end;
 
 procedure Help;
@@ -73,6 +73,7 @@ begin
   WriteLn('  --topology <file.html> [--target <dải>]   ' + _('sơ đồ mạng từ lần quét gần nhất'));  {noi18n}
   WriteLn('  --export-inventory <file.csv> | --import-inventory <file.csv>  ' + _('xuất / nhập kho thiết bị'));  {noi18n}
   ExtraHelp;
+  HostHelp;
   WriteLn;
   WriteLn(_('Tùy chọn khi quét:'));
   WriteLn('  --port-list quick|common|all|22,80,443   ' + _('cổng cần quét (mặc định quick; none = không quét cổng)'));  {noi18n}
@@ -797,6 +798,8 @@ begin
     Result := CmdInvImport
   else if ExtraCliMode then
     Result := RunExtraCli
+  else if HostCliMode then
+    Result := RunHostCli
   else if HasOpt('--check-update') then
   begin
     u := CheckForUpdate;

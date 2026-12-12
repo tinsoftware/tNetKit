@@ -58,6 +58,10 @@ function SnmpBuildGet(ReqId: LongInt; const Community: string): RawByteString;
 function SnmpParseSystem(const Pkt: RawByteString; ReqId: LongInt; out Info: TSnmpSystem; out Err: string): Boolean;
 { 1/100 giây → "x ngày hh:mm" }
 function UptimeText(Ticks: Int64): string;
+{ GET HTTP/1.0 tới IP nội bộ ('' nếu lỗi / không phải 200) – dùng lại cho UPnP IGD (tnk_netinfo) }
+function HttpGet(const Url: string; TimeoutMs: Integer): string;
+function ParseHttpUrl(const Url: string; out Ip: TIPv4; out Port: Word; out HostPort, Path: string): Boolean;
+function XmlTag(const Xml, LowXml, Tag: string): string;
 
 implementation
 
