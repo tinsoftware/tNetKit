@@ -66,7 +66,7 @@ LI	**Đổi IP** – cùng MAC nhưng IP khác (DHCP cấp lại).
 LI	**Đổi cổng** – có cổng mới mở hoặc cổng cũ đóng.
 P	Nút **Mở kết quả** đưa lần quét đó về thẻ Quét mạng; **Báo cáo HTML** tạo báo cáo kèm phần thay đổi.
 H2	8-cài-đặt	8. Cài đặt
-LI	**Chung:** ngôn ngữ, cỡ chữ, ô giới thiệu app tinsoftware, tự kiểm tra bản mới, proxy.
+LI	**Chung:** ngôn ngữ, cỡ chữ, ô giới thiệu app tinsoftware, tự kiểm tra bản mới, proxy, **Bản quyền Pro** (xem mục 21).
 LI	**Quét:** số luồng (mặc định 64), thời gian chờ (mặc định 700 ms), tra tên DNS, hỏi tên NetBIOS, đọc banner, lưu lịch sử. Mạng Wi-Fi yếu nên giảm còn 32 luồng; quét qua VPN / chi nhánh xa nên tăng thời gian chờ lên 1500–3000 ms.
 LI	**Phạm vi & nhật ký:** xem mục 9.
 LI	**Cảnh báo & lịch quét:** xem mục 14.
@@ -184,3 +184,22 @@ P	**Danh sách máy trạm:** tên máy, chi nhánh, người dùng, hệ điề
 P	**Tình trạng & cảnh báo** (Cài đặt… › Cảnh báo, gửi qua kênh ở mục 14): ổ đĩa trống dưới N% (nghiêm trọng khi dưới 5%), lâu không cập nhật bản vá (N ngày), chờ khởi động lại, diệt virus tắt / mẫu cũ, tường lửa tắt, UAC tắt, SMBv1 bật, máy xách tay chưa BitLocker, **mất liên lạc** (không gửi quá N giờ). **Thay đổi** giữa hai lần gửi được ghi `endpoints/changes.jsonl`: thêm / bớt quản trị viên (thêm quản trị viên = nghiêm trọng), đổi RAM / CPU / model / số sê-ri, đổi hệ điều hành, cài / gỡ phần mềm (chỉ báo khi bật *Báo cả khi cài / gỡ phần mềm*), máy mới đăng ký.
 P	**Nhiều chi nhánh:** mỗi chi nhánh chạy một máy nhận, trong Cài đặt… điền **Tên chi nhánh**, **Máy nhận trung tâm** và **mã của trung tâm**. Máy nhận chi nhánh xử lý & cảnh báo tại chỗ rồi chuyển tiếp mọi báo cáo lên trung tâm (mất mạng thì giữ lại trong `endpoints/outbox/`, gửi lại mỗi phút). Trung tâm thấy mọi máy, lọc theo chi nhánh.
 P	**Xem trên web:** `--serve` có thêm trang **/endpoints** (nhóm theo chi nhánh, chỉ xem) và **/api/endpoints** (JSON); trợ lý AI đọc qua công cụ MCP `endpoints`. Bật / tắt máy nhận, tạo mã, lưu bộ cài, xoá máy được ghi `audit.log`.
+H2	21-bản-quyền-pro	21. Bản quyền Pro
+P	tNetKit dùng chung hệ bản quyền tKit với tFolderAudit, tVideoAuto. **Lần chạy đầu tự dùng thử Pro 30 ngày** – không cần đăng ký. Hết dùng thử, các tính năng PRO khoá lại, phần miễn phí vẫn dùng bình thường, dữ liệu không mất.
+P	**Luôn miễn phí:** quét mạng, kho thiết bị, sơ đồ mạng, mọi công cụ chẩn đoán, Tra MAC, Máy này, kiểm tra an toàn, nhật ký thiết bị, lịch sử & so sánh, báo cáo, MCP cho trợ lý AI, bảng điều khiển web xem trên chính máy này (127.0.0.1), máy nhận kiểm kê tới 10 máy trạm, giám sát kết nối tới 5 mục, bộ cài agent (MSI / GPO).
+P	**Tính năng PRO** (nhãn **· PRO** trên giao diện):
+TR	Tính năng	Bản miễn phí khi khoá
+TR	Gửi cảnh báo Telegram / email / webhook	Cảnh báo vẫn ghi `alerts.log` và hiện trong app, chỉ không gửi ra ngoài
+TR	Quét định kỳ tự động (trong app, `--agent --target`)	Quét tay; `--agent` vẫn chạy giám sát, nhận nhật ký, máy nhận
+TR	Giám sát kết nối trên 5 mục	Chỉ kiểm tra 5 mục đầu; không thêm mục mới
+TR	Máy nhận kiểm kê trên 10 máy trạm	Máy đã có vẫn cập nhật; máy mới bị từ chối (agent báo *cần kích hoạt Pro trên máy nhận*)
+TR	Nhiều chi nhánh (chuyển tiếp lên máy nhận trung tâm)	Không chuyển tiếp; báo cáo vẫn lưu ở chi nhánh
+TR	Bảng điều khiển web cho máy khác trong mạng (`--serve --bind`)	Chỉ xem trên chính máy này
+/T
+P	**Kích hoạt:** **Giới thiệu › Kích hoạt Pro** (hoặc Cài đặt › Chung › Bản quyền Pro):
+LI	**Mã ngắn** `TNK-XXXX-XXXX-XXXX-XXXX` → **Kích hoạt** (cần Internet; máy chủ đếm số máy theo gói đã mua).
+LI	**Mã dài** `TNK1-…` hoặc **Mở file .lic…** – kích hoạt không cần mạng.
+LI	Máy không vào được Internet: bấm dòng *Máy không vào được Internet?* để mở trang kích hoạt (kèm mã máy) trên máy khác, nhận mã dài / file .lic rồi mang sang. **Chép mã máy** để gửi khi cần hỗ trợ.
+LI	**Gỡ mã khỏi máy này** – mã online được trả lại một chỗ máy để dùng cho máy khác.
+LI	**Mua / gia hạn Pro** mở trang mua trên tinsoftware.net. Gói theo năm hết hạn thì tính năng PRO khoá lại; gói vĩnh viễn dùng mãi, được cập nhật bản mới tới ngày ghi trên mã.
+P	Dòng lệnh: `--license` (tình trạng, mã thoát 2 khi khoá) · `--activate <mã | file.lic>` · `--deactivate`. Lệnh cần tính năng PRO khi đang khoá trả **mã thoát 4**. Kích hoạt / gỡ mã được ghi `audit.log`. Mã lưu ở `license.lic` trong thư mục dữ liệu (biến môi trường `TNK_LICENSE` = mã hoặc đường dẫn file – tiện cho máy chủ).

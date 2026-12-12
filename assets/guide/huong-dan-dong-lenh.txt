@@ -77,6 +77,13 @@ TR	`--endpoint-changes [n]`	Thay đổi gần đây của mọi máy (mặc đ�
 TR	`--inv-kit <thư mục> [--server … --token … --site … --interval …] [--exe <tệp>]`	Tạo bộ triển khai: MSI (wxs + build-msi), PowerShell, mẫu GPO (ADMX / ADML), systemd
 /T
 P	Mã thoát `--inv-push`: 0 đã gửi · 1 lỗi. `--agent` cũng tự chạy máy nhận khi đã bật trong Cài đặt; `--serve` có trang `/endpoints` và `/api/endpoints`. Máy chủ MCP có thêm công cụ chỉ đọc `endpoints` (lọc theo tên, chi nhánh; kèm thay đổi).
+P	**Bản quyền Pro** (dùng thử 30 ngày từ lần chạy đầu – Hướng dẫn sử dụng mục 21):
+TR	Lệnh	Việc làm
+TR	`--license` | `--machine-id`	Tình trạng Pro, tổ chức, hạn, danh sách tính năng PRO, mã máy (mã thoát 2 khi đang khoá)
+TR	`--activate <mã | file.lic>`	Kích hoạt: mã ngắn `TNK-XXXX-XXXX-XXXX-XXXX` (online) hoặc mã dài `TNK1-…` / file `.lic` (không cần mạng)
+TR	`--deactivate`	Gỡ mã khỏi máy này (mã online: trả lại một chỗ máy)
+/T
+P	Khi khoá: `--scan --alert` / `--test-alert` không gửi ra ngoài, `--agent --target` bỏ quét định kỳ, `--monitor add` mục thứ 6, `--serve --bind <ip mạng>` trả mã thoát 4; máy nhận từ chối máy trạm thứ 11 (HTTP 402).
 H2	2-tùy-chọn-khi-quét	2. Tùy chọn khi quét
 TR	Tùy chọn	Ý nghĩa
 TR	`--port-list quick|common|all|none|<danh sách>`	Cổng quét trên mỗi máy (mặc định `quick`)
@@ -109,4 +116,5 @@ TR	0	Thành công
 TR	1	Lỗi khác (không có trả lời, không kiểm tra được bản mới, gửi cảnh báo lỗi, `--monitor check` có mục mất kết nối…)
 TR	2	Tham số sai / không tìm thấy máy · `--doctor` có bước lỗi
 TR	3	Bị chặn vì ngoài phạm vi được phép
+TR	4	Cần tính năng PRO (hết dùng thử, chưa kích hoạt) – xem `--license`
 /T

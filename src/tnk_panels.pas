@@ -146,7 +146,7 @@ function AiSummary(const Devs: TDeviceArray; const Diff: TDiffArray; const F: TF
 implementation
 
 uses
-  tnk_brand, tnk_i18n, tnk_net, tnk_dns, tnk_discover, tnk_trace, tnk_tls, tnk_webtools, tnk_report;
+  tnk_brand, tnk_i18n, tnk_net, tnk_dns, tnk_discover, tnk_trace, tnk_tls, tnk_webtools, tnk_report, tnk_pro, tnk_proform;
 
 { ---------- TBgTask ---------- }
 
@@ -680,6 +680,11 @@ begin
   if not ParseMonTarget(Target, k, h, p, u) then
   begin
     MessageDlg(AppName, _('Mục tiêu: tên máy / IP (ping), máy:cổng (TCP) hoặc http(s)://…'), mtWarning, [mbOK], 0);
+    Exit;
+  end;
+  if MonitorLimitReached then
+  begin
+    ProLockedDlg(pfMonitors);
     Exit;
   end;
   t := TMonTarget.Create;

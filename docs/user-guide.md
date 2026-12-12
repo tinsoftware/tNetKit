@@ -35,6 +35,7 @@ Product page: https://tinsoftware.net/app/tnetkit · Support: tinsoftware89@gmai
 18. [This computer](#18-this-computer)
 19. [Device logs (syslog / SNMP trap)](#19-device-logs-syslog--snmp-trap)
 20. [Endpoints (inventory agent)](#20-endpoints-inventory-agent)
+21. [Pro license](#21-pro-license)
 
 ## 1. Install & first run
 
@@ -147,7 +148,7 @@ range**:
 
 ## 8. Settings
 
-- **General:** language, text size, tinsoftware app promo, automatic update check, proxy.
+- **General:** language, text size, tinsoftware app promo, automatic update check, proxy, **Pro license** (see section 21).
 - **Scan:** threads (default 64), timeout (default 700 ms), DNS names, NetBIOS names, banners, save history. Weak Wi-Fi: use 32
   threads; VPN / remote branches: raise the timeout to 1500–3000 ms.
 - **Scope & audit:** see section 9.
@@ -445,3 +446,37 @@ the link is down, retried every minute). The central collector sees every comput
 it through the MCP tool `endpoints`. Starting / stopping the collector, creating a token, saving a kit and removing computers are
 written to `audit.log`.
 
+
+## 21. Pro license
+
+tNetKit shares the tKit license system with tFolderAudit and tVideoAuto. **The first run starts a 30-day Pro trial** – no sign-up.
+When the trial ends, PRO features lock; the free part keeps working and no data is lost.
+
+**Always free:** network scan, device inventory, network map, all diagnostic tools, MAC lookup, This computer, security check,
+device logs, history & comparison, reports, MCP for AI assistants, the web dashboard on this computer (127.0.0.1), the inventory
+collector for up to 10 endpoints, connection monitoring for up to 5 targets, agent installers (MSI / GPO).
+
+**PRO features** (marked **· PRO** in the app):
+
+| Feature | Free edition when locked |
+|---|---|
+| Send alerts via Telegram / email / webhook | Alerts are still written to `alerts.log` and shown in the app, just not sent out |
+| Scheduled automatic scans (in the app, `--agent --target`) | Manual scans; `--agent` still runs monitoring, log receiver, collector |
+| Connection monitoring beyond 5 targets | Only the first 5 targets are checked; no new targets |
+| Inventory collector beyond 10 endpoints | Existing endpoints keep reporting; new ones are rejected (the agent says *activate Pro on the collector*) |
+| Multiple sites (relay to a central collector) | No relaying; reports stay at the site |
+| Web dashboard for other computers on the network (`--serve --bind`) | View on this computer only |
+
+**Activation:** **About › Activate Pro** (or Settings › General › Pro license):
+
+- **Short key** `TNK-XXXX-XXXX-XXXX-XXXX` → **Activate** (needs Internet; the server counts seats for your plan).
+- **Long code** `TNK1-…` or **Open .lic file…** – activates without Internet.
+- No Internet on this computer: click *No Internet on this computer?* to open the activation page (with the machine ID) on another
+  device, get a long code / .lic file and bring it over. **Copy machine ID** when you need support.
+- **Remove key from this computer** – an online key gives the seat back for another computer.
+- **Buy / renew Pro** opens the purchase page on tinsoftware.net. Annual plans lock PRO features when they expire; perpetual plans
+  keep working and get new versions up to the date on the key.
+
+Command line: `--license` (status, exit code 2 when locked) · `--activate <key | file.lic>` · `--deactivate`. Commands that need a
+PRO feature while locked return **exit code 4**. Activating / removing a key is written to `audit.log`. The key is stored in
+`license.lic` in the data folder (environment variable `TNK_LICENSE` = key or file path – handy on servers).

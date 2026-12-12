@@ -13,7 +13,8 @@ uses
   Clipbrd, Math, StrUtils, Process, tnk_field, tnk_ui, tnk_combo, tnk_menu, tnk_subnav, tnk_promo, tnk_brand,
   tnk_i18n, tnk_sys, tnk_net, tnk_sock, tnk_ports, tnk_scan, tnk_model, tnk_oui, tnk_update, tnk_guideform,
   tnk_dialogs, tnk_types, tnk_watch, tnk_monitor, tnk_jobs, tnk_topo, tnk_secaudit, tnk_panels, tnk_mcp, tnk_serve,
-  tnk_netmap, tnk_mapview, tnk_exportform, tnk_report, tnk_admin, tnk_hostview, tnk_netview, tnk_logview, tnk_invview;
+  tnk_netmap, tnk_mapview, tnk_exportform, tnk_report, tnk_admin, tnk_hostview, tnk_netview, tnk_logview, tnk_invview,
+  tnk_license, tnk_pro, tnk_proform;
 
 type
   { TUpdTask – kiểm tra / tải bản mới }
@@ -113,7 +114,7 @@ type
     // Cài đặt
     SetNav: TTnkSubNav;
     CLang, CZoom: TTnkCombo;
-    LblUpd, LblClean: TLabel;
+    LblUpd, LblClean, LblPro: TLabel;
     XPromo, XAutoUpd, XAutoInst, XResolve, XNetBios, XBanners, XSaveHist, XAllowPublic: TCheckBox;
     SThreads, STimeout: TTnkSpin;
     EProxy, EExtraScope: TEdit;
@@ -232,6 +233,7 @@ type
     procedure RestartToUpdate;
     function AutoUpdDue: Boolean;
     procedure SCheckUpdate(Sender: TObject);
+    procedure SProActivate(Sender: TObject);
     procedure SCleanUpdates(Sender: TObject);
     procedure ShowLeftovers;
     procedure AskRelaunch;
@@ -1176,6 +1178,11 @@ begin
   UpdRow(_('Dọn dẹp bản cũ'), 'trash-2', @SCleanUpdates, LblClean);
   ShowLeftovers;
   EProxy := Ed(_('Proxy (khi kiểm tra bản mới)'), _('VD http://proxy.congty.vn:3128 – để trống nếu không dùng.'));
+  Sec(_('Bản quyền Pro'));
+  Note(_('Quét, kho thiết bị, sơ đồ, công cụ chẩn đoán luôn miễn phí. Pro: gửi cảnh báo, quét định kỳ, giám sát nhiều mục, nhiều máy trạm / chi nhánh, bảng điều khiển web trong mạng.'));
+  UpdRow(_('Kích hoạt Pro'), 'key', @SProActivate, LblPro);
+  LblPro.Caption := ProStatusText;
+  LblPro.Font.Color := ProStateColor;
 
   Page(_('Quét'), 'radar');
   Sec(_('Tốc độ'));
@@ -1233,6 +1240,7 @@ begin
 
   Page(_('Cảnh báo & lịch quét'), 'bell');
   Sec(_('Gửi cảnh báo khi'));
+  Note(_('Nhật ký cảnh báo trong app luôn miễn phí; gửi ra Telegram / email / webhook là tính năng PRO.'));
   XAlertOn := Cb(_('Bật cảnh báo'), _('Ghi vào nhật ký cảnh báo và gửi qua các kênh bên dưới (nếu đã điền).'));
   XAlertNew := Cb(_('Thiết bị lạ (lần đầu thấy, chưa duyệt)'));
   XAlertArp := Cb(_('MAC router thay đổi / nghi giả mạo ARP / một MAC nhiều IP'));
@@ -1284,7 +1292,7 @@ begin
   b.OnClick := @TestAlertClick;
   Inc(y, S(44));
   Sec(_('Quét định kỳ'));
-  XSchedOn := Cb(_('Tự quét định kỳ khi app đang mở'),
+  XSchedOn := Cb(_('Tự quét định kỳ khi app đang mở') + ProSuffix,
     _('Máy chủ / máy luôn bật: dùng dòng lệnh tNetKit-cli --agent (chạy nền, không cần mở cửa sổ) – xem Hướng dẫn dòng lệnh.'));
   ESchedTarget := Ed(_('Dải quét'), _('Trống = dải đang chọn trên thanh quét.'));
   SSchedEvery := Sp(_('Mỗi (phút)'), 5, 1440);
@@ -2679,6 +2687,11 @@ var
   err: string;
   t: TIpArray;
 begin
+  if XSchedOn.Checked and not Store.Settings.SchedOn and not ProAllowed(pfSchedule) then
+  begin
+    XSchedOn.Checked := False;
+    ProLockedDlg(pfSchedule);
+  end;
   if (Trim(EExtraScope.Text) <> '') and not ParseTargets(EExtraScope.Text, t, err) then
   begin
     MessageDlg(AppName, _('Không hiểu dải / cổng: ') + err, mtWarning, [mbOK], 0);
@@ -3022,6 +3035,13 @@ begin
         SetUpdButton('');
       end;
   end;
+end;
+
+procedure TMainForm.SProActivate(Sender: TObject);
+begin
+  ShowProActivate(Self);
+  LblPro.Caption := ProStatusText;
+  LblPro.Font.Color := ProStateColor;
 end;
 
 procedure TMainForm.SCheckUpdate(Sender: TObject);
@@ -3475,6 +3495,12 @@ begin
   end;
   if not Store.Settings.SchedOn or (FScanner <> nil) or (Now < FNextSched) then
     Exit;
+  if not ProAllowed(pfSchedule) then
+  begin
+    SetStatus(ProLockedMsg(pfSchedule));
+    FNextSched := Now + 1;   // nhắc lại sau 1 ngày
+    Exit;
+  end;
   tg := Trim(Store.Settings.SchedTarget);
   if tg = '' then
     tg := Trim(CTarget.Text);
@@ -3512,7 +3538,9 @@ begin
     finally
       Screen.Cursor := crDefault;
     end;
-    if ok then
+    if not ok and not ProAllowed(pfAlerts) then
+      ProLockedDlg(pfAlerts)
+    else if ok then
       MessageDlg(AppName, _('Đã gửi thử – kiểm tra tin nhắn / hộp thư.'), mtInformation, [mbOK], 0)
     else
       MessageDlg(AppName, _('Gửi không được: ') + err, mtWarning, [mbOK], 0);
@@ -3805,6 +3833,8 @@ begin
     LogPanel.ShowConfig
   else if v = 'invcfg' then
     InvPanel.ShowConfig
+  else if v = 'pro' then
+    ShowProActivate(Self)
   else if v = 'invkit' then
     InvPanel.ShowKit;
 end;

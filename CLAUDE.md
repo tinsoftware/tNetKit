@@ -80,7 +80,9 @@
 | `tnk_logview` | trang **Nhật ký thiết bị** trong thẻ Giám sát (`TDevLogPanel`: BẬT NHẬN, lọc, chi tiết + cách xử lý, mở cổng tường lửa, gửi thử) + hộp cài đặt `EditLogConfig` | có |
 | `tnk_invview` | trang **Máy trạm (agent)** trong thẻ Kho thiết bị (`TEndpointPanel`: BẬT NHẬN, lọc chữ / chi nhánh / tình trạng, chi tiết + thay đổi, mở cổng tường lửa `ActInvPort`), hộp Cài đặt máy nhận, hộp Bộ cài agent | có |
 | `tnk_panels` | thẻ Giám sát, An toàn, 6 trang công cụ mới, `TBgTask` (luồng nền công cụ / gửi cảnh báo) | có |
-| `tnk_update`, `tnk_license`, `tnk_ed25519`, `tnk_sha256` | tự cập nhật 3 nguồn; mã kích hoạt tKit (`TNK1-…`, chép tFolderAudit) | không |
+| `tnk_update`, `tnk_license`, `tnk_ed25519`, `tnk_sha256` | tự cập nhật 3 nguồn; mã kích hoạt tKit (`TNK-…` online / `TNK1-…` offline, chép tFolderAudit), dùng thử 30 ngày, `TNK_PRO_TEST=locked` giả lập hết dùng thử | không |
+| `tnk_pro` | **tính năng Pro**: `TProFeat` (gửi cảnh báo · quét định kỳ · giám sát > `FREE_MONITORS` · máy nhận > `FREE_ENDPOINTS` · nhiều chi nhánh · web cho máy khác), `ProAllowed`, `ProLockedMsg`, `ProSuffix`, `ProFeatList` | không |
+| `tnk_proform` | hộp **Kích hoạt Pro** (`ShowProActivate`), `ProLockedDlg(F)` (thông báo + nút Kích hoạt Pro…), `ProStateColor` | có |
 | `tnk_i18n`, `tnk_guide` | `_()` + bản dịch nhúng; Hướng dẫn nhúng `assets/tnk_guide.res` | không |
 | `tnk_ui`, `tnk_field`, `tnk_combo`, `tnk_menu`, `tnk_subnav`, `tnk_assets` | bộ giao diện tGKIT (chép tVideoAuto) | có |
 | `tnk_promo` | ô giới thiệu app tinsoftware ở thanh trạng thái (`SISTER_APPS`) | có |
@@ -96,6 +98,10 @@
 - **Agent kiểm kê** chỉ thu cấu hình máy (phần cứng, phần mềm, bản vá, bảo vệ, quản trị viên, chia sẻ) – **không** thêm thu phím gõ,
   ảnh màn hình, nội dung tệp, lịch sử duyệt web, mật khẩu, theo dõi người dùng. Giữ lời nhắc thông báo nhân viên (NĐ 13/2023, GDPR).
   Đổi định dạng gói (`SealReport`) thì tăng `v` và vẫn nhận bản cũ một thời gian. Không đổi `MSI_UPGRADE_CODE`.
+- **Pro** (cùng cách tFolderAudit / tVideoAuto – Hướng dẫn mục 21): chẩn đoán & quét một mạng **luôn miễn phí**; Pro = tự động hoá,
+  quy mô (nhiều máy trạm / chi nhánh), chia sẻ cho người khác. Chặn ở **lõi** (`SendAlerts`, `TMonitorThread`, `TInvServer`, `CmdAgent`)
+  để giao diện, dòng lệnh, dịch vụ cùng một luật; giao diện gọi `ProLockedDlg`, dòng lệnh in `ProLockedMsg` + mã thoát 4. Khoá chỉ
+  ngừng *thêm / gửi*, không xoá dữ liệu. Tính năng PRO mới: thêm `TProFeat` + `ProFeatName`, nhãn `ProSuffix`, hướng dẫn mục 21, e2e.
 - Thao tác thay đổi cấu hình máy (thẻ Máy này) đi qua `tnk_admin`: hỏi lại + hiện đúng lệnh, xin quyền từng lần, đổi IP / DNS có
   tự hoàn tác, ghi `audit.log`; bản mẫu `TNK_DEMO=1` không chạy lệnh nào. App không bao giờ tự chạy bằng quyền quản trị.
 
@@ -134,7 +140,7 @@
 - Ảnh giao diện: `TNK_DATA=<thư mục tạm> TNK_DEMO=1 TNK_TAB=0..8 xvfb-run ./bin/tNetKit` (0 Quét mạng · 1 Kho thiết bị · 2 Sơ đồ mạng · 3 Giám sát ·
   4 An toàn · 5 Máy này · 6 Công cụ · 7 Lịch sử · 8 Cài đặt); `TNK_TOOL=0..10` (trang Công cụ: Ping · Quét cổng · Subnet · WoL · Tra MAC (`TNK_MAC=<chữ>` tự tra) ·
   Traceroute/MTR · DNS · SSL/TLS · HTTP · WHOIS · Nhận diện), `TNK_HOSTPAGE=0..5` (trang Máy này: Tổng quan & chẩn đoán · Card mạng ·
-  Luồng mạng · Chia sẻ · Hồ sơ IP · Driver), `TNK_SETPAGE=0..4` (Chung · Quét · Phạm vi · Cảnh báo & lịch quét · Trợ lý AI & máy chủ), `TNK_MONPAGE=0..1` (thẻ Giám sát: Giám sát kết nối · Nhật ký thiết bị), `TNK_DEVPAGE=0..1` (thẻ Kho thiết bị: Thiết bị mạng · Máy trạm (agent)), `TNK_DLG=about|edit|update|restart|export|newmap|hostip|logcfg|invcfg|invkit` (`TNK_EXPORT=0..4` định dạng),
+  Luồng mạng · Chia sẻ · Hồ sơ IP · Driver), `TNK_SETPAGE=0..4` (Chung · Quét · Phạm vi · Cảnh báo & lịch quét · Trợ lý AI & máy chủ), `TNK_MONPAGE=0..1` (thẻ Giám sát: Giám sát kết nối · Nhật ký thiết bị), `TNK_DEVPAGE=0..1` (thẻ Kho thiết bị: Thiết bị mạng · Máy trạm (agent)), `TNK_DLG=about|edit|update|restart|export|newmap|hostip|logcfg|invcfg|invkit|pro` (`TNK_EXPORT=0..4` định dạng),
   `TNK_SCAN=<dải>` (tự quét khi mở). `TNK_DATA` cũng tắt tự kiểm tra cập nhật.
 - `Application.Scaled := False` (tnk.lpr): kích thước đã nhân DPI qua `S()`.
 - Tự cập nhật: `UpdateRepo` (`tinsoftware/tNetKit-releases`) → `UpdateRepo2` (`tinsoftware/tNetKit`) → `UpdateJsonUrl` (tinsoftware.net).

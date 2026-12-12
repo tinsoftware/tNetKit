@@ -14,7 +14,7 @@ implementation
 uses
   {$IFDEF UNIX}BaseUnix,{$ENDIF} Classes, SysUtils, StrUtils, Math, tnk_brand, tnk_sys, tnk_i18n, tnk_types, tnk_net,
   tnk_sock, tnk_ports, tnk_scan, tnk_model, tnk_oui, tnk_update, tnk_watch, tnk_jobs, tnk_monitor, tnk_topo, tnk_mcp,
-  tnk_serve, tnk_clitools, tnk_hostcli, tnk_logcli, tnk_logrecv, tnk_invcli, tnk_invsrv, tnk_report, tnk_maplib;
+  tnk_serve, tnk_clitools, tnk_hostcli, tnk_logcli, tnk_logrecv, tnk_invcli, tnk_invsrv, tnk_report, tnk_maplib, tnk_license, tnk_pro;
 
 function HasOpt(const Name: string): Boolean;
 var
@@ -43,7 +43,8 @@ begin
     HasOpt('--version') or HasOpt('--help') or HasOpt('-h') or HasOpt('--check-update') or HasOpt('--mcp') or
     HasOpt('--mcp-config') or HasOpt('--test-alert') or HasOpt('--monitor') or HasOpt('--agent') or HasOpt('--serve') or
     HasOpt('--topology') or HasOpt('--export-inventory') or HasOpt('--import-inventory') or HasOpt('--serve-token') or
-    HasOpt('--alerts') or ExtraCliMode or HostCliMode or LogCliMode or InvCliMode;
+    HasOpt('--alerts') or HasOpt('--license') or HasOpt('--machine-id') or HasOpt('--activate') or HasOpt('--deactivate') or
+    ExtraCliMode or HostCliMode or LogCliMode or InvCliMode;
 end;
 
 procedure Help;
@@ -77,6 +78,11 @@ begin
   HostHelp;
   LogHelp;
   InvHelp;
+  WriteLn;
+  WriteLn(_('Bản quyền Pro (dùng thử 30 ngày; mã thoát 4 = tính năng PRO đang khoá):'));
+  WriteLn('  --license | --machine-id                  ' + _('tình trạng Pro, tính năng PRO, mã máy'));  {noi18n}
+  WriteLn('  --activate <mã | file.lic>                ' + _('mã ngắn TNK-XXXX-… (online) hoặc mã dài TNK1-… / file .lic'));  {noi18n}
+  WriteLn('  --deactivate                              ' + _('gỡ mã khỏi máy này (mã online: trả lại 1 chỗ máy)'));  {noi18n}
   WriteLn;
   WriteLn(_('Tùy chọn khi quét:'));
   WriteLn('  --port-list quick|common|all|22,80,443   ' + _('cổng cần quét (mặc định quick; none = không quét cổng)'));  {noi18n}
@@ -304,6 +310,11 @@ begin
       WriteLn(_('Mục tiêu: tên máy / IP (ping), máy:cổng (TCP) hoặc http(s)://…'));
       Exit(2);
     end;
+    if MonitorLimitReached then
+    begin
+      WriteLn(ProLockedMsg(pfMonitors));
+      Exit(4);
+    end;
     t := TMonTarget.Create;
     t.Name := OptVal('--name', tgt);
     t.Host := h;
@@ -414,6 +425,74 @@ begin
   Result := True;
 end;
 
+{ --license: tình trạng Pro (mã thoát 0 = dùng được tính năng PRO, 2 = đang khoá) }
+function CmdLicense: Integer;
+var
+  lic: TLicense;
+begin
+  WriteLn(ProStatusText);
+  if CurrentLicense(lic) then
+  begin
+    WriteLn('  ' + _('Tổ chức:') + ' ' + lic.Org + ' · ' + Format(_('%d máy'), [lic.Seats]) + ' · ' + PlanName(lic.Plan) +
+      ' · ' + _('số mã') + ' ' + lic.Id);
+    if lic.Expires > 0 then
+      WriteLn('  ' + _('Hết hạn:') + ' ' + FormatDateTime('yyyy-mm-dd', lic.Expires));   {noi18n}
+    if lic.Updates > 0 then
+      WriteLn('  ' + _('Cập nhật tới:') + ' ' + FormatDateTime('yyyy-mm-dd', lic.Updates));   {noi18n}
+    WriteLn('  ' + IfThen(lic.Mid <> '', _('Kích hoạt online, gắn máy này'), _('Mã offline (không gắn máy)')));
+  end;
+  WriteLn(_('Mã máy:') + ' ' + MachineId + '  (' + MachineName + ')');
+  WriteLn(_('Tính năng PRO:'));
+  WriteLn(ProFeatList);
+  if ProAllowed(pfAlerts) then
+    Result := 0
+  else
+    Result := 2;
+end;
+
+function CmdActivate: Integer;
+var
+  v, err: string;
+  lic: TLicense;
+  ok: Boolean;
+begin
+  v := Trim(OptVal('--activate'));
+  if v = '' then
+  begin
+    WriteLn(_('Cách dùng: --activate <mã ngắn TNK-XXXX-XXXX-XXXX-XXXX | mã dài TNK1-… | file.lic>'));
+    Exit(2);
+  end;
+  if IsShortKey(v) then
+    ok := ActivateOnline(v, lic, err)
+  else
+    ok := InstallLicense(v, lic, err);
+  if not ok then
+  begin
+    WriteLn(_('Lỗi:') + ' ' + err);
+    Exit(1);
+  end;
+  AuditLog('license-activate', lic.Id);   {noi18n}
+  WriteLn(Format(_('Đã kích hoạt Pro cho %s. Cảm ơn bạn đã ủng hộ tinsoftware!'), [lic.Org]));
+  WriteLn(ProStatusText);
+  Result := 0;
+end;
+
+function CmdDeactivate: Integer;
+var
+  m: string;
+  ok: Boolean;
+begin
+  ok := RemoveLicense(m);
+  if m <> '' then
+    WriteLn(m);
+  AuditLog('license-remove', '');   {noi18n}
+  WriteLn(ProStatusText);
+  if ok then
+    Result := 0
+  else
+    Result := 1;
+end;
+
 { --serve: chỉ bảng điều khiển · --agent: lịch quét + giám sát + cảnh báo (+ --serve nếu kèm) }
 function CmdAgent(Serve, Agent: Boolean): Integer;
 var
@@ -435,6 +514,13 @@ begin
   logs := nil;
   inv := nil;
   lastLog := 0;
+  if Serve and (OptVal('--bind', '127.0.0.1') <> '127.0.0.1') and (OptVal('--bind', '') <> 'localhost') and
+    not ProAllowed(pfWebShare) then
+  begin
+    WriteLn(ProLockedMsg(pfWebShare));
+    WriteLn(_('Bỏ --bind để xem trên chính máy này (http://127.0.0.1) – miễn phí.'));
+    Exit(4);
+  end;
   if Serve and not StartServe(th) then
   begin
     th.Free;
@@ -442,6 +528,12 @@ begin
   end;
   target := OptVal('--scan-every-target', OptVal('--target', Store.Settings.SchedTarget));
   every := Max(5, StrToIntDef(OptVal('--every'), Store.Settings.SchedEvery));
+  if Agent and (target <> '') and not ProAllowed(pfSchedule) then
+  begin
+    WriteLn(ProLockedMsg(pfSchedule));
+    WriteLn(_('Chạy tiếp phần miễn phí (giám sát, nhận nhật ký, máy nhận kiểm kê) – không quét định kỳ.'));
+    target := '';
+  end;
   next := Now;
   if Agent then
   begin
@@ -875,6 +967,12 @@ begin
     WriteLn(ServeToken)
   else if HasOpt('--alerts') then
     Result := CmdAlerts
+  else if HasOpt('--license') or HasOpt('--machine-id') then
+    Result := CmdLicense
+  else if HasOpt('--activate') then
+    Result := CmdActivate
+  else if HasOpt('--deactivate') then
+    Result := CmdDeactivate
   else if HasOpt('--topology') then
     Result := CmdTopology
   else if HasOpt('--export-inventory') then

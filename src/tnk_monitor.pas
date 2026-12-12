@@ -104,6 +104,8 @@ function MonStateName(S: TMonState): string;
 { "192.168.1.1" → ping · "host:443" → TCP · "https://…" → HTTP }
 function ParseMonTarget(const S: string; out Kind: TMonKind; out Host: string; out Port: Word; out Url: string): Boolean;
 function NewMonId: string;
+{ bản miễn phí: đã đủ FREE_MONITORS mục (thêm nữa cần Pro) }
+function MonitorLimitReached: Boolean;
 
 var
   Monitors: TMonitorList;
@@ -111,7 +113,7 @@ var
 implementation
 
 uses
-  StrUtils, Math, fpjson, jsonparser, DateUtils, tnk_sys, tnk_net, tnk_sock, tnk_i18n, tnk_model;
+  StrUtils, Math, fpjson, jsonparser, DateUtils, tnk_sys, tnk_net, tnk_sock, tnk_i18n, tnk_model, tnk_pro;
 
 function MonKindName(K: TMonKind): string;
 begin
@@ -131,6 +133,11 @@ begin
   else
     Result := _('Chưa kiểm tra');
   end;
+end;
+
+function MonitorLimitReached: Boolean;
+begin
+  Result := (Monitors.Count >= FREE_MONITORS) and not ProAllowed(pfMonitors);
 end;
 
 function NewMonId: string;
@@ -692,24 +699,34 @@ end;
 
 procedure TMonitorThread.Execute;
 var
-  i: Integer;
+  i, n: Integer;
   due: string;
   now64: QWord;
+  pro: Boolean;
 begin
   while not Terminated do
   begin
     // lấy một mục đến hạn (kiểm tra lần lượt – mỗi lần ≤ 15 giây)
     due := '';
     now64 := GetTickCount64;
+    pro := ProAllowed(pfMonitors);
+    n := 0;
     FOwner.Lock;
     try
       for i := 0 to FOwner.Count - 1 do
-        if FOwner[i].Enabled and (FOwner[i].NextDue <= now64) then
+      begin
+        if not FOwner[i].Enabled then
+          Continue;
+        Inc(n);
+        if (not pro) and (n > FREE_MONITORS) then   // bản miễn phí: chỉ FREE_MONITORS mục đầu
+          Break;
+        if FOwner[i].NextDue <= now64 then
         begin
           due := FOwner[i].Id;
           FOwner[i].NextDue := now64 + QWord(FOwner[i].Interval) * 1000;   // tránh chọn lại khi đang kiểm tra
           Break;
         end;
+      end;
     finally
       FOwner.Unlock;
     end;

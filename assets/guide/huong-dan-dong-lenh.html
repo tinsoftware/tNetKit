@@ -137,6 +137,13 @@ footer{margin-top:48px;padding-top:14px;border-top:1px solid var(--line);color:v
 <tr><td><code>--inv-kit &lt;thư mục&gt; [--server … --token … --site … --interval …] [--exe &lt;tệp&gt;]</code></td><td>Tạo bộ triển khai: MSI (wxs + build-msi), PowerShell, mẫu GPO (ADMX / ADML), systemd</td></tr>
 </tbody></table></div>
 <p>Mã thoát <code>--inv-push</code>: 0 đã gửi · 1 lỗi. <code>--agent</code> cũng tự chạy máy nhận khi đã bật trong Cài đặt; <code>--serve</code> có trang <code>/endpoints</code> và <code>/api/endpoints</code>. Máy chủ MCP có thêm công cụ chỉ đọc <code>endpoints</code> (lọc theo tên, chi nhánh; kèm thay đổi).</p>
+<p><strong>Bản quyền Pro</strong> (dùng thử 30 ngày từ lần chạy đầu – Hướng dẫn sử dụng mục 21):</p>
+<div class="tbl"><table><thead><tr><th>Lệnh</th><th>Việc làm</th></tr></thead><tbody>
+<tr><td><code>--license</code> \| <code>--machine-id</code></td><td>Tình trạng Pro, tổ chức, hạn, danh sách tính năng PRO, mã máy (mã thoát 2 khi đang khoá)</td></tr>
+<tr><td><code>--activate &lt;mã \| file.lic&gt;</code></td><td>Kích hoạt: mã ngắn <code>TNK-XXXX-XXXX-XXXX-XXXX</code> (online) hoặc mã dài <code>TNK1-…</code> / file <code>.lic</code> (không cần mạng)</td></tr>
+<tr><td><code>--deactivate</code></td><td>Gỡ mã khỏi máy này (mã online: trả lại một chỗ máy)</td></tr>
+</tbody></table></div>
+<p>Khi khoá: <code>--scan --alert</code> / <code>--test-alert</code> không gửi ra ngoài, <code>--agent --target</code> bỏ quét định kỳ, <code>--monitor add</code> mục thứ 6, <code>--serve --bind &lt;ip mạng&gt;</code> trả mã thoát 4; máy nhận từ chối máy trạm thứ 11 (HTTP 402).</p>
 <h2 id="2-tùy-chọn-khi-quét">2. Tùy chọn khi quét</h2>
 <div class="tbl"><table><thead><tr><th>Tùy chọn</th><th>Ý nghĩa</th></tr></thead><tbody>
 <tr><td><code>--port-list quick\|common\|all\|none\|&lt;danh sách&gt;</code></td><td>Cổng quét trên mỗi máy (mặc định <code>quick</code>)</td></tr>
@@ -167,6 +174,7 @@ tNetKit-cli --agent --serve --target 192.168.1.0/24 --every 60</code></pre>
 <tr><td>1</td><td>Lỗi khác (không có trả lời, không kiểm tra được bản mới, gửi cảnh báo lỗi, <code>--monitor check</code> có mục mất kết nối…)</td></tr>
 <tr><td>2</td><td>Tham số sai / không tìm thấy máy · <code>--doctor</code> có bước lỗi</td></tr>
 <tr><td>3</td><td>Bị chặn vì ngoài phạm vi được phép</td></tr>
+<tr><td>4</td><td>Cần tính năng PRO (hết dùng thử, chưa kích hoạt) – xem <code>--license</code></td></tr>
 </tbody></table></div>
 <footer>Phát triển bởi <b><span class="tin">tin</span><span class="sw">software</span></b> ·
 <a href="https://tinsoftware.net" class="ext" target="_blank">tinsoftware.net</a> · tinsoftware89@gmail.com</footer>

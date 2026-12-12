@@ -1,0 +1,100 @@
+{ tNetKit – tính năng Pro (cùng cách tFolderAudit / tVideoAuto).
+  Mở khi: đã kích hoạt mã Pro còn hạn (tnk_license), hoặc đang trong 30 ngày dùng thử tính từ lần chạy đầu.
+  Nguyên tắc: chẩn đoán & quét cho một mạng luôn miễn phí; Pro = tự động hoá, nhiều máy / nhiều chi nhánh, chia sẻ cho người khác.
+  Không phụ thuộc LCL (dùng chung giao diện, dòng lệnh, dịch vụ). }
+unit tnk_pro;
+
+{$mode objfpc}{$H+}
+
+interface
+
+const
+  { phần miễn phí của tính năng có giới hạn }
+  FREE_MONITORS = 5;     // giám sát kết nối: số mục
+  FREE_ENDPOINTS = 10;   // máy nhận kiểm kê: số máy trạm
+
+type
+  TProFeat = (
+    pfAlerts,      // gửi cảnh báo ra ngoài: Telegram / email / webhook
+    pfSchedule,    // quét định kỳ tự động (trong app và --agent)
+    pfMonitors,    // giám sát kết nối quá FREE_MONITORS mục
+    pfEndpoints,   // máy nhận kiểm kê quá FREE_ENDPOINTS máy trạm
+    pfMultiSite,   // nhiều chi nhánh: chuyển tiếp lên máy nhận trung tâm
+    pfWebShare     // bảng điều khiển web mở cho máy khác trong mạng (127.0.0.1 luôn miễn phí)
+  );
+
+{ Được dùng tính năng F không (đã kích hoạt, hoặc còn dùng thử). TNK_PRO_TEST=locked: giả lập hết dùng thử (tnk_license). }
+function ProAllowed(F: TProFeat): Boolean;
+{ Đã kích hoạt bản Pro (mã kích hoạt còn hạn). }
+function ProUnlocked: Boolean;
+{ "<tên> là tính năng PRO. <tình trạng>. Kích hoạt: …" }
+function ProLockedMsg(F: TProFeat): string;
+{ Nhãn gắn cạnh tính năng Pro: "PRO" hoặc "PRO · dùng thử". }
+function ProTag: string;
+function ProFeatName(F: TProFeat): string;
+{ Nhãn ngắn để ghép vào chữ: " · PRO" }
+function ProSuffix: string;
+{ Danh sách tính năng PRO, mỗi mục một dòng "• …" (hộp Kích hoạt Pro, --license). }
+function ProFeatList: string;
+
+implementation
+
+uses
+  SysUtils, tnk_license, tnk_i18n;
+
+function ProUnlocked: Boolean;
+begin
+  Result := ProState = psLicensed;
+end;
+
+function ProAllowed(F: TProFeat): Boolean;
+begin
+  Result := ProState in [psLicensed, psTrial];
+end;
+
+function ProTag: string;
+begin
+  if ProState = psTrial then
+    Result := _('PRO · dùng thử')
+  else
+    Result := 'PRO';   {noi18n}
+end;
+
+function ProLockedMsg(F: TProFeat): string;
+begin
+  Result := Format(_('%s là tính năng PRO.'), [ProFeatName(F)]) + ' ' + ProUnlockHint;
+end;
+
+function ProSuffix: string;
+begin
+  Result := ' · PRO';   {noi18n}
+end;
+
+function ProFeatName(F: TProFeat): string;
+begin
+  case F of
+    pfAlerts: Result := _('Gửi cảnh báo Telegram / email / webhook');
+    pfSchedule: Result := _('Quét định kỳ tự động');
+    pfMonitors: Result := Format(_('Giám sát kết nối trên %d mục'), [FREE_MONITORS]);
+    pfEndpoints: Result := Format(_('Máy nhận kiểm kê trên %d máy trạm'), [FREE_ENDPOINTS]);
+    pfMultiSite: Result := _('Nhiều chi nhánh (chuyển tiếp lên máy nhận trung tâm)');
+    pfWebShare: Result := _('Bảng điều khiển web cho máy khác trong mạng');
+  else
+    Result := '';
+  end;
+end;
+
+function ProFeatList: string;
+var
+  f: TProFeat;
+begin
+  Result := '';
+  for f := Low(TProFeat) to High(TProFeat) do
+  begin
+    if Result <> '' then
+      Result := Result + LineEnding;
+    Result := Result + '• ' + ProFeatName(f);
+  end;
+end;
+
+end.

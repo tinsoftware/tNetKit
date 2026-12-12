@@ -225,5 +225,33 @@ if command -v wixl > /dev/null; then
 fi
 check "nhật ký kiểm toán inv-collector" "inv-collector" $TNK_DATA/audit.log
 
+echo "== Pro (dùng thử còn hạn / giả lập đã khoá TNK_PRO_TEST=locked)"
+$CLI --license > $T/o.txt; rc=$?
+[ $rc -eq 0 ] && ok "--license trong dùng thử (0)" || bad "--license dùng thử trả $rc"
+check "--license liệt kê tính năng PRO" "webhook" $T/o.txt
+L=$T/lock; mkdir -p $L/endpoints; cp $TNK_DATA/settings.json $L/
+SRC=$(ls $TNK_DATA/endpoints/*.json | head -1)
+for i in $(seq 1 10); do
+  python3 -c "import json,sys;d=json.load(open(sys.argv[1]));d['id']='fake%02d'%int(sys.argv[2]);json.dump(d,open(sys.argv[3],'w'))" \
+    "$SRC" $i "$L/endpoints/fake$(printf %02d $i).json"
+done
+TNK_PRO_TEST=locked TNK_DATA=$L $CLI --license > /dev/null; rc=$?
+[ $rc -eq 2 ] && ok "--license khi khoá (2)" || bad "--license khoá trả $rc"
+TNK_PRO_TEST=locked TNK_DATA=$L $CLI --serve --bind 0.0.0.0 > $T/o.txt; rc=$?
+[ $rc -eq 4 ] && ok "--serve ra mạng cần Pro (4)" || bad "--serve --bind khoá trả $rc"
+TNK_PRO_TEST=locked TNK_DATA=$L $CLI --test-alert webhook > $T/o.txt 2>&1
+check "gửi cảnh báo ra ngoài cần Pro" "PRO" $T/o.txt
+for i in 1 2 3 4 5; do TNK_PRO_TEST=locked TNK_DATA=$L $CLI --monitor add 127.0.0.$i > /dev/null; done
+TNK_PRO_TEST=locked TNK_DATA=$L $CLI --monitor add 127.0.0.9 > /dev/null; rc=$?
+[ $rc -eq 4 ] && ok "giám sát mục thứ 6 cần Pro (4)" || bad "--monitor add mục thứ 6 trả $rc"
+TNK_PRO_TEST=locked TNK_DATA=$L $CLI --collector --port 18771 > $T/col2.txt 2>&1 &
+P7=$!
+sleep 1
+TNK_DATA=$L $CLI --inv-push --server 127.0.0.1:18771 --token "$TOK" > $T/o.txt 2>&1; rc=$?
+[ $rc -eq 1 ] && ok "máy trạm thứ 11 bị từ chối khi khoá (1)" || bad "--inv-push máy thứ 11 trả $rc"
+check "agent báo cần Pro" "Pro" $T/o.txt
+kill -INT $P7 2>/dev/null; sleep 0.5
+check "máy nhận ghi lần từ chối vì Pro" "PRO" $T/col2.txt
+
 [ $fail -eq 0 ] && echo "== TẤT CẢ ĐẠT" || echo "== CÓ LỖI"
 exit $fail

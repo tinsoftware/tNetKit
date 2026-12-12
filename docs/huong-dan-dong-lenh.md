@@ -98,6 +98,17 @@ Máy chủ MCP (`--mcp`) có thêm 4 công cụ chỉ đọc: `host_info`, `diag
 Mã thoát `--inv-push`: 0 đã gửi · 1 lỗi. `--agent` cũng tự chạy máy nhận khi đã bật trong Cài đặt; `--serve` có trang `/endpoints`
 và `/api/endpoints`. Máy chủ MCP có thêm công cụ chỉ đọc `endpoints` (lọc theo tên, chi nhánh; kèm thay đổi).
 
+**Bản quyền Pro** (dùng thử 30 ngày từ lần chạy đầu – Hướng dẫn sử dụng mục 21):
+
+| Lệnh | Việc làm |
+|---|---|
+| `--license` \| `--machine-id` | Tình trạng Pro, tổ chức, hạn, danh sách tính năng PRO, mã máy (mã thoát 2 khi đang khoá) |
+| `--activate <mã \| file.lic>` | Kích hoạt: mã ngắn `TNK-XXXX-XXXX-XXXX-XXXX` (online) hoặc mã dài `TNK1-…` / file `.lic` (không cần mạng) |
+| `--deactivate` | Gỡ mã khỏi máy này (mã online: trả lại một chỗ máy) |
+
+Khi khoá: `--scan --alert` / `--test-alert` không gửi ra ngoài, `--agent --target` bỏ quét định kỳ, `--monitor add` mục thứ 6,
+`--serve --bind <ip mạng>` trả mã thoát 4; máy nhận từ chối máy trạm thứ 11 (HTTP 402).
+
 ## 2. Tùy chọn khi quét
 
 | Tùy chọn | Ý nghĩa |
@@ -141,3 +152,4 @@ Quét định kỳ mỗi sáng 7:30 (Linux, cron):
 | 1 | Lỗi khác (không có trả lời, không kiểm tra được bản mới, gửi cảnh báo lỗi, `--monitor check` có mục mất kết nối…) |
 | 2 | Tham số sai / không tìm thấy máy · `--doctor` có bước lỗi |
 | 3 | Bị chặn vì ngoài phạm vi được phép |
+| 4 | Cần tính năng PRO (hết dùng thử, chưa kích hoạt) – xem `--license` |

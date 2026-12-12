@@ -1246,6 +1246,7 @@ begin
       end;
     401, 403: Err := _('Máy nhận từ chối: sai mã đăng ký hoặc máy này không được phép');
     409: Err := _('Máy nhận từ chối: đồng hồ máy này lệch quá 15 phút / gói gửi lại');
+    402: Err := _('Máy nhận đã đủ số máy trạm của bản miễn phí – cần kích hoạt Pro trên máy nhận');
     413: Err := _('Báo cáo quá lớn');
     429: Err := _('Máy nhận đang bận (gửi quá nhiều) – thử lại sau');
   else

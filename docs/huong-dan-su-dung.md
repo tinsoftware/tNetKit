@@ -37,6 +37,7 @@ Trang sản phẩm: https://tinsoftware.net/app/tnetkit · Hỗ trợ: tinsoftwa
 18. [Máy này](#18-máy-này)
 19. [Nhật ký thiết bị (syslog / SNMP trap)](#19-nhật-ký-thiết-bị-syslog--snmp-trap)
 20. [Máy trạm (agent kiểm kê)](#20-máy-trạm-agent-kiểm-kê)
+21. [Bản quyền Pro](#21-bản-quyền-pro)
 
 ## 1. Cài đặt & mở lần đầu
 
@@ -149,7 +150,7 @@ Nút **Mở kết quả** đưa lần quét đó về thẻ Quét mạng; **Báo
 
 ## 8. Cài đặt
 
-- **Chung:** ngôn ngữ, cỡ chữ, ô giới thiệu app tinsoftware, tự kiểm tra bản mới, proxy.
+- **Chung:** ngôn ngữ, cỡ chữ, ô giới thiệu app tinsoftware, tự kiểm tra bản mới, proxy, **Bản quyền Pro** (xem mục 21).
 - **Quét:** số luồng (mặc định 64), thời gian chờ (mặc định 700 ms), tra tên DNS, hỏi tên NetBIOS, đọc banner, lưu lịch sử.
   Mạng Wi-Fi yếu nên giảm còn 32 luồng; quét qua VPN / chi nhánh xa nên tăng thời gian chờ lên 1500–3000 ms.
 - **Phạm vi & nhật ký:** xem mục 9.
@@ -435,3 +436,37 @@ trung tâm**. Máy nhận chi nhánh xử lý & cảnh báo tại chỗ rồi ch
 **Xem trên web:** `--serve` có thêm trang **/endpoints** (nhóm theo chi nhánh, chỉ xem) và **/api/endpoints** (JSON); trợ lý AI
 đọc qua công cụ MCP `endpoints`. Bật / tắt máy nhận, tạo mã, lưu bộ cài, xoá máy được ghi `audit.log`.
 
+
+## 21. Bản quyền Pro
+
+tNetKit dùng chung hệ bản quyền tKit với tFolderAudit, tVideoAuto. **Lần chạy đầu tự dùng thử Pro 30 ngày** – không cần đăng ký.
+Hết dùng thử, các tính năng PRO khoá lại, phần miễn phí vẫn dùng bình thường, dữ liệu không mất.
+
+**Luôn miễn phí:** quét mạng, kho thiết bị, sơ đồ mạng, mọi công cụ chẩn đoán, Tra MAC, Máy này, kiểm tra an toàn, nhật ký thiết bị,
+lịch sử & so sánh, báo cáo, MCP cho trợ lý AI, bảng điều khiển web xem trên chính máy này (127.0.0.1), máy nhận kiểm kê tới 10 máy
+trạm, giám sát kết nối tới 5 mục, bộ cài agent (MSI / GPO).
+
+**Tính năng PRO** (nhãn **· PRO** trên giao diện):
+
+| Tính năng | Bản miễn phí khi khoá |
+|---|---|
+| Gửi cảnh báo Telegram / email / webhook | Cảnh báo vẫn ghi `alerts.log` và hiện trong app, chỉ không gửi ra ngoài |
+| Quét định kỳ tự động (trong app, `--agent --target`) | Quét tay; `--agent` vẫn chạy giám sát, nhận nhật ký, máy nhận |
+| Giám sát kết nối trên 5 mục | Chỉ kiểm tra 5 mục đầu; không thêm mục mới |
+| Máy nhận kiểm kê trên 10 máy trạm | Máy đã có vẫn cập nhật; máy mới bị từ chối (agent báo *cần kích hoạt Pro trên máy nhận*) |
+| Nhiều chi nhánh (chuyển tiếp lên máy nhận trung tâm) | Không chuyển tiếp; báo cáo vẫn lưu ở chi nhánh |
+| Bảng điều khiển web cho máy khác trong mạng (`--serve --bind`) | Chỉ xem trên chính máy này |
+
+**Kích hoạt:** **Giới thiệu › Kích hoạt Pro** (hoặc Cài đặt › Chung › Bản quyền Pro):
+
+- **Mã ngắn** `TNK-XXXX-XXXX-XXXX-XXXX` → **Kích hoạt** (cần Internet; máy chủ đếm số máy theo gói đã mua).
+- **Mã dài** `TNK1-…` hoặc **Mở file .lic…** – kích hoạt không cần mạng.
+- Máy không vào được Internet: bấm dòng *Máy không vào được Internet?* để mở trang kích hoạt (kèm mã máy) trên máy khác, nhận mã dài /
+  file .lic rồi mang sang. **Chép mã máy** để gửi khi cần hỗ trợ.
+- **Gỡ mã khỏi máy này** – mã online được trả lại một chỗ máy để dùng cho máy khác.
+- **Mua / gia hạn Pro** mở trang mua trên tinsoftware.net. Gói theo năm hết hạn thì tính năng PRO khoá lại; gói vĩnh viễn dùng mãi,
+  được cập nhật bản mới tới ngày ghi trên mã.
+
+Dòng lệnh: `--license` (tình trạng, mã thoát 2 khi khoá) · `--activate <mã | file.lic>` · `--deactivate`. Lệnh cần tính năng PRO
+khi đang khoá trả **mã thoát 4**. Kích hoạt / gỡ mã được ghi `audit.log`. Mã lưu ở `license.lic` trong thư mục dữ liệu (biến môi trường
+`TNK_LICENSE` = mã hoặc đường dẫn file – tiện cho máy chủ).

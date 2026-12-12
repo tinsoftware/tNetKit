@@ -75,7 +75,8 @@ function EnsureInvToken: string;
 implementation
 
 uses
-  tnk_brand, tnk_i18n, tnk_sys, tnk_net, tnk_model, tnk_watch, tnk_dialogs, tnk_panels, tnk_hostview, tnk_invkit;
+  tnk_brand, tnk_i18n, tnk_sys, tnk_net, tnk_model, tnk_watch, tnk_dialogs, tnk_panels, tnk_hostview, tnk_invkit, tnk_pro,
+  tnk_proform;
 
 function EnsureInvToken: string;
 begin
@@ -391,7 +392,7 @@ begin
     f.SOff := f.Spin(S(240), 0, 1440);
     Inc(f.Y, S(36));
     f.Lbl(_('0 = không kiểm tra mục đó.'), True);
-    f.Lbl(_('Nhiều chi nhánh'), False, True);
+    f.Lbl(_('Nhiều chi nhánh') + ProSuffix, False, True);
     f.Lbl(_('Máy nhận ở chi nhánh có thể chuyển tiếp mọi báo cáo lên máy nhận trung tâm (cùng gói mã hoá, giữ lại gửi sau khi mất mạng).'), True);
     f.LblAt(_('Tên chi nhánh'), S(24), S(130));
     f.ESite := f.Edit(_('VD BR-DN'), S(160), S(200));
@@ -451,6 +452,8 @@ begin
       end;
       Store.Save;
       AuditLog('inv-config', Format('port=%d allow=%s upstream=%s', [St.InvPort, St.InvAllow, St.InvUpstream]));  {noi18n}
+      if (St.InvUpstream <> '') and not ProAllowed(pfMultiSite) then
+        ProLockedDlg(pfMultiSite);
     end;
   finally
     f.Free;
@@ -912,7 +915,8 @@ begin
     if FSrv.ListenText <> '' then
       LblState.Caption := _('Đang nhận: ') + FSrv.ListenText +
         IfThen(Store.Settings.InvUpstream <> '', '  ·  ' + _('chuyển tiếp lên ') + Store.Settings.InvUpstream, '') +
-        IfThen(FSrv.RelayError <> '', '  ·  ' + FSrv.RelayError, '')
+        IfThen(FSrv.RelayError <> '', '  ·  ' + FSrv.RelayError, '') +
+        IfThen(not ProAllowed(pfEndpoints), '  ·  ' + Format(_('bản miễn phí: tối đa %d máy trạm'), [FREE_ENDPOINTS]), '')
     else
       LblState.Caption := _('Không mở được cổng: ') + FSrv.ErrorText;
     BtnToggle.Caption := _('Tắt nhận');

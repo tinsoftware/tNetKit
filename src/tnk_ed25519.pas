@@ -86,7 +86,8 @@ begin
       t2 := (RorQWord(a, 28) xor RorQWord(a, 34) xor RorQWord(a, 39)) + ((a and b) xor (a and c) xor (b and c));
       hh := g; g := f; f := e; e := d + t1; d := c; c := b; b := a; a := t1 + t2;
     end;
-    H[0] += a; H[1] += b; H[2] += c; H[3] += d; H[4] += e; H[5] += f; H[6] += g; H[7] += hh;
+    H[0] := H[0] + a; H[1] := H[1] + b; H[2] := H[2] + c; H[3] := H[3] + d;
+    H[4] := H[4] + e; H[5] := H[5] + f; H[6] := H[6] + g; H[7] := H[7] + hh;
     Inc(blk, 128);
   end;
   for i := 0 to 7 do

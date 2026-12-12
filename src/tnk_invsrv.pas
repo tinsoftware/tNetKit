@@ -46,6 +46,7 @@ type
     FToken, FKid, FUpUrl, FUpToken, FSiteName: string;
     FSet: TSettings;               // bản sao ngưỡng (đĩa, bản vá, mất liên lạc)
     FAlertOn, FAlertSw: Boolean;
+    FLimitNoted: Boolean;          // đã ghi một lần "đủ máy trạm bản miễn phí"
     FRate: TStringList;
     FRateMin: QWord;
     FLastTs: TStringList;          // id=ts gói gần nhất (chống phát lại)
@@ -97,7 +98,7 @@ function FindEndpoint(const A: TEndpointArray; const Key: string): Integer;
 implementation
 
 uses
-  StrUtils, Math, DateUtils, tnk_sys, tnk_i18n, tnk_brand;
+  StrUtils, Math, DateUtils, tnk_sys, tnk_i18n, tnk_brand, tnk_pro;
 
 const
   RATE_PER_MIN = 20;
@@ -686,7 +687,7 @@ begin
       FCs.Leave;
     end;
     { chi nhánh: xếp hàng chuyển tiếp lên máy nhận trung tâm }
-    if (FUpUrl <> '') and (FUpToken <> '') then
+    if (FUpUrl <> '') and (FUpToken <> '') and ProAllowed(pfMultiSite) then
     begin
       ForceDirectories(IncludeTrailingPathDelimiter(EndpointDir) + 'outbox');   {noi18n}
       WriteText(IncludeTrailingPathDelimiter(EndpointDir) + 'outbox' + PathDelim + R.Get('id', '') + '.json', R.AsJSON);   {noi18n}
@@ -701,6 +702,7 @@ var
   kid, id, site, err: string;
   ts, last: Int64;
   r: TJSONObject;
+  full: Boolean;
 begin
   Msg := '';
   if not PeekEnvelope(Body, kid, id, site, ts) or not SafeId(id) then
@@ -732,6 +734,26 @@ begin
     Exit(400);
   end;
   try
+    { bản miễn phí: nhận tối đa FREE_ENDPOINTS máy trạm (máy đã có vẫn cập nhật bình thường) }
+    if not ProAllowed(pfEndpoints) then
+    begin
+      FCs.Enter;
+      try
+        full := (IndexOf(id) < 0) and (Length(FList) >= FREE_ENDPOINTS);
+      finally
+        FCs.Leave;
+      end;
+      if full then
+      begin
+        if not FLimitNoted then
+        begin
+          FLimitNoted := True;
+          Note(Format(_('Từ chối máy trạm mới %s: '), [site + IfThen(site <> '', '/', '') + id]) + ProLockedMsg(pfEndpoints));
+        end;
+        Msg := 'pro required';   {noi18n}
+        Exit(402);
+      end;
+    end;
     FLastTs.Values[id] := IntToStr(ts);
     StoreReport(r, Ip);
   finally
@@ -749,6 +771,7 @@ begin
     403: Result := 'Forbidden';   {noi18n}
     404: Result := 'Not Found';   {noi18n}
     405: Result := 'Method Not Allowed';   {noi18n}
+    402: Result := 'Payment Required';   {noi18n}
     409: Result := 'Conflict';   {noi18n}
     413: Result := 'Payload Too Large';   {noi18n}
     429: Result := 'Too Many Requests';   {noi18n}
@@ -912,6 +935,16 @@ var
 begin
   if (FUpUrl = '') or (FUpToken = '') then
     Exit;
+  if not ProAllowed(pfMultiSite) then
+  begin
+    FCs.Enter;
+    try
+      FRelayErr := ProLockedMsg(pfMultiSite);
+    finally
+      FCs.Leave;
+    end;
+    Exit;
+  end;
   dir := IncludeTrailingPathDelimiter(EndpointDir) + 'outbox' + PathDelim;   {noi18n}
   n := 0;
   if FindFirst(dir + '*.json', faAnyFile, sr) = 0 then   {noi18n}
