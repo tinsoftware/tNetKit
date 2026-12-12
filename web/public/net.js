@@ -233,7 +233,7 @@ export const PORTS = [
   { p: 27017, n: 'MongoDB', r: 2, vi: 'MongoDB mở ra Internet – hay bị xoá dữ liệu đòi tiền chuộc.', en: 'MongoDB exposed – frequently wiped for ransom.' },
 ];
 export const MAX_PORTS = 20;
-/** "22, 80,443" + cổng tuỳ chọn → danh sách cổng hợp lệ (bỏ trùng); cổng 25 bị Cloudflare chặn kết nối ra nên không nhận */
+/** "22, 80,443" + cổng tuỳ chọn → danh sách cổng hợp lệ (bỏ trùng); không nhận cổng 25 */
 export function parsePorts(list, custom) {
   const out = [];
   for (const x of String(list || '').split(',')) {
