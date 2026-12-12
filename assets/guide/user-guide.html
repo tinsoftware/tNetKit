@@ -235,9 +235,15 @@ footer{margin-top:48px;padding-top:14px;border-top:1px solid var(--line);color:v
 <li><strong>Edit a device:</strong> double-click (or right-click › Edit…) to set name, type, IP address, note. Names you set in the inventory are shown in green.</li>
 <li><strong>Move &amp; view:</strong> drag devices (snaps to a 10 px grid, hold <strong>Shift</strong> to place freely); drag the background to pan; scroll to zoom; <strong>Fit to window</strong> shows everything; <strong>Auto layout</strong> rearranges as a tree. <strong>Delete</strong> removes the selection, <strong>Ctrl+Z</strong> undoes (50 steps).</li>
 <li><strong>Export:</strong> <strong>PNG</strong> image (2×), <strong>SVG</strong>, <strong>HTML</strong> page (print / save as PDF), <strong>JSON</strong> file (open and keep editing in the tNetKit web version), or <strong>Copy JSON</strong>. <strong>Import JSON</strong> reopens a saved map or one drawn in the web version.</li>
-<li><strong>New map:</strong> clears the map to start over (Ctrl+Z to undo).</li>
+<li><strong>Map list</strong> (left column): every map you are drawing or have saved, most recently edited first, with device count and time. Click a map to open it (the open map is saved first). Right-click: <strong>Rename…</strong>, <strong>Duplicate</strong>, <strong>Open diagrams folder</strong>, <strong>Delete diagram</strong>. <strong>Import JSON</strong> opens the file as a new map in the list.</li>
+<li><strong>New map</strong> (the <strong>New</strong> button above the list): enter a name, then choose how to start – <strong>Blank diagram</strong>, <strong>From the latest scan</strong>, or one of <strong>10 common templates</strong> ordered by complexity:<ul>
+<li><em>Simple:</em> Home / small room · Small office with a switch.</li>
+<li><em>Medium:</em> Office + security cameras · Café / hotel – separate guest Wi-Fi · Multi-floor company / departments · Dual Internet links (failover).</li>
+<li><em>Complex:</em> Virtualised server room + cloud · Public servers (DMZ) · Head office + branch over VPN · Three-tier enterprise network (core – distribution – access).</li>
+</ul></li>
 </ul>
-<p>The map is saved automatically to <code>netmap.json</code> in the app data folder – it is never sent anywhere.</p>
+<p>Templates contain only devices, links and role notes, <strong>no IP addresses</strong> – rename devices and set IPs for your network, or press <strong>Update from last scan</strong> to merge your real devices in.</p>
+<p>Each map is a JSON file in the <code>maps</code> folder of the app data folder (an older <code>netmap.json</code> moves to <code>maps/main.json</code> automatically) – it is never sent anywhere. The tNetKit web version has the same map list and templates.</p>
 <footer>Developed by <b><span class="tin">tin</span><span class="sw">software</span></b> ·
 <a href="https://tinsoftware.net" class="ext" target="_blank">tinsoftware.net</a> · tinsoftware89@gmail.com</footer>
 </main></div><button class="top" title="↑">↑</button>

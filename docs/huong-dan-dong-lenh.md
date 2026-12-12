@@ -39,6 +39,7 @@ Scheduler), hoặc ghép vào script. Dữ liệu (kho thiết bị, lịch sử
 | `--serve-token` | In mã truy cập (bắt buộc khi `--bind` không phải 127.0.0.1) |
 | `--mcp` / `--mcp-config` | Máy chủ MCP cho trợ lý AI (stdio) / in cấu hình mẫu |
 | `--topology <file.html> [--target <dải>]` | Sơ đồ mạng từ lần quét gần nhất (thêm vào `--scan` cũng được) |
+| `--map-templates` | In 10 mẫu sơ đồ mạng (JSON `kind:netmap`, dùng cho bản web – `scripts/gen-web-templates.sh`) |
 | `--export-inventory <file.csv>` / `--import-inventory <file.csv>` | Xuất / nhập kho thiết bị |
 
 **Công cụ chẩn đoán**

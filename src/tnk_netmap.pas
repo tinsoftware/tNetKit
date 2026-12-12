@@ -1,5 +1,5 @@
 (* tNetKit – sơ đồ mạng vẽ được (lõi, không phụ thuộc LCL):
-  · TNetMap: các nút (thiết bị) + dây nối, lưu netmap.json trong thư mục dữ liệu.
+  · TNetMap: các nút (thiết bị) + dây nối, lưu trong <dữ liệu>/maps/ (nhiều sơ đồ – tnk_maplib).
   · Định dạng JSON chung với bản web tnetkit.tinsoftware.net (nhập / xuất qua lại được):
       {"app":"tNetKit","kind":"netmap","v":1,"title":"…","nodes":[{"id","type","label","ip","mac","vendor","note","x","y"}],
        "links":[{"a","b","kind":"lan|wifi|wan|vpn","label"}]}
@@ -74,7 +74,6 @@ type
     function HtmlOf: string;
   end;
 
-function MapFile: string;
 function NormType(const T: string): string;
 function NormLinkKind(const K: string): string;
 function TypeOfKind(K: TDevKind): string;
@@ -87,11 +86,6 @@ implementation
 
 uses
   Math, StrUtils, fpjson, jsonparser, tnk_sys, tnk_net, tnk_i18n, tnk_model, tnk_brand;
-
-function MapFile: string;
-begin
-  Result := IncludeTrailingPathDelimiter(DataDir) + 'netmap.json';
-end;
 
 function NormType(const T: string): string;
 var

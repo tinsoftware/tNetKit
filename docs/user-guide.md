@@ -271,6 +271,18 @@ to match reality (switches, Wi-Fi, branches, virtual machines…).
   (50 steps).
 - **Export:** **PNG** image (2×), **SVG**, **HTML** page (print / save as PDF), **JSON** file (open and keep editing in the
   tNetKit web version), or **Copy JSON**. **Import JSON** reopens a saved map or one drawn in the web version.
-- **New map:** clears the map to start over (Ctrl+Z to undo).
+- **Map list** (left column): every map you are drawing or have saved, most recently edited first, with device count and time.
+  Click a map to open it (the open map is saved first). Right-click: **Rename…**, **Duplicate**, **Open diagrams folder**,
+  **Delete diagram**. **Import JSON** opens the file as a new map in the list.
+- **New map** (the **New** button above the list): enter a name, then choose how to start – **Blank diagram**, **From the latest scan**,
+  or one of **10 common templates** ordered by complexity:
+  - *Simple:* Home / small room · Small office with a switch.
+  - *Medium:* Office + security cameras · Café / hotel – separate guest Wi-Fi · Multi-floor company / departments · Dual Internet links (failover).
+  - *Complex:* Virtualised server room + cloud · Public servers (DMZ) · Head office + branch over VPN · Three-tier enterprise
+    network (core – distribution – access).
 
-The map is saved automatically to `netmap.json` in the app data folder – it is never sent anywhere.
+  Templates contain only devices, links and role notes, **no IP addresses** – rename devices and set IPs for your network, or
+  press **Update from last scan** to merge your real devices in.
+
+Each map is a JSON file in the `maps` folder of the app data folder (an older `netmap.json` moves to `maps/main.json`
+automatically) – it is never sent anywhere. The tNetKit web version has the same map list and templates.

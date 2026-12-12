@@ -370,7 +370,7 @@ msgstr ""
 msgid "MAC không hợp lệ hoặc không gửi được."
 msgstr ""
 
-#: src/tnk_cli.pas:687 src/tnk_mcp.pas:208
+#: src/tnk_cli.pas:687 src/tnk_mapview.pas:1439 src/tnk_mcp.pas:208
 msgid "%d thiết bị"
 msgstr ""
 
@@ -386,15 +386,15 @@ msgstr ""
 msgid "%d thiết bị trong kho."
 msgstr ""
 
-#: src/tnk_cli.pas:768 src/tnk_mcp.pas:377
+#: src/tnk_cli.pas:771 src/tnk_mcp.pas:377
 msgid "Không rõ"
 msgstr ""
 
-#: src/tnk_cli.pas:803 src/tnk_main.pas:2779
+#: src/tnk_cli.pas:806 src/tnk_main.pas:2779
 msgid "Có bản mới %s."
 msgstr ""
 
-#: src/tnk_cli.pas:805
+#: src/tnk_cli.pas:808
 msgid "Đang dùng bản mới nhất."
 msgstr ""
 
@@ -514,7 +514,7 @@ msgstr ""
 msgid "Đặt tên & ghi chú thiết bị"
 msgstr ""
 
-#: src/tnk_dialogs.pas:398 src/tnk_dialogs.pas:529 src/tnk_exportform.pas:295 src/tnk_ui.pas:151
+#: src/tnk_dialogs.pas:398 src/tnk_dialogs.pas:529 src/tnk_exportform.pas:295 src/tnk_mapview.pas:1265
 msgid "Hủy"
 msgstr ""
 
@@ -902,7 +902,7 @@ msgstr ""
 msgid "VD Công ty ABC – Phòng IT"
 msgstr ""
 
-#: src/tnk_exportform.pas:372 src/tnk_report.pas:444 src/tnk_reportview.pas:673
+#: src/tnk_exportform.pas:372 src/tnk_report.pas:444 src/tnk_reportview.pas:675
 msgid "Người lập"
 msgstr ""
 
@@ -930,7 +930,7 @@ msgstr ""
 msgid "Kiểm tra an toàn"
 msgstr ""
 
-#: src/tnk_exportform.pas:382 src/tnk_main.pas:3119 src/tnk_main.pas:3553 src/tnk_mapview.pas:933
+#: src/tnk_exportform.pas:382 src/tnk_main.pas:3119 src/tnk_main.pas:3553 src/tnk_mapview.pas:1401
 msgid "Sơ đồ mạng"
 msgstr ""
 
@@ -1198,7 +1198,7 @@ msgstr ""
 msgid "Loại thiết bị"
 msgstr ""
 
-#: src/tnk_main.pas:744 src/tnk_mapview.pas:446
+#: src/tnk_main.pas:744 src/tnk_mapview.pas:551
 msgid "Mở trang quản trị (web)"
 msgstr ""
 
@@ -1374,7 +1374,7 @@ msgstr ""
 msgid "Báo cáo HTML"
 msgstr ""
 
-#: src/tnk_main.pas:906 src/tnk_mapview.pas:408 src/tnk_panels.pas:593
+#: src/tnk_main.pas:906 src/tnk_mapview.pas:505 src/tnk_panels.pas:593
 msgid "Xóa"
 msgstr ""
 
@@ -1974,7 +1974,7 @@ msgstr ""
 msgid "Hạ tầng"
 msgstr ""
 
-#: src/tnk_main.pas:3437 src/tnk_main.pas:3470
+#: src/tnk_main.pas:3437 src/tnk_main.pas:3470 src/tnk_maplib.pas:379
 msgid "NAS lưu trữ"
 msgstr ""
 
@@ -2042,159 +2042,743 @@ msgstr ""
 msgid "Tắt UPnP nếu không cần."
 msgstr ""
 
-#: src/tnk_main.pas:3577
+#: src/tnk_main.pas:3582 src/tnk_maplib.pas:432
 msgid "Switch tầng 1"
 msgstr ""
 
-#: src/tnk_main.pas:3578
+#: src/tnk_main.pas:3583 src/tnk_maplib.pas:374
 msgid "Wi-Fi văn phòng"
 msgstr ""
 
-#: src/tnk_main.pas:3594
+#: src/tnk_main.pas:3599
 msgid "Chi nhánh (VPN)"
 msgstr ""
 
-#: src/tnk_mapview.pas:405
-msgid "Cập nhật từ lần quét"
+#: src/tnk_maplib.pas:257
+msgid "Gia đình / phòng nhỏ"
 msgstr ""
 
-#: src/tnk_mapview.pas:406
-msgid "Thêm thiết bị"
+#: src/tnk_maplib.pas:258
+msgid "Văn phòng nhỏ có switch"
 msgstr ""
 
-#: src/tnk_mapview.pas:407
-msgid "Nối dây"
+#: src/tnk_maplib.pas:259
+msgid "Văn phòng + camera giám sát"
 msgstr ""
 
-#: src/tnk_mapview.pas:409
-msgid "Tự sắp xếp"
+#: src/tnk_maplib.pas:260
+msgid "Quán cà phê / khách sạn – Wi-Fi khách riêng"
 msgstr ""
 
-#: src/tnk_mapview.pas:410
-msgid "Thu nhỏ"
+#: src/tnk_maplib.pas:261
+msgid "Công ty nhiều tầng / phòng ban"
 msgstr ""
 
-#: src/tnk_mapview.pas:411
-msgid "Phóng to"
+#: src/tnk_maplib.pas:262
+msgid "Hai đường Internet dự phòng"
 msgstr ""
 
-#: src/tnk_mapview.pas:412 src/tnk_mapview.pas:461 src/tnk_reportview.pas:155
-msgid "Vừa khung"
+#: src/tnk_maplib.pas:263
+msgid "Phòng máy chủ ảo hoá + đám mây"
 msgstr ""
 
-#: src/tnk_mapview.pas:413
-msgid "Xuất"
+#: src/tnk_maplib.pas:264
+msgid "Máy chủ công khai (vùng DMZ)"
 msgstr ""
 
-#: src/tnk_mapview.pas:414
-msgid "Nhập JSON"
+#: src/tnk_maplib.pas:265
+msgid "Trụ sở + chi nhánh qua VPN"
 msgstr ""
 
-#: src/tnk_mapview.pas:415
-msgid "Sơ đồ mới"
+#: src/tnk_maplib.pas:266
+msgid "Mạng doanh nghiệp 3 lớp (core – phân phối – truy cập)"
 msgstr ""
 
-#: src/tnk_mapview.pas:418
-msgid "Tự cập nhật khi quét"
+#: src/tnk_maplib.pas:275
+msgid "Một router Wi-Fi của nhà mạng, vài máy tính, điện thoại, máy in."
 msgstr ""
 
-#: src/tnk_mapview.pas:444
-msgid "Ảnh PNG…"
+#: src/tnk_maplib.pas:276
+msgid "Router → switch cho máy để bàn, máy in, NAS; điểm phát Wi-Fi riêng cho laptop, điện thoại."
 msgstr ""
 
-#: src/tnk_mapview.pas:444
-msgid "Ảnh SVG…"
+#: src/tnk_maplib.pas:277
+msgid "Mạng văn phòng và switch PoE riêng cho camera + đầu ghi."
 msgstr ""
 
-#: src/tnk_mapview.pas:444
-msgid "Trang HTML (in / PDF)…"
+#: src/tnk_maplib.pas:278
+msgid "Wi-Fi khách tách khỏi mạng nội bộ (VLAN), máy bán hàng, máy in hoá đơn, camera."
 msgstr ""
 
-#: src/tnk_mapview.pas:444
-msgid "Tệp JSON (mở bằng bản web)…"
+#: src/tnk_maplib.pas:279
+msgid "Tường lửa, switch lõi, switch từng tầng có Wi-Fi, phòng máy chủ."
 msgstr ""
 
-#: src/tnk_mapview.pas:445
-msgid "Sao chép JSON"
+#: src/tnk_maplib.pas:280
+msgid "Hai nhà mạng vào router cân bằng tải / dự phòng, rồi tới tường lửa và mạng nội bộ."
 msgstr ""
 
-#: src/tnk_mapview.pas:446
-msgid "Sửa… (nhấp đúp)"
+#: src/tnk_maplib.pas:281
+msgid "Máy chủ ảo hoá chạy nhiều máy ảo, NAS sao lưu, kết nối VPN lên đám mây."
 msgstr ""
 
-#: src/tnk_mapview.pas:446
-msgid "Nối dây từ thiết bị này"
+#: src/tnk_maplib.pas:282
+msgid "Máy chủ web / mail ở vùng DMZ tách khỏi mạng nội bộ bằng tường lửa."
 msgstr ""
 
-#: src/tnk_mapview.pas:447
-msgid "Xóa (Delete)"
+#: src/tnk_maplib.pas:283
+msgid "Hai văn phòng nối VPN site-to-site, nhân viên làm việc từ xa qua VPN."
 msgstr ""
 
-#: src/tnk_mapview.pas:453
-msgid "Xóa dây"
+#: src/tnk_maplib.pas:284
+msgid "Switch lõi dự phòng, switch phân phối từng khu, switch truy cập, trung tâm dữ liệu."
 msgstr ""
 
-#: src/tnk_mapview.pas:457
-msgid "Thêm thiết bị ở đây…"
+#: src/tnk_maplib.pas:293
+msgid "Đơn giản"
 msgstr ""
 
-#: src/tnk_mapview.pas:492
-msgid "Nối dây: bấm thiết bị thứ nhất rồi thiết bị thứ hai. Esc để thôi."
+#: src/tnk_maplib.pas:294
+msgid "Vừa"
 msgstr ""
 
-#: src/tnk_mapview.pas:494
-msgid "Nối dây: bấm thiết bị thứ hai. Esc để thôi."
+#: src/tnk_maplib.pas:296
+msgid "Phức tạp"
+msgstr ""
+
+#: src/tnk_maplib.pas:353 src/tnk_maplib.pas:369 src/tnk_maplib.pas:388 src/tnk_maplib.pas:406
+msgid "Internet"
+msgstr ""
+
+#: src/tnk_maplib.pas:354
+msgid "Modem / router Wi-Fi"
+msgstr ""
+
+#: src/tnk_maplib.pas:354
+msgid "Thiết bị nhà mạng lắp, vừa là router vừa phát Wi-Fi"
+msgstr ""
+
+#: src/tnk_maplib.pas:356
+msgid "Máy tính bàn"
+msgstr ""
+
+#: src/tnk_maplib.pas:358 src/tnk_maplib.pas:377 src/tnk_maplib.pas:547 src/tnk_netmap.pas:140
+msgid "Máy in"
+msgstr ""
+
+#: src/tnk_maplib.pas:360 src/tnk_maplib.pas:381
+msgid "Laptop"
+msgstr ""
+
+#: src/tnk_maplib.pas:362 src/tnk_maplib.pas:383 src/tnk_maplib.pas:396
+msgid "Điện thoại"
+msgstr ""
+
+#: src/tnk_maplib.pas:364
+msgid "Smart TV / camera"
+msgstr ""
+
+#: src/tnk_maplib.pas:370 src/tnk_maplib.pas:389
+msgid "Router"
+msgstr ""
+
+#: src/tnk_maplib.pas:370
+msgid "Cổng mạng (gateway), cấp IP (DHCP)"
+msgstr ""
+
+#: src/tnk_maplib.pas:372
+msgid "Switch 16 cổng"
+msgstr ""
+
+#: src/tnk_maplib.pas:376 src/tnk_maplib.pas:393 src/tnk_maplib.pas:470 src/tnk_maplib.pas:523
+msgid "Máy tính %d"
+msgstr ""
+
+#: src/tnk_maplib.pas:379
+msgid "Thư mục dùng chung, sao lưu"
+msgstr ""
+
+#: src/tnk_maplib.pas:391
+msgid "Switch văn phòng"
+msgstr ""
+
+#: src/tnk_maplib.pas:394 src/tnk_maplib.pas:468 src/tnk_maplib.pas:524 src/tnk_netmap.pas:202
+msgid "Wi-Fi"
+msgstr ""
+
+#: src/tnk_maplib.pas:398
+msgid "Switch PoE camera"
+msgstr ""
+
+#: src/tnk_maplib.pas:398
+msgid "Cấp nguồn qua dây mạng cho camera"
+msgstr ""
+
+#: src/tnk_maplib.pas:400
+msgid "Đầu ghi (NVR)"
+msgstr ""
+
+#: src/tnk_maplib.pas:400
+msgid "Ghi hình, xem từ xa qua app"
+msgstr ""
+
+#: src/tnk_maplib.pas:402
+msgid "Camera %d"
+msgstr ""
+
+#: src/tnk_maplib.pas:407
+msgid "Router / tường lửa"
+msgstr ""
+
+#: src/tnk_maplib.pas:407
+msgid "VLAN 10 nội bộ · VLAN 20 khách"
+msgstr ""
+
+#: src/tnk_maplib.pas:409
+msgid "Switch quản lý (VLAN)"
+msgstr ""
+
+#: src/tnk_maplib.pas:411
+msgid "Wi-Fi khách %d"
+msgstr ""
+
+#: src/tnk_maplib.pas:413
+msgid "Mạng khách – chỉ ra Internet"
+msgstr ""
+
+#: src/tnk_maplib.pas:414
+msgid "Khách"
+msgstr ""
+
+#: src/tnk_maplib.pas:416
+msgid "Máy bán hàng (POS)"
+msgstr ""
+
+#: src/tnk_maplib.pas:416
+msgid "Mạng nội bộ"
+msgstr ""
+
+#: src/tnk_maplib.pas:418
+msgid "Máy in hoá đơn"
+msgstr ""
+
+#: src/tnk_maplib.pas:420
+msgid "Wi-Fi nhân viên"
+msgstr ""
+
+#: src/tnk_maplib.pas:422
+msgid "Camera + đầu ghi"
+msgstr ""
+
+#: src/tnk_maplib.pas:428 src/tnk_maplib.pas:464 src/tnk_maplib.pas:480 src/tnk_maplib.pas:507
+msgid "Tường lửa"
+msgstr ""
+
+#: src/tnk_maplib.pas:428
+msgid "Cổng mạng, lọc truy cập, VPN"
+msgstr ""
+
+#: src/tnk_maplib.pas:430 src/tnk_maplib.pas:466 src/tnk_maplib.pas:483
+msgid "Switch lõi"
+msgstr ""
+
+#: src/tnk_maplib.pas:434
+msgid "Switch tầng 2"
+msgstr ""
+
+#: src/tnk_maplib.pas:436
+msgid "Switch phòng máy chủ"
+msgstr ""
+
+#: src/tnk_maplib.pas:438
+msgid "Wi-Fi tầng 1"
+msgstr ""
+
+#: src/tnk_maplib.pas:440
+msgid "Kế toán"
+msgstr ""
+
+#: src/tnk_maplib.pas:442
+msgid "Máy in tầng 1"
+msgstr ""
+
+#: src/tnk_maplib.pas:444
+msgid "Wi-Fi tầng 2"
+msgstr ""
+
+#: src/tnk_maplib.pas:446
+msgid "Kinh doanh"
+msgstr ""
+
+#: src/tnk_maplib.pas:448
+msgid "Ban giám đốc"
+msgstr ""
+
+#: src/tnk_maplib.pas:450
+msgid "Máy chủ AD / DNS"
+msgstr ""
+
+#: src/tnk_maplib.pas:452
+msgid "Máy chủ tệp"
+msgstr ""
+
+#: src/tnk_maplib.pas:454 src/tnk_maplib.pas:497 src/tnk_maplib.pas:541
+msgid "NAS sao lưu"
+msgstr ""
+
+#: src/tnk_maplib.pas:459
+msgid "Nhà mạng A (cáp quang)"
+msgstr ""
+
+#: src/tnk_maplib.pas:460
+msgid "Nhà mạng B (dự phòng)"
+msgstr ""
+
+#: src/tnk_maplib.pas:461
+msgid "Router cân bằng tải"
+msgstr ""
+
+#: src/tnk_maplib.pas:461
+msgid "Tự chuyển sang đường còn lại khi một đường mất"
+msgstr ""
+
+#: src/tnk_maplib.pas:471 src/tnk_netmap.pas:138 src/tnk_scan.pas:141
+msgid "Máy chủ"
+msgstr ""
+
+#: src/tnk_maplib.pas:473
+msgid "Tổng đài IP"
+msgstr ""
+
+#: src/tnk_maplib.pas:479
+msgid "Đám mây (Microsoft 365, AWS…)"
+msgstr ""
+
+#: src/tnk_maplib.pas:485
+msgid "Máy chủ ảo hoá 1"
+msgstr ""
+
+#: src/tnk_maplib.pas:485
+msgid "Hyper-V / VMware / Proxmox"
+msgstr ""
+
+#: src/tnk_maplib.pas:487
+msgid "Máy chủ ảo hoá 2"
+msgstr ""
+
+#: src/tnk_maplib.pas:489
+msgid "Máy ảo AD / DNS"
+msgstr ""
+
+#: src/tnk_maplib.pas:491
+msgid "Máy ảo ERP"
+msgstr ""
+
+#: src/tnk_maplib.pas:493
+msgid "Máy ảo web nội bộ"
+msgstr ""
+
+#: src/tnk_maplib.pas:495
+msgid "Máy ảo CSDL"
+msgstr ""
+
+#: src/tnk_maplib.pas:497
+msgid "Sao lưu máy ảo hằng đêm"
+msgstr ""
+
+#: src/tnk_maplib.pas:499 src/tnk_maplib.pas:521
+msgid "Switch người dùng"
+msgstr ""
+
+#: src/tnk_maplib.pas:501
+msgid "Máy tính người dùng"
+msgstr ""
+
+#: src/tnk_maplib.pas:507
+msgid "Chỉ mở cổng 80 / 443 / 25 vào vùng DMZ"
+msgstr ""
+
+#: src/tnk_maplib.pas:509
+msgid "Switch DMZ"
+msgstr ""
+
+#: src/tnk_maplib.pas:511
+msgid "Máy chủ web"
+msgstr ""
+
+#: src/tnk_maplib.pas:513
+msgid "Máy chủ mail"
+msgstr ""
+
+#: src/tnk_maplib.pas:515
+msgid "Switch lõi nội bộ"
+msgstr ""
+
+#: src/tnk_maplib.pas:517
+msgid "Máy chủ nội bộ"
+msgstr ""
+
+#: src/tnk_maplib.pas:519
+msgid "Cơ sở dữ liệu"
+msgstr ""
+
+#: src/tnk_maplib.pas:519
+msgid "Chỉ máy chủ web được truy cập"
+msgstr ""
+
+#: src/tnk_maplib.pas:530
+msgid "Tường lửa trụ sở"
+msgstr ""
+
+#: src/tnk_maplib.pas:530
+msgid "VPN site-to-site tới chi nhánh"
+msgstr ""
+
+#: src/tnk_maplib.pas:532
+msgid "Tường lửa chi nhánh"
+msgstr ""
+
+#: src/tnk_maplib.pas:535
+msgid "Nhân viên làm từ xa"
+msgstr ""
+
+#: src/tnk_maplib.pas:535
+msgid "Kết nối VPN client"
+msgstr ""
+
+#: src/tnk_maplib.pas:537
+msgid "Switch trụ sở"
+msgstr ""
+
+#: src/tnk_maplib.pas:539
+msgid "Máy chủ AD / tệp"
+msgstr ""
+
+#: src/tnk_maplib.pas:543
+msgid "Wi-Fi trụ sở"
+msgstr ""
+
+#: src/tnk_maplib.pas:545
+msgid "Máy tính trụ sở"
+msgstr ""
+
+#: src/tnk_maplib.pas:549
+msgid "Switch chi nhánh"
+msgstr ""
+
+#: src/tnk_maplib.pas:551
+msgid "Wi-Fi chi nhánh"
+msgstr ""
+
+#: src/tnk_maplib.pas:553
+msgid "Máy tính chi nhánh"
+msgstr ""
+
+#: src/tnk_maplib.pas:555
+msgid "Camera chi nhánh"
+msgstr ""
+
+#: src/tnk_maplib.pas:557
+msgid "Máy in chi nhánh"
+msgstr ""
+
+#: src/tnk_maplib.pas:562
+msgid "Nhà mạng A"
+msgstr ""
+
+#: src/tnk_maplib.pas:563
+msgid "Nhà mạng B"
+msgstr ""
+
+#: src/tnk_maplib.pas:564
+msgid "Tường lửa 1"
+msgstr ""
+
+#: src/tnk_maplib.pas:564
+msgid "Cặp tường lửa dự phòng (HA)"
+msgstr ""
+
+#: src/tnk_maplib.pas:565
+msgid "Tường lửa 2"
+msgstr ""
+
+#: src/tnk_maplib.pas:569
+msgid "Switch lõi 1"
+msgstr ""
+
+#: src/tnk_maplib.pas:570
+msgid "Switch lõi 2"
+msgstr ""
+
+#: src/tnk_maplib.pas:574
+msgid "Switch trung tâm dữ liệu"
+msgstr ""
+
+#: src/tnk_maplib.pas:576
+msgid "Cụm máy chủ ảo hoá"
+msgstr ""
+
+#: src/tnk_maplib.pas:578
+msgid "Lưu trữ SAN / NAS"
+msgstr ""
+
+#: src/tnk_maplib.pas:580
+msgid "Máy ảo dịch vụ"
+msgstr ""
+
+#: src/tnk_maplib.pas:582
+msgid "Phân phối khu A"
+msgstr ""
+
+#: src/tnk_maplib.pas:583
+msgid "Phân phối khu B"
+msgstr ""
+
+#: src/tnk_maplib.pas:588
+msgid "Truy cập A1"
+msgstr ""
+
+#: src/tnk_maplib.pas:589
+msgid "Truy cập A2"
+msgstr ""
+
+#: src/tnk_maplib.pas:592
+msgid "Truy cập B1"
+msgstr ""
+
+#: src/tnk_maplib.pas:593
+msgid "Truy cập B2"
+msgstr ""
+
+#: src/tnk_maplib.pas:596
+msgid "Máy tính khu A"
+msgstr ""
+
+#: src/tnk_maplib.pas:598
+msgid "Wi-Fi khu A"
+msgstr ""
+
+#: src/tnk_maplib.pas:600
+msgid "Máy tính khu B"
+msgstr ""
+
+#: src/tnk_maplib.pas:602
+msgid "Camera khu B"
+msgstr ""
+
+#: src/tnk_mapview.pas:452
+msgid "Sơ đồ đã lưu"
+msgstr ""
+
+#: src/tnk_mapview.pas:463
+msgid "Mới"
+msgstr ""
+
+#: src/tnk_mapview.pas:467
+msgid "Sơ đồ mới: trống, từ lần quét hoặc từ mẫu"
+msgstr ""
+
+#: src/tnk_mapview.pas:481
+msgid "Đổi tên…"
+msgstr ""
+
+#: src/tnk_mapview.pas:481
+msgid "Nhân bản"
+msgstr ""
+
+#: src/tnk_mapview.pas:481
+msgid "Mở thư mục sơ đồ"
+msgstr ""
+
+#: src/tnk_mapview.pas:481
+msgid "Xóa sơ đồ"
 msgstr ""
 
 #: src/tnk_mapview.pas:502
-msgid "Sơ đồ trống: bấm Cập nhật từ lần quét để tự dựng, hoặc Thêm thiết bị để tự vẽ."
+msgid "Cập nhật từ lần quét"
+msgstr ""
+
+#: src/tnk_mapview.pas:503
+msgid "Thêm thiết bị"
 msgstr ""
 
 #: src/tnk_mapview.pas:504
+msgid "Nối dây"
+msgstr ""
+
+#: src/tnk_mapview.pas:506
+msgid "Tự sắp xếp"
+msgstr ""
+
+#: src/tnk_mapview.pas:507
+msgid "Thu nhỏ"
+msgstr ""
+
+#: src/tnk_mapview.pas:508
+msgid "Phóng to"
+msgstr ""
+
+#: src/tnk_mapview.pas:509 src/tnk_mapview.pas:566 src/tnk_reportview.pas:157
+msgid "Vừa khung"
+msgstr ""
+
+#: src/tnk_mapview.pas:510
+msgid "Xuất"
+msgstr ""
+
+#: src/tnk_mapview.pas:511
+msgid "Nhập JSON"
+msgstr ""
+
+#: src/tnk_mapview.pas:521
+msgid "Tự cập nhật khi quét"
+msgstr ""
+
+#: src/tnk_mapview.pas:522
+msgid "Mỗi lần quét xong, thêm thiết bị mới vào sơ đồ đang mở"
+msgstr ""
+
+#: src/tnk_mapview.pas:549
+msgid "Ảnh PNG…"
+msgstr ""
+
+#: src/tnk_mapview.pas:549
+msgid "Ảnh SVG…"
+msgstr ""
+
+#: src/tnk_mapview.pas:549
+msgid "Trang HTML (in / PDF)…"
+msgstr ""
+
+#: src/tnk_mapview.pas:549
+msgid "Tệp JSON (mở bằng bản web)…"
+msgstr ""
+
+#: src/tnk_mapview.pas:550
+msgid "Sao chép JSON"
+msgstr ""
+
+#: src/tnk_mapview.pas:551
+msgid "Sửa… (nhấp đúp)"
+msgstr ""
+
+#: src/tnk_mapview.pas:551
+msgid "Nối dây từ thiết bị này"
+msgstr ""
+
+#: src/tnk_mapview.pas:552
+msgid "Xóa (Delete)"
+msgstr ""
+
+#: src/tnk_mapview.pas:558
+msgid "Xóa dây"
+msgstr ""
+
+#: src/tnk_mapview.pas:562
+msgid "Thêm thiết bị ở đây…"
+msgstr ""
+
+#: src/tnk_mapview.pas:598
+msgid "Nối dây: bấm thiết bị thứ nhất rồi thiết bị thứ hai. Esc để thôi."
+msgstr ""
+
+#: src/tnk_mapview.pas:600
+msgid "Nối dây: bấm thiết bị thứ hai. Esc để thôi."
+msgstr ""
+
+#: src/tnk_mapview.pas:608
+msgid "Sơ đồ trống: bấm Cập nhật từ lần quét để tự dựng, hoặc Thêm thiết bị để tự vẽ."
+msgstr ""
+
+#: src/tnk_mapview.pas:610
 msgid "%d thiết bị · %d dây · kéo để di chuyển (Shift: bỏ bắt lưới) · lăn chuột để phóng to · nhấp đúp nền để thêm · chuột phải để sửa / nối / xóa"
 msgstr ""
 
-#: src/tnk_mapview.pas:557
+#: src/tnk_mapview.pas:662
 msgid "Không lưu được sơ đồ mạng"
 msgstr ""
 
-#: src/tnk_mapview.pas:678
+#: src/tnk_mapview.pas:783
 msgid "Chưa có kết quả quét. Quét mạng ở thẻ Quét mạng trước."
 msgstr ""
 
-#: src/tnk_mapview.pas:689
+#: src/tnk_mapview.pas:794
 msgid "Sơ đồ mạng: %d thiết bị mới, %d thiết bị tổng"
 msgstr ""
 
-#: src/tnk_mapview.pas:881
+#: src/tnk_mapview.pas:986
 msgid "Sơ đồ đang trống."
 msgstr ""
 
-#: src/tnk_mapview.pas:889
+#: src/tnk_mapview.pas:994
 msgid "Đã sao chép JSON sơ đồ mạng"
 msgstr ""
 
-#: src/tnk_mapview.pas:913
+#: src/tnk_mapview.pas:1018
 msgid "Đã xuất"
 msgstr ""
 
-#: src/tnk_mapview.pas:918
+#: src/tnk_mapview.pas:1023
 msgid "Không ghi được tệp"
 msgstr ""
 
-#: src/tnk_mapview.pas:943
-msgid "Thay sơ đồ hiện tại bằng sơ đồ trong tệp? (Ctrl+Z để hoàn tác)"
+#: src/tnk_mapview.pas:1246 src/tnk_mapview.pas:1261
+msgid "Sơ đồ mới"
 msgstr ""
 
-#: src/tnk_mapview.pas:963
-msgid "Xóa sơ đồ hiện tại để vẽ lại từ đầu? (Ctrl+Z để hoàn tác)"
+#: src/tnk_mapview.pas:1276
+msgid "Tạo sơ đồ"
 msgstr ""
 
-#: src/tnk_mapview.pas:1211 src/tnk_netmap.pas:941
+#: src/tnk_mapview.pas:1294 src/tnk_mapview.pas:1592
+msgid "Tên sơ đồ"
+msgstr ""
+
+#: src/tnk_mapview.pas:1309
+msgid "Sơ đồ trống"
+msgstr ""
+
+#: src/tnk_mapview.pas:1309
+msgid "Tự vẽ từ đầu: thêm thiết bị, kéo thả, nối dây."
+msgstr ""
+
+#: src/tnk_mapview.pas:1311
+msgid "Từ lần quét gần nhất"
+msgstr ""
+
+#: src/tnk_mapview.pas:1311
+msgid "Tự dựng Internet → router → thiết bị theo kết quả quét, rồi chỉnh tiếp."
+msgstr ""
+
+#: src/tnk_mapview.pas:1475
+msgid "Đã mở sơ đồ: %s"
+msgstr ""
+
+#: src/tnk_mapview.pas:1541
+msgid "Đã tạo sơ đồ: %s"
+msgstr ""
+
+#: src/tnk_mapview.pas:1592
+msgid "Đổi tên sơ đồ"
+msgstr ""
+
+#: src/tnk_mapview.pas:1608
+msgid "bản sao"
+msgstr ""
+
+#: src/tnk_mapview.pas:1626
+msgid "Xóa sơ đồ \"%s\"? Không hoàn tác được."
+msgstr ""
+
+#: src/tnk_mapview.pas:1675
+msgid "Văn phòng chính"
+msgstr ""
+
+#: src/tnk_mapview.pas:1918 src/tnk_netmap.pas:935
 msgid "không thấy"
 msgstr ""
 
-#: src/tnk_mapview.pas:1228
+#: src/tnk_mapview.pas:1935
 msgid "Sơ đồ trống – bấm Cập nhật từ lần quét để tự dựng, hoặc nhấp đúp vào đây để thêm thiết bị."
 msgstr ""
 
@@ -2342,103 +2926,83 @@ msgstr ""
 msgid "độ trễ %d ms"
 msgstr ""
 
-#: src/tnk_netmap.pas:139
-msgid "Internet"
-msgstr ""
-
-#: src/tnk_netmap.pas:140 src/tnk_scan.pas:139
+#: src/tnk_netmap.pas:134 src/tnk_scan.pas:139
 msgid "Router / cổng mạng"
 msgstr ""
 
-#: src/tnk_netmap.pas:141
+#: src/tnk_netmap.pas:135
 msgid "Switch"
 msgstr ""
 
-#: src/tnk_netmap.pas:142
+#: src/tnk_netmap.pas:136
 msgid "Điểm phát Wi-Fi"
 msgstr ""
 
-#: src/tnk_netmap.pas:143
-msgid "Tường lửa"
-msgstr ""
-
-#: src/tnk_netmap.pas:144 src/tnk_scan.pas:141
-msgid "Máy chủ"
-msgstr ""
-
-#: src/tnk_netmap.pas:145 src/tnk_scan.pas:140
+#: src/tnk_netmap.pas:139 src/tnk_scan.pas:140
 msgid "Máy tính"
 msgstr ""
 
-#: src/tnk_netmap.pas:146 src/tnk_scan.pas:142
-msgid "Máy in"
-msgstr ""
-
-#: src/tnk_netmap.pas:147 src/tnk_scan.pas:143
+#: src/tnk_netmap.pas:141 src/tnk_scan.pas:143
 msgid "Camera / đầu ghi"
 msgstr ""
 
-#: src/tnk_netmap.pas:148 src/tnk_scan.pas:144
+#: src/tnk_netmap.pas:142 src/tnk_scan.pas:144
 msgid "NAS"
 msgstr ""
 
-#: src/tnk_netmap.pas:149 src/tnk_scan.pas:145
+#: src/tnk_netmap.pas:143 src/tnk_scan.pas:145
 msgid "Điện thoại / máy tính bảng"
 msgstr ""
 
-#: src/tnk_netmap.pas:150 src/tnk_scan.pas:146
+#: src/tnk_netmap.pas:144 src/tnk_scan.pas:146
 msgid "Thiết bị IoT"
 msgstr ""
 
-#: src/tnk_netmap.pas:151 src/tnk_scan.pas:147 src/tnk_scan.pas:548
+#: src/tnk_netmap.pas:145 src/tnk_scan.pas:147 src/tnk_scan.pas:548
 msgid "Thiết bị mạng"
 msgstr ""
 
-#: src/tnk_netmap.pas:152 src/tnk_scan.pas:148
+#: src/tnk_netmap.pas:146 src/tnk_scan.pas:148
 msgid "Máy ảo"
 msgstr ""
 
-#: src/tnk_netmap.pas:153
+#: src/tnk_netmap.pas:147
 msgid "Đám mây / chi nhánh"
 msgstr ""
 
-#: src/tnk_netmap.pas:155
+#: src/tnk_netmap.pas:149
 msgid "Chưa rõ"
 msgstr ""
 
-#: src/tnk_netmap.pas:208
-msgid "Wi-Fi"
-msgstr ""
-
-#: src/tnk_netmap.pas:209
+#: src/tnk_netmap.pas:203
 msgid "Internet (WAN)"
 msgstr ""
 
-#: src/tnk_netmap.pas:210
+#: src/tnk_netmap.pas:204
 msgid "VPN"
 msgstr ""
 
-#: src/tnk_netmap.pas:212
+#: src/tnk_netmap.pas:206
 msgid "Dây mạng (LAN)"
 msgstr ""
 
-#: src/tnk_netmap.pas:436
+#: src/tnk_netmap.pas:430
 msgid "Tệp không phải JSON hợp lệ"
 msgstr ""
 
-#: src/tnk_netmap.pas:443 src/tnk_netmap.pas:449
+#: src/tnk_netmap.pas:437 src/tnk_netmap.pas:443
 msgid "Tệp không phải sơ đồ mạng tNetKit"
 msgstr ""
 
-#: src/tnk_netmap.pas:513
+#: src/tnk_netmap.pas:507
 msgid "Không tìm thấy tệp"
 msgstr ""
 
-#: src/tnk_netmap.pas:521
+#: src/tnk_netmap.pas:515
 msgid "Không đọc được tệp"
 msgstr ""
 
-#: src/tnk_netmap.pas:968
+#: src/tnk_netmap.pas:962
 msgid "Tạo bởi tNetKit"
 msgstr ""
 
@@ -2826,19 +3390,19 @@ msgstr ""
 msgid "\"Nghi ngờ\" = suy ra từ cổng mở / banner, cần kiểm tra thêm."
 msgstr ""
 
-#: src/tnk_reportview.pas:150 src/tnk_reportview.pas:512
+#: src/tnk_reportview.pas:152 src/tnk_reportview.pas:514
 msgid "Xem trước"
 msgstr ""
 
-#: src/tnk_reportview.pas:510
+#: src/tnk_reportview.pas:512
 msgid "Xem trước · %d trang A4"
 msgstr ""
 
-#: src/tnk_reportview.pas:805
+#: src/tnk_reportview.pas:807
 msgid "Trang %d/%d"
 msgstr ""
 
-#: src/tnk_reportview.pas:825
+#: src/tnk_reportview.pas:827
 msgid "Không có nội dung để xem trước."
 msgstr ""
 

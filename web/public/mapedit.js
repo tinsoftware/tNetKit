@@ -1,10 +1,27 @@
 // tNetKit web – trình soạn sơ đồ mạng (SVG kéo thả, chạy hết trên trình duyệt, tự lưu localStorage – không gửi gì lên máy chủ).
+// Nhiều sơ đồ (danh sách trong localStorage, sơ đồ cũ tự chuyển sang), Sơ đồ mới: trống · ví dụ · 10 mẫu phổ biến
+// (map-templates.<lang>.json – sinh từ lõi app máy tính: scripts/gen-web-templates.sh).
 // Chuột & cảm ứng qua Pointer Events: kéo nút, kéo nền để cuộn, lăn chuột / chụm 2 ngón để phóng to. Lõi dữ liệu & vẽ: netmap.js.
 import { ic } from './icons.js';
 import { TYPES, LINK_KINDS, LINK_STYLE, normalize, emptyDoc, newId, autoLayout, bounds, graphSvg, exportSvg, sampleDoc } from './netmap.js';
 import { parseMac, vendorOf } from './net.js';
 
-const KEY = 'tnk-web.netmap', GRID = 20, MAX_UNDO = 100;
+const KEY = 'tnk-web.netmap', IDX = 'tnk-web.maps', CUR = 'tnk-web.map.cur', MKEY = (id) => 'tnk-web.map.' + id, GRID = 20, MAX_UNDO = 100;
+const ls = { get(k) { try { return localStorage.getItem(k); } catch { return null; } }, set(k, v) { try { localStorage.setItem(k, v); } catch { /* đầy / bị chặn */ } }, del(k) { try { localStorage.removeItem(k); } catch { /* */ } } };
+const newMapId = () => Date.now().toString(36) + Math.random().toString(36).slice(2, 6);
+/** danh sách sơ đồ [{id, title, n, t}] – lần đầu chuyển sơ đồ cũ (một sơ đồ) thành mục đầu tiên */
+function readIdx() {
+  let l = null;
+  try { l = JSON.parse(ls.get(IDX) || 'null'); } catch { l = null; }
+  if (!Array.isArray(l)) {
+    l = [];
+    const old = ls.get(KEY);
+    if (old) { try { const d = normalize(JSON.parse(old)), id = newMapId(); ls.set(MKEY(id), JSON.stringify(d)); l.push({ id, title: d.title, n: d.nodes.length, t: Date.now() }); ls.set(CUR, id); ls.del(KEY); } catch { /* hỏng */ } }
+    ls.set(IDX, JSON.stringify(l));
+  }
+  return l.filter((m) => m && typeof m.id === 'string');
+}
+let tplCache = null;
 const h = (s) => String(s == null ? '' : s).replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' })[c]);
 const clamp = (v, a, b) => Math.max(a, Math.min(b, v));
 const dl = (name, data, type) => {
@@ -17,14 +34,20 @@ const dl = (name, data, type) => {
  * Trả về hàm huỷ (gỡ phím tắt khi đổi sang công cụ khác).
  */
 export function mount(root, C, getOui) {
-  let doc = load() || emptyDoc(C.nTitleDef);
+  let maps = readIdx(), cur = ls.get(CUR);
+  if (!maps.some((m) => m.id === cur)) cur = maps[0] ? maps[0].id : null;
+  let doc = (cur && load(cur)) || emptyDoc(C.nTitleDef);
+  if (!cur) { cur = newMapId(); maps.unshift({ id: cur, title: doc.title, n: 0, t: Date.now() }); ls.set(IDX, JSON.stringify(maps)); ls.set(CUR, cur); }
   let view = { tx: 0, ty: 0, k: 1 };
   let sel = null; // { n: id } | { l: chỉ số dây }
   let mode = 'select', linkKind = 'lan', src = null, snap = true, editSnap = null, raf = 0, saveT = 0, msgT = 0;
   const undo = [], redo = [];
   const theme = () => (document.documentElement.dataset.theme === 'dark' ? 'dark' : 'light');
 
-  root.innerHTML = `<div class="nm-bar nm-types" role="toolbar" aria-label="${h(C.nAdd)}">${Object.keys(TYPES).map((t) => `<button type="button" class="nm-type" data-add="${t}" title="${h(C.nAdd)}: ${h(C.nTypes[t])}"><span style="color:${TYPES[t].color}">${ic(TYPES[t].icon)}</span>${h(C.nTypes[t])}</button>`).join('')}</div>
+  root.innerHTML = `<div class="nm-bar nm-maps"><label class="nm-pick">${ic('network')}<select id="nm-map" aria-label="${h(C.nMaps)}"></select></label>
+    <button type="button" class="btn sm pri" data-act="newmap">${ic('file-plus')}<span>${h(C.nNew)}</span></button>
+    <span class="grp"><button type="button" class="ib" data-act="rename" title="${h(C.nRename)}" aria-label="${h(C.nRename)}">${ic('pencil')}</button><button type="button" class="ib" data-act="dupmap" title="${h(C.nMapDup)}" aria-label="${h(C.nMapDup)}">${ic('copy')}</button><button type="button" class="ib" data-act="delmap" title="${h(C.nMapDel)}" aria-label="${h(C.nMapDel)}">${ic('trash-2')}</button></span></div>
+  <div class="nm-bar nm-types" role="toolbar" aria-label="${h(C.nAdd)}">${Object.keys(TYPES).map((t) => `<button type="button" class="nm-type" data-add="${t}" title="${h(C.nAdd)}: ${h(C.nTypes[t])}"><span style="color:${TYPES[t].color}">${ic(TYPES[t].icon)}</span>${h(C.nTypes[t])}</button>`).join('')}</div>
   <div class="nm-bar">
     <span class="seg"><button type="button" data-mode="select" title="${h(C.nSelect)}">${ic('mouse-pointer-2')}<span>${h(C.nSelect)}</span></button><button type="button" data-mode="connect" title="${h(C.nConnect)}">${ic('cable')}<span>${h(C.nConnect)}</span></button></span>
     <label class="nm-kind" title="${h(C.nLinkKind)}"><select id="nm-kind" aria-label="${h(C.nLinkKind)}">${LINK_KINDS.map((k) => `<option value="${k}">${h(C.nLinks[k])}</option>`).join('')}</select></label>
@@ -38,15 +61,77 @@ export function mount(root, C, getOui) {
   <div class="nm-bar nm-io"><span class="muted small">${ic('download')} ${h(C.nExport)}:</span>
     <button type="button" class="btn sm" data-act="png">${ic('image')}<span>${h(C.nPng)}</span></button><button type="button" class="btn sm" data-act="svg">${ic('file-code')}<span>${h(C.nSvg)}</span></button><button type="button" class="btn sm" data-act="json">${ic('file-json')}<span>${h(C.nJson)}</span></button>
     <button type="button" class="btn sm" data-act="import">${ic('upload')}<span>${h(C.nImport)}</span></button><button type="button" class="btn sm" data-act="print">${ic('printer')}<span>${h(C.nPrint)}</span></button>
-    <button type="button" class="btn sm" data-act="sample">${ic('network')}<span>${h(C.nSample)}</span></button><button type="button" class="btn sm" data-act="new">${ic('file-plus')}<span>${h(C.nNew)}</span></button>
-    <input type="file" id="nm-file" accept=".json,application/json" hidden></div>`;
+    <input type="file" id="nm-file" accept=".json,application/json" hidden></div>
+  <dialog class="nm-dlg" aria-label="${h(C.nNew)}"><form method="dialog"><h3>${ic('file-plus')} ${h(C.nNew)}</h3>
+    <label class="nm-nm"><span>${h(C.nTitle)}</span><input id="nm-newname" maxlength="120"></label>
+    <div class="nm-tpls" role="listbox" aria-label="${h(C.nTpls)}"></div>
+    <p class="nm-dlg-f"><button type="button" class="btn sm" data-act="dlgx">${h(C.nCancel)}</button><button type="button" class="btn sm pri" data-act="dlgok">${ic('plus')}<span>${h(C.nCreate)}</span></button></p></form></dialog>`;
 
   const svg = root.querySelector('svg.nm'), vp = svg.querySelector('.vp'), side = root.querySelector('.nm-side'), stage = root.querySelector('.nm-stage');
   const msgEl = root.querySelector('.nm-msg'), emptyEl = root.querySelector('.nm-empty'), fileIn = root.querySelector('#nm-file');
 
   // ── lưu / hoàn tác ──
-  function load() { try { const v = localStorage.getItem(KEY); return v ? normalize(JSON.parse(v)) : null; } catch { return null; } }
-  const save = () => { clearTimeout(saveT); saveT = setTimeout(() => { try { localStorage.setItem(KEY, JSON.stringify(doc)); } catch { /* đầy / bị chặn */ } }, 250); };
+  function load(id) { try { const v = ls.get(MKEY(id)); return v ? normalize(JSON.parse(v)) : null; } catch { return null; } }
+  function saveNow() {
+    clearTimeout(saveT);
+    ls.set(MKEY(cur), JSON.stringify(doc));
+    const m = maps.find((x) => x.id === cur);
+    if (m) { m.title = doc.title; m.n = doc.nodes.length; m.t = Date.now(); }
+    ls.set(IDX, JSON.stringify(maps)); ls.set(CUR, cur);
+    renderMaps();
+  }
+  const save = () => { clearTimeout(saveT); saveT = setTimeout(saveNow, 250); };
+  const mapSel = root.querySelector('#nm-map');
+  function renderMaps() {
+    mapSel.innerHTML = [...maps].sort((a, b) => b.t - a.t).map((m) => `<option value="${h(m.id)}"${m.id === cur ? ' selected' : ''}>${h(m.title || C.nTitleDef)} · ${h(C.nStats.replace('{n}', m.n).replace(/ · .*$/, ''))}</option>`).join('');
+  }
+  function openMap(id) {
+    if (id === cur) return;
+    saveNow();
+    const d = load(id);
+    if (!d) return;
+    cur = id; doc = d; undo.length = 0; redo.length = 0; sel = null; src = null;
+    ls.set(CUR, cur); changed(true); fit();
+  }
+  function addMap(d, m) {
+    saveNow();
+    const ids = new Set(maps.map((x) => (x.title || '').toLowerCase()));
+    let t = d.title || C.nTitleDef, k = 2;
+    while (ids.has(t.toLowerCase())) t = `${d.title || C.nTitleDef} (${k++})`;
+    d.title = t;
+    cur = newMapId(); maps.push({ id: cur, title: t, n: d.nodes.length, t: Date.now() });
+    doc = d; undo.length = 0; redo.length = 0; sel = null; src = null;
+    saveNow(); changed(true); fit(); if (m) msg(m);
+  }
+  // ── hộp Sơ đồ mới: trống · ví dụ · mẫu ──
+  const dlg = root.querySelector('.nm-dlg'), tplBox = dlg.querySelector('.nm-tpls'), nameIn = dlg.querySelector('#nm-newname');
+  let tpls = [], pick = 0, nameTouched = false;
+  const thumb = (d) => { const b = bounds(d, 30); return `<svg viewBox="${b.x} ${b.y} ${b.w} ${b.h}" preserveAspectRatio="xMidYMid meet" aria-hidden="true">${graphSvg(d, { theme: theme() })}</svg>`; };
+  function pickTpl(i) {
+    pick = i;
+    tplBox.querySelectorAll('.nm-tpl').forEach((el, k) => { el.classList.toggle('on', k === i); el.setAttribute('aria-selected', k === i ? 'true' : 'false'); });
+    if (!nameTouched) nameIn.value = tpls[i].name;
+  }
+  async function openNew() {
+    tpls = [{ id: '', name: C.nBlank, desc: C.nBlankD, map: emptyDoc(C.nTitleDef) }, { id: 'sample', name: C.nSample, desc: C.nSampleD, map: sampleDoc(C.lang) }];
+    if (!tplCache) { try { const r = await fetch(`/map-templates.${C.lang === 'en' ? 'en' : 'vi'}.json`); if (r.ok) tplCache = await r.json(); } catch { /* ngoại tuyến */ } }
+    if (Array.isArray(tplCache)) tpls.push(...tplCache);
+    tplBox.innerHTML = tpls.map((t, i) => `<button type="button" class="nm-tpl" role="option" data-tpl="${i}"><span class="th">${t.map && t.map.nodes && t.map.nodes.length ? thumb(normalize(t.map)) : ic(t.id ? 'network' : 'file-plus')}</span>${t.level ? `<em class="lv l${t.level}">${h(C.nLevels[t.level - 1])}</em>` : ''}<b>${h(t.name)}</b><small>${h(t.desc)}</small></button>`).join('');
+    nameTouched = false; pickTpl(0);
+    if (dlg.showModal) dlg.showModal(); else dlg.setAttribute('open', '');
+  }
+  const closeDlg = () => { if (dlg.close) dlg.close(); else dlg.removeAttribute('open'); };
+  function createFromDlg() {
+    const t = tpls[pick]; if (!t) return;
+    const d = normalize(JSON.parse(JSON.stringify(t.map)));
+    d.title = nameIn.value.trim().slice(0, 120) || t.name;
+    closeDlg();
+    addMap(d, '');
+  }
+  tplBox.addEventListener('click', (e) => { const b = e.target.closest('[data-tpl]'); if (b) pickTpl(+b.dataset.tpl); });
+  tplBox.addEventListener('dblclick', (e) => { const b = e.target.closest('[data-tpl]'); if (b) { pickTpl(+b.dataset.tpl); createFromDlg(); } });
+  nameIn.addEventListener('input', () => { nameTouched = true; });
+  mapSel.addEventListener('change', () => openMap(mapSel.value));
   const snapOf = () => JSON.stringify(doc);
   const push = (s = snapOf()) => { undo.push(s); if (undo.length > MAX_UNDO) undo.shift(); redo.length = 0; };
   const restore = (s) => { doc = JSON.parse(s); if (sel && sel.n && !doc.nodes.some((n) => n.id === sel.n)) sel = null; if (sel && sel.l != null && !doc.links[sel.l]) sel = null; changed(true); };
@@ -156,7 +241,6 @@ export function mount(root, C, getOui) {
     sel = { l: doc.links.length - 1 };
     changed(true);
   }
-  function setDoc(d, m) { push(); doc = d; sel = null; src = null; changed(true); fit(); if (m) msg(m); }
   const fname = (ext) => 'tnetkit-' + (String(doc.title || 'netmap').normalize('NFD').replace(/[̀-ͯ]/g, '').replace(/đ/gi, 'd').toLowerCase().replace(/[^a-z0-9]+/g, '-').replace(/^-|-$/g, '') || 'netmap') + '.' + ext;
   const svgText = () => exportSvg(doc, { theme: 'light', legend: C.nLinks, foot: C.nFoot });
   function exportPng() {
@@ -183,7 +267,7 @@ export function mount(root, C, getOui) {
     setTimeout(done, 1000);
   }
   function importText(text) {
-    try { const d = normalize(JSON.parse(text)); setDoc(d, C.nImported.replace('{n}', d.nodes.length)); } catch { msg(C.nImportErr); }
+    try { const d = normalize(JSON.parse(text)); addMap(d, C.nImported.replace('{n}', d.nodes.length)); } catch { msg(C.nImportErr); }
   }
   async function lookupVendor() {
     const n = sel && sel.n && doc.nodes.find((x) => x.id === sel.n), hex = n && parseMac(n.mac);
@@ -199,8 +283,16 @@ export function mount(root, C, getOui) {
     png: exportPng, svg: () => dl(fname('svg'), svgText(), 'image/svg+xml'),
     json: () => dl(fname('json'), JSON.stringify(doc, null, 2), 'application/json'),
     import: () => fileIn.click(), print: printMap, vendor: lookupVendor,
-    sample: () => setDoc(sampleDoc(C.lang)),
-    new: () => { if (!doc.nodes.length || confirm(C.nNewQ)) setDoc(emptyDoc(C.nTitleDef)); },
+    newmap: openNew, dlgx: closeDlg, dlgok: createFromDlg,
+    rename: () => { const t = prompt(C.nRename, doc.title || C.nTitleDef); if (t && t.trim()) { push(); doc.title = t.trim().slice(0, 120); changed(true); saveNow(); } },
+    dupmap: () => { const d = JSON.parse(JSON.stringify(doc)); d.title = `${doc.title || C.nTitleDef} – ${C.nCopy}`; addMap(d, ''); },
+    delmap: () => {
+      if (!confirm(C.nMapDelQ.replace('{t}', doc.title || C.nTitleDef))) return;
+      clearTimeout(saveT); ls.del(MKEY(cur)); maps = maps.filter((m) => m.id !== cur);
+      const nx = [...maps].sort((a, b) => b.t - a.t)[0];
+      if (nx) { cur = nx.id; doc = load(cur) || emptyDoc(C.nTitleDef); } else { cur = newMapId(); doc = emptyDoc(C.nTitleDef); maps.push({ id: cur, title: doc.title, n: 0, t: Date.now() }); }
+      undo.length = 0; redo.length = 0; sel = null; src = null; saveNow(); changed(true); fit();
+    },
   };
   root.addEventListener('click', (e) => {
     const b = e.target.closest('button');
@@ -291,7 +383,7 @@ export function mount(root, C, getOui) {
   const ro = new ResizeObserver(() => drawSoon());
   ro.observe(stage);
 
-  renderSide(); bar();
+  renderMaps(); renderSide(); bar();
   if (doc.nodes.length) fit(); else { const r = stage.getBoundingClientRect(); view = { k: 1, tx: r.width / 2 - 400, ty: 40 }; draw(); }
-  return () => { document.removeEventListener('keydown', onKey); mo.disconnect(); ro.disconnect(); clearTimeout(saveT); try { localStorage.setItem(KEY, JSON.stringify(doc)); } catch { /* */ } };
+  return () => { document.removeEventListener('keydown', onKey); mo.disconnect(); ro.disconnect(); saveNow(); };
 }

@@ -2,7 +2,9 @@
   · Cập nhật từ lần quét: thêm thiết bị mới (nối vào router), tô trạng thái đang bật / không thấy, giữ vị trí & dây đã vẽ.
   · Thêm thiết bị tự vẽ (switch, Wi-Fi, tường lửa, đám mây…), kéo thả, nối dây (LAN / Wi-Fi / WAN / VPN), sửa, xoá, hoàn tác.
   · Lăn chuột phóng to / thu nhỏ quanh con trỏ, kéo nền để di chuyển khung nhìn, Vừa khung.
-  · Tự lưu netmap.json (thư mục dữ liệu); xuất PNG / SVG / HTML / JSON, nhập JSON (cùng định dạng bản web). }
+  · Nhiều sơ đồ: cột trái liệt kê sơ đồ đã lưu (<dữ liệu>/maps/, tnk_maplib) – mở, đổi tên, nhân bản, xoá;
+    Sơ đồ mới: trống · từ lần quét · 10 mẫu phổ biến từ đơn giản đến phức tạp (hộp chọn có ảnh xem trước).
+  · Tự lưu; xuất PNG / SVG / HTML / JSON, nhập JSON thành sơ đồ mới (cùng định dạng bản web). }
 unit tnk_mapview;
 
 {$mode objfpc}{$H+}
@@ -11,7 +13,7 @@ interface
 
 uses
   Classes, SysUtils, Forms, Controls, Graphics, StdCtrls, ExtCtrls, Menus, Dialogs, LCLIntf, LCLType, Math,
-  tnk_types, tnk_ui, tnk_menu, tnk_scan, tnk_netmap;
+  tnk_types, tnk_ui, tnk_menu, tnk_scan, tnk_netmap, tnk_maplib;
 
 type
   TDevsGet = function(out Target: string): TDeviceArray of object;
@@ -51,10 +53,25 @@ type
     FSaveTimer: TTimer;
     FFitDone: Boolean;
     FCtxX, FCtxY: Double;    // toạ độ thế giới chỗ bấm chuột phải
+    FFile: string;           // tệp sơ đồ đang mở
+    FMaps: TMapInfoArray;    // danh sách ở cột trái
+    FSide, FBody: TPanel;
+    FList: TListBox;
+    ListMenu: TTnkPopup;
     BtnLink: TTnkButton;
     LblHint: TLabel;
     XAuto: TCheckBox;
     AddMenu, ExpMenu, NodeMenu, LinkMenu, BgMenu: TTnkPopup;
+    procedure ListDraw(Control: TWinControl; Index: Integer; ARect: TRect; State: TOwnerDrawState);
+    procedure ListClick(Sender: TObject);
+    procedure ListMouseUp(Sender: TObject; Button: TMouseButton; Shift: TShiftState; X, Y: Integer);
+    procedure LRename(Sender: TObject);
+    procedure LDuplicate(Sender: TObject);
+    procedure LDelete(Sender: TObject);
+    procedure LFolder(Sender: TObject);
+    procedure LoadMapFile(const FN: string);
+    procedure SaveNow;
+    procedure StartNew(const Title: string);
     procedure UpdateClick(Sender: TObject);
     procedure AddClick(Sender: TObject);
     procedure AddTypeClick(Sender: TObject);
@@ -67,7 +84,6 @@ type
     procedure ExportClick(Sender: TObject);
     procedure ExportItemClick(Sender: TObject);
     procedure ImportClick(Sender: TObject);
-    procedure NewClick(Sender: TObject);
     procedure SaveTimerTick(Sender: TObject);
     procedure MEdit(Sender: TObject);
     procedure MLinkFrom(Sender: TObject);
@@ -104,6 +120,14 @@ type
     procedure ClickNode(Nd: TMapNode);
     procedure PaintTo(Cv: TCanvas; W, H: Integer; Z, PX, PY: Double; ForExport: Boolean);
     procedure ExportPng(const FileName: string);
+    { danh sách sơ đồ ở cột trái (đọc lại maps/) }
+    procedure RefreshList;
+    procedure OpenMap(const FN: string);
+    { dữ liệu mẫu (TNK_DEMO + TNK_DATA): lưu sơ đồ đang có + thêm vài sơ đồ từ mẫu cho danh sách }
+    procedure DemoList;
+    { Sơ đồ mới (hộp chọn trống / từ lần quét / mẫu) }
+    procedure NewClick(Sender: TObject);
+    property MapFileName: string read FFile;
     property Map: TNetMap read FMap;
     property SelNode: string read FSelNode write FSelNode;
     property SelLink: Integer read FSelLink write FSelLink;
@@ -115,7 +139,7 @@ type
 implementation
 
 uses
-  StrUtils, Clipbrd, tnk_i18n, tnk_model, tnk_dialogs, tnk_brand;
+  StrUtils, Clipbrd, tnk_i18n, tnk_model, tnk_dialogs, tnk_brand, tnk_reportview;
 
 const
   AUTO_FILE = 'netmap-auto.txt';   {noi18n}
@@ -350,7 +374,7 @@ end;
 
 constructor TMapPanel.CreatePanel(AOwner: TComponent; AParent: TWinControl);
 var
-  bar: TPanel;
+  bar, pb: TPanel;
   x: Integer;
   caps, icons: array of string;
   i: Integer;
@@ -391,12 +415,85 @@ begin
   FPanX := 0;
   FPanY := 0;
   FSelLink := -1;
-  if FileExists(MapFile) then
-    FMap.LoadFromFile(MapFile, err);
+  FFile := MapFile;
+  if FileExists(FFile) then
+    FMap.LoadFromFile(FFile, err);
+  FMap.Modified := False;
   Snapshot;
 
+  // cột trái: danh sách sơ đồ
+  FSide := TPanel.Create(Self);
+  FSide.Parent := Self;
+  FSide.Align := alLeft;
+  FSide.Width := S(250);
+  FSide.BevelOuter := bvNone;
+  FSide.Color := ClrSoft;
+  FSide.ParentColor := False;
+  with TPanel.Create(Self) do
+  begin
+    Parent := Self;
+    Align := alLeft;
+    Left := FSide.Width + 1;
+    Width := 1;
+    BevelOuter := bvNone;
+    Color := ClrLine;
+    ParentColor := False;
+  end;
   bar := TPanel.Create(Self);
-  bar.Parent := Self;
+  bar.Parent := FSide;
+  bar.Align := alTop;
+  bar.Height := S(50);
+  bar.BevelOuter := bvNone;
+  bar.ParentColor := True;
+  with TLabel.Create(Self) do
+  begin
+    Parent := bar;
+    ShowAccelChar := False;
+    Caption := _('Sơ đồ đã lưu');
+    Font.Name := UIFontHead;
+    Font.Style := [fsBold];
+    Font.Color := ClrInk;
+    SetBounds(S(14), S(15), S(130), S(22));
+  end;
+  with TTnkButton.Create(Self) do
+  begin
+    Parent := bar;
+    Kind := bkPrimary;
+    Icon := 'plus';
+    Caption := _('Mới');
+    Height := S(32);
+    FitWidth;
+    SetBounds(FSide.Width - S(12) - Width, S(9), Width, S(32));
+    Hint := _('Sơ đồ mới: trống, từ lần quét hoặc từ mẫu');
+    ShowHint := True;
+    OnClick := @NewClick;
+  end;
+  FList := TListBox.Create(Self);
+  FList.Parent := FSide;
+  FList.Align := alClient;
+  FList.BorderStyle := bsNone;
+  FList.Color := ClrSoft;
+  FList.Style := lbOwnerDrawFixed;
+  FList.ItemHeight := S(54);
+  FList.OnDrawItem := @ListDraw;
+  FList.OnClick := @ListClick;
+  FList.OnMouseUp := @ListMouseUp;
+  ListMenu := MkMenu([_('Đổi tên…'), _('Nhân bản'), _('Mở thư mục sơ đồ'), '-', _('Xóa sơ đồ')],
+    ['pencil', 'copy', 'folder-open', '', 'trash-2'], nil);
+  ListMenu.Items[0].OnClick := @LRename;
+  ListMenu.Items[1].OnClick := @LDuplicate;
+  ListMenu.Items[2].OnClick := @LFolder;
+  ListMenu.Items[4].OnClick := @LDelete;
+
+  FBody := TPanel.Create(Self);
+  FBody.Parent := Self;
+  FBody.Align := alClient;
+  FBody.BevelOuter := bvNone;
+  FBody.Color := clWhite;
+  FBody.ParentColor := False;
+
+  bar := TPanel.Create(Self);
+  bar.Parent := FBody;
   bar.Align := alTop;
   bar.Height := S(50);
   bar.BevelOuter := bvNone;
@@ -412,16 +509,24 @@ begin
   Btn(_('Vừa khung'), 'maximize', bkLight, @FitClick, True);
   Btn(_('Xuất'), 'download', bkLight, @ExportClick);
   Btn(_('Nhập JSON'), 'upload', bkLight, @ImportClick, True);
-  Btn(_('Sơ đồ mới'), 'file-text', bkLight, @NewClick, True);
+  // ô tự cập nhật ở đáy cột trái (thanh công cụ đủ chỗ ở 1280px)
+  pb := TPanel.Create(Self);
+  pb.Parent := FSide;
+  pb.Align := alBottom;
+  pb.Height := S(44);
+  pb.BevelOuter := bvNone;
+  pb.ParentColor := True;
   XAuto := TCheckBox.Create(Self);
-  XAuto.Parent := bar;
+  XAuto.Parent := pb;
   XAuto.Caption := _('Tự cập nhật khi quét');
+  XAuto.Hint := _('Mỗi lần quét xong, thêm thiết bị mới vào sơ đồ đang mở');
+  XAuto.ShowHint := True;
   XAuto.Checked := not FileExists(AutoPath);
-  XAuto.SetBounds(x + S(6), S(15), S(220), S(22));
+  XAuto.SetBounds(S(14), S(10), FSide.Width - S(24), S(24));
   XAuto.OnChange := @XAutoChange;
 
   LblHint := TLabel.Create(Self);
-  LblHint.Parent := Self;
+  LblHint.Parent := FBody;
   LblHint.Align := alBottom;
   LblHint.BorderSpacing.Around := S(6);
   LblHint.ShowAccelChar := False;
@@ -430,7 +535,7 @@ begin
 
   FCanvas := TMapCanvas.Create(Self);
   FCanvas.FOwnerPanel := Self;
-  FCanvas.Parent := Self;
+  FCanvas.Parent := FBody;
   FCanvas.Align := alClient;
 
   SetLength(caps, Length(NODE_TYPES));
@@ -468,13 +573,14 @@ begin
   FSaveTimer.Interval := 800;
   FSaveTimer.OnTimer := @SaveTimerTick;
   UpdateHint;
+  RefreshList;
 end;
 
 destructor TMapPanel.Destroy;
 begin
-  if (FMap <> nil) and FMap.Modified and (GetEnvironmentVariable('TNK_DEMO') = '') then
+  if FMap <> nil then
     try
-      FMap.SaveToFile(MapFile);
+      SaveNow;
     except
     end;
   FMap.Free;
@@ -547,10 +653,9 @@ end;
 procedure TMapPanel.SaveTimerTick(Sender: TObject);
 begin
   FSaveTimer.Enabled := False;
-  if GetEnvironmentVariable('TNK_DEMO') <> '' then
-    Exit;
   try
-    FMap.SaveToFile(MapFile);
+    SaveNow;
+    RefreshList;
   except
     on E: Exception do
       if Assigned(OnStatus) then
@@ -922,11 +1027,529 @@ begin
   end;
 end;
 
+{ ---------- hộp "Sơ đồ mới": trống · từ lần quét · mẫu (ảnh xem trước) ---------- }
+
+type
+  TTplCard = class(TCustomControl)
+  public
+    TplId, Title, Desc, Badge: string;
+    Level: Integer;
+    Map: TNetMap;          // nil = thẻ không có ảnh (trống / từ lần quét)
+    IconName: string;
+    Selected, Hot: Boolean;
+    destructor Destroy; override;
+  protected
+    procedure Paint; override;
+    procedure MouseEnter; override;
+    procedure MouseLeave; override;
+  end;
+
+  TNewMapForm = class(TForm)
+  public
+    Cards: array of TTplCard;
+    Sel: Integer;
+    EName: TEdit;
+    NameTouched, Setting: Boolean;
+    procedure CardClick(Sender: TObject);
+    procedure CardDbl(Sender: TObject);
+    procedure NameChange(Sender: TObject);
+    procedure OkClick(Sender: TObject);
+    procedure CancelClick(Sender: TObject);
+    procedure Pick(I: Integer);
+  end;
+
+destructor TTplCard.Destroy;
+begin
+  Map.Free;
+  inherited Destroy;
+end;
+
+procedure TTplCard.MouseEnter;
+begin
+  inherited MouseEnter;
+  Hot := True;
+  Invalidate;
+end;
+
+procedure TTplCard.MouseLeave;
+begin
+  inherited MouseLeave;
+  Hot := False;
+  Invalidate;
+end;
+
+procedure TTplCard.Paint;
+var
+  r, tr: TRect;
+  th, y, bw, lh, nl: Integer;
+  c: TColor;
+  ts: TTextStyle;
+begin
+  Canvas.Brush.Color := Parent.Color;
+  Canvas.FillRect(ClientRect);
+  r := Rect(1, 1, Width - 1, Height - 1);
+  Canvas.Brush.Color := clWhite;
+  if Selected then
+  begin
+    Canvas.Pen.Color := ClrPrimary;
+    Canvas.Pen.Width := 2;
+  end
+  else
+  begin
+    Canvas.Pen.Color := IfThen(Hot, ClrMuted, ClrLine);
+    Canvas.Pen.Width := 1;
+  end;
+  Canvas.RoundRect(r, S(12), S(12));
+  Canvas.Pen.Width := 1;
+  th := S(118);
+  tr := Rect(S(8), S(8), Width - S(8), S(8) + th);
+  Canvas.Brush.Color := HexToColor('#F8FAFC');
+  Canvas.Pen.Color := HexToColor('#F1F5F9');
+  Canvas.RoundRect(tr, S(8), S(8));
+  if Map <> nil then
+    DrawMapThumb(Canvas, Map, tr.Left + S(4), tr.Top + S(4), tr.Width - S(8), tr.Height - S(8))
+  else
+    DrawIcon(Canvas, IconName, 'D', (tr.Left + tr.Right) div 2 - S(20), (tr.Top + tr.Bottom) div 2 - S(20), 40);
+  Canvas.Brush.Style := bsClear;
+  y := tr.Bottom + S(8);
+  ts := Canvas.TextStyle;
+  ts.Wordbreak := True;
+  ts.SingleLine := False;
+  ts.Clipping := True;
+  Canvas.Font.Name := UIFontHead;
+  Canvas.Font.Style := [fsBold];
+  Canvas.Font.Size := FS(9);
+  Canvas.Font.Color := ClrInk;
+  lh := Canvas.TextHeight('ÁgQ');   {noi18n}
+  nl := IfThen(Canvas.TextWidth(Title) > Width - S(24), 2, 1);
+  r := Rect(S(12), y, Width - S(12), y + nl * lh + S(2));
+  Canvas.TextRect(r, r.Left, r.Top, Title, ts);
+  Canvas.Font.Name := UIFontBody;
+  Canvas.Font.Style := [];
+  Canvas.Font.Size := FS(8);
+  Canvas.Font.Color := ClrMuted;
+  r := Rect(S(12), y + nl * lh + S(4), Width - S(12), Height - S(8));
+  Canvas.TextRect(r, r.Left, r.Top, Desc, ts);
+  if Badge <> '' then
+  begin
+    Canvas.Font.Name := UIFontHead;
+    Canvas.Font.Style := [fsBold];
+    Canvas.Font.Size := FS(7);
+    bw := Canvas.TextWidth(Badge) + S(14);
+    case Level of
+      1: c := HexToColor('#3E8C66');
+      2: c := HexToColor('#D97706');
+      3: c := HexToColor('#DC2626');
+    else
+      c := ClrMuted;
+    end;
+    Canvas.Brush.Style := bsSolid;
+    Canvas.Brush.Color := c;
+    Canvas.Pen.Color := c;
+    Canvas.RoundRect(Width - S(14) - bw, S(14), Width - S(14), S(14) + S(20), S(10), S(10));
+    Canvas.Font.Color := clWhite;
+    Canvas.Brush.Style := bsClear;
+    Canvas.TextOut(Width - S(14) - bw + S(7), S(14) + (S(20) - Canvas.TextHeight('Ag')) div 2, Badge);
+  end;
+  Canvas.Brush.Style := bsSolid;
+end;
+
+procedure TNewMapForm.Pick(I: Integer);
+var
+  k: Integer;
+begin
+  Sel := I;
+  for k := 0 to High(Cards) do
+  begin
+    Cards[k].Selected := k = I;
+    Cards[k].Invalidate;
+  end;
+  if not NameTouched then
+  begin
+    Setting := True;
+    EName.Text := Cards[I].Title;
+    Setting := False;
+  end;
+end;
+
+procedure TNewMapForm.CardClick(Sender: TObject);
+var
+  k: Integer;
+begin
+  for k := 0 to High(Cards) do
+    if Cards[k] = Sender then
+      Pick(k);
+end;
+
+procedure TNewMapForm.CardDbl(Sender: TObject);
+begin
+  CardClick(Sender);
+  OkClick(nil);
+end;
+
+procedure TNewMapForm.NameChange(Sender: TObject);
+begin
+  if not Setting then
+    NameTouched := True;
+end;
+
+procedure TNewMapForm.OkClick(Sender: TObject);
+begin
+  if Sel >= 0 then
+    ModalResult := mrOk;
+end;
+
+procedure TNewMapForm.CancelClick(Sender: TObject);
+begin
+  ModalResult := mrCancel;
+end;
+
+{ Kind: '' trống · '@scan' từ lần quét · id mẫu }
+function ShowNewMapDialog(AOwner: TComponent; HasScan: Boolean; out Kind, Title: string): Boolean;
+var
+  f: TNewMapForm;
+  hd: TTnkHeader;
+  ft: TPanel;
+  sb: TScrollBox;
+  b: TTnkButton;
+  np: TPanel;
+  lb: TLabel;
+  w, cw, ch, cols, i, n, x, y: Integer;
+
+  function Add(const AId, ATitle, ADesc, AIcon: string; ALevel: Integer; WithMap: Boolean): TTplCard;
+  begin
+    Result := TTplCard.Create(f);
+    Result.Parent := sb;
+    Result.TplId := AId;
+    Result.Title := ATitle;
+    Result.Desc := ADesc;
+    Result.IconName := AIcon;
+    Result.Level := ALevel;
+    if ALevel > 0 then
+      Result.Badge := LevelName(ALevel);
+    if WithMap then
+    begin
+      Result.Map := TNetMap.Create;
+      BuildTemplate(AId, Result.Map);
+    end;
+    Result.OnClick := @f.CardClick;
+    Result.OnDblClick := @f.CardDbl;
+    SetLength(f.Cards, Length(f.Cards) + 1);
+    f.Cards[High(f.Cards)] := Result;
+  end;
+
+begin
+  Kind := '';
+  Title := '';
+  f := TNewMapForm.CreateNew(AOwner, 1);
+  try
+    f.Caption := _('Sơ đồ mới');
+    f.BorderStyle := bsDialog;
+    f.Position := poOwnerFormCenter;
+    f.Font.Name := UIFontBody;
+    f.Font.Size := FS(9);
+    f.Color := clWhite;
+    cols := 3;
+    cw := S(272);
+    ch := S(232);
+    w := cols * cw + (cols + 1) * S(14) + S(20);
+    f.ClientWidth := w;
+    hd := TTnkHeader.Create(f);
+    hd.Parent := f;
+    hd.Align := alTop;
+    hd.Height := S(60);
+    hd.SubTitle := _('Sơ đồ mới');
+    ft := MakeFooter(f, w);
+    b := TTnkButton.Create(f);
+    b.Parent := ft;
+    b.Caption := _('Hủy');
+    b.Kind := bkLight;
+    b.Height := S(36);
+    b.FitWidth;
+    b.SetBounds(S(24), S(12), b.Width, S(36));
+    b.OnClick := @f.CancelClick;
+    b := TTnkButton.Create(f);
+    b.Parent := ft;
+    b.Kind := bkPrimary;
+    b.Upper := True;
+    b.Icon := 'plus';
+    b.Caption := _('Tạo sơ đồ');
+    b.Height := S(36);
+    b.FitWidth;
+    b.SetBounds(w - S(24) - Max(S(140), b.Width), S(12), Max(S(140), b.Width), S(36));
+    b.Tag := 1;
+    b.OnClick := @f.OkClick;
+    // tên sơ đồ
+    np := TPanel.Create(f);
+    np.Parent := f;
+    np.Align := alTop;
+    np.Top := hd.Height;
+    np.Height := S(52);
+    np.BevelOuter := bvNone;
+    np.Color := clWhite;
+    np.ParentColor := False;
+    lb := TLabel.Create(f);
+    lb.Parent := np;
+    lb.ShowAccelChar := False;
+    lb.Caption := _('Tên sơ đồ');
+    lb.Font.Color := ClrText;
+    lb.SetBounds(S(24), S(17), S(110), S(22));
+    f.EName := TEdit.Create(f);
+    f.EName.Parent := np;
+    f.EName.SetBounds(S(140), S(12), w - S(164), S(28));
+    f.EName.OnChange := @f.NameChange;
+    sb := TScrollBox.Create(f);
+    sb.Parent := f;
+    sb.Align := alClient;
+    sb.BorderStyle := bsNone;
+    sb.Color := ClrSoft;
+    sb.HorzScrollBar.Visible := False;
+    sb.VertScrollBar.Tracking := True;
+    sb.VertScrollBar.Increment := S(40);
+    Add('', _('Sơ đồ trống'), _('Tự vẽ từ đầu: thêm thiết bị, kéo thả, nối dây.'), 'file-text', 0, False);
+    if HasScan then
+      Add('@scan', _('Từ lần quét gần nhất'), _('Tự dựng Internet → router → thiết bị theo kết quả quét, rồi chỉnh tiếp.'),
+        'radar', 0, False);
+    for i := 0 to High(MAP_TEMPLATES) do
+      Add(MAP_TEMPLATES[i].Id, TemplateName(MAP_TEMPLATES[i].Id), TemplateDesc(MAP_TEMPLATES[i].Id), '',
+        MAP_TEMPLATES[i].Level, True);
+    n := Length(f.Cards);
+    for i := 0 to n - 1 do
+    begin
+      x := S(14) + (i mod cols) * (cw + S(14));
+      y := S(14) + (i div cols) * (ch + S(14));
+      f.Cards[i].SetBounds(x, y, cw, ch);
+    end;
+    f.ClientHeight := Min(S(60) + S(52) + ((n + cols - 1) div cols) * (ch + S(14)) + S(14) + ft.Height,
+      Screen.WorkAreaHeight * 85 div 100 - S(40));
+    f.Pick(IfThen(HasScan, 1, 0));
+    Result := f.ShowModal = mrOk;
+    if Result then
+    begin
+      Kind := f.Cards[f.Sel].TplId;
+      Title := Trim(f.EName.Text);
+      if Title = '' then
+        Title := f.Cards[f.Sel].Title;
+    end;
+  finally
+    f.Free;
+  end;
+end;
+
+{ ---------- nhiều sơ đồ ---------- }
+
+function CanSave: Boolean;
+begin
+  // dữ liệu mẫu chỉ lưu khi chạy với thư mục dữ liệu riêng (TNK_DATA) – không ghi đè sơ đồ thật
+  Result := (GetEnvironmentVariable('TNK_DEMO') = '') or (GetEnvironmentVariable('TNK_DATA') <> '');
+end;
+
+procedure TMapPanel.SaveNow;
+begin
+  if FMap.Modified and CanSave then
+  begin
+    ForceDirectories(ExtractFilePath(FFile));
+    FMap.SaveToFile(FFile);
+  end;
+end;
+
+procedure TMapPanel.RefreshList;
+var
+  i, cur: Integer;
+  found: Boolean;
+  inf: TMapInfo;
+begin
+  FMaps := ListMaps;
+  found := False;
+  for i := 0 to High(FMaps) do
+    if SameFileName(FMaps[i].FileName, FFile) then
+    begin
+      found := True;
+      FMaps[i].Title := FMap.Title;
+      FMaps[i].Nodes := FMap.Count;
+    end;
+  if not found then
+  begin
+    // sơ đồ đang mở chưa lưu (trống / dữ liệu mẫu) – vẫn hiện ở đầu danh sách
+    inf := Default(TMapInfo);
+    inf.FileName := FFile;
+    inf.Title := FMap.Title;
+    inf.Nodes := FMap.Count;
+    inf.When := Now;
+    Insert(inf, FMaps, 0);
+  end;
+  FList.Items.BeginUpdate;
+  try
+    FList.Items.Clear;
+    cur := -1;
+    for i := 0 to High(FMaps) do
+    begin
+      FList.Items.Add(FMaps[i].Title);
+      if SameFileName(FMaps[i].FileName, FFile) then
+        cur := i;
+    end;
+    FList.ItemIndex := cur;
+  finally
+    FList.Items.EndUpdate;
+  end;
+end;
+
+function MapTitleOr(const T: string): string;
+begin
+  Result := T;
+  if Result = '' then
+    Result := _('Sơ đồ mạng');
+end;
+
+procedure TMapPanel.ListDraw(Control: TWinControl; Index: Integer; ARect: TRect; State: TOwnerDrawState);
+var
+  cv: TCanvas;
+  cur: Boolean;
+  r: TRect;
+  sub: string;
+begin
+  cv := FList.Canvas;
+  cur := (Index <= High(FMaps)) and SameFileName(FMaps[Index].FileName, FFile);
+  if cur then
+    cv.Brush.Color := clWhite
+  else if odSelected in State then
+    cv.Brush.Color := HexToColor('#E2E8F0')
+  else
+    cv.Brush.Color := ClrSoft;
+  cv.FillRect(ARect);
+  if cur then
+  begin
+    cv.Brush.Color := ClrPrimary;
+    cv.FillRect(Rect(ARect.Left, ARect.Top + S(6), ARect.Left + S(3), ARect.Bottom - S(6)));
+  end;
+  if Index > High(FMaps) then
+    Exit;
+  DrawIcon(cv, 'network', 'D', ARect.Left + S(14), ARect.Top + (ARect.Height - S(20)) div 2, 20);
+  cv.Brush.Style := bsClear;
+  r := Rect(ARect.Left + S(44), ARect.Top + S(8), ARect.Right - S(8), ARect.Top + S(28));
+  cv.Font.Name := UIFontHead;
+  cv.Font.Style := [fsBold];
+  cv.Font.Size := FS(9);
+  cv.Font.Color := IfThen(cur, ClrPrimary, ClrInk);
+  cv.TextRect(r, r.Left, r.Top, MapTitleOr(FMaps[Index].Title));
+  cv.Font.Name := UIFontBody;
+  cv.Font.Style := [];
+  cv.Font.Size := FS(8);
+  cv.Font.Color := ClrMuted;
+  sub := Format(_('%d thiết bị'), [FMaps[Index].Nodes]);
+  if FMaps[Index].When > 0 then
+    sub := sub + ' · ' + FormatDateTime('dd"/"mm"/"yyyy hh:nn', FMaps[Index].When);
+  r := Rect(ARect.Left + S(44), ARect.Top + S(29), ARect.Right - S(8), ARect.Bottom - S(4));
+  cv.TextRect(r, r.Left, r.Top, sub);
+  cv.Brush.Style := bsSolid;
+end;
+
+procedure TMapPanel.LoadMapFile(const FN: string);
+var
+  err: string;
+begin
+  FMap.Clear;
+  if FileExists(FN) then
+    FMap.LoadFromFile(FN, err);
+  FMap.Modified := False;
+  FFile := FN;
+  SetCurrentMap(FN);
+  FUndo.Clear;
+  Snapshot;
+  FSelNode := '';
+  FSelLink := -1;
+  SetLinkMode(False);
+  Reload;
+  Fit;
+end;
+
+procedure TMapPanel.OpenMap(const FN: string);
+begin
+  if SameFileName(FN, FFile) then
+    Exit;
+  FSaveTimer.Enabled := False;
+  SaveNow;
+  LoadMapFile(FN);
+  RefreshList;
+  if Assigned(OnStatus) then
+    OnStatus(Format(_('Đã mở sơ đồ: %s'), [MapTitleOr(FMap.Title)]));
+end;
+
+procedure TMapPanel.ListClick(Sender: TObject);
+begin
+  if (FList.ItemIndex >= 0) and (FList.ItemIndex <= High(FMaps)) then
+    OpenMap(FMaps[FList.ItemIndex].FileName);
+end;
+
+procedure TMapPanel.ListMouseUp(Sender: TObject; Button: TMouseButton; Shift: TShiftState; X, Y: Integer);
+var
+  i: Integer;
+  pt: TPoint;
+begin
+  if Button <> mbRight then
+    Exit;
+  i := FList.ItemAtPos(Point(X, Y), True);
+  if (i < 0) or (i > High(FMaps)) then
+    Exit;
+  OpenMap(FMaps[i].FileName);
+  pt := FList.ClientToScreen(Point(X, Y));
+  ListMenu.PopUp(pt.X, pt.Y);
+end;
+
+procedure TMapPanel.StartNew(const Title: string);
+begin
+  FSaveTimer.Enabled := False;
+  SaveNow;
+  FFile := NewMapFile;
+  SetCurrentMap(FFile);
+  FMap.Clear;
+  FMap.Title := UniqueMapTitle(Title);
+  FUndo.Clear;
+  Snapshot;
+  FSelNode := '';
+  FSelLink := -1;
+  SetLinkMode(False);
+end;
+
+procedure TMapPanel.NewClick(Sender: TObject);
+var
+  kind, title, tg: string;
+  devs: TDeviceArray;
+  i: Integer;
+begin
+  devs := nil;
+  if Assigned(GetDevs) then
+    devs := GetDevs(tg);
+  try
+    if not ShowNewMapDialog(GetParentForm(Self), Length(devs) > 0, kind, title) then
+      Exit;
+    StartNew(title);
+    if kind = '@scan' then
+      FMap.MergeScan(devs)
+    else if kind <> '' then
+    begin
+      BuildTemplate(kind, FMap);
+      FMap.Title := UniqueMapTitle(title);
+    end;
+    FMap.Modified := True;
+    SaveNow;
+    Reload;
+    Fit;
+    RefreshList;
+    UpdateHint;
+    if Assigned(OnStatus) then
+      OnStatus(Format(_('Đã tạo sơ đồ: %s'), [FMap.Title]));
+  finally
+    for i := 0 to High(devs) do
+      devs[i].Free;
+  end;
+end;
+
 procedure TMapPanel.ImportClick(Sender: TObject);
 var
   dlg: TOpenDialog;
   m: TNetMap;
-  err: string;
+  err, t: string;
 begin
   dlg := TOpenDialog.Create(Self);
   try
@@ -940,35 +1563,119 @@ begin
         MessageDlg(err, mtError, [mbOK], 0);
         Exit;
       end;
-      if (FMap.Count > 0) and (MessageDlg(_('Thay sơ đồ hiện tại bằng sơ đồ trong tệp? (Ctrl+Z để hoàn tác)'),
-        mtConfirmation, [mbYes, mbNo], 0) <> mrYes) then
-        Exit;
-      if FUndo.Count = 0 then
-        Snapshot;
+      // nhập thành sơ đồ mới trong danh sách (không ghi đè sơ đồ đang mở)
+      t := m.Title;
+      if t = '' then
+        t := ChangeFileExt(ExtractFileName(dlg.FileName), '');
+      StartNew(t);
+      t := FMap.Title;
       FMap.FromJson(m.ToJson, err);
+      FMap.Title := t;
     finally
       m.Free;
     end;
-    FSelNode := '';
-    FSelLink := -1;
-    Changed(True);
+    FMap.Modified := True;
+    SaveNow;
+    Reload;
     Fit;
+    RefreshList;
   finally
     dlg.Free;
   end;
 end;
 
-procedure TMapPanel.NewClick(Sender: TObject);
+procedure TMapPanel.LRename(Sender: TObject);
+var
+  t: string;
 begin
-  if (FMap.Count > 0) and (MessageDlg(_('Xóa sơ đồ hiện tại để vẽ lại từ đầu? (Ctrl+Z để hoàn tác)'), mtConfirmation,
-    [mbYes, mbNo], 0) <> mrYes) then
+  t := MapTitleOr(FMap.Title);
+  if not InputQuery(_('Đổi tên sơ đồ'), _('Tên sơ đồ'), t) then
     Exit;
-  if FUndo.Count = 0 then
-    Snapshot;
-  FMap.Clear;
-  FSelNode := '';
-  FSelLink := -1;
-  Changed(True);
+  t := Copy(Trim(t), 1, 120);
+  if (t = '') or (t = FMap.Title) then
+    Exit;
+  FMap.Title := t;
+  Changed(False);
+  SaveNow;
+  RefreshList;
+end;
+
+procedure TMapPanel.LDuplicate(Sender: TObject);
+var
+  js, t, err: string;
+begin
+  js := FMap.ToJson;
+  t := MapTitleOr(FMap.Title) + ' – ' + _('bản sao');
+  StartNew(t);
+  t := FMap.Title;
+  FMap.FromJson(js, err);
+  FMap.Title := t;
+  FMap.Modified := True;
+  SaveNow;
+  Reload;
+  Fit;
+  RefreshList;
+end;
+
+procedure TMapPanel.LDelete(Sender: TObject);
+var
+  l: TMapInfoArray;
+  i: Integer;
+  nxt: string;
+begin
+  if MessageDlg(Format(_('Xóa sơ đồ "%s"? Không hoàn tác được.'), [MapTitleOr(FMap.Title)]), mtConfirmation,
+    [mbYes, mbNo], 0) <> mrYes then
+    Exit;
+  FSaveTimer.Enabled := False;
+  if FileExists(FFile) then
+    DeleteFile(FFile);
+  l := ListMaps;
+  nxt := '';
+  for i := 0 to High(l) do
+    if not SameFileName(l[i].FileName, FFile) then
+    begin
+      nxt := l[i].FileName;
+      Break;
+    end;
+  if nxt = '' then
+  begin
+    // không còn sơ đồ nào → sơ đồ trống mới
+    StartNew(_('Sơ đồ mạng'));
+    Reload;
+  end
+  else
+    LoadMapFile(nxt);
+  RefreshList;
+end;
+
+procedure TMapPanel.LFolder(Sender: TObject);
+begin
+  ForceDirectories(MapsDir);
+  OpenDocument(MapsDir);
+end;
+
+procedure TMapPanel.DemoList;
+var
+  m: TNetMap;
+  ids: array[0..2] of string = ('branch', 'camera', 'home');   {noi18n}
+  i: Integer;
+begin
+  if GetEnvironmentVariable('TNK_DATA') = '' then
+    Exit;
+  m := TNetMap.Create;
+  try
+    for i := 0 to High(ids) do
+    begin
+      BuildTemplate(ids[i], m);
+      m.SaveToFile(NewMapFile);
+    end;
+  finally
+    m.Free;
+  end;
+  FMap.Title := _('Văn phòng chính');
+  FMap.Modified := True;
+  SaveNow;
+  RefreshList;
 end;
 
 procedure TMapPanel.XAutoChange(Sender: TObject);

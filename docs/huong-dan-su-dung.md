@@ -268,6 +268,18 @@ Thẻ **Sơ đồ mạng** vẽ mạng của bạn thành sơ đồ thiết bị
   **Ctrl+Z** hoàn tác (50 bước).
 - **Xuất:** ảnh **PNG** (nét gấp đôi), **SVG**, trang **HTML** (in / lưu PDF), tệp **JSON** (mở và sửa tiếp bằng bản web tNetKit),
   hoặc **Sao chép JSON**. **Nhập JSON** để mở lại sơ đồ đã lưu hoặc sơ đồ vẽ ở bản web.
-- **Sơ đồ mới:** xóa sơ đồ để vẽ lại từ đầu (Ctrl+Z để hoàn tác).
+- **Danh sách sơ đồ** (cột trái): mọi sơ đồ đang vẽ / đã lưu, mới sửa nằm trên, kèm số thiết bị và giờ sửa. Bấm một sơ đồ để
+  mở (sơ đồ đang mở tự lưu trước). Chuột phải: **Đổi tên…**, **Nhân bản**, **Mở thư mục sơ đồ**, **Xóa sơ đồ**.
+  **Nhập JSON** mở tệp thành một sơ đồ mới trong danh sách.
+- **Sơ đồ mới** (nút **Mới** trên danh sách): đặt tên rồi chọn cách bắt đầu – **Sơ đồ trống**, **Từ lần quét gần nhất**, hoặc
+  một trong **10 mẫu phổ biến** xếp theo mức độ:
+  - *Đơn giản:* Gia đình / phòng nhỏ · Văn phòng nhỏ có switch.
+  - *Vừa:* Văn phòng + camera giám sát · Quán cà phê / khách sạn – Wi-Fi khách riêng · Công ty nhiều tầng / phòng ban · Hai đường Internet dự phòng.
+  - *Phức tạp:* Phòng máy chủ ảo hoá + đám mây · Máy chủ công khai (vùng DMZ) · Trụ sở + chi nhánh qua VPN · Mạng doanh nghiệp 3 lớp
+    (core – phân phối – truy cập).
 
-Sơ đồ tự lưu vào `netmap.json` trong thư mục dữ liệu của app – không gửi đi đâu.
+  Mẫu chỉ có thiết bị, dây và ghi chú vai trò, **không có địa chỉ IP** – sửa tên, IP theo mạng của bạn, hoặc bấm **Cập nhật từ
+  lần quét** để ghép thiết bị thật vào.
+
+Mỗi sơ đồ là một tệp JSON trong thư mục `maps` của thư mục dữ liệu app (sơ đồ cũ `netmap.json` tự chuyển thành `maps/main.json`) –
+không gửi đi đâu. Bản web tNetKit cũng có danh sách sơ đồ và cùng bộ mẫu.

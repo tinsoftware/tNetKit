@@ -3504,7 +3504,7 @@ begin
 end;
 
 { chụp ảnh / kiểm thử: TNK_TAB=0..7 (thẻ), TNK_TOOL=0..10 (trang Công cụ), TNK_SETPAGE=0..4,
-  TNK_DLG=about|edit|update|restart|export (update / restart: hộp Có bản mới / đếm ngược khởi động lại với bản giả 9.9.9;
+  TNK_DLG=about|edit|update|restart|export|newmap (update / restart: hộp Có bản mới / đếm ngược khởi động lại với bản giả 9.9.9;
   export: hộp Xuất báo cáo, TNK_EXPORT=0..4 định dạng) }
 procedure TMainForm.TestSetup;
 var
@@ -3553,6 +3553,11 @@ begin
     ShowUpdateDialog(Self, '9.9.9', '- ' + _('Sơ đồ mạng') + LineEnding + '- ' + _('Giám sát'), True)  {noi18n}
   else if v = 'restart' then
     ShowRestartCountdown(Self, '9.9.9', 10)  {noi18n}
+  else if v = 'newmap' then
+  begin
+    Pages.ActivePage := TsMap;
+    MapPanel.NewClick(nil);
+  end
   else if v = 'export' then
     OpenExport(StrToIntDef(EnvUtf8('TNK_EXPORT'), EF_HTML));
 end;
@@ -3597,6 +3602,7 @@ begin
   m.Modified := False;
   MapPanel.Snapshot;
   MapPanel.Reload;
+  MapPanel.DemoList;
 end;
 
 end.
