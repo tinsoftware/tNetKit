@@ -334,7 +334,7 @@ msgstr ""
 msgid "Đã gửi thử."
 msgstr ""
 
-#: src/tnk_cli.pas:199 src/tnk_cli.pas:574 src/tnk_main.pas:3365
+#: src/tnk_cli.pas:199 src/tnk_cli.pas:574 src/tnk_main.pas:3367
 msgid "Gửi không được: "
 msgstr ""
 
@@ -418,7 +418,7 @@ msgstr ""
 msgid "Đang nhận nhật ký thiết bị: "
 msgstr ""
 
-#: src/tnk_cli.pas:484 src/tnk_main.pas:3142 src/tnk_main.pas:3626 src/tnk_panels.pas:814
+#: src/tnk_cli.pas:484 src/tnk_main.pas:3144 src/tnk_main.pas:3628 src/tnk_panels.pas:814
 msgid "Giám sát"
 msgstr ""
 
@@ -1694,7 +1694,7 @@ msgstr ""
 msgid "Kiểm tra an toàn"
 msgstr ""
 
-#: src/tnk_exportform.pas:382 src/tnk_main.pas:3131 src/tnk_main.pas:3626 src/tnk_mapview.pas:1401
+#: src/tnk_exportform.pas:382 src/tnk_main.pas:3133 src/tnk_main.pas:3628 src/tnk_mapview.pas:1401
 msgid "Sơ đồ mạng"
 msgstr ""
 
@@ -2466,7 +2466,7 @@ msgstr ""
 msgid "Đã sao chép kết quả chẩn đoán."
 msgstr ""
 
-#: src/tnk_hostview.pas:1534 src/tnk_main.pas:3183 src/tnk_netinfo.pas:458
+#: src/tnk_hostview.pas:1534 src/tnk_main.pas:3185 src/tnk_netinfo.pas:458
 msgid "Máy này"
 msgstr ""
 
@@ -3118,7 +3118,7 @@ msgstr ""
 msgid "(inform v3: chưa gửi xác nhận)"
 msgstr ""
 
-#: src/tnk_logrecv.pas:1595 src/tnk_main.pas:3146 src/tnk_watch.pas:152
+#: src/tnk_logrecv.pas:1595 src/tnk_main.pas:3148 src/tnk_watch.pas:152
 msgid "Nhật ký thiết bị"
 msgstr ""
 
@@ -3898,7 +3898,7 @@ msgstr ""
 msgid "POST JSON {text, content, alerts} – dùng được với Slack, Discord, Microsoft Teams, Zalo OA qua máy chủ trung gian, n8n…"
 msgstr ""
 
-#: src/tnk_main.pas:1241 src/tnk_main.pas:3312
+#: src/tnk_main.pas:1241 src/tnk_main.pas:3314
 msgid "Quét định kỳ"
 msgstr ""
 
@@ -4010,7 +4010,7 @@ msgstr ""
 msgid "Đang dừng…"
 msgstr ""
 
-#: src/tnk_main.pas:1569 src/tnk_main.pas:3521
+#: src/tnk_main.pas:1569 src/tnk_main.pas:3523
 msgid "%d thay đổi so với lần quét trước (xem thẻ Lịch sử)"
 msgstr ""
 
@@ -4018,7 +4018,7 @@ msgstr ""
 msgid "Đã dừng · %d thiết bị đang bật."
 msgstr ""
 
-#: src/tnk_main.pas:1575 src/tnk_main.pas:3563
+#: src/tnk_main.pas:1575 src/tnk_main.pas:3565
 msgid "Xong · %d thiết bị đang bật · %d lần đầu thấy · %s"
 msgstr ""
 
@@ -4186,151 +4186,151 @@ msgstr ""
 msgid "Gửi cảnh báo không được: "
 msgstr ""
 
-#: src/tnk_main.pas:3068
+#: src/tnk_main.pas:3070
 msgid "tNetKit vẫn chạy dưới khay (lịch quét, giám sát). Chuột phải biểu tượng › Thoát để đóng hẳn."
 msgstr ""
 
-#: src/tnk_main.pas:3115
+#: src/tnk_main.pas:3117
 msgid "Không cài được bản mới: "
 msgstr ""
 
-#: src/tnk_main.pas:3116
+#: src/tnk_main.pas:3118
 msgid "tNetKit sẽ mở lại bản đang dùng. Bạn có thể tải bản mới từ trang phát hành."
 msgstr ""
 
-#: src/tnk_main.pas:3145
+#: src/tnk_main.pas:3147
 msgid "Giám sát kết nối"
 msgstr ""
 
-#: src/tnk_main.pas:3147
+#: src/tnk_main.pas:3149
 msgid "Ping / cổng TCP / trang web theo chu kỳ, báo khi mất kết nối."
 msgstr ""
 
-#: src/tnk_main.pas:3148
+#: src/tnk_main.pas:3150
 msgid "Nhận syslog & SNMP trap từ router, switch, tường lửa, NAS, UPS… – phân loại, gợi ý xử lý, cảnh báo."
 msgstr ""
 
-#: src/tnk_main.pas:3192 src/tnk_watch.pas:150
+#: src/tnk_main.pas:3194 src/tnk_watch.pas:150
 msgid "An toàn"
 msgstr ""
 
-#: src/tnk_main.pas:3241
+#: src/tnk_main.pas:3243
 msgid "… và %d cảnh báo khác"
 msgstr ""
 
-#: src/tnk_main.pas:3242
+#: src/tnk_main.pas:3244
 msgid "%d cảnh báo: %s"
 msgstr ""
 
-#: src/tnk_main.pas:3273
+#: src/tnk_main.pas:3275
 msgid "Mở tNetKit"
 msgstr ""
 
-#: src/tnk_main.pas:3274
+#: src/tnk_main.pas:3276
 msgid "Thoát"
 msgstr ""
 
-#: src/tnk_main.pas:3307
+#: src/tnk_main.pas:3309
 msgid "Quét định kỳ %s lúc %s: %d thiết bị đang bật, %d cảnh báo."
 msgstr ""
 
-#: src/tnk_main.pas:3319
+#: src/tnk_main.pas:3321
 msgid "Quét định kỳ: "
 msgstr ""
 
-#: src/tnk_main.pas:3363
+#: src/tnk_main.pas:3365
 msgid "Đã gửi thử – kiểm tra tin nhắn / hộp thư."
 msgstr ""
 
-#: src/tnk_main.pas:3374
+#: src/tnk_main.pas:3376
 msgid "Đã sao chép cấu hình MCP."
 msgstr ""
 
-#: src/tnk_main.pas:3493 src/tnk_main.pas:3528
+#: src/tnk_main.pas:3495 src/tnk_main.pas:3530
 msgid "Router tầng 1"
 msgstr ""
 
-#: src/tnk_main.pas:3493 src/tnk_main.pas:3494
+#: src/tnk_main.pas:3495 src/tnk_main.pas:3496
 msgid "Hạ tầng"
 msgstr ""
 
-#: src/tnk_main.pas:3494 src/tnk_main.pas:3530 src/tnk_maplib.pas:379
+#: src/tnk_main.pas:3496 src/tnk_main.pas:3532 src/tnk_maplib.pas:379
 msgid "NAS lưu trữ"
 msgstr ""
 
-#: src/tnk_main.pas:3494
+#: src/tnk_main.pas:3496
 msgid "Sao lưu hằng đêm 23:00"
 msgstr ""
 
-#: src/tnk_main.pas:3495
+#: src/tnk_main.pas:3497
 msgid "Máy in phòng kế toán"
 msgstr ""
 
-#: src/tnk_main.pas:3495
+#: src/tnk_main.pas:3497
 msgid "Văn phòng"
 msgstr ""
 
-#: src/tnk_main.pas:3496 src/tnk_main.pas:3531
+#: src/tnk_main.pas:3498 src/tnk_main.pas:3533
 msgid "Camera cổng chính"
 msgstr ""
 
-#: src/tnk_main.pas:3496
+#: src/tnk_main.pas:3498
 msgid "Camera"
 msgstr ""
 
-#: src/tnk_main.pas:3542 src/tnk_monitor.pas:305 src/tnk_monitor.pas:363
+#: src/tnk_main.pas:3544 src/tnk_monitor.pas:305 src/tnk_monitor.pas:363
 msgid "Cổng không mở"
 msgstr ""
 
-#: src/tnk_main.pas:3553
+#: src/tnk_main.pas:3555
 msgid "Telnet đang mở"
 msgstr ""
 
-#: src/tnk_main.pas:3553
+#: src/tnk_main.pas:3555
 msgid "Tắt Telnet, dùng SSH."
 msgstr ""
 
-#: src/tnk_main.pas:3554
+#: src/tnk_main.pas:3556
 msgid "FTP không mã hóa"
 msgstr ""
 
-#: src/tnk_main.pas:3554
+#: src/tnk_main.pas:3556
 msgid "Dùng SFTP / FTPS."
 msgstr ""
 
-#: src/tnk_main.pas:3555
+#: src/tnk_main.pas:3557
 msgid "Chứng chỉ tự ký"
 msgstr ""
 
-#: src/tnk_main.pas:3555
+#: src/tnk_main.pas:3557
 msgid "Cài chứng chỉ do CA nội bộ cấp."
 msgstr ""
 
-#: src/tnk_main.pas:3556
+#: src/tnk_main.pas:3558
 msgid "Phiên bản SSH cũ"
 msgstr ""
 
-#: src/tnk_main.pas:3556
+#: src/tnk_main.pas:3558
 msgid "Cập nhật OpenSSH."
 msgstr ""
 
-#: src/tnk_main.pas:3557
+#: src/tnk_main.pas:3559
 msgid "UPnP bật trên router"
 msgstr ""
 
-#: src/tnk_main.pas:3557 src/tnk_secaudit.pas:728
+#: src/tnk_main.pas:3559 src/tnk_secaudit.pas:728
 msgid "Tắt UPnP nếu không cần."
 msgstr ""
 
-#: src/tnk_main.pas:3662 src/tnk_maplib.pas:432
+#: src/tnk_main.pas:3664 src/tnk_maplib.pas:432
 msgid "Switch tầng 1"
 msgstr ""
 
-#: src/tnk_main.pas:3663 src/tnk_maplib.pas:374
+#: src/tnk_main.pas:3665 src/tnk_maplib.pas:374
 msgid "Wi-Fi văn phòng"
 msgstr ""
 
-#: src/tnk_main.pas:3679
+#: src/tnk_main.pas:3681
 msgid "Chi nhánh (VPN)"
 msgstr ""
 
