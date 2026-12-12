@@ -158,15 +158,21 @@ Press **SAVE SETTINGS** to apply. Changing language or text size asks to restart
 
 ## 10. Reports
 
-**Export report** (scan bar) offers:
+**Export report** (scan bar) opens a dialog with a **preview**: pick the format and contents on the left, see each A4 page on
+the right exactly as it prints (the preview updates as you change options; **Fit to window / 50–150%** to zoom).
 
-- **HTML report** – overview (devices, new devices, risky ports), change table and device table. Open in a browser, **Ctrl+P** to
-  print or save as PDF.
-- **CSV** – opens in Excel.
-- **JSON** – for other software.
-- **Network map (HTML)** – the map from the **Network map** tab (section 17), opens in a browser; if you have not drawn one, an
-  automatic Internet › router › devices-by-type map (the HTML report includes the map too).
-- **Copy summary for AI assistant** – see section 16.
+- **HTML report (print / save PDF)** – a header band (title, **Organization**, **Prepared by**, range, time) and the sections you
+  pick: **Overview** (devices, changes, devices with legacy protocols, high findings), **Changes since previous scan**,
+  **Device list** (with or without **MAC & vendor columns**), **Security check** (score, grade, findings – run it on the
+  Security tab first), **Network map** (your map from section 17, or an automatic one). Open in a browser, **Ctrl+P** to print
+  or save as PDF.
+- **CSV table (Excel)** – opens in Excel.
+- **JSON** – full data for other software.
+- **Network map (HTML)** – the map only, opens in a browser.
+- **Summary for AI assistants (copy)** – no file; copied to the clipboard (section 16).
+
+Organization, author and the chosen sections are remembered. Reports from the command line (`--html`) and the History tab use
+the same layout.
 
 ## 11. Command line
 
@@ -234,7 +240,7 @@ High findings are sent as alerts (when a channel is enabled).
 
 ## 16. AI assistant, MCP & server
 
-- **Copy summary for AI assistant** (Export report): copies a plain-text network summary (devices, risky ports, changes,
+- **Summary for AI assistants** (Export report › format *Summary for AI assistants*): copies a plain-text network summary (devices, risky ports, changes,
   findings) to paste into ChatGPT, Claude, Gemini… and keep asking. Review it first if it contains internal host names.
 - **MCP** (Settings › AI assistant & server): tNetKit is an **MCP** (Model Context Protocol) server so an AI assistant on your
   computer (Claude Desktop, Cursor, VS Code…) can ask tNetKit: inventory, latest scan, diff, DNS lookup, TLS check, security

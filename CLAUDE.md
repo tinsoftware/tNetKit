@@ -56,6 +56,7 @@
 | `tnk_topo` | sơ đồ mạng tự động SVG / HTML (khi chưa vẽ sơ đồ) | không |
 | `tnk_netmap` | `TNetMap` – sơ đồ mạng vẽ tay: thiết bị + dây, `MergeScan` (dựng / cập nhật từ lần quét), `AutoLayout`, JSON `kind:netmap` (dùng chung bản web), SVG / HTML, `netmap.json` | không |
 | `tnk_dns`, `tnk_trace`, `tnk_discover`, `tnk_tls`, `tnk_webtools` | DNS (UDP tự dựng gói), traceroute / MTR, mDNS / SSDP / SNMP v2c, bắt tay TLS đọc chứng chỉ, HTTP / RDAP / IP công cộng (curl) | không |
+| `tnk_report` | báo cáo dạng tài liệu (`BuildReport` → khối KPI / bảng / đoạn / sơ đồ; `ReportHtml` A4 in được; `ExportReportHtml` dùng chung CLI / Lịch sử) – xem trước và tệp xuất cùng một nguồn | không |
 | `tnk_secaudit` | kiểm tra an toàn **chỉ đọc** (`AuditDevices`, điểm / hạng, `FindingsHtml`) | không |
 | `tnk_mcp` | máy chủ MCP stdio (JSON-RPC) – 13 công cụ lõi + công cụ đăng ký thêm; công cụ quét chỉ khi `McpScan`, theo `CheckScope` | không |
 | `tnk_serve` | bảng điều khiển web chỉ xem (`fphttpserver`, GET, mã truy cập khi không phải 127.0.0.1) | không |
@@ -66,6 +67,8 @@
 | `tnk_ui`, `tnk_field`, `tnk_combo`, `tnk_menu`, `tnk_subnav`, `tnk_assets` | bộ giao diện tGKIT (chép tVideoAuto) | có |
 | `tnk_promo` | ô giới thiệu app tinsoftware ở thanh trạng thái (`SISTER_APPS`) | có |
 | `tnk_guideform` | cửa sổ Hướng dẫn tự vẽ (`ShowGuide(gkUser / gkCli, mục)`), F1 mở mục của thẻ đang xem | có |
+| `tnk_reportview` | `TReportPreview` – xem trước trang A4 (bố cục theo mm, phóng to, chế độ chữ cho CSV / JSON / tóm tắt AI) | có |
+| `tnk_exportform` | hộp Xuất báo cáo (`ShowExportDialog`: tuỳ chọn trái · xem trước phải, cùng cách tFolderAudit) | có |
 | `tnk_dialogs` | Giới thiệu (`ShowAbout`), Đặt tên & ghi chú thiết bị (`EditDeviceInfo`), sửa thiết bị trên sơ đồ (`EditMapNode`), Có bản mới (`ShowUpdateDialog`), đếm ngược khởi động lại (`ShowRestartCountdown`) | có |
 | `tnk_main` | cửa sổ chính: thanh quét, thẻ Quét mạng · Kho thiết bị · Sơ đồ mạng · Giám sát · An toàn · Công cụ · Lịch sử · Cài đặt, khay hệ thống, lịch quét | có |
 
@@ -107,7 +110,7 @@
 - **Chạy thử bản dòng lệnh** (dịch vụ giả trên 127.0.0.1, không cần mạng ngoài): `bash tests/e2e.sh`.
 - Ảnh giao diện: `TNK_DATA=<thư mục tạm> TNK_DEMO=1 TNK_TAB=0..7 xvfb-run ./bin/tNetKit` (0 Quét mạng · 1 Kho thiết bị · 2 Sơ đồ mạng · 3 Giám sát ·
   4 An toàn · 5 Công cụ · 6 Lịch sử · 7 Cài đặt); `TNK_TOOL=0..10` (trang Công cụ: Ping · Quét cổng · Subnet · WoL · Card mạng ·
-  Traceroute/MTR · DNS · SSL/TLS · HTTP · WHOIS · Nhận diện), `TNK_SETPAGE=0..4` (Chung · Quét · Phạm vi · Cảnh báo & lịch quét · Trợ lý AI & máy chủ), `TNK_DLG=about|edit|update|restart`,
+  Traceroute/MTR · DNS · SSL/TLS · HTTP · WHOIS · Nhận diện), `TNK_SETPAGE=0..4` (Chung · Quét · Phạm vi · Cảnh báo & lịch quét · Trợ lý AI & máy chủ), `TNK_DLG=about|edit|update|restart|export` (`TNK_EXPORT=0..4` định dạng),
   `TNK_SCAN=<dải>` (tự quét khi mở). `TNK_DATA` cũng tắt tự kiểm tra cập nhật.
 - `Application.Scaled := False` (tnk.lpr): kích thước đã nhân DPI qua `S()`.
 - Tự cập nhật: `UpdateRepo` (`tinsoftware/tNetKit-releases`) → `UpdateRepo2` (`tinsoftware/tNetKit`) → `UpdateJsonUrl` (tinsoftware.net).

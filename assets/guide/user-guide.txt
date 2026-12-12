@@ -79,12 +79,13 @@ LI	By default tNetKit **only scans private ranges**: 10.0.0.0/8, 172.16.0.0/12, 
 LI	To scan public addresses (e.g. your company's static IPs) add them to **Extra allowed public ranges**, or enable **Allow public IP addresses** – only with written permission.
 LI	The **audit log** (`audit.log` in the data folder) records time, OS account and range of every scan, port scan, Wake-on-LAN and scope change.
 H2	10-reports	10. Reports
-P	**Export report** (scan bar) offers:
-LI	**HTML report** – overview (devices, new devices, risky ports), change table and device table. Open in a browser, **Ctrl+P** to print or save as PDF.
-LI	**CSV** – opens in Excel.
-LI	**JSON** – for other software.
-LI	**Network map (HTML)** – the map from the **Network map** tab (section 17), opens in a browser; if you have not drawn one, an automatic Internet › router › devices-by-type map (the HTML report includes the map too).
-LI	**Copy summary for AI assistant** – see section 16.
+P	**Export report** (scan bar) opens a dialog with a **preview**: pick the format and contents on the left, see each A4 page on the right exactly as it prints (the preview updates as you change options; **Fit to window / 50–150%** to zoom).
+LI	**HTML report (print / save PDF)** – a header band (title, **Organization**, **Prepared by**, range, time) and the sections you pick: **Overview** (devices, changes, devices with legacy protocols, high findings), **Changes since previous scan**, **Device list** (with or without **MAC & vendor columns**), **Security check** (score, grade, findings – run it on the Security tab first), **Network map** (your map from section 17, or an automatic one). Open in a browser, **Ctrl+P** to print or save as PDF.
+LI	**CSV table (Excel)** – opens in Excel.
+LI	**JSON** – full data for other software.
+LI	**Network map (HTML)** – the map only, opens in a browser.
+LI	**Summary for AI assistants (copy)** – no file; copied to the clipboard (section 16).
+P	Organization, author and the chosen sections are remembered. Reports from the command line (`--html`) and the History tab use the same layout.
 H2	11-command-line	11. Command line
 P	`tNetKit-cli` (Linux: `tnkcli`) runs without a window – for servers and scheduled scans. See [huong-dan-dong-lenh.md](huong-dan-dong-lenh.md) or the **Command line** button in the Guide window.
 H2	12-troubleshooting	12. Troubleshooting
@@ -117,7 +118,7 @@ LI	**Confirmation probes** (optional): sends a few harmless extra packets to con
 LI	**HTML report** exports the findings for your IT team. The scan report (section 10) includes the security check too.
 P	High findings are sent as alerts (when a channel is enabled).
 H2	16-ai-assistant-mcp--server	16. AI assistant, MCP & server
-LI	**Copy summary for AI assistant** (Export report): copies a plain-text network summary (devices, risky ports, changes, findings) to paste into ChatGPT, Claude, Gemini… and keep asking. Review it first if it contains internal host names.
+LI	**Summary for AI assistants** (Export report › format *Summary for AI assistants*): copies a plain-text network summary (devices, risky ports, changes, findings) to paste into ChatGPT, Claude, Gemini… and keep asking. Review it first if it contains internal host names.
 LI	**MCP** (Settings › AI assistant & server): tNetKit is an **MCP** (Model Context Protocol) server so an AI assistant on your computer (Claude Desktop, Cursor, VS Code…) can ask tNetKit: inventory, latest scan, diff, DNS lookup, TLS check, security check… Press **Copy** for the sample config and paste it into the assistant's MCP config. Scan tools are only enabled with **Allow the AI assistant to scan**, still within the allowed scope (section 9) and logged. tNetKit never sends data to any AI service itself.
 LI	**Web dashboard** (read-only): `tNetKit-cli --serve` serves `http://127.0.0.1:8765` – monitors, recent alerts, latest scan, network map. Exposing it to other hosts (`--bind 0.0.0.0`) requires an **access token** (Settings › AI assistant & server › New token; open `…/?token=<token>` once).
 LI	**Background on a server:** `tNetKit-cli --agent --target 192.168.1.0/24 --every 60` = scheduled scans + monitors + alerts, run as a service (Task Scheduler / systemd). Add `--serve` for the dashboard. See [huong-dan-dong-lenh.md](huong-dan-dong-lenh.md).

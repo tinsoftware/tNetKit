@@ -171,14 +171,15 @@ footer{margin-top:48px;padding-top:14px;border-top:1px solid var(--line);color:v
 <li><strong>Nhật ký kiểm toán</strong> (<code>audit.log</code> trong thư mục dữ liệu) ghi thời gian, tài khoản máy tính và dải của mọi lần quét, quét cổng, Wake-on-LAN, đổi phạm vi – để chứng minh khi cần.</li>
 </ul>
 <h2 id="10-báo-cáo">10. Báo cáo</h2>
-<p><strong>Xuất báo cáo</strong> (thanh quét) có 3 dạng:</p>
+<p><strong>Xuất báo cáo</strong> (thanh quét) mở hộp thoại có <strong>xem trước</strong>: bên trái chọn định dạng &amp; nội dung, bên phải xem từng trang A4 đúng như khi in (đổi tuỳ chọn là bản xem trước cập nhật ngay; ô <strong>Vừa khung / 50–150%</strong> để phóng to).</p>
 <ul>
-<li><strong>Báo cáo HTML</strong> – trang tiếng Việt có tổng quan (số thiết bị, thiết bị mới, cổng rủi ro), bảng thay đổi và bảng thiết bị. Mở bằng trình duyệt, <strong>Ctrl+P</strong> để in hoặc lưu PDF.</li>
-<li><strong>CSV</strong> – mở bằng Excel (đúng dấu tiếng Việt).</li>
-<li><strong>JSON</strong> – cho phần mềm khác đọc.</li>
-<li><strong>Sơ đồ mạng (HTML)</strong> – sơ đồ ở thẻ <strong>Sơ đồ mạng</strong> (mục 17), mở bằng trình duyệt; chưa vẽ sơ đồ thì xuất sơ đồ tự động Internet › router › thiết bị theo loại (báo cáo HTML cũng kèm sơ đồ).</li>
-<li><strong>Sao chép tóm tắt cho trợ lý AI</strong> – xem mục 16.</li>
+<li><strong>Báo cáo HTML (in / lưu PDF)</strong> – trang có thanh tiêu đề (tiêu đề, <strong>Đơn vị</strong>, <strong>Người lập</strong>, dải quét, thời gian) và các phần chọn được: <strong>Tổng quan</strong> (số thiết bị, thay đổi, thiết bị mở giao thức cũ, phát hiện mức cao), <strong>Thay đổi so với lần trước</strong>, <strong>Danh sách thiết bị</strong> (kèm/bỏ <strong>cột MAC &amp; nhà sản xuất</strong>), <strong>Kiểm tra an toàn</strong> (điểm, xếp loại, phát hiện – chạy ở thẻ An toàn trước), <strong>Sơ đồ mạng</strong> (sơ đồ đã vẽ ở mục 17, chưa vẽ thì tự dựng). Mở bằng trình duyệt, <strong>Ctrl+P</strong> để in hoặc lưu PDF.</li>
+<li><strong>Bảng CSV (Excel)</strong> – mở bằng Excel (đúng dấu tiếng Việt).</li>
+<li><strong>JSON</strong> – dữ liệu đầy đủ cho phần mềm khác.</li>
+<li><strong>Sơ đồ mạng (HTML)</strong> – chỉ có sơ đồ, mở bằng trình duyệt.</li>
+<li><strong>Tóm tắt cho trợ lý AI (sao chép)</strong> – không lưu tệp, chép vào bộ nhớ tạm (mục 16).</li>
 </ul>
+<p>Đơn vị, người lập và các phần đã chọn được nhớ cho lần sau. Báo cáo tạo từ dòng lệnh (<code>--html</code>) và thẻ Lịch sử dùng cùng mẫu.</p>
 <h2 id="11-bản-dòng-lệnh">11. Bản dòng lệnh</h2>
 <p><code>tNetKit-cli</code> (Linux: <code>tnkcli</code>) chạy không cần cửa sổ – dùng cho máy chủ, lịch quét định kỳ. Xem <a href="huong-dan-dong-lenh.html">huong-dan-dong-lenh.md</a> hoặc nút <strong>Dòng lệnh</strong> trong cửa sổ Hướng dẫn.</p>
 <h2 id="12-xử-lý-sự-cố">12. Xử lý sự cố</h2>
@@ -220,7 +221,7 @@ footer{margin-top:48px;padding-top:14px;border-top:1px solid var(--line);color:v
 <p>Phát hiện mức Cao được gửi như cảnh báo (nếu đã bật kênh gửi).</p>
 <h2 id="16-trợ-lý-ai-mcp--máy-chủ">16. Trợ lý AI, MCP &amp; máy chủ</h2>
 <ul>
-<li><strong>Sao chép tóm tắt cho trợ lý AI</strong> (Xuất báo cáo): chép tóm tắt mạng (thiết bị, cổng rủi ro, thay đổi, phát hiện) dạng văn bản để dán vào ChatGPT, Claude, Gemini… và hỏi tiếp. Xem lại trước khi gửi nếu có tên máy nội bộ.</li>
+<li><strong>Tóm tắt cho trợ lý AI</strong> (Xuất báo cáo › định dạng <em>Tóm tắt cho trợ lý AI</em>): chép tóm tắt mạng (thiết bị, cổng rủi ro, thay đổi, phát hiện) dạng văn bản để dán vào ChatGPT, Claude, Gemini… và hỏi tiếp. Xem lại trước khi gửi nếu có tên máy nội bộ.</li>
 <li><strong>MCP</strong> (Cài đặt › Trợ lý AI &amp; máy chủ): tNetKit là máy chủ <strong>MCP</strong> (Model Context Protocol) để trợ lý AI trên máy bạn (Claude Desktop, Cursor, VS Code…) tự hỏi tNetKit: kho thiết bị, lần quét gần nhất, so sánh, tra DNS, kiểm tra TLS, kiểm tra an toàn… Bấm <strong>Sao chép</strong> cấu hình mẫu rồi dán vào cấu hình MCP của trợ lý. Công cụ quét chỉ bật khi tích <strong>Cho trợ lý AI quét mạng</strong>, và vẫn theo phạm vi được phép (mục 9), ghi nhật ký. tNetKit không tự gửi dữ liệu cho dịch vụ AI nào.</li>
 <li><strong>Bảng điều khiển web</strong> (chỉ xem): <code>tNetKit-cli --serve</code> mở trang tại <code>http://127.0.0.1:8765</code> – giám sát, cảnh báo gần đây, lần quét gần nhất, sơ đồ mạng. Mở cho máy khác (<code>--bind 0.0.0.0</code>) thì bắt buộc <strong>mã truy cập</strong> (Cài đặt › Trợ lý AI &amp; máy chủ › Tạo mã mới; mở <code>…/?token=&lt;mã&gt;</code> một lần).</li>
 <li><strong>Chạy nền trên máy chủ:</strong> <code>tNetKit-cli --agent --target 192.168.1.0/24 --every 60</code> = lịch quét + giám sát + gửi cảnh báo, chạy như dịch vụ (Task Scheduler / systemd). Thêm <code>--serve</code> để có bảng điều khiển. Xem <a href="huong-dan-dong-lenh.html">huong-dan-dong-lenh.md</a>.</li>

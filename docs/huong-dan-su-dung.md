@@ -158,15 +158,19 @@ Bấm **LƯU CÀI ĐẶT** để áp dụng. Đổi ngôn ngữ / cỡ chữ: ap
 
 ## 10. Báo cáo
 
-**Xuất báo cáo** (thanh quét) có 3 dạng:
+**Xuất báo cáo** (thanh quét) mở hộp thoại có **xem trước**: bên trái chọn định dạng & nội dung, bên phải xem từng trang A4
+đúng như khi in (đổi tuỳ chọn là bản xem trước cập nhật ngay; ô **Vừa khung / 50–150%** để phóng to).
 
-- **Báo cáo HTML** – trang tiếng Việt có tổng quan (số thiết bị, thiết bị mới, cổng rủi ro), bảng thay đổi và bảng thiết bị. Mở bằng
-  trình duyệt, **Ctrl+P** để in hoặc lưu PDF.
-- **CSV** – mở bằng Excel (đúng dấu tiếng Việt).
-- **JSON** – cho phần mềm khác đọc.
-- **Sơ đồ mạng (HTML)** – sơ đồ ở thẻ **Sơ đồ mạng** (mục 17), mở bằng trình duyệt; chưa vẽ sơ đồ thì xuất sơ đồ tự động
-  Internet › router › thiết bị theo loại (báo cáo HTML cũng kèm sơ đồ).
-- **Sao chép tóm tắt cho trợ lý AI** – xem mục 16.
+- **Báo cáo HTML (in / lưu PDF)** – trang có thanh tiêu đề (tiêu đề, **Đơn vị**, **Người lập**, dải quét, thời gian) và các phần
+  chọn được: **Tổng quan** (số thiết bị, thay đổi, thiết bị mở giao thức cũ, phát hiện mức cao), **Thay đổi so với lần trước**,
+  **Danh sách thiết bị** (kèm/bỏ **cột MAC & nhà sản xuất**), **Kiểm tra an toàn** (điểm, xếp loại, phát hiện – chạy ở thẻ An toàn
+  trước), **Sơ đồ mạng** (sơ đồ đã vẽ ở mục 17, chưa vẽ thì tự dựng). Mở bằng trình duyệt, **Ctrl+P** để in hoặc lưu PDF.
+- **Bảng CSV (Excel)** – mở bằng Excel (đúng dấu tiếng Việt).
+- **JSON** – dữ liệu đầy đủ cho phần mềm khác.
+- **Sơ đồ mạng (HTML)** – chỉ có sơ đồ, mở bằng trình duyệt.
+- **Tóm tắt cho trợ lý AI (sao chép)** – không lưu tệp, chép vào bộ nhớ tạm (mục 16).
+
+Đơn vị, người lập và các phần đã chọn được nhớ cho lần sau. Báo cáo tạo từ dòng lệnh (`--html`) và thẻ Lịch sử dùng cùng mẫu.
 
 ## 11. Bản dòng lệnh
 
@@ -233,7 +237,7 @@ Phát hiện mức Cao được gửi như cảnh báo (nếu đã bật kênh g
 
 ## 16. Trợ lý AI, MCP & máy chủ
 
-- **Sao chép tóm tắt cho trợ lý AI** (Xuất báo cáo): chép tóm tắt mạng (thiết bị, cổng rủi ro, thay đổi, phát hiện) dạng văn bản
+- **Tóm tắt cho trợ lý AI** (Xuất báo cáo › định dạng *Tóm tắt cho trợ lý AI*): chép tóm tắt mạng (thiết bị, cổng rủi ro, thay đổi, phát hiện) dạng văn bản
   để dán vào ChatGPT, Claude, Gemini… và hỏi tiếp. Xem lại trước khi gửi nếu có tên máy nội bộ.
 - **MCP** (Cài đặt › Trợ lý AI & máy chủ): tNetKit là máy chủ **MCP** (Model Context Protocol) để trợ lý AI trên máy bạn (Claude
   Desktop, Cursor, VS Code…) tự hỏi tNetKit: kho thiết bị, lần quét gần nhất, so sánh, tra DNS, kiểm tra TLS, kiểm tra an toàn…

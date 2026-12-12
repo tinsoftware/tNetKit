@@ -20,6 +20,8 @@ type
     AutoUpdate: Boolean;       // tự kiểm tra bản mới khi mở app (cách lần trước ≥ 6 giờ)
     AutoInstall: Boolean;      // có bản mới: tự tải ở nền, cài khi rảnh (đếm ngược 10 giây rồi mở lại)
     LastUpdCheck: Double;      // TDateTime lần kiểm tra được gần nhất
+    ReportOrg, ReportAuthor: string;  // báo cáo: đơn vị · người lập
+    ReportParts: Integer;      // báo cáo: phần được chọn (RP_* – tnk_report), 0 = mặc định
     SkipVersion: string;
     Proxy: string;
     Threads, TimeoutMs: Integer;
@@ -111,6 +113,10 @@ type
 
 { khóa thiết bị trong kho }
 function DevKey(D: TDevice): string;
+{ tên người dùng tự đặt cho thiết bị (kho thiết bị) – '' nếu chưa đặt }
+function UserName(D: TDevice): string;
+{ trạng thái duyệt cho bảng tóm tắt: chưa (chưa có trong kho) · đã duyệt · chưa duyệt }
+function ApprText(K: TKnown): string;
 { phạm vi: dải ngoài vùng nội bộ (mà chưa cho phép) – '' nếu hợp lệ; trả về IP đầu tiên bị chặn }
 function CheckScope(const Targets: string; const S: TSettings; out Blocked: string): Boolean;
 procedure AuditLog(const Action, Detail: string);
@@ -126,9 +132,9 @@ function DiffKindName(K: TDiffKind): string;
 
 { xuất }
 procedure ExportCsv(const FileName: string; const Devs: TDeviceArray);
+function CsvText(const Devs: TDeviceArray): string;
+function JsonText(const Target: string; When: TDateTime; const Devs: TDeviceArray): string;
 procedure ExportJson(const FileName, Target: string; When: TDateTime; const Devs: TDeviceArray);
-procedure ExportHtml(const FileName, Target: string; When: TDateTime; const Devs: TDeviceArray;
-  const Diff: TDiffArray);
 function DevicesToJson(const Devs: TDeviceArray): TJSONArray;
 { kho thiết bị ↔ CSV (Excel): key, mac, ip, tên máy, nhà sản xuất, tên, nhóm, ghi chú, đã duyệt, lần đầu, lần cuối }
 procedure ExportInventoryCsv(const FileName: string);
@@ -330,6 +336,9 @@ begin
       AutoUpdate := o.Get('autoUpdate', AutoUpdate);
       AutoInstall := o.Get('autoInstall', AutoInstall);
       LastUpdCheck := o.Get('lastUpdCheck', Double(LastUpdCheck));
+      ReportOrg := o.Get('reportOrg', ReportOrg);
+      ReportAuthor := o.Get('reportAuthor', ReportAuthor);
+      ReportParts := o.Get('reportParts', ReportParts);
       SkipVersion := o.Get('skipVersion', SkipVersion);
       Proxy := o.Get('proxy', Proxy);
       Threads := o.Get('threads', Threads);
@@ -424,6 +433,9 @@ begin
         o.Add('autoUpdate', AutoUpdate);
         o.Add('autoInstall', AutoInstall);
         o.Add('lastUpdCheck', LastUpdCheck);
+        o.Add('reportOrg', ReportOrg);
+        o.Add('reportAuthor', ReportAuthor);
+        o.Add('reportParts', ReportParts);
         o.Add('skipVersion', SkipVersion);
         o.Add('proxy', Proxy);
         o.Add('threads', Threads);
@@ -991,7 +1003,18 @@ begin
     Result := k.Name;
 end;
 
-procedure ExportCsv(const FileName: string; const Devs: TDeviceArray);
+function ApprText(K: TKnown): string;
+begin
+  // không dùng IfThen lồng nhau: IfThen tính cả hai nhánh → đọc K.Approved khi K = nil
+  if K = nil then
+    Result := _('chưa')
+  else if K.Approved then
+    Result := _('đã duyệt')
+  else
+    Result := _('chưa duyệt');
+end;
+
+function CsvText(const Devs: TDeviceArray): string;
 var
   sl: TStringList;
   i: Integer;
@@ -1009,10 +1032,27 @@ begin
         CsvCell(d.Vendor) + ',' + CsvCell(KindName(d.Kind)) + ',' + CsvCell(d.OsGuess) + ',' +
         CsvCell(d.PortsText(9999)) + ',' + IfThen(d.RttMs >= 0, IntToStr(d.RttMs), '') + ',' + d.Method);
     end;
-    // BOM để Excel mở đúng tiếng Việt
-    WriteText(FileName, #$EF#$BB#$BF + sl.Text);
+    Result := sl.Text;
   finally
     sl.Free;
+  end;
+end;
+
+procedure ExportCsv(const FileName: string; const Devs: TDeviceArray);
+begin
+  // BOM để Excel mở đúng tiếng Việt
+  WriteText(FileName, #$EF#$BB#$BF + CsvText(Devs));
+end;
+
+function JsonText(const Target: string; When: TDateTime; const Devs: TDeviceArray): string;
+var
+  o: TJSONObject;
+begin
+  o := ScanJson(Target, When, Devs);
+  try
+    Result := o.FormatJSON;
+  finally
+    o.Free;
   end;
 end;
 
@@ -1032,94 +1072,6 @@ function H(const S: string): string;
 begin
   Result := StringReplace(StringReplace(StringReplace(StringReplace(S, '&', '&amp;', [rfReplaceAll]),
     '<', '&lt;', [rfReplaceAll]), '>', '&gt;', [rfReplaceAll]), '"', '&quot;', [rfReplaceAll]);
-end;
-
-procedure ExportHtml(const FileName, Target: string; When: TDateTime; const Devs: TDeviceArray;
-  const Diff: TDiffArray);
-var
-  sb: TStringList;
-  i, j, alive, risky: Integer;
-  d: TDevice;
-  ports, cls: string;
-begin
-  alive := 0;
-  risky := 0;
-  for i := 0 to High(Devs) do
-    if Devs[i].Alive then
-    begin
-      Inc(alive);
-      for j := 0 to High(Devs[i].Ports) do
-        if PortRisk(Devs[i].Ports[j].Port) = 2 then
-        begin
-          Inc(risky);
-          Break;
-        end;
-    end;
-  sb := TStringList.Create;
-  try
-    sb.Add('<!DOCTYPE html><html lang="' + CurLang + '"><head><meta charset="utf-8">');
-    sb.Add('<meta name="viewport" content="width=device-width,initial-scale=1">');
-    sb.Add('<title>' + H(AppName + ' • ' + _('Báo cáo quét mạng') + ' – ' + Target) + '</title><style>');
-    sb.Add('body{font:14px "Exo 2",system-ui,sans-serif;color:#334155;margin:0;background:#F1F5F9}' +
-      'header{background:#0F172A;color:#fff;padding:18px 28px}' +
-      'header b{font:700 22px "Chakra Petch",system-ui,sans-serif}.t{color:#FDE047}.r{color:#3d9bff}' +
-      'header small{display:block;color:#94A3B8;margin-top:4px}main{padding:20px 28px}' +
-      '.kpi{display:flex;gap:12px;flex-wrap:wrap;margin-bottom:18px}.kpi div{background:#fff;border:1px solid #E2E8F0;' +
-      'border-radius:10px;padding:10px 16px;min-width:120px}.kpi b{display:block;font:700 24px "Chakra Petch",sans-serif;color:#0F172A}' +
-      'table{border-collapse:collapse;width:100%;background:#fff;border:1px solid #E2E8F0;border-radius:10px;overflow:hidden}' +
-      'th,td{padding:7px 10px;border-bottom:1px solid #E2E8F0;text-align:left;vertical-align:top}' +
-      'th{background:#F8FAFC;font:600 13px "Chakra Petch",sans-serif;color:#0F172A}' +
-      'td.m{font-family:Consolas,"DejaVu Sans Mono",monospace;font-size:13px}.my{color:#3E8C66;font-weight:600}' +
-      '.w{color:#D97706}.d{color:#DC2626}h2{font:700 17px "Chakra Petch",sans-serif;color:#0F172A;margin:22px 0 10px}' +
-      'footer{color:#64748B;font-size:12px;padding:16px 28px}footer a{color:#2563EB}</style></head><body>');
-    sb.Add('<header><b><span class="t">t</span><span class="r">' + AppNameRest + '</span></b> · ' +
-      H(_('Báo cáo quét mạng')) + '<small>' + H(Target) + ' · ' + FormatDateTime('dd/mm/yyyy hh:nn', When) + '</small></header><main>');
-    sb.Add('<div class="kpi"><div><b>' + IntToStr(alive) + '</b>' + H(_('Thiết bị đang bật')) + '</div>');
-    sb.Add('<div><b>' + IntToStr(Length(Diff)) + '</b>' + H(_('Thay đổi so với lần trước')) + '</div>');
-    sb.Add('<div><b' + IfThen(risky > 0, ' class="w"', '') + '>' + IntToStr(risky) + '</b>' +
-      H(_('Thiết bị mở giao thức cũ')) + '</div></div>');
-    if Length(Diff) > 0 then
-    begin
-      sb.Add('<h2>' + H(_('Thay đổi so với lần quét trước')) + '</h2><table><tr><th>' + H(_('Thay đổi')) + '</th><th>' +
-        H(_('Địa chỉ IP')) + '</th><th>' + H(_('Tên máy')) + '</th><th>' + H(_('Chi tiết')) + '</th></tr>');
-      for i := 0 to High(Diff) do
-        sb.Add('<tr><td' + IfThen(Diff[i].Kind = dfNew, ' class="w"', '') + '>' + H(DiffKindName(Diff[i].Kind)) +
-          '</td><td class="m">' + H(Diff[i].Ip) + '</td><td>' + H(Diff[i].Name) + '</td><td>' + H(Diff[i].Detail) + '</td></tr>');
-      sb.Add('</table>');
-    end;
-    sb.Add('<h2>' + H(_('Danh sách thiết bị')) + '</h2><table><tr><th>' + H(_('Địa chỉ IP')) + '</th><th>' + H(_('Tên')) +
-      '</th><th>MAC</th><th>' + H(_('Nhà sản xuất')) + '</th><th>' + H(_('Loại thiết bị')) + '</th><th>' + H(_('Cổng mở')) +
-      '</th><th>' + H(_('Độ trễ')) + '</th></tr>');
-    for i := 0 to High(Devs) do
-    begin
-      d := Devs[i];
-      if not d.Alive then
-        Continue;
-      ports := '';
-      for j := 0 to High(d.Ports) do
-      begin
-        case PortRisk(d.Ports[j].Port) of
-          2: cls := ' class="d"';
-          1: cls := ' class="w"';
-        else
-          cls := '';
-        end;
-        if ports <> '' then
-          ports := ports + ', ';
-        ports := ports + '<span' + cls + '>' + IntToStr(d.Ports[j].Port) +
-          IfThen(ServiceName(d.Ports[j].Port) <> '', ' ' + H(ServiceName(d.Ports[j].Port)), '') + '</span>';
-      end;
-      sb.Add('<tr><td class="m">' + H(d.IpText) + '</td><td>' +
-        IfThen(UserName(d) <> '', '<span class="my">' + H(UserName(d)) + '</span><br>', '') + H(d.DisplayName) +
-        '</td><td class="m">' + H(d.Mac) + '</td><td>' + H(d.Vendor) + '</td><td>' + H(KindName(d.Kind)) +
-        '</td><td>' + ports + '</td><td>' + IfThen(d.RttMs >= 0, IntToStr(d.RttMs) + ' ms', '') + '</td></tr>');
-    end;
-    sb.Add('</table></main><footer>' + H(_('Loại thiết bị và hệ điều hành là ước đoán từ dấu hiệu mạng.')) + ' ' +
-      H(Format(_('Tạo bởi %s %s'), [AppName, AppVersion])) + ' · <a href="' + DeveloperUrl + '">tinsoftware</a></footer></body></html>');
-    WriteText(FileName, sb.Text);
-  finally
-    sb.Free;
-  end;
 end;
 
 { ---------- kho thiết bị ↔ CSV ---------- }

@@ -19,6 +19,9 @@ function EditDeviceInfo(AOwner: TComponent; const Title, Info: string; var AName
 { sửa một thiết bị trên sơ đồ mạng (tên, loại, IP, ghi chú) – True nếu bấm LƯU }
 function EditMapNode(AOwner: TComponent; var ALabel, AType, AIp, ANote: string): Boolean;
 
+{ chân hộp thoại cố định (nút Tag = 1 xếp sát lề phải) – dùng chung cho hộp thoại ở unit khác }
+function MakeFooter(F: TForm; W: Integer): TPanel;
+
 type
   TUpdChoice = (ucLater, ucNow, ucSkip);
 

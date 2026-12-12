@@ -171,14 +171,15 @@ footer{margin-top:48px;padding-top:14px;border-top:1px solid var(--line);color:v
 <li>The <strong>audit log</strong> (<code>audit.log</code> in the data folder) records time, OS account and range of every scan, port scan, Wake-on-LAN and scope change.</li>
 </ul>
 <h2 id="10-reports">10. Reports</h2>
-<p><strong>Export report</strong> (scan bar) offers:</p>
+<p><strong>Export report</strong> (scan bar) opens a dialog with a <strong>preview</strong>: pick the format and contents on the left, see each A4 page on the right exactly as it prints (the preview updates as you change options; <strong>Fit to window / 50–150%</strong> to zoom).</p>
 <ul>
-<li><strong>HTML report</strong> – overview (devices, new devices, risky ports), change table and device table. Open in a browser, <strong>Ctrl+P</strong> to print or save as PDF.</li>
-<li><strong>CSV</strong> – opens in Excel.</li>
-<li><strong>JSON</strong> – for other software.</li>
-<li><strong>Network map (HTML)</strong> – the map from the <strong>Network map</strong> tab (section 17), opens in a browser; if you have not drawn one, an automatic Internet › router › devices-by-type map (the HTML report includes the map too).</li>
-<li><strong>Copy summary for AI assistant</strong> – see section 16.</li>
+<li><strong>HTML report (print / save PDF)</strong> – a header band (title, <strong>Organization</strong>, <strong>Prepared by</strong>, range, time) and the sections you pick: <strong>Overview</strong> (devices, changes, devices with legacy protocols, high findings), <strong>Changes since previous scan</strong>, <strong>Device list</strong> (with or without <strong>MAC &amp; vendor columns</strong>), <strong>Security check</strong> (score, grade, findings – run it on the Security tab first), <strong>Network map</strong> (your map from section 17, or an automatic one). Open in a browser, <strong>Ctrl+P</strong> to print or save as PDF.</li>
+<li><strong>CSV table (Excel)</strong> – opens in Excel.</li>
+<li><strong>JSON</strong> – full data for other software.</li>
+<li><strong>Network map (HTML)</strong> – the map only, opens in a browser.</li>
+<li><strong>Summary for AI assistants (copy)</strong> – no file; copied to the clipboard (section 16).</li>
 </ul>
+<p>Organization, author and the chosen sections are remembered. Reports from the command line (<code>--html</code>) and the History tab use the same layout.</p>
 <h2 id="11-command-line">11. Command line</h2>
 <p><code>tNetKit-cli</code> (Linux: <code>tnkcli</code>) runs without a window – for servers and scheduled scans. See <a href="huong-dan-dong-lenh.html">huong-dan-dong-lenh.md</a> or the <strong>Command line</strong> button in the Guide window.</p>
 <h2 id="12-troubleshooting">12. Troubleshooting</h2>
@@ -220,7 +221,7 @@ footer{margin-top:48px;padding-top:14px;border-top:1px solid var(--line);color:v
 <p>High findings are sent as alerts (when a channel is enabled).</p>
 <h2 id="16-ai-assistant-mcp--server">16. AI assistant, MCP &amp; server</h2>
 <ul>
-<li><strong>Copy summary for AI assistant</strong> (Export report): copies a plain-text network summary (devices, risky ports, changes, findings) to paste into ChatGPT, Claude, Gemini… and keep asking. Review it first if it contains internal host names.</li>
+<li><strong>Summary for AI assistants</strong> (Export report › format <em>Summary for AI assistants</em>): copies a plain-text network summary (devices, risky ports, changes, findings) to paste into ChatGPT, Claude, Gemini… and keep asking. Review it first if it contains internal host names.</li>
 <li><strong>MCP</strong> (Settings › AI assistant &amp; server): tNetKit is an <strong>MCP</strong> (Model Context Protocol) server so an AI assistant on your computer (Claude Desktop, Cursor, VS Code…) can ask tNetKit: inventory, latest scan, diff, DNS lookup, TLS check, security check… Press <strong>Copy</strong> for the sample config and paste it into the assistant's MCP config. Scan tools are only enabled with <strong>Allow the AI assistant to scan</strong>, still within the allowed scope (section 9) and logged. tNetKit never sends data to any AI service itself.</li>
 <li><strong>Web dashboard</strong> (read-only): <code>tNetKit-cli --serve</code> serves <code>http://127.0.0.1:8765</code> – monitors, recent alerts, latest scan, network map. Exposing it to other hosts (<code>--bind 0.0.0.0</code>) requires an <strong>access token</strong> (Settings › AI assistant &amp; server › New token; open <code>…/?token=&lt;token&gt;</code> once).</li>
 <li><strong>Background on a server:</strong> <code>tNetKit-cli --agent --target 192.168.1.0/24 --every 60</code> = scheduled scans + monitors + alerts, run as a service (Task Scheduler / systemd). Add <code>--serve</code> for the dashboard. See <a href="huong-dan-dong-lenh.html">huong-dan-dong-lenh.md</a>.</li>

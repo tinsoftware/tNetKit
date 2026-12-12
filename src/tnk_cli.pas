@@ -14,7 +14,7 @@ implementation
 uses
   {$IFDEF UNIX}BaseUnix,{$ENDIF} Classes, SysUtils, StrUtils, Math, tnk_brand, tnk_sys, tnk_i18n, tnk_types, tnk_net,
   tnk_sock, tnk_ports, tnk_scan, tnk_model, tnk_oui, tnk_update, tnk_watch, tnk_jobs, tnk_monitor, tnk_topo, tnk_mcp,
-  tnk_serve, tnk_clitools;
+  tnk_serve, tnk_clitools, tnk_report;
 
 function HasOpt(const Name: string): Boolean;
 var
@@ -549,7 +549,7 @@ begin
       ExportJson(f, j.Target, r.When, r.Devs);
     f := OptVal('--html');
     if f <> '' then
-      ExportHtml(f, j.Target, r.When, r.Devs, r.Diff);
+      ExportReportHtml(f, j.Target, r.When, r.Devs, r.Diff);
     f := OptVal('--topology');
     if f <> '' then
       ExportTopology(f, r.Devs, j.Target, r.When);
