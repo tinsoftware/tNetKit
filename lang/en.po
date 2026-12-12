@@ -513,7 +513,7 @@ msgstr "Fonts Chakra Petch, Exo 2 (SIL OFL) · Lucide icons (ISC)."
 msgid "Đặt tên & ghi chú thiết bị"
 msgstr "Device name & note"
 
-#: src/tnk_dialogs.pas:398 src/tnk_dialogs.pas:529 src/tnk_exportform.pas:315 src/tnk_ui.pas:151
+#: src/tnk_dialogs.pas:398 src/tnk_dialogs.pas:529 src/tnk_exportform.pas:295 src/tnk_ui.pas:151
 msgid "Hủy"
 msgstr "Cancel"
 
@@ -549,7 +549,7 @@ msgstr "e.g. 2nd floor switch, meeting room Wi-Fi"
 msgid "Loại"
 msgstr "Type"
 
-#: src/tnk_dialogs.pas:575 src/tnk_exportform.pas:393
+#: src/tnk_dialogs.pas:575 src/tnk_exportform.pas:373
 msgid "Không bắt buộc"
 msgstr "Optional"
 
@@ -845,7 +845,7 @@ msgstr "No file is saved: the summary is copied to the clipboard to paste into a
 msgid "Sao chép"
 msgstr "Copy"
 
-#: src/tnk_exportform.pas:114 src/tnk_exportform.pas:289 src/tnk_exportform.pas:310 src/tnk_exportform.pas:326
+#: src/tnk_exportform.pas:114 src/tnk_exportform.pas:269 src/tnk_exportform.pas:290 src/tnk_exportform.pas:306
 msgid "Xuất báo cáo"
 msgstr "Export report"
 
@@ -857,87 +857,87 @@ msgstr "Summary for AI assistants"
 msgid "Chọn ít nhất một phần nội dung."
 msgstr "Select at least one section."
 
-#: src/tnk_exportform.pas:160
+#: src/tnk_exportform.pas:158
 msgid "Đã sao chép tóm tắt – dán vào trợ lý AI (Claude, ChatGPT…) để hỏi."
 msgstr "Summary copied – paste it into an AI assistant (Claude, ChatGPT…) to ask."
 
-#: src/tnk_exportform.pas:173
+#: src/tnk_exportform.pas:171
 msgid "so-do"
 msgstr "network-map"
 
-#: src/tnk_exportform.pas:204 src/tnk_main.pas:2121
+#: src/tnk_exportform.pas:184 src/tnk_main.pas:2121
 msgid "Đã xuất: "
 msgstr "Exported: "
 
-#: src/tnk_exportform.pas:365
+#: src/tnk_exportform.pas:345
 msgid "Định dạng"
 msgstr "Format"
 
-#: src/tnk_exportform.pas:369
+#: src/tnk_exportform.pas:349
 msgid "Báo cáo HTML (in / lưu PDF)"
 msgstr "HTML report (print / save PDF)"
 
-#: src/tnk_exportform.pas:370
+#: src/tnk_exportform.pas:350
 msgid "Bảng CSV (Excel)"
 msgstr "CSV table (Excel)"
 
-#: src/tnk_exportform.pas:372
+#: src/tnk_exportform.pas:352
 msgid "Sơ đồ mạng (HTML)"
 msgstr "Network map (HTML)"
 
-#: src/tnk_exportform.pas:373
+#: src/tnk_exportform.pas:353
 msgid "Tóm tắt cho trợ lý AI (sao chép)"
 msgstr "Summary for AI assistants (copy)"
 
-#: src/tnk_exportform.pas:388
+#: src/tnk_exportform.pas:368
 msgid "Tiêu đề"
 msgstr "Title"
 
-#: src/tnk_exportform.pas:390
+#: src/tnk_exportform.pas:370
 msgid "Đơn vị"
 msgstr "Organization"
 
-#: src/tnk_exportform.pas:391
+#: src/tnk_exportform.pas:371
 msgid "VD Công ty ABC – Phòng IT"
 msgstr "e.g. ABC Company – IT department"
 
-#: src/tnk_exportform.pas:392 src/tnk_report.pas:444 src/tnk_reportview.pas:671
+#: src/tnk_exportform.pas:372 src/tnk_report.pas:444 src/tnk_reportview.pas:673
 msgid "Người lập"
 msgstr "Prepared by"
 
-#: src/tnk_exportform.pas:396
+#: src/tnk_exportform.pas:376
 msgid "Nội dung"
 msgstr "Contents"
 
-#: src/tnk_exportform.pas:397
+#: src/tnk_exportform.pas:377
 msgid "Tổng quan (số liệu chính)"
 msgstr "Overview (key figures)"
 
-#: src/tnk_exportform.pas:398 src/tnk_main.pas:928 src/tnk_report.pas:211
+#: src/tnk_exportform.pas:378 src/tnk_main.pas:928 src/tnk_report.pas:211
 msgid "Thay đổi so với lần trước"
 msgstr "Changes since previous scan"
 
-#: src/tnk_exportform.pas:399
+#: src/tnk_exportform.pas:379
 msgid "Danh sách thiết bị"
 msgstr "Device list"
 
-#: src/tnk_exportform.pas:400
+#: src/tnk_exportform.pas:380
 msgid "Cột MAC & nhà sản xuất"
 msgstr "MAC & vendor columns"
 
-#: src/tnk_exportform.pas:401 src/tnk_panels.pas:831 src/tnk_panels.pas:941 src/tnk_panels.pas:956
+#: src/tnk_exportform.pas:381 src/tnk_panels.pas:831 src/tnk_panels.pas:941 src/tnk_panels.pas:956
 msgid "Kiểm tra an toàn"
 msgstr "Security check"
 
-#: src/tnk_exportform.pas:402 src/tnk_main.pas:3119 src/tnk_main.pas:3553 src/tnk_mapview.pas:933
+#: src/tnk_exportform.pas:382 src/tnk_main.pas:3119 src/tnk_main.pas:3553 src/tnk_mapview.pas:933
 msgid "Sơ đồ mạng"
 msgstr "Network map"
 
-#: src/tnk_exportform.pas:418
+#: src/tnk_exportform.pas:398
 msgid "Chưa chạy kiểm tra an toàn: phần này chỉ có ghi chú. Chạy ở thẻ An toàn rồi xuất lại."
 msgstr "No security check has run yet: this section only has a note. Run it on the Security tab, then export again."
 
-#: src/tnk_exportform.pas:424
+#: src/tnk_exportform.pas:404
 msgid "Mở sau khi xuất"
 msgstr "Open after export"
 
@@ -2825,19 +2825,19 @@ msgstr "Read-only check: no login, no password attempts, no changes to devices."
 msgid "\"Nghi ngờ\" = suy ra từ cổng mở / banner, cần kiểm tra thêm."
 msgstr "\"Suspected\" = inferred from open ports / banners, needs further checking."
 
-#: src/tnk_reportview.pas:150 src/tnk_reportview.pas:511
+#: src/tnk_reportview.pas:150 src/tnk_reportview.pas:512
 msgid "Xem trước"
 msgstr "Preview"
 
-#: src/tnk_reportview.pas:509
+#: src/tnk_reportview.pas:510
 msgid "Xem trước · %d trang A4"
 msgstr "Preview · %d A4 pages"
 
-#: src/tnk_reportview.pas:803
+#: src/tnk_reportview.pas:805
 msgid "Trang %d/%d"
 msgstr "Page %d/%d"
 
-#: src/tnk_reportview.pas:823
+#: src/tnk_reportview.pas:825
 msgid "Không có nội dung để xem trước."
 msgstr "Nothing to preview."
 
