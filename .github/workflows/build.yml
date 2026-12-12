@@ -30,6 +30,7 @@ jobs:
     outputs:
       ver: ${{ steps.v.outputs.ver }}
       release: ${{ steps.v.outputs.release }}
+      notes: ${{ steps.n.outputs.notes }}
     steps:
       - uses: actions/checkout@v4
         with:
@@ -50,6 +51,14 @@ jobs:
           echo "ver=$ver" >> "$GITHUB_OUTPUT"
           echo "release=$rel" >> "$GITHUB_OUTPUT"
           echo "### Phiên bản: $ver · phát hành: $rel" >> "$GITHUB_STEP_SUMMARY"
+      - id: n
+        name: Ghi chú phát hành (từ lịch sử git)
+        if: steps.v.outputs.release == 'true'
+        run: |
+          git fetch --tags -q
+          bash scripts/release-notes.sh "v${{ steps.v.outputs.ver }}" > notes.txt
+          cat notes.txt >> "$GITHUB_STEP_SUMMARY"
+          { echo 'notes<<TNK_NOTES_EOF'; cat notes.txt; echo 'TNK_NOTES_EOF'; } >> "$GITHUB_OUTPUT"
 
   linux-test:
     runs-on: ubuntu-24.04
@@ -197,11 +206,16 @@ jobs:
         env:
           GH_TOKEN: ${{ github.token }}
           RELEASES_TOKEN: ${{ secrets.RELEASES_TOKEN }}
+          # ghi chú tự sinh (scripts/release-notes.sh) → Release + notes của tNetKit-update.json → khung "Có gì mới" trong app
+          TNK_NOTES: ${{ needs.version.outputs.notes }}
         run: |
           $ver = '${{ needs.version.outputs.ver }}'
           $tag = "v$ver"
           $zip = 'tNetKit-win64.zip'
-          $notes = "tNetKit $tag – bản Windows 64-bit portable. Giải nén, chạy tNetKit.exe (không cần Npcap, không cần quyền quản trị)."
+          $notes = $env:TNK_NOTES
+          if (-not $notes) { $notes = "tNetKit $tag – bản Windows 64-bit portable. Giải nén, chạy tNetKit.exe (không cần Npcap, không cần quyền quản trị)." }
+          $nf = Join-Path $env:RUNNER_TEMP 'notes.md'
+          [IO.File]::WriteAllText($nf, $notes, (New-Object Text.UTF8Encoding $false))
           $sha = (Get-FileHash $zip -Algorithm SHA256).Hash.ToLower()
           $size = (Get-Item $zip).Length
           function Write-Manifest($repo) {
@@ -210,8 +224,8 @@ jobs:
               ConvertTo-Json -Depth 5 | Out-File -Encoding utf8NoBOM tNetKit-update.json
           }
           Write-Manifest '${{ github.repository }}'
-          gh release create $tag $zip tNetKit-update.json --title "tNetKit $tag" --notes $notes --latest --target $env:GITHUB_SHA
-          if ($LASTEXITCODE -ne 0) { gh release upload $tag $zip tNetKit-update.json --clobber }
+          gh release create $tag $zip tNetKit-update.json --title "tNetKit $tag" --notes-file $nf --latest --target $env:GITHUB_SHA
+          if ($LASTEXITCODE -ne 0) { gh release upload $tag $zip tNetKit-update.json --clobber; gh release edit $tag --notes-file $nf }
           # kho chỉ chứa bản phát hành, luôn công khai – cần secret RELEASES_TOKEN (fine-grained, Contents: write cho tinsoftware/tNetKit-releases)
           if (-not $env:RELEASES_TOKEN) {
             Write-Warning 'Chưa có secret RELEASES_TOKEN – bỏ qua kho tinsoftware/tNetKit-releases'
@@ -227,8 +241,8 @@ jobs:
             if ($LASTEXITCODE -ne 0) { throw "Không tạo được README trong $rel (kiểm tra quyền của RELEASES_TOKEN)" }
           }
           Write-Manifest $rel
-          gh release create $tag $zip tNetKit-update.json --repo $rel --title "tNetKit $tag" --notes $notes --latest
-          if ($LASTEXITCODE -ne 0) { gh release upload $tag $zip tNetKit-update.json --repo $rel --clobber }
+          gh release create $tag $zip tNetKit-update.json --repo $rel --title "tNetKit $tag" --notes-file $nf --latest
+          if ($LASTEXITCODE -ne 0) { gh release upload $tag $zip tNetKit-update.json --repo $rel --clobber; gh release edit $tag --repo $rel --notes-file $nf }
           if ($LASTEXITCODE -ne 0) { throw "Không đăng được lên $rel" }
           foreach ($g in 'huong-dan-su-dung.md', 'user-guide.md', 'huong-dan-dong-lenh.md') {
             $path = "docs/$g"
