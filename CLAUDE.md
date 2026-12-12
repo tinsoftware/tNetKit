@@ -158,7 +158,7 @@
   `ShowRestartCountdown` 10 giây → `RestartToUpdate`; *Để sau* / thoát từ khay → cài khi thoát (`FormDestroy` gọi `ApplyUpdate`).
   Tắt `AutoInstall`: chỉ hiện nút + `ShowUpdateDialog` (ghi chú phát hành · Bỏ qua bản này · Để sau · CẬP NHẬT NGAY). Cài đặt › Chung:
   Kiểm tra cập nhật · Dọn dẹp bản cũ. Chụp ảnh hộp thoại: `TNK_DLG=update|restart`.
-- Phát hành: Actions › Run workflow › tích *Phát hành bản mới* – số tự tăng `VERSION` + `.n` (0.1.0, 0.1.1…). **Không** tự đổi
+- Phát hành: Actions › Run workflow › tích *Phát hành bản mới* – số tự tăng `VERSION` + `.n` (0.1.0, 0.1.1…). **Ghi chú phát hành tự sinh** từ lịch sử git kể từ thẻ trước (`scripts/release-notes.sh`: mỗi commit một dòng, commit gộp PR thêm các dòng `* …` trong thân làm mục con; bỏ commit chỉ đổi `web/` / CI, bỏ dòng kỹ thuật) → nội dung Release (tNetKit + tNetKit-releases) và `notes` của `tNetKit-update.json` → khung *Có gì mới* trong hộp Có bản mới. Bản đã phát hành: Actions › *Release notes* (`release-notes.yml`, nhập thẻ) ghi lại ghi chú ở cả 2 kho + `tNetKit-update.json`. Muốn ghi chú hay thì viết tiêu đề commit / PR cho người dùng đọc được. **Không** tự đổi
   `VERSION` khi chủ dự án chưa yêu cầu.
 - **Hướng dẫn sử dụng** `docs/huong-dan-su-dung.md` (vi) + `docs/user-guide.md` (en) + `docs/huong-dan-dong-lenh.md`: đổi tính năng →
   **sửa cả 2 bản** rồi chạy `scripts/build-guide.sh` (commit `assets/guide/*` + `assets/tnk_guide.res`; CI `gen_guide.py --check`).

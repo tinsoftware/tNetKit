@@ -312,13 +312,13 @@ begin
     begin
       Result.Version := o.Get('tag_name', '');
       Result.PageUrl := o.Get('html_url', '');
-      Result.Notes := LeftStr(o.Get('body', ''), 1500);
+      Result.Notes := LeftStr(o.Get('body', ''), 6000);
     end
     else if o.Find('version') <> nil then
     begin
       Result.Version := o.Get('version', '');
       Result.PageUrl := o.Get('page', '');
-      Result.Notes := LeftStr(o.Get('notes', ''), 1500);
+      Result.Notes := LeftStr(o.Get('notes', ''), 6000);
     end
     else
     begin

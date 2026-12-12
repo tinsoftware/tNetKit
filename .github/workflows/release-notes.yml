@@ -1,0 +1,57 @@
+# Ghi lại ghi chú phát hành cho một bản ĐÃ phát hành (VD v0.1.2) – không dựng lại, không đổi tệp cài.
+# Actions › Release notes › Run workflow › nhập thẻ. Sinh bằng scripts/release-notes.sh (như lúc phát hành),
+# rồi sửa nội dung Release + trường notes trong tNetKit-update.json ở tNetKit và tNetKit-releases
+# → app đang dùng thấy ngay trong khung "Có gì mới" của hộp Có bản mới.
+name: Release notes
+on:
+  workflow_dispatch:
+    inputs:
+      tag:
+        description: 'Thẻ bản đã phát hành (VD v0.1.2)'
+        required: true
+      prev:
+        description: 'Thẻ trước (để trống = tự tìm)'
+        default: ''
+permissions:
+  contents: write
+jobs:
+  notes:
+    runs-on: ubuntu-24.04
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+      - name: Sinh ghi chú
+        env:
+          TAG: ${{ inputs.tag }}
+          PREV: ${{ inputs.prev }}
+        run: |
+          [[ "$TAG" =~ ^v[0-9]+(\.[0-9]+)*$ ]] || { echo "Thẻ không hợp lệ: $TAG"; exit 1; }
+          [ -z "$PREV" ] || [[ "$PREV" =~ ^v[0-9]+(\.[0-9]+)*$ ]] || { echo "Thẻ trước không hợp lệ: $PREV"; exit 1; }
+          git fetch --tags -q
+          # script ở nhánh hiện tại, lịch sử tính tại thẻ cần sửa
+          cp scripts/release-notes.sh "$RUNNER_TEMP/rn.sh"
+          git checkout -q "$TAG"
+          bash "$RUNNER_TEMP/rn.sh" "$TAG" $PREV > "$RUNNER_TEMP/notes.md"
+          cat "$RUNNER_TEMP/notes.md" >> "$GITHUB_STEP_SUMMARY"
+      - name: Sửa Release (tNetKit, tNetKit-releases)
+        env:
+          TAG: ${{ inputs.tag }}
+          OWN_TOKEN: ${{ github.token }}
+          RELEASES_TOKEN: ${{ secrets.RELEASES_TOKEN }}
+        run: |
+          set -e
+          fix() {  # $1 = kho, $2 = token
+            export GH_TOKEN="$2"
+            d=$(mktemp -d)
+            gh release edit "$TAG" --repo "$1" --notes-file "$RUNNER_TEMP/notes.md"
+            if gh release download "$TAG" --repo "$1" -p tNetKit-update.json -D "$d" 2>/dev/null; then
+              jq --rawfile n "$RUNNER_TEMP/notes.md" '.notes = $n' "$d/tNetKit-update.json" > "$d/new.json"
+              mv "$d/new.json" "$d/tNetKit-update.json"
+              gh release upload "$TAG" "$d/tNetKit-update.json" --repo "$1" --clobber
+            fi
+            echo "- Đã sửa $1 $TAG" >> "$GITHUB_STEP_SUMMARY"
+          }
+          fix "${{ github.repository }}" "$OWN_TOKEN"
+          if [ -n "$RELEASES_TOKEN" ]; then fix tinsoftware/tNetKit-releases "$RELEASES_TOKEN"
+          else echo "::warning::Chưa có secret RELEASES_TOKEN – bỏ qua tinsoftware/tNetKit-releases"; fi
