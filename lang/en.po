@@ -365,7 +365,7 @@ msgstr "This computer's networks"
 msgid "Mạng /24 của từng card"
 msgstr "/24 network of each adapter"
 
-#: src/tnk_cli.pas:158 src/tnk_devinfo.pas:224 src/tnk_netmap.pas:728 src/tnk_netmap.pas:864
+#: src/tnk_cli.pas:158 src/tnk_devinfo.pas:224 src/tnk_netmap.pas:765 src/tnk_netmap.pas:937
 msgid "Máy chủ DNS đang dùng"
 msgstr "DNS server in use"
 
@@ -2801,7 +2801,7 @@ msgstr "Open (UDP)"
 msgid "Trong máy"
 msgstr "On this computer"
 
-#: src/tnk_hostview.pas:2166 src/tnk_maplib.pas:416 src/tnk_netmap.pas:798
+#: src/tnk_hostview.pas:2166 src/tnk_maplib.pas:416 src/tnk_netmap.pas:868
 msgid "Mạng nội bộ"
 msgstr "Internal network"
 
@@ -6277,7 +6277,7 @@ msgstr "Delete diagram \"%s\"? This cannot be undone."
 msgid "Văn phòng chính"
 msgstr "Main office"
 
-#: src/tnk_mapview.pas:1968 src/tnk_netmap.pas:1203
+#: src/tnk_mapview.pas:1968 src/tnk_netmap.pas:1276
 msgid "không thấy"
 msgstr "not seen"
 
@@ -6929,7 +6929,7 @@ msgstr "Phone / tablet"
 msgid "Thiết bị IoT"
 msgstr "IoT device"
 
-#: src/tnk_netmap.pas:155 src/tnk_scan.pas:289 src/tnk_scan.pas:805
+#: src/tnk_netmap.pas:155 src/tnk_scan.pas:289 src/tnk_scan.pas:818
 msgid "Thiết bị mạng"
 msgstr "Network device"
 
@@ -6977,55 +6977,63 @@ msgstr "File not found"
 msgid "Không đọc được tệp"
 msgstr "Could not read the file"
 
-#: src/tnk_netmap.pas:628 src/tnk_netmap.pas:784
+#: src/tnk_netmap.pas:665 src/tnk_netmap.pas:855
 msgid "VPN (máy này)"
 msgstr "VPN (this computer)"
 
-#: src/tnk_netmap.pas:629 src/tnk_netmap.pas:785
+#: src/tnk_netmap.pas:666 src/tnk_netmap.pas:846 src/tnk_netmap.pas:856
 msgid "Cổng VPN – máy này kết nối VPN tới đây"
 msgstr "VPN gateway – this computer connects to it over VPN"
 
-#: src/tnk_netmap.pas:636
+#: src/tnk_netmap.pas:673
 msgid "VPN / WAN · +%d ms"
 msgstr "VPN / WAN · +%d ms"
 
-#: src/tnk_netmap.pas:637
+#: src/tnk_netmap.pas:674
 msgid "Cổng VPN / WAN (độ trễ tăng mạnh sau router này)"
 msgstr "VPN / WAN gateway (latency jumps after this router)"
 
-#: src/tnk_netmap.pas:763
+#: src/tnk_netmap.pas:821
 msgid "Router biên – ra Internet (NAT)"
 msgstr "Edge router – Internet egress (NAT)"
 
-#: src/tnk_netmap.pas:766
+#: src/tnk_netmap.pas:824
 msgid "Cổng mặc định (gateway) của máy này"
 msgstr "Default gateway of this computer"
 
-#: src/tnk_netmap.pas:796
+#: src/tnk_netmap.pas:848
+msgid "Cổng mặc định của máy này – chuyển tiếp sang router chính của mạng"
+msgstr "Default gateway of this computer – forwards to the network's main router"
+
+#: src/tnk_netmap.pas:850
+msgid "Gateway của card mạng khác (VPN / mạng phụ) – không phải router chính"
+msgstr "Gateway of another network adapter (VPN / secondary network) – not the main router"
+
+#: src/tnk_netmap.pas:866
 msgid "Mạng qua VPN"
 msgstr "Network over VPN"
 
-#: src/tnk_netmap.pas:800
+#: src/tnk_netmap.pas:870
 msgid "Mạng ở xa"
 msgstr "Remote network"
 
-#: src/tnk_netmap.pas:804
+#: src/tnk_netmap.pas:874
 msgid "Mạng máy này vào qua card VPN"
 msgstr "Network this computer reaches through its VPN adapter"
 
-#: src/tnk_netmap.pas:806
+#: src/tnk_netmap.pas:876
 msgid "Mạng gắn trực tiếp vào máy này"
 msgstr "Network directly attached to this computer"
 
-#: src/tnk_netmap.pas:808
+#: src/tnk_netmap.pas:878
 msgid "Mạng ở xa – đi qua router"
 msgstr "Remote network – reached through a router"
 
-#: src/tnk_netmap.pas:828
+#: src/tnk_netmap.pas:901
 msgid "Router trên đường đi (dò đường lúc quét)"
 msgstr "Router on the path (traced during the scan)"
 
-#: src/tnk_netmap.pas:1230
+#: src/tnk_netmap.pas:1303
 msgid "Tạo bởi tNetKit"
 msgstr "Created with tNetKit"
 

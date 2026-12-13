@@ -316,6 +316,9 @@ Thẻ **Sơ đồ mạng** vẽ mạng của bạn thành sơ đồ thiết bị
   - **Router biên** (ghi chú *ra Internet (NAT)*) là router nội bộ cuối cùng trước địa chỉ công cộng – không nhất thiết là
     gateway của máy bạn. VD máy ở chi nhánh có gateway là router VPN (DrayTek…), Internet đi về trụ sở: sơ đồ vẽ
     *gateway → (VPN) → router trụ sở → Internet*, không vẽ gateway nối thẳng Internet.
+  - **Router chính của mạng** là router mà đường ra Internet thật sự đi qua (hop cuối cùng còn trong mạng đó), không phải
+    gateway ghi trên card mạng. Máy có thêm card VPN được cấp IP cùng dải (gateway là cổng VPN, VD DrayTek) thì cổng VPN đó
+    vẽ là **thiết bị trong mạng con** với ghi chú *Gateway của card mạng khác (VPN / mạng phụ)*, không thay router chính.
   - **Mạng con (subnet):** mỗi mạng trong dải quét là một nút ghi dải CIDR (*Mạng nội bộ* · *Mạng ở xa* · *Mạng qua VPN*), nối
     vào router của mạng đó; thiết bị nối vào nút mạng con của mình.
   - **Dây VPN (nét chấm, xanh lá):** card VPN của máy này (PPP, L2TP, SSTP, OpenVPN, WireGuard, FortiClient, DrayTek Smart VPN…)

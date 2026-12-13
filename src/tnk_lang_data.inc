@@ -3,7 +3,7 @@
 const
   EMB_LANGS = 'en';
 
-  EMB_EN: array[0..4269] of string = (
+  EMB_EN: array[0..4273] of string = (
     '  (portable – cạnh file exe)',
     '  (portable – next to the exe)',
     ' (+%d mục)',
@@ -864,6 +864,8 @@ const
     'Default gateway',
     'Cổng mặc định (gateway) của máy này',
     'Default gateway of this computer',
+    'Cổng mặc định của máy này – chuyển tiếp sang router chính của mạng',
+    'Default gateway of this computer – forwards to the network''s main router',
     'Cổng mở',
     'Open ports',
     'Cổng mở qua UPnP',
@@ -1062,6 +1064,8 @@ const
     'Gateway %s: %s',
     'Gateway (router)',
     'Gateway (router)',
+    'Gateway của card mạng khác (VPN / mạng phụ) – không phải router chính',
+    'Gateway of another network adapter (VPN / secondary network) – not the main router',
     'Gateway khác',
     'Other gateways',
     'Gateway không cùng mạng con với địa chỉ IP.',

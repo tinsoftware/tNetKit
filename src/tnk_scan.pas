@@ -605,8 +605,9 @@ var
   i, k, best, n: Integer;
   r: TScanRoute;
   reached: Boolean;
-  inet: TIPv4;
+  inet, inetGw: TIPv4;
   tunGws: array of TIPv4;
+  pick: Integer;
 
   function IsTunGw(A: TIPv4): Boolean;
   var
@@ -639,6 +640,9 @@ begin
   r := Default(TScanRoute);
   r.Dest := 'internet';   {noi18n}
   r.Hops := TracePath(inet, 8, ROUTE_PROBE_MS, True, @FCancel, reached);
+  inetGw := 0;
+  if (Length(r.Hops) > 0) then
+    inetGw := r.Hops[0].Ip;
   if Length(r.Hops) > 0 then
   begin
     r.Gw := r.Hops[High(r.Hops)].Ip;
@@ -653,15 +657,24 @@ begin
       Break;
     r := Default(TScanRoute);
     r.Dest := nets[i].Name;
+    { nhiều card cùng nằm trong mạng này (card thật + card VPN được cấp IP cùng dải): ưu tiên card có gateway là hop đầu
+      trên đường ra Internet (đang dùng thật), rồi card không phải VPN, rồi card đầu tiên }
+    pick := -1;
     for k := 0 to High(FIfaces) do
       if (FIfaces[k].Mask <> 0) and ((FIfaces[k].Ip and FIfaces[k].Mask) = (nets[i].Lo and FIfaces[k].Mask)) and
         ((FIfaces[k].Ip and FIfaces[k].Mask) = (nets[i].Hi and FIfaces[k].Mask)) then
       begin
-        r.Attached := True;
-        r.Gw := FIfaces[k].Gateway;
-        r.Vpn := IfaceIsTunnel(FIfaces[k]);
-        Break;
+        if (pick < 0) or (inetGw <> 0) and (FIfaces[k].Gateway = inetGw) and (FIfaces[pick].Gateway <> inetGw) or
+          not IfaceIsTunnel(FIfaces[k]) and IfaceIsTunnel(FIfaces[pick]) and
+          not ((inetGw <> 0) and (FIfaces[pick].Gateway = inetGw)) then
+          pick := k;
       end;
+    if pick >= 0 then
+    begin
+      r.Attached := True;
+      r.Gw := FIfaces[pick].Gateway;
+      r.Vpn := IfaceIsTunnel(FIfaces[pick]);
+    end;
     if not r.Attached then
     begin
       { mạng ở xa: dò tới máy đang bật trả lời nhanh nhất trong mạng đó }

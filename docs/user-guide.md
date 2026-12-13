@@ -323,6 +323,10 @@ to match reality (switches, Wi-Fi, branches, virtual machines…).
   - The **edge router** (note *Internet egress (NAT)*) is the last internal router before a public address – not necessarily
     your computer's gateway. E.g. a branch PC whose gateway is a VPN router (DrayTek…) with Internet going through head office
     is drawn *gateway → (VPN) → head-office router → Internet*, not gateway straight to the Internet.
+  - The **main router of a network** is the router the Internet path really goes through (the last hop still inside that
+    network), not the gateway written on a network adapter. If the computer also has a VPN adapter with an address in the
+    same range (its gateway being a VPN gateway, e.g. DrayTek), that VPN gateway is drawn as a **device inside the subnet**
+    with the note *Gateway of another network adapter (VPN / secondary network)* and does not replace the main router.
   - **Subnet:** each network in the scan range becomes a node labelled with its CIDR (*Internal network* · *Remote network* ·
     *Network over VPN*), connected to that network's router; devices connect to their subnet node.
   - **VPN links (dotted, green):** this computer's VPN adapter (PPP, L2TP, SSTP, OpenVPN, WireGuard, FortiClient, DrayTek Smart

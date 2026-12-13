@@ -366,7 +366,7 @@ msgstr ""
 msgid "Mạng /24 của từng card"
 msgstr ""
 
-#: src/tnk_cli.pas:158 src/tnk_devinfo.pas:224 src/tnk_netmap.pas:728 src/tnk_netmap.pas:864
+#: src/tnk_cli.pas:158 src/tnk_devinfo.pas:224 src/tnk_netmap.pas:765 src/tnk_netmap.pas:937
 msgid "Máy chủ DNS đang dùng"
 msgstr ""
 
@@ -2802,7 +2802,7 @@ msgstr ""
 msgid "Trong máy"
 msgstr ""
 
-#: src/tnk_hostview.pas:2166 src/tnk_maplib.pas:416 src/tnk_netmap.pas:798
+#: src/tnk_hostview.pas:2166 src/tnk_maplib.pas:416 src/tnk_netmap.pas:868
 msgid "Mạng nội bộ"
 msgstr ""
 
@@ -6278,7 +6278,7 @@ msgstr ""
 msgid "Văn phòng chính"
 msgstr ""
 
-#: src/tnk_mapview.pas:1968 src/tnk_netmap.pas:1203
+#: src/tnk_mapview.pas:1968 src/tnk_netmap.pas:1276
 msgid "không thấy"
 msgstr ""
 
@@ -6930,7 +6930,7 @@ msgstr ""
 msgid "Thiết bị IoT"
 msgstr ""
 
-#: src/tnk_netmap.pas:155 src/tnk_scan.pas:289 src/tnk_scan.pas:805
+#: src/tnk_netmap.pas:155 src/tnk_scan.pas:289 src/tnk_scan.pas:818
 msgid "Thiết bị mạng"
 msgstr ""
 
@@ -6978,55 +6978,63 @@ msgstr ""
 msgid "Không đọc được tệp"
 msgstr ""
 
-#: src/tnk_netmap.pas:628 src/tnk_netmap.pas:784
+#: src/tnk_netmap.pas:665 src/tnk_netmap.pas:855
 msgid "VPN (máy này)"
 msgstr ""
 
-#: src/tnk_netmap.pas:629 src/tnk_netmap.pas:785
+#: src/tnk_netmap.pas:666 src/tnk_netmap.pas:846 src/tnk_netmap.pas:856
 msgid "Cổng VPN – máy này kết nối VPN tới đây"
 msgstr ""
 
-#: src/tnk_netmap.pas:636
+#: src/tnk_netmap.pas:673
 msgid "VPN / WAN · +%d ms"
 msgstr ""
 
-#: src/tnk_netmap.pas:637
+#: src/tnk_netmap.pas:674
 msgid "Cổng VPN / WAN (độ trễ tăng mạnh sau router này)"
 msgstr ""
 
-#: src/tnk_netmap.pas:763
+#: src/tnk_netmap.pas:821
 msgid "Router biên – ra Internet (NAT)"
 msgstr ""
 
-#: src/tnk_netmap.pas:766
+#: src/tnk_netmap.pas:824
 msgid "Cổng mặc định (gateway) của máy này"
 msgstr ""
 
-#: src/tnk_netmap.pas:796
+#: src/tnk_netmap.pas:848
+msgid "Cổng mặc định của máy này – chuyển tiếp sang router chính của mạng"
+msgstr ""
+
+#: src/tnk_netmap.pas:850
+msgid "Gateway của card mạng khác (VPN / mạng phụ) – không phải router chính"
+msgstr ""
+
+#: src/tnk_netmap.pas:866
 msgid "Mạng qua VPN"
 msgstr ""
 
-#: src/tnk_netmap.pas:800
+#: src/tnk_netmap.pas:870
 msgid "Mạng ở xa"
 msgstr ""
 
-#: src/tnk_netmap.pas:804
+#: src/tnk_netmap.pas:874
 msgid "Mạng máy này vào qua card VPN"
 msgstr ""
 
-#: src/tnk_netmap.pas:806
+#: src/tnk_netmap.pas:876
 msgid "Mạng gắn trực tiếp vào máy này"
 msgstr ""
 
-#: src/tnk_netmap.pas:808
+#: src/tnk_netmap.pas:878
 msgid "Mạng ở xa – đi qua router"
 msgstr ""
 
-#: src/tnk_netmap.pas:828
+#: src/tnk_netmap.pas:901
 msgid "Router trên đường đi (dò đường lúc quét)"
 msgstr ""
 
-#: src/tnk_netmap.pas:1230
+#: src/tnk_netmap.pas:1303
 msgid "Tạo bởi tNetKit"
 msgstr ""
 
