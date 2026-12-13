@@ -1893,7 +1893,7 @@ msgstr "An HTML page with the network map only (your drawn map, or one built fro
 msgid "Không lưu tệp: sao chép vào bộ nhớ tạm để dán vào trợ lý AI (Claude, ChatGPT…)."
 msgstr "No file is saved: the summary is copied to the clipboard to paste into an AI assistant (Claude, ChatGPT…)."
 
-#: src/tnk_exportform.pas:109 src/tnk_guideform.pas:651 src/tnk_guideform.pas:1015 src/tnk_hostview.pas:962
+#: src/tnk_exportform.pas:109 src/tnk_guideform.pas:728 src/tnk_guideform.pas:1134 src/tnk_hostview.pas:962
 msgid "Sao chép"
 msgstr "Copy"
 
@@ -1993,43 +1993,43 @@ msgstr "No security check has run yet: this section only has a note. Run it on t
 msgid "Mở sau khi xuất"
 msgstr "Open after export"
 
-#: src/tnk_guideform.pas:651 src/tnk_guideform.pas:1013
+#: src/tnk_guideform.pas:728 src/tnk_guideform.pas:1132
 msgid "Đã sao chép"
 msgstr "Copied"
 
-#: src/tnk_guideform.pas:1178
+#: src/tnk_guideform.pas:1297
 msgid "Sử dụng"
 msgstr "User guide"
 
-#: src/tnk_guideform.pas:1179
+#: src/tnk_guideform.pas:1298
 msgid "Dòng lệnh"
 msgstr "Command line"
 
-#: src/tnk_guideform.pas:1180
+#: src/tnk_guideform.pas:1299
 msgid "Chạy quét mạng bằng dòng lệnh, Task Scheduler, cron"
 msgstr "Run network scans from the command line, Task Scheduler, cron"
 
-#: src/tnk_guideform.pas:1188
+#: src/tnk_guideform.pas:1307
 msgid "Tìm trong hướng dẫn… (Enter: kết quả kế)"
 msgstr "Search the guide… (Enter: next match)"
 
-#: src/tnk_guideform.pas:1200
+#: src/tnk_guideform.pas:1319
 msgid "Mục lục"
 msgstr "Contents"
 
-#: src/tnk_guideform.pas:1217
+#: src/tnk_guideform.pas:1336
 msgid "Ngôn ngữ hướng dẫn"
 msgstr "Guide language"
 
-#: src/tnk_guideform.pas:1230 src/tnk_refview.pas:126
+#: src/tnk_guideform.pas:1349 src/tnk_refview.pas:126
 msgid "Mở trong trình duyệt (in)"
 msgstr "Open in browser (print)"
 
-#: src/tnk_guideform.pas:1401 src/tnk_refview.pas:329
+#: src/tnk_guideform.pas:1520 src/tnk_refview.pas:329
 msgid "Enter / F3: kết quả kế"
 msgstr "Enter / F3: next match"
 
-#: src/tnk_guideform.pas:1406 src/tnk_refview.pas:334
+#: src/tnk_guideform.pas:1525 src/tnk_refview.pas:334
 msgid "Không tìm thấy."
 msgstr "Not found."
 

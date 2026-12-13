@@ -13,7 +13,7 @@ Phông (Chakra Petch, Exo 2) không nhúng vào HTML: app giải nén phông c�
 Thêm bản "khối" (assets/guide/*.txt – GDOC_VI / GDOC_EN / GDOC_CLI) cho cửa sổ Hướng dẫn tự vẽ trong app (tnk_guideform, kiểu
 tFolderAudit): mỗi dòng một khối, các trường cách nhau bằng TAB –
   H1 chữ · H2 neo chữ · H3 neo chữ · P chữ · LI chữ · LI2 chữ (mục con) · OL số chữ · Q w|i chữ (khung ghi chú, w = cảnh báo)
-  C dòng-mã … /C · TR ô ô … /T (dòng TR đầu = tiêu đề bảng).  Chữ giữ **đậm**, *nghiêng*, `mã`, [nhãn](đích).
+  C dòng-mã … /C · TR ô ô … /T (dòng TR đầu = tiêu đề bảng) · IMG tài-nguyên rộng cao chú-thích (hình).  Chữ giữ **đậm**, *nghiêng*, `mã`, [nhãn](đích).
 Bản HTML vẫn dùng cho nút "Mở trong trình duyệt (in)".
 
 Cách chạy: scripts/build-guide.sh (sinh HTML + khối + assets/tnk_guide.res).  --check: chỉ so HTML đã commit (CI)."""
@@ -29,6 +29,26 @@ PAGES = [  # (md, html, lang, tên tài nguyên) – bản khối: .txt cùng t�
     ('reference.md', 'reference.html', 'en', 'GUIDE_REFEN'),
 ]
 MD2HTML = {p[0]: p[1] for p in PAGES}
+IMG_RE = re.compile(r'^!\[([^\]]*)\]\(img/([\w-]+)\.svg\)$')   # ![chú thích](img/<tên>.svg) – một mình một dòng
+IMG_W = 1720   # PNG cho cửa sổ tự vẽ: gấp đôi bề rộng thiết kế (860) – app thu nhỏ cho vừa
+
+
+def img_svg(name, lang):
+    """docs/img/<tên>.<lang>.svg (bản theo ngôn ngữ – scripts/gen_figs.py) hoặc docs/img/<tên>.svg"""
+    for fn in ('%s.%s.svg' % (name, lang), '%s.svg' % name):
+        path = os.path.join(ROOT, 'docs', 'img', fn)
+        if os.path.exists(path):
+            return path
+    sys.exit('Thiếu hình docs/img/%s.svg' % name)
+
+
+def img_res(name, lang):
+    return 'GIMG_%s_%s' % (name.upper().replace('-', '_'), lang.upper())
+
+
+def svg_size(path):
+    m = re.search(r'viewBox="0 0 ([\d.]+) ([\d.]+)"', open(path, encoding='utf-8').read())
+    return int(float(m.group(1))), int(float(m.group(2)))
 
 
 def slug(text):
@@ -132,7 +152,7 @@ def table(rows):
     return '\n'.join(out)
 
 
-def convert(md):
+def convert(md, lang='vi'):
     lines = md.replace('\r\n', '\n').split('\n')
     out, toc, title = [], [], ''
     i = 0
@@ -158,6 +178,12 @@ def convert(md):
             elif lvl == 2:
                 toc.append((hid, strip_md(text)))
             out.append('<h%d id="%s">%s</h%d>' % (lvl, html.escape(hid), inline(text), lvl))
+            i += 1
+            continue
+        m = IMG_RE.match(s)
+        if m:
+            svg = re.sub(r'<\?xml[^>]*\?>', '', open(img_svg(m.group(2), lang), encoding='utf-8').read()).strip()
+            out.append('<figure>%s<figcaption>%s</figcaption></figure>' % (svg, inline(m.group(1))))
             i += 1
             continue
         if re.match(r'^-{3,}$', s):
@@ -195,7 +221,7 @@ def convert(md):
     return title, toc, '\n'.join(out)
 
 
-def convert_doc(md):
+def convert_doc(md, lang='vi'):
     """bản khối cho cửa sổ hướng dẫn tự vẽ (xem đầu file). Bỏ mục "Mục lục / Contents" (đã có mục lục bên trái),
     dòng "English: …" / "Tiếng Việt: …" đầu bài và đường kẻ ---."""
     lines = md.replace('\r\n', '\n').split('\n')
@@ -206,6 +232,12 @@ def convert_doc(md):
         ln = lines[i]
         s = ln.strip()
         if not s or re.match(r'^-{3,}$', s) or re.match(r'^\*(English|Tiếng Việt): \[[^\]]*\]\([^)]*\)\*$', s):
+            i += 1
+            continue
+        m = IMG_RE.match(s)
+        if m:
+            w, h = svg_size(img_svg(m.group(2), lang))
+            out.append('IMG\t%s\t%d\t%d\t%s' % (img_res(m.group(2), lang), w, h, T(m.group(1))))
             i += 1
             continue
         if s.startswith('```'):
@@ -317,6 +349,8 @@ nav a:hover{background:#E2E8F0}
 nav a.on{background:var(--pri);color:#fff}
 nav a.hide{display:none}
 main{flex:1;min-width:0;max-width:980px;padding:8px 40px 80px}
+figure{margin:14px 0 18px;break-inside:avoid}figure svg{display:block;max-width:100%;height:auto;border:1px solid #E2E8F0;border-radius:10px}
+figcaption{font-size:13px;color:#64748B;text-align:center;margin-top:6px}
 h1{font:700 30px 'Chakra Petch',sans-serif;color:var(--ink);margin:20px 0 6px}
 h2{font:700 22px 'Chakra Petch',sans-serif;color:var(--ink);margin:40px 0 10px;padding-top:14px;border-top:1px solid var(--line)}
 h3{font:600 18px 'Chakra Petch',sans-serif;color:var(--ink);margin:24px 0 8px}
@@ -393,7 +427,7 @@ TEXT = {
 
 def page(md_name, lang):
     md = open(os.path.join(ROOT, 'docs', md_name), encoding='utf-8').read()
-    title, toc, body = convert(md)
+    title, toc, body = convert(md, lang)
     # mục lục trong bài đã có ở thanh bên → bỏ mục "Mục lục / Contents" trong thân bài
     body = re.sub(r'<h2 id="(mục-lục|contents)">.*?</h2>\s*<ol>.*?</ol>\s*', '', body, flags=re.S)
     toc = [t for t in toc if t[0] not in ('mục-lục', 'contents')]
@@ -427,7 +461,7 @@ def main():
     bad = []
     for md, out, lang, _ in PAGES:
         src = open(os.path.join(ROOT, 'docs', md), encoding='utf-8').read()
-        for name, h in ((out, page(md, lang)), (out[:-5] + '.txt', convert_doc(src))):
+        for name, h in ((out, page(md, lang)), (out[:-5] + '.txt', convert_doc(src, lang))):
             fn = os.path.join(OUT, name)
             if check:
                 if not os.path.exists(fn) or open(fn, encoding='utf-8').read() != h:
@@ -435,6 +469,14 @@ def main():
             else:
                 open(fn, 'w', encoding='utf-8', newline='\n').write(h)
                 print(fn, len(h.encode()), 'byte')
+    imgs = images()
+    for name, lang, res in imgs:
+        png = os.path.join(OUT, 'img', '%s.%s.png' % (name, lang))
+        if check:
+            if not os.path.exists(png):
+                bad.append('img/%s.%s.png' % (name, lang))
+        else:
+            render_png(img_svg(name, lang), png)
     if check:
         if bad:
             sys.exit('Hướng dẫn trong app chưa khớp docs/*.md: %s – chạy scripts/build-guide.sh rồi commit.' % ', '.join(bad))
@@ -444,6 +486,34 @@ def main():
             for md, out, lang, res in PAGES:
                 f.write('assets/guide/%s=%s\n' % (out, res))
                 f.write('assets/guide/%s=%s\n' % (out[:-5] + '.txt', res.replace('GUIDE_', 'GDOC_')))
+            for name, lang, res in imgs:
+                f.write('assets/guide/img/%s.%s.png=%s\n' % (name, lang, res))
+
+
+def images():
+    """(tên, ngôn ngữ, tài nguyên) của mọi hình các trang dùng"""
+    seen = []
+    for md, out, lang, _ in PAGES:
+        for ln in open(os.path.join(ROOT, 'docs', md), encoding='utf-8'):
+            m = IMG_RE.match(ln.strip())
+            if m and (m.group(2), lang, img_res(m.group(2), lang)) not in seen:
+                seen.append((m.group(2), lang, img_res(m.group(2), lang)))
+    return seen
+
+
+def render_png(svg, png):
+    """SVG → PNG nền trắng bằng cairosvg, phông thương hiệu trong assets/fonts (không cần cài vào máy)"""
+    import tempfile
+    if 'FONTCONFIG_FILE' not in os.environ:
+        d = tempfile.mkdtemp()
+        conf = os.path.join(d, 'fonts.conf')
+        open(conf, 'w').write('<?xml version="1.0"?><fontconfig><include ignore_missing="yes">/etc/fonts/fonts.conf</include>'
+                              '<dir>%s</dir><cachedir>%s</cachedir></fontconfig>' % (os.path.join(ROOT, 'assets', 'fonts'), d))
+        os.environ['FONTCONFIG_FILE'] = conf
+    import cairosvg
+    os.makedirs(os.path.dirname(png), exist_ok=True)
+    cairosvg.svg2png(url=svg, write_to=png, output_width=IMG_W, background_color='white')
+    print(png, os.path.getsize(png), 'byte')
 
 
 if __name__ == '__main__':

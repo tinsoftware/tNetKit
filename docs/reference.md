@@ -57,6 +57,8 @@ common faults → related in tNetKit → standards**.
 
 ### 1.4 Termination (T568A / T568B)
 
+![A terminated RJ45 (8P8C) plug – colour order for T568A and T568B](img/rj45-t568.svg)
+
 | Pin | T568A | T568B | 10/100 Mbps |
 |---|---|---|---|
 | 1 | White-green | White-orange | TX+ |
@@ -70,6 +72,9 @@ common faults → related in tNetKit → standards**.
 
 - **Straight-through** – the same scheme at both ends (usually B–B). **Crossover** – A at one end, B at the other (legacy
   like-to-like links). Almost all current equipment has **Auto-MDIX**, so a straight cable is enough.
+
+![Straight-through (B–B) and crossover (A–B): which wire lands on which pin](img/rj45-straight-cross.svg)
+
 - TIA lists T568A as the preferred scheme, yet T568B is very common – what matters is **one scheme across the whole site**
   (patch panels, outlets, patch cords).
 - **PoE**: Alternative A powers the data pairs 1-2 / 3-6, Alternative B the pairs 4-5 / 7-8; 4-pair PoE (IEEE 802.3bt) uses both.
@@ -84,6 +89,13 @@ common faults → related in tNetKit → standards**.
    TIA-569 / ISO/IEC 14763-2 and whether the tray has a divider).
 6. Leave a service loop at the rack and outlet; **label both ends with the same ID** (TIA-606) – e.g. `R01-PP1-24` ↔ `R01-PP1-24`.
 7. **Test** (section 1.6) before ceilings are closed / the site is handed over.
+
+**Crimping an RJ45 plug** – use a plug made for the cable (Cat5e / Cat6, solid or stranded) and an 8P8C crimp tool; test only
+after both ends are done.
+
+![Four steps to crimp an RJ45 plug](img/rj45-steps.svg)
+
+![Common crimping faults – visible through the clear plug body](img/rj45-faults.svg)
 
 ### 1.6 Testing & pass criteria
 

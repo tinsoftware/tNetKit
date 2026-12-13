@@ -57,6 +57,8 @@ lỗi thường gặp → liên quan trong tNetKit → chuẩn tham chiếu**.
 
 ### 1.4 Chuẩn bấm (T568A / T568B)
 
+![Đầu RJ45 (8P8C) đã bấm – thứ tự màu theo T568A và T568B](img/rj45-t568.svg)
+
 | Chân | T568A | T568B | 10/100 Mbps |
 |---|---|---|---|
 | 1 | Xanh lá trắng | Cam trắng | TX+ |
@@ -70,6 +72,9 @@ lỗi thường gặp → liên quan trong tNetKit → chuẩn tham chiếu**.
 
 - **Cáp thẳng** – hai đầu cùng một chuẩn (thường B–B). **Cáp chéo** – một đầu A, một đầu B (thiết bị đời cũ cùng loại nối nhau).
   Thiết bị hiện nay hầu hết có **Auto-MDIX** (tự đảo cặp) nên chỉ cần cáp thẳng.
+
+![Cáp thẳng (B–B) và cáp chéo (A–B): sợi nào nối sang chân nào](img/rj45-straight-cross.svg)
+
 - TIA xem T568A là sơ đồ ưu tiên, thực tế nhiều nơi dùng T568B – điều quan trọng là **thống nhất cả công trình**
   (cùng một chuẩn ở patch panel, ổ cắm, dây nhảy).
 - **PoE**: kiểu A cấp nguồn trên cặp dữ liệu 1-2 / 3-6, kiểu B trên cặp 4-5 / 7-8; PoE 4 cặp (IEEE 802.3bt) dùng cả hai.
@@ -84,6 +89,12 @@ lỗi thường gặp → liên quan trong tNetKit → chuẩn tham chiếu**.
    TIA-569 / ISO/IEC 14763-2 và loại máng có vách ngăn hay không).
 6. Chừa vòng dự phòng ở tủ và ổ cắm; **dán nhãn hai đầu cùng một mã** (TIA-606) – VD `TU01-PP1-24` ↔ `TU01-PP1-24`.
 7. Bấm xong phải **đo** (mục 1.6) trước khi đóng trần / bàn giao.
+
+**Bấm đầu RJ45** – dùng đầu bấm đúng loại cáp (Cat5e / Cat6, lõi đặc hay lõi bện), kìm bấm 8P8C; bấm xong cả hai đầu mới đo.
+
+![Bốn bước bấm đầu RJ45](img/rj45-steps.svg)
+
+![Lỗi bấm hay gặp – nhìn qua thân đầu bấm trong là thấy](img/rj45-faults.svg)
 
 ### 1.6 Kiểm tra & tiêu chí đạt
 

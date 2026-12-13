@@ -35,6 +35,7 @@ TR	10GBASE-T	4 cặp	Cat6A (Cat6 ≤ 55 m)
 TR	25G / 40GBASE-T	4 cặp	Cat8, ≤ 30 m
 /T
 H3	14-chuẩn-bấm-t568a--t568b	1.4 Chuẩn bấm (T568A / T568B)
+IMG	GIMG_RJ45_T568_VI	860	510	Đầu RJ45 (8P8C) đã bấm – thứ tự màu theo T568A và T568B
 TR	Chân	T568A	T568B	10/100 Mbps
 TR	1	Xanh lá trắng	Cam trắng	TX+
 TR	2	Xanh lá	Cam	TX−
@@ -46,6 +47,7 @@ TR	7	Nâu trắng	Nâu trắng	–
 TR	8	Nâu	Nâu	–
 /T
 LI	**Cáp thẳng** – hai đầu cùng một chuẩn (thường B–B). **Cáp chéo** – một đầu A, một đầu B (thiết bị đời cũ cùng loại nối nhau). Thiết bị hiện nay hầu hết có **Auto-MDIX** (tự đảo cặp) nên chỉ cần cáp thẳng.
+IMG	GIMG_RJ45_STRAIGHT_CROSS_VI	860	300	Cáp thẳng (B–B) và cáp chéo (A–B): sợi nào nối sang chân nào
 LI	TIA xem T568A là sơ đồ ưu tiên, thực tế nhiều nơi dùng T568B – điều quan trọng là **thống nhất cả công trình** (cùng một chuẩn ở patch panel, ổ cắm, dây nhảy).
 LI	**PoE**: kiểu A cấp nguồn trên cặp dữ liệu 1-2 / 3-6, kiểu B trên cặp 4-5 / 7-8; PoE 4 cặp (IEEE 802.3bt) dùng cả hai.
 H3	15-thi-công	1.5 Thi công
@@ -56,6 +58,9 @@ OL	4.	Không bó chặt bằng dây rút nhựa, không dập, không đóng đi
 OL	5.	Đi tách xa cáp điện, đèn huỳnh quang, động cơ; bắt buộc giao nhau thì **cắt vuông góc 90°** (khoảng cách cụ thể theo TIA-569 / ISO/IEC 14763-2 và loại máng có vách ngăn hay không).
 OL	6.	Chừa vòng dự phòng ở tủ và ổ cắm; **dán nhãn hai đầu cùng một mã** (TIA-606) – VD `TU01-PP1-24` ↔ `TU01-PP1-24`.
 OL	7.	Bấm xong phải **đo** (mục 1.6) trước khi đóng trần / bàn giao.
+P	**Bấm đầu RJ45** – dùng đầu bấm đúng loại cáp (Cat5e / Cat6, lõi đặc hay lõi bện), kìm bấm 8P8C; bấm xong cả hai đầu mới đo.
+IMG	GIMG_RJ45_STEPS_VI	860	360	Bốn bước bấm đầu RJ45
+IMG	GIMG_RJ45_FAULTS_VI	860	316	Lỗi bấm hay gặp – nhìn qua thân đầu bấm trong là thấy
 H3	16-kiểm-tra--tiêu-chí-đạt	1.6 Kiểm tra & tiêu chí đạt
 TR	Mức	Trả lời câu hỏi	Thiết bị	Khi nào dùng
 TR	**Kiểm thông mạch** (verification)	Dây có nối đúng chân không?	Máy test dây 2 khối, có đo chiều dài	Sửa chữa, kiểm nhanh
