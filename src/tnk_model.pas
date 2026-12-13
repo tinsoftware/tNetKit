@@ -27,6 +27,7 @@ type
     Threads, TimeoutMs: Integer;
     PortSpec: string;          // '' · quick · common · all · danh sách
     Resolve, NetBios, Banners: Boolean;
+    TraceRoutes: Boolean;      // dò đường tới Internet & mạng ở xa khi quét (vẽ sơ đồ đúng router / VPN)
     LastTarget: string;
     RecentTargets: TStringList;
     { phạm vi được phép quét: trống = chỉ dải nội bộ (RFC 1918…); AllowPublic = cho quét cả IP công cộng (đã được phép) }
@@ -148,8 +149,13 @@ procedure AuditLog(const Action, Detail: string);
 function AuditFile: string;
 
 { lịch sử quét }
-function SaveScan(const Target: string; When: TDateTime; const Devs: TDeviceArray): string;
+function SaveScan(const Target: string; When: TDateTime; const Devs: TDeviceArray;
+  const Routes: TScanRoutes = nil): string;
 function LoadScan(const FileName: string; out Target: string; out When: TDateTime): TDeviceArray;
+{ đường đi đã dò lúc quét (khoá "routes"); nil với lần quét cũ / không dò }
+function LoadScanRoutes(const FileName: string): TScanRoutes;
+function RoutesToJson(const Routes: TScanRoutes): TJSONArray;
+function JsonToRoutes(A: TJSONArray): TScanRoutes;
 function ListHistory: THistArray;
 { so sánh hai lần quét (Old có thể rỗng) }
 function DiffScans(const OldDevs, NewDevs: TDeviceArray): TDiffArray;
@@ -193,7 +199,9 @@ function StrToDt(const S: string): TDateTime;
 begin
   Result := 0;
   if S <> '' then
-    TryISO8601ToDate(S, Result, False);
+    { chuỗi lưu là giờ máy, không có múi giờ: ReturnUTC = True để FPC KHÔNG đổi sang giờ địa phương lần nữa
+      (False sẽ cộng thêm độ lệch múi giờ – +7 giờ ở Việt Nam – mỗi lần đọc) }
+    TryISO8601ToDate(S, Result, True);
 end;
 
 function ReadText(const FN: string): string;
@@ -259,6 +267,7 @@ begin
   Resolve := True;
   NetBios := True;
   Banners := False;
+  TraceRoutes := True;
   SaveHistory := True;
   RecentTargets := TStringList.Create;
   AlertOn := True;
@@ -394,6 +403,7 @@ begin
       PortSpec := o.Get('ports', PortSpec);
       Resolve := o.Get('resolve', Resolve);
       NetBios := o.Get('netbios', NetBios);
+      TraceRoutes := o.Get('traceRoutes', TraceRoutes);
       Banners := o.Get('banners', Banners);
       LastTarget := o.Get('lastTarget', LastTarget);
       AllowPublic := o.Get('allowPublic', AllowPublic);
@@ -523,6 +533,7 @@ begin
         o.Add('ports', PortSpec);
         o.Add('resolve', Resolve);
         o.Add('netbios', NetBios);
+        o.Add('traceRoutes', TraceRoutes);
         o.Add('banners', Banners);
         o.Add('lastTarget', LastTarget);
         o.Add('allowPublic', AllowPublic);
@@ -750,6 +761,8 @@ begin
         k.LastVendor := Devs[i].Vendor;
       k.Kind := Ord(Devs[i].Kind);
       k.LastSeen := When;
+      if (k.FirstSeen = 0) or (k.FirstSeen > When) then
+        k.FirstSeen := When;
     end;
   finally
     Unlock;
@@ -984,6 +997,75 @@ begin
     Result.Add(DevToJson(Devs[i]));
 end;
 
+function RoutesToJson(const Routes: TScanRoutes): TJSONArray;
+var
+  i, k: Integer;
+  o, h: TJSONObject;
+  hops: TJSONArray;
+begin
+  Result := TJSONArray.Create;
+  for i := 0 to High(Routes) do
+  begin
+    o := TJSONObject.Create;
+    o.Add('dest', Routes[i].Dest);
+    if Routes[i].Gw <> 0 then
+      o.Add('gw', IpToStr(Routes[i].Gw));
+    if Routes[i].Attached then
+      o.Add('attached', True);
+    if Routes[i].Vpn then
+      o.Add('vpn', True);
+    hops := TJSONArray.Create;
+    for k := 0 to High(Routes[i].Hops) do
+    begin
+      h := TJSONObject.Create;
+      h.Add('ip', IfThen(Routes[i].Hops[k].Ip = 0, '', IpToStr(Routes[i].Hops[k].Ip)));
+      h.Add('ms', Routes[i].Hops[k].Ms);
+      hops.Add(h);
+    end;
+    o.Add('hops', hops);
+    Result.Add(o);
+  end;
+end;
+
+function JsonToRoutes(A: TJSONArray): TScanRoutes;
+var
+  i, k, n: Integer;
+  o: TJSONObject;
+  hops: TJSONArray;
+begin
+  Result := nil;
+  if A = nil then
+    Exit;
+  n := 0;
+  SetLength(Result, A.Count);
+  for i := 0 to A.Count - 1 do
+  begin
+    if not (A[i] is TJSONObject) then
+      Continue;
+    o := TJSONObject(A[i]);
+    Result[n] := Default(TScanRoute);
+    Result[n].Dest := o.Get('dest', '');
+    if Result[n].Dest = '' then
+      Continue;
+    StrToIp(o.Get('gw', ''), Result[n].Gw);
+    Result[n].Attached := o.Get('attached', False);
+    Result[n].Vpn := o.Get('vpn', False);
+    if o.Find('hops') is TJSONArray then
+    begin
+      hops := TJSONArray(o.Find('hops'));
+      SetLength(Result[n].Hops, hops.Count);
+      for k := 0 to hops.Count - 1 do
+        if hops[k] is TJSONObject then
+        begin
+          StrToIp(TJSONObject(hops[k]).Get('ip', ''), Result[n].Hops[k].Ip);
+          Result[n].Hops[k].Ms := TJSONObject(hops[k]).Get('ms', -1);
+        end;
+    end;
+    Inc(n);
+  end;
+  SetLength(Result, n);
+end;
+
 function ScanJson(const Target: string; When: TDateTime; const Devs: TDeviceArray): TJSONObject;
 var
   n, i: Integer;
@@ -1001,12 +1083,15 @@ begin
   Result.Add('devices', DevicesToJson(Devs));
 end;
 
-function SaveScan(const Target: string; When: TDateTime; const Devs: TDeviceArray): string;
+function SaveScan(const Target: string; When: TDateTime; const Devs: TDeviceArray;
+  const Routes: TScanRoutes): string;
 var
   o: TJSONObject;
 begin
   Result := Store.HistoryDir + 'scan-' + FormatDateTime('yyyymmdd"-"hhnnss', When) + '.json';
   o := ScanJson(Target, When, Devs);
+  if Length(Routes) > 0 then
+    o.Add('routes', RoutesToJson(Routes));
   try
     WriteText(Result, o.FormatJSON);
   finally
@@ -1042,6 +1127,20 @@ begin
         end;
       SetLength(Result, n);
     end;
+  finally
+    j.Free;
+  end;
+end;
+
+function LoadScanRoutes(const FileName: string): TScanRoutes;
+var
+  j: TJSONData;
+begin
+  Result := nil;
+  j := ParseJson(ReadText(FileName));
+  try
+    if (j is TJSONObject) and (TJSONObject(j).Find('routes') is TJSONArray) then
+      Result := JsonToRoutes(TJSONArray(TJSONObject(j).Find('routes')));
   finally
     j.Free;
   end;

@@ -43,6 +43,8 @@ check "CSV có dòng 127.0.0.1" "127.0.0.1" $T/r.csv
 check "JSON" '"ports"' $T/r.json
 [ -n "$(ls $TNK_DATA/history/*.json 2>/dev/null)" ] && ok "lưu lịch sử" || bad "không có history/*.json"
 check "nhật ký kiểm toán" "scan" $TNK_DATA/audit.log
+$CLI --scan 127.0.0.1 --no-trace --no-save > $T/o.txt; rc=$?
+[ $rc -eq 0 ] && ok "--no-trace (không dò đường)" || bad "--no-trace mã thoát $rc"
 
 echo "== quét cổng + banner"
 $CLI --ports 127.0.0.1 --port-list 12222,18080,1 --banners > $T/o.txt

@@ -185,7 +185,8 @@ range**:
 ## 8. Settings
 
 - **General:** language, text size, tinsoftware app promo, automatic update check, proxy, **Pro license** (see section 21).
-- **Scan:** threads (default 64), timeout (default 700 ms), DNS names, NetBIOS names, banners, save history. Weak Wi-Fi: use 32
+- **Scan:** threads (default 64), timeout (default 700 ms), DNS names, NetBIOS names, banners, trace routes
+  (traceroute – draws the right edge router / VPN gateway / subnets on the map, section 17), save history. Weak Wi-Fi: use 32
   threads; VPN / remote branches: raise the timeout to 1500–3000 ms.
 - **Scope & audit:** see section 9.
 - **Alerts & scheduled scans:** see section 14.
@@ -316,14 +317,32 @@ High findings are sent as alerts (when a channel is enabled).
 The **Network map** tab draws your network as connected devices – **built automatically from a scan**, then **edited by hand**
 to match reality (switches, Wi-Fi, branches, virtual machines…).
 
-- **Update from last scan:** adds the devices of the latest scan. New devices are connected to the router (phones over Wi-Fi)
-  and placed automatically; existing devices keep their position and your connections. Tick **Auto-update on scan** to update
+- **Drawn by network structure (layer 3 – L3):** during a scan tNetKit **traces routes** (traceroute, no admin rights) to the
+  Internet and to one host in each remote network of the scan range, then draws them in order:
+  **Internet → edge router → routers / VPN gateways on the path → subnet → devices.**
+  - The **edge router** (note *Internet egress (NAT)*) is the last internal router before a public address – not necessarily
+    your computer's gateway. E.g. a branch PC whose gateway is a VPN router (DrayTek…) with Internet going through head office
+    is drawn *gateway → (VPN) → head-office router → Internet*, not gateway straight to the Internet.
+  - **Subnet:** each network in the scan range becomes a node labelled with its CIDR (*Internal network* · *Remote network* ·
+    *Network over VPN*), connected to that network's router; devices connect to their subnet node.
+  - **VPN links (dotted, green):** this computer's VPN adapter (PPP, L2TP, SSTP, OpenVPN, WireGuard, FortiClient, DrayTek Smart
+    VPN…) → Internet *VPN (this computer)* → VPN gateway; between two consecutive internal routers whose latency jumps by 8 ms
+    or more the link is marked *VPN / WAN · +n ms* (an estimate – routers in the same building differ by under 1–2 ms).
+    Right-click a link to change its kind if it is wrong.
+  - Turn off in **Settings › Scan › Trace routes (traceroute)…** (command line: `--no-trace`). Older scans without traced
+    routes are drawn as before: Internet → gateway → devices. Linux needs unprivileged ICMP (`net.ipv4.ping_group_range`),
+    otherwise this step is skipped.
+- **Redraw by network structure** (route icon next to *Update from last scan*): removes the links between scanned devices,
+  then reconnects and re-lays out the map from the traced routes – use it when an older map is wrong (e.g. a VPN gateway
+  connected straight to the Internet). Names, notes and nodes / links you added are kept; **Ctrl+Z** undoes it.
+- **Update from last scan:** adds the devices of the latest scan. New devices are connected to their subnet (or to the router
+  when there are no traced routes; phones over Wi-Fi) and placed automatically; existing devices keep their position and your connections. Tick **Auto-update on scan** to update
   the map after every scan (scheduled scans too). Devices not seen in the latest scan have a pink background and a grey dot.
   The **DNS servers** this computer uses are drawn too: when found by the scan they get the note *DNS server in use* (router,
   Pi-hole, domain controller…; an unknown device becomes a *Server*); public DNS (8.8.8.8, 1.1.1.1…) becomes a **DNS · provider**
   node connected to the Internet; an internal DNS on another network becomes a **DNS** node connected to the router.
 - **Add device:** pick a type (router, switch, Wi-Fi, firewall, server, PC, printer, camera, NAS, phone, IoT, VM,
-  cloud / branch, Internet…). Double-clicking an empty area also adds a device there.
+  cloud / branch, subnet, Internet…). Double-clicking an empty area also adds a device there.
 - **Connect:** press **Connect** (or **Ctrl+L**), click the first device then the second; **Esc** to stop. Right-click a
   connection to change it to **Cable (LAN)** · **Wi-Fi** (dashed) · **Internet (WAN)** · **VPN**, or **Delete connection**.
 - **Edit a device:** double-click (or right-click › Edit…) to set name, type, IP address, note. Names you set in the inventory

@@ -91,6 +91,7 @@ TR	`--port-list quick|common|all|none|<danh sách>`	Cổng quét trên mỗi má
 TR	`--threads N`	Số luồng (1–256)
 TR	`--timeout ms`	Thời gian chờ mỗi lần thăm dò
 TR	`--no-dns`, `--no-netbios`	Bỏ tra tên
+TR	`--no-trace`	Không dò đường (traceroute) tới Internet & mạng ở xa – lịch sử quét không có khoá `routes`, sơ đồ vẽ kiểu cũ
 TR	`--banners`	Đọc banner dịch vụ
 TR	`--csv f`, `--json f`, `--html f`	Xuất kết quả
 TR	`--no-save`	Không lưu lịch sử / kho thiết bị

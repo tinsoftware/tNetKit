@@ -184,7 +184,8 @@ Nút **Mở kết quả** đưa lần quét đó về thẻ Quét mạng; **Báo
 ## 8. Cài đặt
 
 - **Chung:** ngôn ngữ, cỡ chữ, ô giới thiệu app tinsoftware, tự kiểm tra bản mới, proxy, **Bản quyền Pro** (xem mục 21).
-- **Quét:** số luồng (mặc định 64), thời gian chờ (mặc định 700 ms), tra tên DNS, hỏi tên NetBIOS, đọc banner, lưu lịch sử.
+- **Quét:** số luồng (mặc định 64), thời gian chờ (mặc định 700 ms), tra tên DNS, hỏi tên NetBIOS, đọc banner, dò đường
+  (traceroute – vẽ sơ đồ đúng router biên / cổng VPN / mạng con, mục 17), lưu lịch sử.
   Mạng Wi-Fi yếu nên giảm còn 32 luồng; quét qua VPN / chi nhánh xa nên tăng thời gian chờ lên 1500–3000 ms.
 - **Phạm vi & nhật ký:** xem mục 9.
 - **Cảnh báo & lịch quét:** xem mục 14.
@@ -309,14 +310,30 @@ Phát hiện mức Cao được gửi như cảnh báo (nếu đã bật kênh g
 Thẻ **Sơ đồ mạng** vẽ mạng của bạn thành sơ đồ thiết bị nối dây – **tự dựng từ lần quét** rồi **tự chỉnh tay** cho đúng thực tế
 (switch, Wi-Fi, chi nhánh, máy chủ ảo…).
 
-- **Cập nhật từ lần quét:** đưa thiết bị của lần quét gần nhất vào sơ đồ. Thiết bị mới được nối vào router (điện thoại nối qua
-  Wi-Fi) và tự xếp chỗ; thiết bị đã có giữ nguyên vị trí và dây bạn đã nối. Tích **Tự cập nhật khi quét** để mỗi lần quét xong
+- **Vẽ theo cấu trúc mạng (tầng 3 – L3):** lúc quét, tNetKit **dò đường** (traceroute, không cần quyền quản trị) tới Internet và
+  tới một máy trong mỗi mạng ở xa của dải quét, rồi vẽ đúng thứ tự:
+  **Internet → router biên → router / cổng VPN trên đường đi → mạng con → thiết bị.**
+  - **Router biên** (ghi chú *ra Internet (NAT)*) là router nội bộ cuối cùng trước địa chỉ công cộng – không nhất thiết là
+    gateway của máy bạn. VD máy ở chi nhánh có gateway là router VPN (DrayTek…), Internet đi về trụ sở: sơ đồ vẽ
+    *gateway → (VPN) → router trụ sở → Internet*, không vẽ gateway nối thẳng Internet.
+  - **Mạng con (subnet):** mỗi mạng trong dải quét là một nút ghi dải CIDR (*Mạng nội bộ* · *Mạng ở xa* · *Mạng qua VPN*), nối
+    vào router của mạng đó; thiết bị nối vào nút mạng con của mình.
+  - **Dây VPN (nét chấm, xanh lá):** card VPN của máy này (PPP, L2TP, SSTP, OpenVPN, WireGuard, FortiClient, DrayTek Smart VPN…)
+    → Internet *VPN (máy này)* → cổng VPN; giữa 2 router nội bộ liền nhau mà độ trễ tăng từ 8 ms trở lên thì ghi
+    *VPN / WAN · +n ms* (ước đoán – router trong cùng toà nhà chênh dưới 1–2 ms). Sai thì chuột phải vào dây để đổi kiểu.
+  - Tắt ở **Cài đặt › Quét › Dò đường (traceroute)…** (dòng lệnh: `--no-trace`). Lần quét cũ chưa dò đường thì vẽ như trước:
+    Internet → gateway → thiết bị. Linux cần cho phép ICMP không quyền root (`net.ipv4.ping_group_range`), không thì bỏ qua bước này.
+- **Vẽ lại theo cấu trúc mạng** (nút biểu tượng đường đi cạnh *Cập nhật từ lần quét*): xoá dây giữa các thiết bị quét được rồi nối
+  và xếp lại theo đường đi đã dò – dùng khi sơ đồ cũ vẽ sai (VD gateway VPN nối thẳng Internet). Tên, ghi chú, nút / dây bạn tự
+  thêm vẫn giữ; **Ctrl+Z** để hoàn tác.
+- **Cập nhật từ lần quét:** đưa thiết bị của lần quét gần nhất vào sơ đồ. Thiết bị mới được nối vào mạng con của nó (không có
+  đường đi thì nối vào router; điện thoại nối qua Wi-Fi) và tự xếp chỗ; thiết bị đã có giữ nguyên vị trí và dây bạn đã nối. Tích **Tự cập nhật khi quét** để mỗi lần quét xong
   (kể cả lịch quét) sơ đồ tự cập nhật. Thiết bị không thấy trong lần quét gần nhất hiện nền hồng, chấm trạng thái xám.
   **Máy chủ DNS** máy này đang dùng cũng được vẽ: nằm trong lần quét thì ghi chú *Máy chủ DNS đang dùng* (router, Pi-hole, máy chủ
   miền…; máy chưa rõ loại thành *Máy chủ*); DNS công cộng (8.8.8.8, 1.1.1.1…) thành nút **DNS · nhà cung cấp** nối Internet; DNS
   nội bộ ở mạng khác thành nút **DNS** nối router.
 - **Thêm thiết bị:** chọn loại (router, switch, Wi-Fi, tường lửa, máy chủ, máy tính, máy in, camera, NAS, điện thoại, IoT,
-  máy ảo, đám mây / chi nhánh, Internet…). Nhấp đúp vào chỗ trống cũng thêm được thiết bị tại đó.
+  máy ảo, đám mây / chi nhánh, mạng con, Internet…). Nhấp đúp vào chỗ trống cũng thêm được thiết bị tại đó.
 - **Nối dây:** bấm nút **Nối dây** (hoặc **Ctrl+L**), bấm thiết bị thứ nhất rồi thiết bị thứ hai; **Esc** để thôi. Chuột phải
   vào dây để đổi kiểu **Dây mạng (LAN)** · **Wi-Fi** (nét đứt) · **Internet (WAN)** · **VPN** hoặc **Xóa dây**.
 - **Sửa thiết bị:** nhấp đúp (hoặc chuột phải › Sửa…) để đặt tên, loại, địa chỉ IP, ghi chú. Tên bạn đặt ở Kho thiết bị hiện

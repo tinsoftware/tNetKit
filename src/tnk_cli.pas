@@ -89,6 +89,7 @@ begin
   WriteLn('  --port-list quick|common|all|22,80,443   ' + _('cổng cần quét (mặc định quick; none = không quét cổng)'));  {noi18n}
   WriteLn('  --threads 64  --timeout 700               ' + _('số luồng, thời gian chờ mỗi lần thăm dò (ms)'));  {noi18n}
   WriteLn('  --no-dns  --no-netbios  --banners         ' + _('bỏ tra tên / đọc dòng chào dịch vụ'));  {noi18n}
+  WriteLn('  --no-trace                                ' + _('không dò đường (traceroute) tới Internet & mạng ở xa'));  {noi18n}
   WriteLn('  --csv <file>  --json <file>  --html <file> ' + _('xuất kết quả'));  {noi18n}
   WriteLn('  --no-save                                 ' + _('không lưu lịch sử & kho thiết bị'));  {noi18n}
   WriteLn('  --allow-public                            ' + _('cho quét IP công cộng (chỉ khi đã được phép)'));  {noi18n}
@@ -674,6 +675,8 @@ begin
     Store.Settings.Resolve := False;
   if HasOpt('--no-netbios') then
     Store.Settings.NetBios := False;
+  if HasOpt('--no-trace') then
+    Store.Settings.TraceRoutes := False;
   r := RunScanJob(j, Emitter, nil);
   try
     if r.Code <> 0 then

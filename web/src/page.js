@@ -112,7 +112,7 @@ export const T = {
       pCgnat: 'Nếu bạn dùng mạng di động hoặc nhà mạng dùng CGNAT, mọi cổng thường hiện "đóng" – đó là IP chung của nhà mạng.', pV6: 'Bạn đang vào bằng IPv6 – kết quả là của địa chỉ IPv6 này; IPv4 có thể khác.',
       pRisk: ['Bình thường nếu bạn cố ý mở', 'Nên hạn chế', 'Nguy hiểm'],
       // sơ đồ mạng
-      nTypes: { internet: 'Internet', router: 'Router', switch: 'Switch', ap: 'Wi-Fi AP', firewall: 'Tường lửa', server: 'Máy chủ', pc: 'Máy tính', printer: 'Máy in', camera: 'Camera', nas: 'NAS', phone: 'Điện thoại', iot: 'IoT', network: 'Mạng con', vm: 'Máy ảo', cloud: 'Đám mây', unknown: 'Khác' },
+      nTypes: { internet: 'Internet', router: 'Router', switch: 'Switch', ap: 'Wi-Fi AP', firewall: 'Tường lửa', server: 'Máy chủ', pc: 'Máy tính', printer: 'Máy in', camera: 'Camera', nas: 'NAS', phone: 'Điện thoại', iot: 'IoT', network: 'Thiết bị mạng', subnet: 'Mạng con', vm: 'Máy ảo', cloud: 'Đám mây', unknown: 'Khác' },
       nLinks: { lan: 'LAN (dây)', wifi: 'Wi-Fi', wan: 'WAN / Internet', vpn: 'VPN' },
       nAdd: 'Thêm thiết bị', nSelect: 'Chọn & kéo', nConnect: 'Nối dây', nLinkKind: 'Kiểu dây', nUndo: 'Hoàn tác (Ctrl+Z)', nRedo: 'Làm lại (Ctrl+Y)', nDel: 'Xoá (Delete)',
       nZoomIn: 'Phóng to', nZoomOut: 'Thu nhỏ', nFit: 'Vừa khung', nSnap: 'Bắt lưới', nLayout: 'TỰ SẮP XẾP', nPng: 'PNG', nSvg: 'SVG', nJson: 'JSON', nImport: 'Nhập JSON', nPrint: 'In',
@@ -216,7 +216,7 @@ export const T = {
       pSumOpen: '{n} ports open to the Internet', pSumNone: 'None of the listed ports is open to the Internet.', pDanger: 'Close them on the router / firewall (disable port forwarding, UPnP) or put them behind a VPN.',
       pCgnat: 'On mobile data or behind carrier-grade NAT every port usually shows “closed” – that is your provider’s shared IP.', pV6: 'You are connected over IPv6 – results are for this IPv6 address; IPv4 may differ.',
       pRisk: ['Fine if intentional', 'Should be restricted', 'Dangerous'],
-      nTypes: { internet: 'Internet', router: 'Router', switch: 'Switch', ap: 'Wi-Fi AP', firewall: 'Firewall', server: 'Server', pc: 'Computer', printer: 'Printer', camera: 'Camera', nas: 'NAS', phone: 'Phone', iot: 'IoT', network: 'Subnet', vm: 'Virtual machine', cloud: 'Cloud', unknown: 'Other' },
+      nTypes: { internet: 'Internet', router: 'Router', switch: 'Switch', ap: 'Wi-Fi AP', firewall: 'Firewall', server: 'Server', pc: 'Computer', printer: 'Printer', camera: 'Camera', nas: 'NAS', phone: 'Phone', iot: 'IoT', network: 'Network device', subnet: 'Subnet', vm: 'Virtual machine', cloud: 'Cloud', unknown: 'Other' },
       nLinks: { lan: 'LAN (wired)', wifi: 'Wi-Fi', wan: 'WAN / Internet', vpn: 'VPN' },
       nAdd: 'Add device', nSelect: 'Select & drag', nConnect: 'Connect', nLinkKind: 'Link type', nUndo: 'Undo (Ctrl+Z)', nRedo: 'Redo (Ctrl+Y)', nDel: 'Delete (Del)',
       nZoomIn: 'Zoom in', nZoomOut: 'Zoom out', nFit: 'Fit', nSnap: 'Snap to grid', nLayout: 'AUTO LAYOUT', nPng: 'PNG', nSvg: 'SVG', nJson: 'JSON', nImport: 'Import JSON', nPrint: 'Print',

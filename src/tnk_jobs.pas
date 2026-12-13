@@ -25,6 +25,7 @@ type
     Code: Integer;             // 0 xong · 1 đã dừng · 2 dải / cổng sai · 3 ngoài phạm vi được phép
     Err: string;
     Devs: TDeviceArray;
+    Routes: TScanRoutes;      // đường đi đã dò (Settings.TraceRoutes)
     Diff: TDiffArray;
     HasPrev: Boolean;
     NewCount: Integer;
@@ -109,6 +110,7 @@ begin
   opt.NetBios := Store.Settings.NetBios;
   opt.Shares := Store.Settings.NetBios;
   opt.Mdns := Store.Settings.DeepIdentify;
+  opt.Routes := Store.Settings.TraceRoutes;
   opt.Banners := J.Banners;
   if not TScanner.Validate(opt, n, err) then
   begin
@@ -155,6 +157,7 @@ begin
       Exit;
     end;
     Result.Devs := sc.Snapshot;
+    Result.Routes := sc.Routes;
     if sc.Cancelled then
     begin
       Result.Code := 1;
@@ -176,7 +179,7 @@ begin
       Result.NewCount := Store.MergeScan(Result.Devs, Result.When);
       Store.SaveInventory;
       if Store.Settings.SaveHistory then
-        SaveScan(opt.Targets, Result.When, Result.Devs);
+        SaveScan(opt.Targets, Result.When, Result.Devs, Result.Routes);
     end;
     Result.Alerts := BuildScanAlerts(Result.Devs, Result.Diff, before, Store.Settings);
     Store.Save;   // MAC router đã thấy (GatewayMacs)

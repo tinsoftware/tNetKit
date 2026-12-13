@@ -12,6 +12,7 @@ export const TYPES = {
   router: { icon: 'router', color: '#f59e0b', rank: 2 },
   switch: { icon: 'ethernet-port', color: '#3b82f6', rank: 3 },
   network: { icon: 'network', color: '#6366f1', rank: 3 },
+  subnet: { icon: 'waypoints', color: '#475569', rank: 3 },
   ap: { icon: 'wifi', color: '#8b5cf6', rank: 4 },
   server: { icon: 'server', color: '#10b981', rank: 5 },
   vm: { icon: 'box', color: '#14b8a6', rank: 5 },

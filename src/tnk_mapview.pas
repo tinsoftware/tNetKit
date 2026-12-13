@@ -17,6 +17,8 @@ uses
 
 type
   TDevsGet = function(out Target: string): TDeviceArray of object;
+  { đường đi dò lúc quét (cùng lần quét với GetDevs) }
+  TRoutesGet = function: TScanRoutes of object;
 
   TMapPanel = class;
 
@@ -73,6 +75,8 @@ type
     procedure SaveNow;
     procedure StartNew(const Title: string);
     procedure UpdateClick(Sender: TObject);
+    procedure RebuildClick(Sender: TObject);
+    function CurRoutes: TScanRoutes;
     procedure AddClick(Sender: TObject);
     procedure AddTypeClick(Sender: TObject);
     procedure LinkClick(Sender: TObject);
@@ -98,11 +102,12 @@ type
     procedure UpdateHint;
   public
     GetDevs: TDevsGet;
+    GetRoutes: TRoutesGet;
     OnStatus: TEmitProc;
     constructor CreatePanel(AOwner: TComponent; AParent: TWinControl);
     destructor Destroy; override;
     { gọi khi một lần quét xong (bật "Tự cập nhật khi quét") }
-    procedure ScanDone(const Devs: TDeviceArray);
+    procedure ScanDone(const Devs: TDeviceArray; const Routes: TScanRoutes = nil);
     procedure Changed(Snap: Boolean = True);
     procedure Snapshot;
     procedure Undo;
@@ -500,6 +505,8 @@ begin
   bar.Color := clWhite;
   x := S(14);
   Btn(_('Cập nhật từ lần quét'), 'refresh-cw', bkPrimary, @UpdateClick);
+  Btn(_('Vẽ lại theo cấu trúc mạng (Internet → router → VPN → mạng con → thiết bị)'), 'route', bkLight,
+    @RebuildClick, True);
   Btn(_('Thêm thiết bị'), 'plus', bkLight, @AddClick);
   BtnLink := Btn(_('Nối dây'), 'cable', bkLight, @LinkClick);
   Btn(_('Xóa'), 'trash-2', bkLight, @DelClick, True);
@@ -750,7 +757,7 @@ begin
   FCanvas.Invalidate;
 end;
 
-procedure TMapPanel.ScanDone(const Devs: TDeviceArray);
+procedure TMapPanel.ScanDone(const Devs: TDeviceArray; const Routes: TScanRoutes);
 var
   n: Integer;
   fresh: Boolean;
@@ -758,7 +765,7 @@ begin
   if not XAuto.Checked or (Length(Devs) = 0) then
     Exit;
   fresh := FMap.Count = 0;
-  n := FMap.MergeScan(Devs, CurrentDnsServers);
+  n := FMap.MergeScan(Devs, CurrentDnsServers, Routes);
   if n > 0 then
     Changed(True)
   else
@@ -786,7 +793,7 @@ begin
     if FUndo.Count = 0 then
       Snapshot;
     fresh := FMap.Count = 0;
-    n := FMap.MergeScan(devs, CurrentDnsServers);
+    n := FMap.MergeScan(devs, CurrentDnsServers, CurRoutes);
     Changed(True);
     if fresh or (n > 0) then
       Fit;
@@ -927,6 +934,49 @@ end;
 procedure TMapPanel.DelClick(Sender: TObject);
 begin
   DeleteSelected;
+end;
+
+function TMapPanel.CurRoutes: TScanRoutes;
+begin
+  Result := nil;
+  if Assigned(GetRoutes) then
+    Result := GetRoutes();
+end;
+
+procedure TMapPanel.RebuildClick(Sender: TObject);
+var
+  devs: TDeviceArray;
+  routes: TScanRoutes;
+  tg: string;
+  i: Integer;
+begin
+  devs := nil;
+  if Assigned(GetDevs) then
+    devs := GetDevs(tg);
+  try
+    if Length(devs) = 0 then
+    begin
+      MessageDlg(_('Chưa có kết quả quét. Quét mạng ở thẻ Quét mạng trước.'), mtInformation, [mbOK], 0);
+      Exit;
+    end;
+    routes := CurRoutes;
+    if MessageDlg(_('Vẽ lại sơ đồ theo cấu trúc mạng'),
+      IfThen(Length(routes) > 0,
+        _('Nối lại dây theo đường đi đã dò lúc quét: Internet → router biên → router / cổng VPN → mạng con → thiết bị.'),
+        _('Lần quét này chưa dò đường (traceroute) – chỉ nối được Internet → gateway → thiết bị. Bật "Dò đường" ở Cài đặt › Quét rồi quét lại để có router / VPN / mạng con.'))
+      + LineEnding + LineEnding +
+      _('Dây giữa các thiết bị quét được sẽ vẽ lại và xếp lại vị trí; tên, ghi chú và nút / dây bạn tự thêm vẫn giữ. Hoàn tác bằng Ctrl+Z.'),
+      mtConfirmation, [mbOK, mbCancel], 0) <> mrOK then
+      Exit;
+    if FUndo.Count = 0 then
+      Snapshot;
+    FMap.MergeScan(devs, CurrentDnsServers, routes, True);
+    Changed(True);
+    Fit;
+  finally
+    for i := 0 to High(devs) do
+      devs[i].Free;
+  end;
 end;
 
 procedure TMapPanel.LayoutClick(Sender: TObject);
@@ -1525,7 +1575,7 @@ begin
       Exit;
     StartNew(title);
     if kind = '@scan' then
-      FMap.MergeScan(devs, CurrentDnsServers)
+      FMap.MergeScan(devs, CurrentDnsServers, CurRoutes)
     else if kind <> '' then
     begin
       BuildTemplate(kind, FMap);

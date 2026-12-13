@@ -130,7 +130,7 @@ type
     SetNav: TTnkSubNav;
     CLang, CZoom: TTnkCombo;
     LblUpd, LblClean, LblPro: TLabel;
-    XPromo, XAutoUpd, XAutoInst, XResolve, XNetBios, XBanners, XSaveHist, XAllowPublic: TCheckBox;
+    XPromo, XAutoUpd, XAutoInst, XResolve, XNetBios, XBanners, XTrace, XSaveHist, XAllowPublic: TCheckBox;
     SThreads, STimeout: TTnkSpin;
     EProxy, EExtraScope: TEdit;
     // thanh trạng thái
@@ -142,6 +142,7 @@ type
     // trạng thái
     FScanner: TScanner;
     FDevs: TDeviceArray;
+    FRoutes: TScanRoutes;      // đường đi dò lúc quét (cùng lần quét với FDevs) – vẽ sơ đồ theo tầng mạng
     FDiff: TDiffArray;
     FNewKeys: TStringList;
     FScanTarget: string;
@@ -301,6 +302,7 @@ type
     procedure NetSumToggle(Sender: TObject);
     procedure NetSumClose(Sender: TObject);
     function DevsCopy(out Target: string): TDeviceArray;
+    function RoutesCopy: TScanRoutes;
     procedure HandleAlerts(const A: TAlertArray; const Context: string);
     procedure SetupTray;
     procedure TrayShow(Sender: TObject);
@@ -1330,6 +1332,7 @@ begin
   XResolve := Cb(_('Tra tên DNS ngược (PTR)'));
   XNetBios := Cb(_('Hỏi tên NetBIOS & thư mục chia sẻ SMB (máy Windows, NAS Samba)'));
   XBanners := Cb(_('Đọc dòng chào dịch vụ trên cổng mở (banner – phiên bản SSH, máy chủ web…)'));
+  XTrace := Cb(_('Dò đường (traceroute) tới Internet & từng mạng ở xa – sơ đồ vẽ đúng router biên, cổng VPN, mạng con'));
   XSaveHist := Cb(_('Lưu lịch sử quét & so sánh với lần trước'));
 
   Page(_('Phạm vi & nhật ký'), 'shield-check');
@@ -1645,6 +1648,7 @@ begin
   opt.NetBios := Store.Settings.NetBios;
   opt.Shares := Store.Settings.NetBios;
   opt.Mdns := Store.Settings.DeepIdentify;
+  opt.Routes := Store.Settings.TraceRoutes;
   opt.Banners := Store.Settings.Banners;
   Result := opt;
 end;
@@ -1736,6 +1740,7 @@ begin
   cancelled := sc.Cancelled;
   FreeDevices(FDevs);
   FDevs := sc.Snapshot;
+  FRoutes := sc.Routes;
   sc.Free;
   BtnScan.Caption := _('Quét');
   BtnScan.Icon := 'radar';
@@ -1766,7 +1771,7 @@ begin
       newCnt := Store.MergeScan(FDevs, FScanWhen);
       Store.SaveInventory;
       if Store.Settings.SaveHistory then
-        SaveScan(FScanTarget, FScanWhen, FDevs);
+        SaveScan(FScanTarget, FScanWhen, FDevs, FRoutes);
       al := BuildScanAlerts(FDevs, FDiff, before, Store.Settings);
       Store.Save;
     finally
@@ -1793,7 +1798,7 @@ begin
       FormatDateTime('hh:nn:ss', Now)]));
   if not cancelled then
   begin
-    MapPanel.ScanDone(FDevs);
+    MapPanel.ScanDone(FDevs, FRoutes);
     // tổng quan mạng sau khi quét (chỉ trong mạng nội bộ; Internet khi bấm)
     if not FNetSumHidden and not DevInfo.Visible then
     begin
@@ -3442,6 +3447,7 @@ begin
   i := PtrInt(LvHist.Selected.Data);
   FreeDevices(FDevs);
   FDevs := LoadScan(FHist[i].FileName, t, w);
+  FRoutes := LoadScanRoutes(FHist[i].FileName);
   FScanTarget := t;
   FScanWhen := w;
   FNewKeys.Clear;
@@ -3532,6 +3538,7 @@ begin
   XResolve.Checked := st.Resolve;
   XNetBios.Checked := st.NetBios;
   XBanners.Checked := st.Banners;
+  XTrace.Checked := st.TraceRoutes;
   XSaveHist.Checked := st.SaveHistory;
   XAllowPublic.Checked := st.AllowPublic;
   EExtraScope.Text := st.ExtraScope;
@@ -3617,6 +3624,7 @@ begin
       Resolve := XResolve.Checked;
       NetBios := XNetBios.Checked;
       Banners := XBanners.Checked;
+      TraceRoutes := XTrace.Checked;
       SaveHistory := XSaveHist.Checked;
       if XAllowPublic.Checked <> AllowPublic then
         AuditLog('scope', 'allowPublic=' + BoolToStr(XAllowPublic.Checked, True));
@@ -4010,8 +4018,12 @@ begin
   begin
     v := FScanner.Version;
     if FScanner.Total > 0 then
-      Prog.SetData(FScanner.DoneCount * 100 / FScanner.Total,
-        Format('%d / %d · %s %d', [FScanner.DoneCount, FScanner.Total, _('đang bật'), FScanner.AliveCount]), 101);
+      if FScanner.Tracing then
+        Prog.SetData(100, Format('%s · %s %d', [_('Đang dò đường tới Internet & các mạng…'), _('đang bật'),
+          FScanner.AliveCount]), 101)
+      else
+        Prog.SetData(FScanner.DoneCount * 100 / FScanner.Total,
+          Format('%d / %d · %s %d', [FScanner.DoneCount, FScanner.Total, _('đang bật'), FScanner.AliveCount]), 101);
     if FScanner.Finished then
       ScanFinished
     else if (v <> FLastVer) and (FTick mod 3 = 0) then
@@ -4218,6 +4230,7 @@ begin
   TsMap.Caption := _('Sơ đồ mạng');
   MapPanel := TMapPanel.CreatePanel(Self, TsMap);
   MapPanel.GetDevs := @DevsCopy;
+  MapPanel.GetRoutes := @RoutesCopy;
   MapPanel.OnStatus := @AuditStatus;
 end;
 
@@ -4287,6 +4300,14 @@ end;
 procedure TMainForm.AuditStatus(const Msg: string);
 begin
   SetStatus(Msg);
+end;
+
+function TMainForm.RoutesCopy: TScanRoutes;
+begin
+  if FScanner <> nil then
+    Result := nil
+  else
+    Result := Copy(FRoutes);
 end;
 
 function TMainForm.DevsCopy(out Target: string): TDeviceArray;
@@ -4401,7 +4422,7 @@ begin
         Tray.BalloonHint := AlertsText(FJob.Res.Alerts, '');
         Tray.ShowBalloonHint;
       end;
-      MapPanel.ScanDone(FJob.Res.Devs);
+      MapPanel.ScanDone(FJob.Res.Devs, FJob.Res.Routes);
     end
     else if FJob.Res.Code > 1 then
       SetStatus(_('Quét định kỳ: ') + FJob.Res.Err);
@@ -4534,7 +4555,7 @@ type
     Rtt, Ttl: Integer;
   end;
 const
-  D: array[0..13] of TDemo = (
+  D: array[0..16] of TDemo = (
     (Ip: '192.168.1.1'; Mac: 'E4:8D:8C:12:34:01'; Host: 'router.lan'; Nb: ''; Ports: '22,53,80,443,8291'; Kind: dkRouter; Rtt: 1; Ttl: 64),
     (Ip: '192.168.1.2'; Mac: '00:11:32:AB:CD:02'; Host: 'nas01.lan'; Nb: 'NAS01'; Ports: '22,139,445,5000,5001'; Kind: dkNas; Rtt: 1; Ttl: 64),
     (Ip: '192.168.1.5'; Mac: '00:15:5D:01:02:05'; Host: 'dc01.congty.local'; Nb: 'DC01'; Ports: '53,88,135,389,445,3389'; Kind: dkServer; Rtt: 1; Ttl: 128),
@@ -4548,7 +4569,10 @@ const
     (Ip: '192.168.1.60'; Mac: 'B8:27:EB:00:00:60'; Host: 'pi-hole.lan'; Nb: ''; Ports: '22,53,80'; Kind: dkServer; Rtt: 1; Ttl: 64),
     (Ip: '192.168.1.77'; Mac: 'DA:A1:19:3C:44:77'; Host: ''; Nb: ''; Ports: ''; Kind: dkPhone; Rtt: 38; Ttl: 64),
     (Ip: '192.168.1.88'; Mac: '24:0A:C4:12:00:88'; Host: ''; Nb: ''; Ports: '80'; Kind: dkIot; Rtt: 12; Ttl: 255),
-    (Ip: '192.168.1.120'; Mac: '00:1A:11:5E:01:20'; Host: ''; Nb: ''; Ports: '21,22,23,80'; Kind: dkUnknown; Rtt: 4; Ttl: 64)
+    (Ip: '192.168.1.120'; Mac: '00:1A:11:5E:01:20'; Host: ''; Nb: ''; Ports: '21,22,23,80'; Kind: dkUnknown; Rtt: 4; Ttl: 64),
+    (Ip: '10.20.0.1'; Mac: '00:1D:AA:20:00:01'; Host: ''; Nb: ''; Ports: '53,443'; Kind: dkRouter; Rtt: 28; Ttl: 254),
+    (Ip: '10.20.0.15'; Mac: 'D8:BB:C1:AA:20:15'; Host: ''; Nb: 'CN-KETOAN'; Ports: '135,139,445'; Kind: dkPc; Rtt: 29; Ttl: 126),
+    (Ip: '10.20.0.30'; Mac: '30:05:5C:45:20:30'; Host: ''; Nb: ''; Ports: '80,9100'; Kind: dkPrinter; Rtt: 31; Ttl: 62)
   );
 var
   i, j: Integer;
@@ -4591,7 +4615,8 @@ begin
       dv.Ports[j].Port := StrToInt(p[j]);
     FDevs[i] := dv;
   end;
-  FScanTarget := '192.168.1.0/24';  {noi18n}
+  FScanTarget := '192.168.1.0/24, 10.20.0.0/24';  {noi18n}
+  FRoutes := DemoRoutes;
   FScanWhen := Now;
   CTarget.Text := FScanTarget;
   if Store.KnownCount = 0 then
@@ -4793,11 +4818,9 @@ var
 begin
   m := MapPanel.Map;
   m.Clear;
-  m.MergeScan(FDevs, CurrentDnsServers);
-  gw := nil;
-  for i := 0 to m.Count - 1 do
-    if m[i].Typ = 'router' then
-      gw := m[i];
+  m.MergeScan(FDevs, CurrentDnsServers, FRoutes);
+  { mạng con 192.168.1.0/24 → switch / Wi-Fi → thiết bị }
+  gw := m.FindKey('net:192.168.1.0/24');  {noi18n}
   if gw = nil then
     Exit;
   sw := m.AddNode('switch', _('Switch tầng 1'), -1, -1);
@@ -4817,8 +4840,6 @@ begin
     end;
   m.AddLink(gw.Id, sw.Id, 'lan');
   m.AddLink(gw.Id, ap.Id, 'lan');
-  nd := m.AddNode('cloud', _('Chi nhánh (VPN)'), -1, -1);
-  m.AddLink(gw.Id, nd.Id, 'vpn');
   m.AutoLayout(False);
   m.Modified := False;
   MapPanel.Snapshot;
