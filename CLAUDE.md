@@ -109,7 +109,7 @@
 - **Pro** (cùng cách tFolderAudit / tVideoAuto – Hướng dẫn mục 21): chẩn đoán & quét một mạng **luôn miễn phí**; Pro = tự động hoá,
   quy mô (nhiều máy trạm / chi nhánh), chia sẻ cho người khác. Chặn ở **lõi** (`SendAlerts`, `TMonitorThread`, `TInvServer`, `CmdAgent`)
   để giao diện, dòng lệnh, dịch vụ cùng một luật; giao diện gọi `ProLockedDlg`, dòng lệnh in `ProLockedMsg` + mã thoát 4. Khoá chỉ
-  ngừng *thêm / gửi*, không xoá dữ liệu. Tính năng PRO mới: thêm `TProFeat` + `ProFeatName`, nhãn `ProSuffix`, hướng dẫn mục 21, e2e.
+  ngừng *thêm / gửi*, không xoá dữ liệu. **Báo cáo sạch** (`pfCleanReport`, quy tắc chung `docs/tGKIT.md`): `ProClean(…)` trong `BuildReport` – mọi đường xuất (hộp Xuất báo cáo, Lịch sử, `--html … --clean`) đi qua đó; chưa Pro thì báo rồi xuất bản có tên tNetKit. Tính năng PRO mới: thêm `TProFeat` + `ProFeatName`, nhãn `ProSuffix`, hướng dẫn mục 21, e2e.
 - Thao tác thay đổi cấu hình máy (thẻ Máy này) đi qua `tnk_admin`: hỏi lại + hiện đúng lệnh, xin quyền từng lần, đổi IP / DNS có
   tự hoàn tác, ghi `audit.log`; bản mẫu `TNK_DEMO=1` không chạy lệnh nào. App không bao giờ tự chạy bằng quyền quản trị.
 

@@ -147,6 +147,13 @@ Không dùng màu logo làm màu chữ hay màu nút, vì không đủ tương p
   Biến môi trường `*_DATA` tách dữ liệu thử.
 - **Cập nhật:** tự kiểm tra (tắt được), nút Kiểm tra bản mới ở Giới thiệu. Bản cài chỉ phát hành trên kho releases riêng, không kèm mã nguồn.
 - **Bản quyền Pro:** dùng hệ bản quyền chung tKit do tBox quản lý (Quản trị › tBox › Coupon & bản quyền): một khoá ký Ed25519 chung, mỗi app một tiền tố (`TFA`, `TVA`…), app nhúng khoá công khai và chỉ nhận mã có `"app"` của mình; kích hoạt online `https://tbox.tinsoftware.net/api/tkit/activate` `{app, key, mid}`, offline mã dài `<TT>1-…` / file `.lic` (`scripts/license/tkit_license.py` bên tFolderAudit). Mẫu chuẩn: `src/tfa_license.pas` + `src/tfa_proform.pas` (tFolderAudit). App mới: thêm vào `KIT_APPS` (`src/core/kitlic.ts`, tVietCalendar) và `APPS` của script.
+- **Báo cáo sạch (white-label) luôn là PRO** ở mọi app tKit: file xuất (HTML, PDF, Excel, CSV có đầu trang…) bỏ tên, logo, khẩu hiệu,
+  chân trang, metadata của app – chỉ giữ logo & tên đơn vị của người dùng. Bản miễn phí / hết dùng thử: vẫn xuất được nhưng **luôn có
+  thương hiệu app**. Cách làm chung:
+  - một tính năng Pro riêng (tFolderAudit: `pfCleanReport`) + hàm chặn `ProClean(B)` = `B and ProAllowed(…)`;
+  - chặn ở **lúc ghi file** (mọi bộ ghi đọc `ProClean(…Clean)` – cấu hình cũ / dòng lệnh / lịch không lách được), ở ô đánh dấu
+    (nhãn có ` · PRO`, người dùng bấm khi chưa Pro → hộp thoại Pro, bỏ đánh dấu) và ở dòng lệnh `--clean` (báo `ProLockedMsg`, bỏ qua);
+  - nạp cấu hình cũ có Clean = True khi chưa Pro: không hỏi, chỉ không áp dụng.
 - **Quyền riêng tư:** ghi rõ ở Giới thiệu là dữ liệu ở trên máy. Chỉ gửi ra ngoài khi người dùng bật (email, đồng bộ…), và ghi rõ gửi tới đâu.
 
 ## 12. Kiểm tra trước khi commit

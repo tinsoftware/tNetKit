@@ -20,11 +20,14 @@ type
     pfMonitors,    // giám sát kết nối quá FREE_MONITORS mục
     pfEndpoints,   // máy nhận kiểm kê quá FREE_ENDPOINTS máy trạm
     pfMultiSite,   // nhiều chi nhánh: chuyển tiếp lên máy nhận trung tâm
-    pfWebShare     // bảng điều khiển web mở cho máy khác trong mạng (127.0.0.1 luôn miễn phí)
+    pfWebShare,    // bảng điều khiển web mở cho máy khác trong mạng (127.0.0.1 luôn miễn phí)
+    pfCleanReport        // báo cáo sạch: không ghi tên / logo / chân trang tNetKit (quy tắc chung tKit – docs/tGKIT.md)
   );
 
 { Được dùng tính năng F không (đã kích hoạt, hoặc còn dùng thử). TNK_PRO_TEST=locked: giả lập hết dùng thử (tnk_license). }
 function ProAllowed(F: TProFeat): Boolean;
+{ Báo cáo sạch: B and ProAllowed(pfCleanReport) – mọi bộ ghi báo cáo đọc qua đây (docs/tGKIT.md › Báo cáo sạch). }
+function ProClean(B: Boolean): Boolean;
 { Đã kích hoạt bản Pro (mã kích hoạt còn hạn). }
 function ProUnlocked: Boolean;
 { "<tên> là tính năng PRO. <tình trạng>. Kích hoạt: …" }
@@ -50,6 +53,11 @@ end;
 function ProAllowed(F: TProFeat): Boolean;
 begin
   Result := ProState in [psLicensed, psTrial];
+end;
+
+function ProClean(B: Boolean): Boolean;
+begin
+  Result := B and ProAllowed(pfCleanReport);
 end;
 
 function ProTag: string;
@@ -79,6 +87,7 @@ begin
     pfEndpoints: Result := Format(_('Máy nhận kiểm kê trên %d máy trạm'), [FREE_ENDPOINTS]);
     pfMultiSite: Result := _('Nhiều chi nhánh (chuyển tiếp lên máy nhận trung tâm)');
     pfWebShare: Result := _('Bảng điều khiển web cho máy khác trong mạng');
+    pfCleanReport: Result := _('Báo cáo sạch (không ghi tên, logo tNetKit)');
   else
     Result := '';
   end;

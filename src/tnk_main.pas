@@ -3550,7 +3550,8 @@ begin
     if a <> nil then
       d := DiffScans(a, b);
     fn := ChangeFileExt(FHist[i].FileName, '.html');
-    ExportReportHtml(fn, FHist[i].Target, w, b, d);
+    ExportReportHtml(fn, FHist[i].Target, w, b, d, Store.Settings.ReportClean, Store.Settings.ReportOrg,
+      Store.Settings.ReportAuthor);
     OpenDocument(fn);
   finally
     FreeDevices(a);

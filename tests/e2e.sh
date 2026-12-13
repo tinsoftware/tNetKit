@@ -266,6 +266,12 @@ TNK_PRO_TEST=locked TNK_DATA=$L $CLI --license > /dev/null; rc=$?
 [ $rc -eq 2 ] && ok "--license khi khoá (2)" || bad "--license khoá trả $rc"
 TNK_PRO_TEST=locked TNK_DATA=$L $CLI --serve --bind 0.0.0.0 > $T/o.txt; rc=$?
 [ $rc -eq 4 ] && ok "--serve ra mạng cần Pro (4)" || bad "--serve --bind khoá trả $rc"
+TNK_PRO_TEST=locked TNK_DATA=$L $CLI --scan 127.0.0.1 --no-trace --no-save --clean --html $T/c.html > $T/o.txt; rc=$?
+[ $rc -eq 0 ] && ok "--clean khi khoá: vẫn xuất (0)" || bad "--clean khi khoá trả $rc"
+check "--clean khi khoá: báo cần PRO" "PRO" $T/o.txt
+check "--clean khi khoá: báo cáo vẫn có tên tNetKit" "tNetKit" $T/c.html
+$CLI --scan 127.0.0.1 --no-trace --no-save --clean --html $T/c.html > /dev/null
+grep -q "tNetKit" $T/c.html && bad "báo cáo sạch vẫn có tên tNetKit" || ok "báo cáo sạch không ghi tên tNetKit"
 TNK_PRO_TEST=locked TNK_DATA=$L $CLI --test-alert webhook > $T/o.txt 2>&1
 check "gửi cảnh báo ra ngoài cần Pro" "PRO" $T/o.txt
 for i in 1 2 3 4 5; do TNK_PRO_TEST=locked TNK_DATA=$L $CLI --monitor add 127.0.0.$i > /dev/null; done
