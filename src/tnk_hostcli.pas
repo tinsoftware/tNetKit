@@ -20,7 +20,7 @@ implementation
 
 uses
   StrUtils, Math, fpjson, tnk_sys, tnk_i18n, tnk_net, tnk_scan, tnk_model, tnk_jobs, tnk_mcp, tnk_host, tnk_doctor,
-  tnk_netinfo, tnk_report;
+  tnk_netinfo, tnk_report, tnk_netplan;
 
 function HasOpt(const Name: string): Boolean;
 var
@@ -44,7 +44,8 @@ end;
 
 function HostCliMode: Boolean;
 begin
-  Result := HasOpt('--host-info') or HasOpt('--doctor') or HasOpt('--connections') or HasOpt('--net-summary');  {noi18n}
+  Result := HasOpt('--host-info') or HasOpt('--doctor') or HasOpt('--connections') or HasOpt('--net-summary') or  {noi18n}
+    HasOpt('--net-structure');  {noi18n}
 end;
 
 procedure HostHelp;
@@ -55,6 +56,7 @@ begin
   WriteLn('  --doctor [--offline] [--report <file.html>]      ' + _('chẩn đoán mạng 7 bước (card → IP → router → DNS → Internet)'));  {noi18n}
   WriteLn('  --connections [--all]                            ' + _('kết nối TCP / UDP đang mở và tiến trình'));  {noi18n}
   WriteLn('  --net-summary [--online] [--json]                ' + _('tổng quan mạng: subnet, router, DNS, NAT / CGNAT, tường lửa…'));  {noi18n}
+  WriteLn('  --net-structure [--json]                         ' + _('cấu trúc mạng: tình huống nhận ra (NAT kép, VPN…), các mạng, router'));  {noi18n}
 end;
 
 function J(const A: TStringArray): string;
@@ -218,6 +220,32 @@ begin
   end;
 end;
 
+{ cấu trúc mạng theo lần quét gần nhất (đường đi đã dò + thiết lập networks.json) }
+function StructureFor: TTopoReport;
+var
+  hist: THistArray;
+  devs: TDeviceArray;
+  routes: TScanRoutes;
+  t: string;
+  w: TDateTime;
+begin
+  devs := nil;
+  routes := nil;
+  if EnvUtf8('TNK_DEMO') = '1' then   {noi18n}
+    routes := DemoRoutes;
+  hist := ListHistory;
+  if Length(hist) > 0 then
+  begin
+    devs := LoadScan(hist[0].FileName, t, w);
+    routes := LoadScanRoutes(hist[0].FileName);
+  end;
+  try
+    Result := AnalyzeTopology(routes, devs, NetPlan);
+  finally
+    FreeDevices(devs);
+  end;
+end;
+
 function RunHostCli: Integer;
 var
   h: THostInfo;
@@ -271,6 +299,13 @@ begin
   end
   else if HasOpt('--connections') then
     Write(ConnText(HasOpt('--all')))
+  else if HasOpt('--net-structure') then
+  begin
+    if HasOpt('--json') then
+      WriteLn(TopoReportJson(StructureFor))
+    else
+      Write(TopoReportText(StructureFor));
+  end
   else if HasOpt('--net-summary') then
   begin
     AuditLog('net-summary', IfThen(HasOpt('--online'), 'online', 'local') + ' (cli)');  {noi18n}
@@ -340,7 +375,16 @@ begin
   end;
 end;
 
+function TNetStruct(Args: TJSONObject; out IsError: Boolean): string;
+begin
+  IsError := False;
+  Result := TopoReportText(StructureFor);
+end;
+
 initialization
+  McpRegister('net_structure', 'Network structure',
+    'Cấu trúc mạng theo lần quét gần nhất: tình huống nhận ra (một router, NAT kép, CGNAT, VPN toàn phần / tách luồng, cổng VPN trong LAN, nhiều card, nhiều mạng con, VPN site-to-site, hop ẩn) kèm bằng chứng & cách thiết lập; các mạng (loại, router, đi qua, độ tin cậy). Chỉ đọc.',  {noi18n}
+    '{"type":"object","properties":{}}', True, @TNetStruct);  {noi18n}
   McpRegister('host_info', 'This computer – network info',
     'Thông tin mạng của máy chạy tNetKit: card mạng (loại, trạng thái, tốc độ, MAC, IP, gateway, DNS, DHCP, Wi-Fi, driver), route, tường lửa, proxy, VPN, thư mục chia sẻ. Chỉ đọc.',  {noi18n}
     '{"type":"object","properties":{}}', True, @THostInfoTool);  {noi18n}

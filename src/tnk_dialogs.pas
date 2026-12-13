@@ -17,7 +17,7 @@ procedure ShowAbout(AOwner: TComponent; OnUpdate: TNotifyEvent = nil; OnGuide: T
 function EditDeviceInfo(AOwner: TComponent; const Title, Info: string; var AName, AGroup, ANote: string;
   var AApproved: Boolean; Groups: TStrings): Boolean;
 { sửa một thiết bị trên sơ đồ mạng (tên, loại, IP, ghi chú) – True nếu bấm LƯU }
-function EditMapNode(AOwner: TComponent; var ALabel, AType, AIp, ANote: string): Boolean;
+function EditMapNode(AOwner: TComponent; var ALabel, AType, AIp, ANote, ARole: string): Boolean;
 
 { chân hộp thoại cố định (nút Tag = 1 xếp sát lề phải) – dùng chung cho hộp thoại ở unit khác }
 function MakeFooter(F: TForm; W: Integer): TPanel;
@@ -36,7 +36,7 @@ function ShowRestartCountdown(AOwner: TComponent; const Version: string; Seconds
 implementation
 
 uses
-  Math, StrUtils, LCLIntf, tnk_brand, tnk_i18n, tnk_sys, tnk_combo, tnk_oui, tnk_netmap, tnk_license, tnk_proform;
+  Math, StrUtils, LCLIntf, tnk_brand, tnk_i18n, tnk_sys, tnk_combo, tnk_oui, tnk_netmap, tnk_license, tnk_proform, tnk_netplan;
 
 { độ rộng chữ theo phông của nhãn (nhãn chưa hiện thì AutoSize chưa tính được) }
 function TextW(const Txt: string; AFont: TFont): Integer;
@@ -499,7 +499,7 @@ begin
   end;
 end;
 
-function EditMapNode(AOwner: TComponent; var ALabel, AType, AIp, ANote: string): Boolean;
+function EditMapNode(AOwner: TComponent; var ALabel, AType, AIp, ANote, ARole: string): Boolean;
 var
   f: TDevForm;
   hd: TTnkHeader;
@@ -507,7 +507,7 @@ var
   ft: TPanel;
   w, y, lx, fx, fw, i: Integer;
   eName, eIp: TEdit;
-  cType: TTnkCombo;
+  cType, cRole: TTnkCombo;
   mNote: TMemo;
   btn: TTnkButton;
 
@@ -590,6 +590,18 @@ begin
     eIp.Text := AIp;
     eIp.TextHint := _('Không bắt buộc');
     Inc(y, S(38));
+    { vai trò trong cấu trúc mạng (networks.json – theo IP): router biên, modem nhà mạng, cổng VPN… }
+    Lbl(_('Vai trò'));
+    cRole := TTnkCombo.Create(f);
+    cRole.Parent := sb;
+    cRole.Style := csDropDownList;
+    for i := 0 to High(DEV_ROLES) do
+      cRole.Items.Add(DevRoleName(DEV_ROLES[i]));
+    cRole.ItemIndex := DevRoleIndex(ARole);
+    cRole.SetBounds(fx, y, fw, S(28));
+    cRole.Hint := _('Vai trò trong cấu trúc mạng (theo địa chỉ IP) – dùng khi vẽ lại sơ đồ. Tự nhận = theo dò đường lúc quét.');
+    cRole.ShowHint := True;
+    Inc(y, S(38));
     Lbl(_('Ghi chú'));
     mNote := TMemo.Create(f);
     mNote.Parent := sb;
@@ -607,6 +619,8 @@ begin
         AType := NODE_TYPES[cType.ItemIndex];
       AIp := Copy(Trim(eIp.Text), 1, 100);
       ANote := Copy(Trim(mNote.Text), 1, 2000);
+      if cRole.ItemIndex >= 0 then
+        ARole := DEV_ROLES[cRole.ItemIndex];
     end;
   finally
     f.Free;

@@ -23,7 +23,7 @@ const
     'camera', 'nas', 'phone', 'iot', 'network', 'vm', 'cloud', 'subnet', 'unknown');   {noi18n}
   { chênh lệch độ trễ giữa 2 router nội bộ liền nhau từ mức này trở lên → coi là đi qua đường hầm VPN / WAN
     (router cùng toà nhà chênh dưới 1–2 ms; qua Internet sang chi nhánh thường ≥ 10 ms) }
-  VPN_JUMP_MS = 8;
+  VPN_JUMP_MS = 8;   // = TOPO_VPN_JUMP_MS (tnk_netplan)
   LINK_KINDS: array[0..3] of string = ('lan', 'wifi', 'wan', 'vpn');        {noi18n}
   NODE_W = 150;      // kích thước nút (px logic) – tâm ở (X, Y)
   NODE_H = 56;
@@ -95,7 +95,7 @@ function LinkKindName(const K: string): string;
 implementation
 
 uses
-  Math, StrUtils, fpjson, jsonparser, tnk_sys, tnk_net, tnk_i18n, tnk_model, tnk_brand, tnk_netinfo;
+  Math, StrUtils, fpjson, jsonparser, tnk_sys, tnk_net, tnk_i18n, tnk_model, tnk_brand, tnk_netinfo, tnk_netplan;
 
 function NormType(const T: string): string;
 var
@@ -549,6 +549,44 @@ begin
     Result := D.IpText;
 end;
 
+{ nhãn nút mạng con theo loại (tự nhận hoặc người dùng đặt) }
+function SegLabel(const Kind: string; Attached, Vpn: Boolean): string;
+begin
+  case Kind of
+    'lan': Result := _('Mạng nội bộ');
+    'vlan': Result := 'VLAN';   {noi18n}
+    'remote': Result := _('Mạng ở xa');
+    'guest': Result := _('Mạng khách');
+    'dmz': Result := 'DMZ';   {noi18n}
+    'server': Result := _('Mạng máy chủ');
+    'mgmt': Result := _('Mạng quản trị');
+    'vpnsite': Result := _('Chi nhánh (VPN)');
+    'vpnclient': Result := _('Mạng qua VPN');
+  else
+    if Vpn then
+      Result := _('Mạng qua VPN')
+    else if Attached then
+      Result := _('Mạng nội bộ')
+    else
+      Result := _('Mạng ở xa');
+  end;
+end;
+
+{ nhãn do app đặt (đổi được khi vẽ lại) – nhãn người dùng tự gõ thì giữ }
+function IsAutoSegLabel(const L: string): Boolean;
+var
+  k: Integer;
+begin
+  Result := L = '';
+  for k := 0 to High(NET_KINDS) do
+    if (L = SegLabel(NET_KINDS[k], False, False)) or (L = SegLabel(NET_KINDS[k], True, False)) or
+      (L = SegLabel(NET_KINDS[k], False, True)) then
+      Exit(True);
+  for k := 0 to High(NetPlan.Nets) do
+    if L = NetPlan.Nets[k].Name then
+      Exit(True);
+end;
+
 function TNetMap.MergeScan(const Devs: TDeviceArray; const Dns: TStringArray; const Routes: TScanRoutes;
   Rebuild: Boolean): Integer;
 var
@@ -561,6 +599,16 @@ var
   nets: TTargetNets;
   isAuto: array of Boolean;
   extra: Integer;
+  att: TTargetNets;          // các mạng gắn trực tiếp vào máy này
+  inetHops: TRouteHops;      // đường ra Internet (để biết router thật của mạng nội bộ)
+  rs, eip: TIPv4;
+  plan: TNetPlan;
+  rts: TScanRoutes;          // đường đi dùng để vẽ (EffectiveRoutes: bỏ mục Info / mạng bỏ qua, thêm mạng tự khai báo)
+  attSeg: array of TMapNode; // nút mạng con của từng mạng gắn trực tiếp (song song att)
+  pass, di: Integer;
+  kind, segLk, lk: string;
+  vN, rN, pN: TMapNode;
+  cg: Boolean;
 
   procedure NeedInet;
   begin
@@ -601,24 +649,61 @@ var
       Result.Ip := t;
       Inc(extra);
     end
-    else if (Result.Typ = 'unknown') or (Result.Typ = 'network') then
+    else if ((Result.Typ = 'unknown') or (Result.Typ = 'network')) and (plan.RoleOf(t) <> 'host') then   {noi18n}
       Result.Typ := 'router';
+    if DevRoleType(plan.RoleOf(t)) <> '' then
+      Result.Typ := DevRoleType(plan.RoleOf(t));
     Result.State := 1;
   end;
 
-  { nối các router trên đường đi; trả về router cuối (nil nếu không có hop nào trả lời) }
+  { mạng gắn trực tiếp chứa cả A lẫn B (2 hop liền nhau cùng một mạng LAN – VD gateway của máy chuyển tiếp sang router chính) }
+  function SameAttached(A, B: TIPv4): Boolean;
+  var
+    t: Integer;
+  begin
+    Result := False;
+    for t := 0 to High(att) do
+      if (A >= att[t].Lo) and (A <= att[t].Hi) and (B >= att[t].Lo) and (B <= att[t].Hi) then
+        Exit(True);
+  end;
+
+  { router thật của mạng gắn trực tiếp: hop cuối cùng nằm trong mạng đó trên đường ra Internet (nơi gói tin rời mạng);
+    0 nếu đường ra Internet không đi qua mạng này }
+  function RouterOfNet(const N: TTargetNet): TIPv4;
+  var
+    h: Integer;
+  begin
+    Result := 0;
+    for h := 0 to High(inetHops) do
+      if (inetHops[h].Ip >= N.Lo) and (inetHops[h].Ip <= N.Hi) then
+        Result := inetHops[h].Ip;
+  end;
+
+  { nối các router trên đường đi; trả về router cuối (nil nếu không có hop nào trả lời).
+    Nhiều hop liền nhau trong cùng một mạng LAN của máy này chỉ lấy hop cuối (router chính) – hop trước là thiết bị
+    trong mạng đó (gateway phụ / cổng VPN), được nối vào nút mạng con chứ không xếp thành chuỗi router }
   function Chain(const R: TScanRoute; OnlyPrivate: Boolean): TMapNode;
   var
-    h, prevMs: Integer;
+    h, t, prevMs: Integer;
     n: TMapNode;
     first, jump: Boolean;
+    keep: array of Integer;
   begin
     Result := nil;
+    keep := nil;
+    for h := 0 to High(R.Hops) do
+      if (R.Hops[h].Ip <> 0) and not (OnlyPrivate and not IsRfc1918(R.Hops[h].Ip)) and
+        (plan.RoleOf(IpToStr(R.Hops[h].Ip)) <> 'host') then   {noi18n}
+      begin
+        SetLength(keep, Length(keep) + 1);
+        keep[High(keep)] := h;
+      end;
     prevMs := -1;
     first := True;
-    for h := 0 to High(R.Hops) do
+    for t := 0 to High(keep) do
     begin
-      if (R.Hops[h].Ip = 0) or OnlyPrivate and not IsPrivateIp(R.Hops[h].Ip) then
+      h := keep[t];
+      if (t < High(keep)) and SameAttached(R.Hops[h].Ip, R.Hops[keep[t + 1]].Ip) then
         Continue;
       n := RouterNode(R.Hops[h].Ip);
       if first and R.Vpn then
@@ -631,7 +716,9 @@ var
       if Result <> nil then
       begin
         jump := (prevMs >= 0) and (R.Hops[h].Ms >= 0) and (R.Hops[h].Ms - prevMs >= VPN_JUMP_MS);
-        if jump then
+        if plan.RoleOf(Result.Ip) = 'vpn' then   {noi18n}
+          LinkOnce(Result, n, 'vpn', _('VPN site-to-site'))
+        else if jump then
         begin
           LinkOnce(Result, n, 'vpn', Format(_('VPN / WAN · +%d ms'), [R.Hops[h].Ms - prevMs]));
           SetNote(Result, _('Cổng VPN / WAN (độ trễ tăng mạnh sau router này)'));
@@ -651,14 +738,19 @@ var
     r, h: Integer;
   begin
     Result := False;
-    for r := 0 to High(Routes) do
+    for r := 0 to High(rts) do
     begin
-      if Routes[r].Gw = Ip then
+      if rts[r].Gw = Ip then
         Exit(True);
-      for h := 0 to High(Routes[r].Hops) do
-        if Routes[r].Hops[h].Ip = Ip then
+      for h := 0 to High(rts[r].Hops) do
+        if rts[r].Hops[h].Ip = Ip then
           Exit(True);
     end;
+    for r := 0 to High(plan.Nets) do
+      if (plan.Nets[r].Via = IpToStr(Ip)) or (plan.Nets[r].Router = IpToStr(Ip)) then
+        Exit(True);
+    if DevRoleType(plan.RoleOf(IpToStr(Ip))) <> '' then
+      Exit(True);
   end;
 
   procedure LinkDev(Parent, Dev: TMapNode);
@@ -734,93 +826,242 @@ begin
           nd.Typ := 'router';
       end;
     end;
-    if Length(Routes) > 0 then
+    plan := NetPlan;
+    rts := EffectiveRoutes(Routes, Devs, plan);
+    if Length(rts) > 0 then
     begin
-      { ---- theo đường đi đã dò (L3) ---- }
+      { ---- theo đường đi đã dò (L3) + thiết lập cấu trúc mạng của người dùng (tnk_netplan) ---- }
       gw := nil;
       edge := nil;
-      for k := 0 to High(Routes) do
-        if Routes[k].Attached and not Routes[k].Vpn and (Routes[k].Gw <> 0) then
+      att := nil;
+      attSeg := nil;
+      inetHops := nil;
+      for k := 0 to High(rts) do
+        if rts[k].Attached then
         begin
-          gw := RouterNode(Routes[k].Gw);
+          nets := TargetNets(rts[k].Dest);
+          if Length(nets) > 0 then
+          begin
+            SetLength(att, Length(att) + 1);
+            att[High(att)] := nets[0];
+          end;
+        end
+        else if rts[k].Dest = 'internet' then   {noi18n}
+          inetHops := rts[k].Hops;
+      SetLength(attSeg, Length(att));
+      for k := 0 to High(attSeg) do
+        attSeg[k] := nil;
+      { gateway máy này đang dùng = hop đầu tiên trên đường ra Internet; không dò được thì gateway của card không phải VPN }
+      for k := 0 to High(inetHops) do
+        if inetHops[k].Ip <> 0 then
+        begin
+          if k = 0 then
+            gw := RouterNode(inetHops[k].Ip);
           Break;
         end;
-      { 1. đường ra Internet: router nội bộ cuối cùng trước địa chỉ công cộng là router biên }
-      for k := 0 to High(Routes) do
-        if Routes[k].Dest = 'internet' then   {noi18n}
-        begin
-          edge := Chain(Routes[k], True);
-          if (gw = nil) and (Length(Routes[k].Hops) > 0) and (Routes[k].Hops[0].Ip <> 0) and not Routes[k].Vpn then
-            gw := RouterNode(Routes[k].Hops[0].Ip);
-          Break;
-        end;
+      if gw = nil then
+        for k := 0 to High(rts) do
+          if rts[k].Attached and not rts[k].Vpn and (rts[k].Gw <> 0) then
+          begin
+            gw := RouterNode(rts[k].Gw);
+            Break;
+          end;
+      { 1. đường ra Internet: router biên do người dùng đặt; không thì router nội bộ (RFC 1918) cuối cùng trên đường đi }
+      eip := 0;
+      if StrToIp(plan.RoleIp('edge'), eip) then   {noi18n}
+      begin
+        edge := RouterNode(eip);
+        if (gw <> nil) and (gw <> edge) and not (StrToIp(gw.Ip, dip) and SameAttached(dip, eip)) then
+          LinkOnce(gw, edge, 'lan', '');
+      end
+      else
+        for k := 0 to High(rts) do
+          if rts[k].Dest = 'internet' then   {noi18n}
+          begin
+            edge := Chain(rts[k], True);
+            Break;
+          end;
       if edge = nil then
         edge := gw;
       if edge <> nil then
       begin
         NeedInet;
-        LinkOnce(edge, inet, 'wan', '');
-        SetNote(edge, _('Router biên – ra Internet (NAT)'));
+        if StrToIp(plan.RoleIp('modem'), dip) and (RouterNode(dip) <> edge) then   {noi18n}
+        begin
+          nd := RouterNode(dip);
+          LinkOnce(edge, nd, 'wan', '');
+          LinkOnce(nd, inet, 'wan', '');
+        end
+        else
+          LinkOnce(edge, inet, 'wan', '');
+        cg := False;
+        for k := 0 to High(inetHops) do
+          if IsCgNatIp(inetHops[k].Ip) then
+            cg := True;
+        if cg then
+          SetNote(edge, _('Router biên – ra Internet qua CGNAT của nhà mạng (IP WAN không phải IP công cộng)'))
+        else
+          SetNote(edge, _('Router biên – ra Internet (NAT)'));
       end;
       if (gw <> nil) and (gw <> edge) then
         SetNote(gw, _('Cổng mặc định (gateway) của máy này'));
-      { 2. từng mạng trong dải quét: router của mạng → nút mạng con → thiết bị }
-      for k := 0 to High(Routes) do
-      begin
-        if Routes[k].Dest = 'internet' then   {noi18n}
-          Continue;
-        nets := TargetNets(Routes[k].Dest);
-        if Length(nets) = 0 then
-          Continue;
-        if Routes[k].Attached then
+      { 2. từng mạng: mạng gắn trực tiếp trước (để mạng ở xa nối được vào cổng nằm trong LAN), rồi mạng ở xa }
+      for pass := 0 to 1 do
+        for k := 0 to High(rts) do
         begin
-          gwn := nil;
-          if Routes[k].Gw <> 0 then
+          if (rts[k].Dest = 'internet') or (rts[k].Attached <> (pass = 0)) then   {noi18n}
+            Continue;
+          nets := TargetNets(rts[k].Dest);
+          if Length(nets) = 0 then
+            Continue;
+          di := plan.NetIndex(rts[k].Dest);
+          kind := '';
+          if (di >= 0) and (plan.Nets[di].Kind <> 'auto') then   {noi18n}
+            kind := plan.Nets[di].Kind;
+          segLk := 'lan';   {noi18n}
+          nd := nil;   // gateway của card mạng khác router chính – thiết bị trong mạng con
+          if rts[k].Attached then
           begin
-            gwn := RouterNode(Routes[k].Gw);
-            if Routes[k].Vpn then
+            gwn := nil;
+            rs := 0;
+            if (di >= 0) and StrToIp(plan.Nets[di].Router, dip) then
+              rs := dip
+            else if (eip <> 0) and (eip >= nets[0].Lo) and (eip <= nets[0].Hi) then
+              rs := eip
+            else
+              rs := RouterOfNet(nets[0]);
+            if rs = 0 then
+              rs := rts[k].Gw;
+            if rs <> 0 then
+              gwn := RouterNode(rs);
+            if (rts[k].Gw <> 0) and (rts[k].Gw <> rs) then
+            begin
+              nd := RouterNode(rts[k].Gw);
+              if rts[k].Vpn then
+                SetNote(nd, _('Cổng VPN – máy này kết nối VPN tới đây'))
+              else if (gw <> nil) and (nd = gw) then
+                SetNote(nd, _('Cổng mặc định của máy này – chuyển tiếp sang router chính của mạng'))
+              else
+                SetNote(nd, _('Gateway của card mạng khác (VPN / mạng phụ) – không phải router chính'));
+            end;
+            if rts[k].Vpn and (rts[k].Gw <> 0) then
             begin
               NeedInet;
-              LinkOnce(inet, gwn, 'vpn', _('VPN (máy này)'));
-              SetNote(gwn, _('Cổng VPN – máy này kết nối VPN tới đây'));
+              LinkOnce(inet, RouterNode(rts[k].Gw), 'vpn', _('VPN (máy này)'));
+              SetNote(RouterNode(rts[k].Gw), _('Cổng VPN – máy này kết nối VPN tới đây'));
             end;
+          end
+          else
+          begin
+            { mạng ở xa: "Đi qua" (cổng trong LAN, VD router VPN site-to-site) → "Router" của mạng → mạng con }
+            vN := nil;
+            rN := nil;
+            if (di >= 0) and StrToIp(plan.Nets[di].Via, dip) then
+            begin
+              vN := RouterNode(dip);
+              pN := nil;
+              for i := 0 to High(att) do
+                if (dip >= att[i].Lo) and (dip <= att[i].Hi) then
+                  pN := attSeg[i];
+              if pN = nil then
+                if gw <> nil then
+                  pN := gw
+                else
+                  pN := edge;
+              if pN <> vN then
+                LinkOnce(pN, vN, 'lan', '');
+            end;
+            if (di >= 0) and StrToIp(plan.Nets[di].Router, dip) then
+              rN := RouterNode(dip);
+            if kind = 'vpnsite' then   {noi18n}
+              lk := 'vpn'   {noi18n}
+            else
+              lk := 'lan';   {noi18n}
+            if (vN = nil) and (rN = nil) then
+            begin
+              gwn := Chain(rts[k], False);
+              if kind = 'vpnsite' then   {noi18n}
+                segLk := 'vpn';   {noi18n}
+            end
+            else if vN <> nil then
+            begin
+              gwn := vN;
+              if rN <> nil then
+              begin
+                LinkOnce(vN, rN, lk, IfThen(lk = 'vpn', _('VPN site-to-site'), ''));   {noi18n}
+                gwn := rN;
+              end
+              else
+                segLk := lk;
+            end
+            else
+            begin
+              gwn := Chain(rts[k], False);
+              if gwn = nil then
+                if gw <> nil then
+                  gwn := gw
+                else
+                  gwn := edge;
+              if gwn <> rN then
+                LinkOnce(gwn, rN, lk, IfThen(lk = 'vpn', _('VPN site-to-site'), ''));   {noi18n}
+              gwn := rN;
+            end;
+            if gwn = nil then
+              if gw <> nil then
+                gwn := gw
+              else
+                gwn := edge;
+            if (kind = 'vpnsite') and (vN <> nil) then   {noi18n}
+              SetNote(vN, _('Cổng VPN – nối chi nhánh / người dùng từ xa'))
+            else if (kind = 'vpnsite') and (gwn <> nil) then   {noi18n}
+              SetNote(gwn, _('Cổng VPN – nối chi nhánh / người dùng từ xa'));
           end;
-        end
-        else
-          gwn := Chain(Routes[k], False);
-        key := 'net:' + Routes[k].Dest;   {noi18n}
-        seg := FindKey(key);
-        if seg = nil then
-        begin
-          if Routes[k].Vpn then
-            seg := AddNode('subnet', _('Mạng qua VPN'), -1, -1)
-          else if Routes[k].Attached then
-            seg := AddNode('subnet', _('Mạng nội bộ'), -1, -1)
-          else
-            seg := AddNode('subnet', _('Mạng ở xa'), -1, -1);
-          seg.Key := key;
-          seg.Ip := Routes[k].Dest;
-          if Routes[k].Vpn then
-            seg.Note := _('Mạng máy này vào qua card VPN')
-          else if Routes[k].Attached then
-            seg.Note := _('Mạng gắn trực tiếp vào máy này')
-          else
-            seg.Note := _('Mạng ở xa – đi qua router');
-          Inc(Result);
+          key := 'net:' + rts[k].Dest;   {noi18n}
+          seg := FindKey(key);
+          if (seg = nil) or Rebuild and IsAutoSegLabel(seg.Lbl) then
+          begin
+            if seg = nil then
+            begin
+              seg := AddNode('subnet', '', -1, -1);   {noi18n}
+              seg.Key := key;
+              Inc(Result);
+            end;
+            if (di >= 0) and (plan.Nets[di].Name <> '') then
+              seg.Lbl := plan.Nets[di].Name
+            else
+              seg.Lbl := SegLabel(kind, rts[k].Attached, rts[k].Vpn);
+            seg.Ip := rts[k].Dest;
+            if (di >= 0) and (plan.Nets[di].Note <> '') then
+              seg.Note := plan.Nets[di].Note
+            else if kind <> '' then
+              seg.Note := NetKindName(kind)
+            else if rts[k].Vpn then
+              seg.Note := _('Mạng máy này vào qua card VPN')
+            else if rts[k].Attached then
+              seg.Note := _('Mạng gắn trực tiếp vào máy này')
+            else
+              seg.Note := _('Mạng ở xa – đi qua router');
+          end;
+          seg.State := 1;
+          if rts[k].Attached then
+            for i := 0 to High(att) do
+              if (att[i].Lo = nets[0].Lo) and (att[i].Hi = nets[0].Hi) then
+                attSeg[i] := seg;
+          LinkOnce(gwn, seg, segLk, '');
+          if nd <> nil then
+            LinkOnce(seg, nd, 'lan', '');
+          for j := 0 to Count - 1 do
+          begin
+            nd := Nodes[j];
+            if (nd = gwn) or (nd = seg) or (nd.State <> 1) or not StrToIp(nd.Ip, dip) or (dip < nets[0].Lo) or
+              (dip > nets[0].Hi) then
+              Continue;
+            { thiết bị chưa nối; router dò được / cổng khai báo nằm trong mạng này (cổng VPN, gateway phụ) cũng là thành viên }
+            if (Degree(nd.Id) = 0) or IsRouterHop(dip) and (LinkIndex(seg.Id, nd.Id) < 0) and
+              ((nd.Key = '') or (Copy(nd.Key, 1, 4) <> 'net:')) then
+              LinkDev(seg, nd);
+          end;
         end;
-        seg.State := 1;
-        LinkOnce(gwn, seg, 'lan', '');
-        for j := 0 to seen.Count - 1 do
-        begin
-          nd := Find(seen[j]);
-          if (nd = nil) or (nd = gwn) or not StrToIp(nd.Ip, dip) or (dip < nets[0].Lo) or (dip > nets[0].Hi) then
-            Continue;
-          if IsRouterHop(dip) and (Degree(nd.Id) > 0) then
-            Continue;
-          if Degree(nd.Id) = 0 then
-            LinkDev(seg, nd);
-        end;
-      end;
       if gw = nil then
         gw := edge;
       for i := 0 to Count - 1 do
@@ -842,6 +1083,16 @@ begin
       if (inet <> nil) and (gw <> nil) and (Degree(inet.Id) = 0) then
         AddLink(inet.Id, gw.Id, 'wan');
     end;
+    { vai trò người dùng đặt cho thiết bị (router biên, tường lửa, cổng VPN…) – loại nút & ghi chú }
+    for i := 0 to Count - 1 do
+      if (Nodes[i].State = 1) and (plan.RoleOf(Nodes[i].Ip) <> '') then
+      begin
+        if DevRoleType(plan.RoleOf(Nodes[i].Ip)) <> '' then
+          Nodes[i].Typ := DevRoleType(plan.RoleOf(Nodes[i].Ip));
+        if (DevRoleNote(plan.RoleOf(Nodes[i].Ip)) <> '') and ((Nodes[i].Note = '') or
+          (Copy(Nodes[i].Key, 1, 3) = 'rt:') or Rebuild and (Pos(_('bạn đã đặt'), Nodes[i].Note) > 0)) then
+          Nodes[i].Note := DevRoleNote(plan.RoleOf(Nodes[i].Ip));
+      end;
     { máy chủ DNS không có trong lần quét: ngoài Internet (8.8.8.8…) → nút đám mây nối Internet;
       nội bộ mạng khác (máy chủ miền ở VLAN khác…) → nút máy chủ nối router }
     for j := 0 to High(Dns) do

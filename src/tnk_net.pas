@@ -25,6 +25,7 @@ type
     Desc: string;        // mô tả (Windows)
     Ip, Mask, Gateway: TIPv4;
     Mac: string;         // AA:BB:CC:DD:EE:FF
+    Tunnel: Boolean;     // loại card là đường hầm / PPP (Windows: IF_TYPE_PPP 23, IF_TYPE_TUNNEL 131)
   end;
   TNetIfaceArray = array of TNetIface;
 
@@ -431,7 +432,9 @@ var
   t, nm: string;
   k: Integer;
 begin
-  Result := False;
+  Result := I.Tunnel;
+  if Result then
+    Exit;
   t := LowerCase(I.Desc + ' ' + I.Name);
   nm := LowerCase(I.Name);
   for k := 0 to High(KEYS) do
@@ -737,6 +740,7 @@ begin
       it.Desc := string(PAnsiChar(@p^.Description[0]));
       it.Mac := MacFromBytes(@p^.Address[0], p^.AddressLength);
       it.Gateway := gw;
+      it.Tunnel := (p^.Type_ = 23) or (p^.Type_ = 131);
       if StrToIp(string(PAnsiChar(@a^.IpAddress[0])), it.Ip) and (it.Ip <> 0) and
         StrToIp(string(PAnsiChar(@a^.IpMask[0])), it.Mask) then
       begin

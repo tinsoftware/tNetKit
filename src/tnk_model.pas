@@ -1014,6 +1014,8 @@ begin
       o.Add('attached', True);
     if Routes[i].Vpn then
       o.Add('vpn', True);
+    if Routes[i].Info then
+      o.Add('info', True);
     hops := TJSONArray.Create;
     for k := 0 to High(Routes[i].Hops) do
     begin
@@ -1050,6 +1052,7 @@ begin
     StrToIp(o.Get('gw', ''), Result[n].Gw);
     Result[n].Attached := o.Get('attached', False);
     Result[n].Vpn := o.Get('vpn', False);
+    Result[n].Info := o.Get('info', False);
     if o.Find('hops') is TJSONArray then
     begin
       hops := TJSONArray(o.Find('hops'));

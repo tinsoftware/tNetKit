@@ -316,6 +316,9 @@ Thẻ **Sơ đồ mạng** vẽ mạng của bạn thành sơ đồ thiết bị
   - **Router biên** (ghi chú *ra Internet (NAT)*) là router nội bộ cuối cùng trước địa chỉ công cộng – không nhất thiết là
     gateway của máy bạn. VD máy ở chi nhánh có gateway là router VPN (DrayTek…), Internet đi về trụ sở: sơ đồ vẽ
     *gateway → (VPN) → router trụ sở → Internet*, không vẽ gateway nối thẳng Internet.
+  - **Router chính của mạng** là router mà đường ra Internet thật sự đi qua (hop cuối cùng còn trong mạng đó), không phải
+    gateway ghi trên card mạng. Máy có thêm card VPN được cấp IP cùng dải (gateway là cổng VPN, VD DrayTek) thì cổng VPN đó
+    vẽ là **thiết bị trong mạng con** với ghi chú *Gateway của card mạng khác (VPN / mạng phụ)*, không thay router chính.
   - **Mạng con (subnet):** mỗi mạng trong dải quét là một nút ghi dải CIDR (*Mạng nội bộ* · *Mạng ở xa* · *Mạng qua VPN*), nối
     vào router của mạng đó; thiết bị nối vào nút mạng con của mình.
   - **Dây VPN (nét chấm, xanh lá):** card VPN của máy này (PPP, L2TP, SSTP, OpenVPN, WireGuard, FortiClient, DrayTek Smart VPN…)
@@ -326,6 +329,34 @@ Thẻ **Sơ đồ mạng** vẽ mạng của bạn thành sơ đồ thiết bị
 - **Vẽ lại theo cấu trúc mạng** (nút biểu tượng đường đi cạnh *Cập nhật từ lần quét*): xoá dây giữa các thiết bị quét được rồi nối
   và xếp lại theo đường đi đã dò – dùng khi sơ đồ cũ vẽ sai (VD gateway VPN nối thẳng Internet). Tên, ghi chú, nút / dây bạn tự
   thêm vẫn giữ; **Ctrl+Z** để hoàn tác.
+- **Cấu trúc mạng** (nút biểu tượng mạng trên thanh công cụ): tNetKit **nhận dạng tình huống** theo chuẩn chung từ bằng chứng
+  lúc quét (bảng định tuyến của card, đường ra Internet, đường tới từng mạng, card VPN / card thứ hai) – mỗi tình huống kèm
+  **bằng chứng** và **cách thiết lập**:
+
+  | Tình huống | Nhận ra khi |
+  |---|---|
+  | Một router | đường ra Internet chỉ có 1 router nội bộ (gateway = router biên) |
+  | Nhiều tầng router (NAT kép / router lõi / L3 switch) | có từ 2 router RFC 1918 khác mạng trước IP công cộng |
+  | CGNAT của nhà mạng | có hop 100.64.0.0/10 trên đường ra Internet |
+  | VPN toàn phần / VPN tách luồng | hop đầu ra Internet là cổng card VPN / chỉ một số mạng đi qua card VPN |
+  | Cổng VPN / router phụ trong LAN | đường tới mạng khác đi qua một thiết bị trong LAN không phải router chính (VD DrayTek VPN site-to-site) |
+  | Gateway card không phải router chính | gateway ghi trên card khác hop cuối trong mạng trên đường ra Internet |
+  | Máy nhiều card có gateway | LAN + Wi-Fi, hai đường Internet (Windows chọn theo metric) |
+  | Nhiều mạng con / VLAN · Mạng ở xa qua VPN / WAN | mạng trong dải quét đi qua router · độ trễ nhảy ≥ 8 ms giữa 2 router |
+  | Hop ẩn · Chưa dò được đường | router không trả lời traceroute · không có kết quả dò đường |
+
+  **Thiết lập** (ưu tiên hơn tự nhận, lưu ở `networks.json` trong thư mục dữ liệu):
+  - **Từng mạng** (CIDR): *Tên* (VD Trụ sở), *Loại* – LAN · VLAN / mạng con cùng nơi · Mạng ở xa · Mạng khách · DMZ · Mạng máy chủ ·
+    Mạng quản trị · Chi nhánh qua VPN site-to-site · Mạng qua VPN của máy này · Bỏ qua (không vẽ); *Router* (cổng L3 của mạng – nút
+    mạng con nối vào đây); *Đi qua* (thiết bị trung gian để tới mạng ở xa, VD router VPN trong LAN). Khai báo được cả mạng không dò
+    được đường (mạng chặn traceroute) – sơ đồ vẫn vẽ đúng.
+  - **Vai trò thiết bị** (theo IP – đặt ở đây hoặc khi sửa thiết bị trên sơ đồ, ô *Vai trò*): Router biên · Modem / router nhà mạng
+    (NAT kép) · Router nội bộ · Switch tầng 3 · Tường lửa · Cổng VPN · Không phải router.
+  - Ví dụ chi nhánh có router chính 192.168.1.1 và router DrayTek 192.168.1.254 nối VPN về trụ sở 10.20.0.0/24: đặt 192.168.1.254
+    vai trò *Cổng VPN*, khai báo mạng 10.20.0.0/24 loại *Chi nhánh qua VPN site-to-site*, *Đi qua* = 192.168.1.254 → sơ đồ:
+    Internet → 192.168.1.1 → mạng nội bộ → 192.168.1.254 ⇢ (VPN) → router trụ sở → 10.20.0.0/24.
+  - **LƯU & VẼ LẠI** lưu thiết lập rồi vẽ lại sơ đồ (Ctrl+Z để hoàn tác). Dòng lệnh: `--net-structure [--json]`; trợ lý AI:
+    công cụ MCP `net_structure`.
 - **Cập nhật từ lần quét:** đưa thiết bị của lần quét gần nhất vào sơ đồ. Thiết bị mới được nối vào mạng con của nó (không có
   đường đi thì nối vào router; điện thoại nối qua Wi-Fi) và tự xếp chỗ; thiết bị đã có giữ nguyên vị trí và dây bạn đã nối. Tích **Tự cập nhật khi quét** để mỗi lần quét xong
   (kể cả lịch quét) sơ đồ tự cập nhật. Thiết bị không thấy trong lần quét gần nhất hiện nền hồng, chấm trạng thái xám.
