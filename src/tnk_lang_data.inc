@@ -3,7 +3,7 @@
 const
   EMB_LANGS = 'en';
 
-  EMB_EN: array[0..4139] of string = (
+  EMB_EN: array[0..4143] of string = (
     '  (portable – cạnh file exe)',
     '  (portable – next to the exe)',
     ' (+%d mục)',
@@ -86,6 +86,8 @@ const
     '%d devices · %d connections · drag to move (Shift: no grid snap) · scroll to zoom · double-click the background to add · right-click to edit / connect / delete',
     '%d thiết bị đang bật',
     '%d devices online',
+    '%d thiết bị đang bật · %d mạng',
+    '%d devices online · %d networks',
     '%d thiết bị đang bật.',
     '%d devices online.',
     '%d thư mục chia sẻ.',
@@ -2058,6 +2060,8 @@ const
     'Description',
     'Mô tả (sysDescr)',
     'Description (sysDescr)',
+    'Mạng',
+    'Network',
     'Mạng "%s" đang để hồ sơ Công cộng (Public).',
     'Network "%s" uses the Public profile.',
     'Mạng /24 của từng card',

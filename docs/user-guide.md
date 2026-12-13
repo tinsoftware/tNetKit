@@ -70,7 +70,9 @@ Shortcuts: **F5** scan · **Esc** stop · **Ctrl+F** filter · **F2** name a dev
    virtual / VPN adapters* · *@local* · each adapter on its own. Virtual / VPN adapters without a gateway (VMware, VirtualBox,
    Hyper-V, Docker, WSL, WireGuard, TAP…) are **not** scanned by default: they are virtual networks inside the computer and
    rarely hold real devices. The **/24** button turns each range into the /24 network containing it (`10.0.19.7` →
-   `10.0.19.0/24`); with an empty box it uses the /24 of each adapter.
+   `10.0.19.0/24`); with an empty box it uses the /24 of each adapter. When two or more ranges are scanned the results are
+   **grouped by network** (a heading row `10.0.19.0/24 · 12 devices online`) with an extra **Network** column; type a network in
+   the filter box to see only that one.
 
    > 💡 **Terminology:** "class C" comes from classful A / B / C addressing, retired in 1993 (CIDR). The correct term today is a
    > **/24 network** (mask `255.255.255.0`, 254 usable addresses). For networks with a larger mask (e.g. /16 = 65,534 addresses)

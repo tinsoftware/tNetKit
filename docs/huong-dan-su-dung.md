@@ -72,7 +72,8 @@ Phím tắt: **F5** quét · **Esc** dừng · **Ctrl+F** lọc · **F2** đặt
    đang dùng: *Tất cả mạng của máy này* (điền mọi mạng, cách dấu phẩy) · *Thêm cả card ảo / VPN* · *@local* · từng card riêng.
    Card ảo / VPN không có gateway (VMware, VirtualBox, Hyper-V, Docker, WSL, WireGuard, TAP…) mặc định **không** quét: đó là
    mạng ảo nằm trong máy, thường không có thiết bị thật. Nút **/24** đổi từng dải về mạng /24 chứa nó (`10.0.19.7` →
-   `10.0.19.0/24`); ô trống thì lấy /24 của từng card.
+   `10.0.19.0/24`); ô trống thì lấy /24 của từng card. Quét từ 2 dải trở lên thì bảng kết quả **nhóm theo từng mạng** (dòng
+   tiêu đề `10.0.19.0/24 · 12 thiết bị đang bật`) và hiện thêm cột **Mạng**; gõ tên mạng vào ô lọc để chỉ xem một mạng.
 
    > 💡 **Thuật ngữ:** "lớp C" (class C) là cách chia mạng theo lớp A / B / C đã bỏ từ 1993 (CIDR). Nay gọi đúng là **mạng /24**
    > (mặt nạ `255.255.255.0`, 254 địa chỉ dùng được). Mạng có mặt nạ lớn hơn (VD /16 = 65.534 địa chỉ) tNetKit thu về /24 quanh

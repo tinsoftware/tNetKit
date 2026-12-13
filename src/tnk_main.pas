@@ -283,7 +283,7 @@ var
 implementation
 
 const
-  COL_IP = 1; COL_NAME = 2; COL_HOST = 3; COL_MAC = 4; COL_VENDOR = 5; COL_KIND = 6; COL_PORTS = 7; COL_RTT = 8;
+  COL_IP = 1; COL_NAME = 2; COL_HOST = 3; COL_MAC = 4; COL_VENDOR = 5; COL_KIND = 6; COL_PORTS = 7; COL_RTT = 8; COL_NET = 9;
 
 { dung lượng dễ đọc: 512 B · 3,4 MB }
 function FmtBytes(N: Int64): string;
@@ -785,7 +785,7 @@ begin
   SpNetSum.Align := alRight;
   SpNetSum.Visible := False;
   LvScan := MkList(TsScan, ['', _('Địa chỉ IP'), _('Tên'), _('Tên máy'), 'MAC', _('Nhà sản xuất'), _('Loại thiết bị'),
-    _('Cổng mở'), _('Độ trễ')], [30, 120, 150, 150, 140, 170, 130, 190, 70]);
+    _('Cổng mở'), _('Độ trễ'), _('Mạng')], [30, 120, 150, 150, 140, 170, 130, 190, 70, 0]);
   LvScan.SmallImages := KindImages;
   LvScan.OnDblClick := @ScanDblClick;
   LvScan.OnCustomDrawSubItem := @ScanCustomDraw;
@@ -1684,67 +1684,146 @@ begin
   Result := False;
 end;
 
+{ bảng kết quả; quét nhiều dải → nhóm theo từng mạng (dòng tiêu đề "10.0.19.0/24 · n thiết bị") + cột Mạng }
 procedure TMainForm.RefreshScanList;
 var
-  i, topIdx: Integer;
+  i, g, topIdx, n: Integer;
   d: TDevice;
   it: TListItem;
-  k: TKnown;
-  f, nm, selIp: string;
+  f, selIp: string;
   shown: Integer;
+  nets: TTargetNets;
+  multi: Boolean;
+  rows: TList;
+
+  function NetName(D: TDevice): string;
+  var
+    k: Integer;
+  begin
+    k := NetIndexOf(nets, D.Ip);
+    if k >= 0 then
+      Result := nets[k].Name
+    else
+      Result := _('Khác');
+  end;
+
+  function Match(D: TDevice): Boolean;
+  var
+    k: TKnown;
+    nm: string;
+  begin
+    k := Store.FindKnown(DevKey(D));
+    nm := '';
+    if k <> nil then
+      nm := k.Name;
+    Result := FilterMatch(f, [D.IpText, nm, D.DisplayName, D.HostName, D.Mac, D.Vendor, KindName(D.Kind),
+      D.PortsText(9999), IfThen(multi, NetName(D), '')]);
+  end;
+
+  procedure AddDev(D: TDevice);
+  var
+    k: TKnown;
+    nm: string;
+    li: TListItem;
+  begin
+    k := Store.FindKnown(DevKey(D));
+    nm := '';
+    if k <> nil then
+      nm := k.Name;
+    li := LvScan.Items.Add;
+    li.Caption := '';
+    li.ImageIndex := Ord(D.Kind);
+    li.Data := D;
+    li.SubItems.Add(D.IpText);
+    if D.IsSelf then
+      li.SubItems.Add(IfThen(nm <> '', nm + ' · ', '') + _('máy này'))
+    else if D.IsGateway and (nm = '') then
+      li.SubItems.Add(_('Cổng mặc định (gateway)'))
+    else
+      li.SubItems.Add(nm);
+    li.SubItems.Add(D.DisplayName);
+    li.SubItems.Add(D.Mac);
+    li.SubItems.Add(D.Vendor);
+    li.SubItems.Add(KindName(D.Kind));
+    if D.PortsScanned or (Length(D.Ports) > 0) then
+      li.SubItems.Add(IfThen(Length(D.Ports) = 0, '–', D.PortsText(10)))
+    else
+      li.SubItems.Add('');
+    li.SubItems.Add(IfThen(D.RttMs >= 0, IntToStr(D.RttMs) + ' ms', ''));
+    li.SubItems.Add(IfThen(multi, NetName(D), ''));
+    if D.IpText = selIp then
+      li.Selected := True;
+    Inc(shown);
+  end;
+
+  procedure AddHeader(const Net: string; Cnt: Integer);
+  var
+    li: TListItem;
+    c: Integer;
+  begin
+    li := LvScan.Items.Add;
+    li.Caption := '';
+    li.ImageIndex := -1;
+    li.Data := nil;
+    li.SubItems.Add(Net);
+    li.SubItems.Add(Format(_('%d thiết bị đang bật'), [Cnt]));
+    for c := 3 to COL_NET do
+      li.SubItems.Add('');
+  end;
+
 begin
   f := LowerCase(Trim(EFilter.Text));
   selIp := '';
-  if LvScan.Selected <> nil then
+  if (LvScan.Selected <> nil) and (LvScan.Selected.Data <> nil) then
     selIp := LvScan.Selected.SubItems[0];
   topIdx := 0;
   if LvScan.TopItem <> nil then
     topIdx := LvScan.TopItem.Index;
   shown := 0;
+  nets := TargetNets(FScanTarget);
+  multi := Length(nets) > 1;
+  if multi <> (LvScan.Columns[COL_NET].Width > 0) then
+    LvScan.Columns[COL_NET].Width := IfThen(multi, S(130), 0);
+  rows := TList.Create;
   LvScan.Items.BeginUpdate;
   try
     LvScan.Items.Clear;
-    for i := 0 to High(FDevs) do
+    if not multi then
     begin
-      d := FDevs[i];
-      k := Store.FindKnown(DevKey(d));
-      nm := '';
-      if k <> nil then
-        nm := k.Name;
-      if not FilterMatch(f, [d.IpText, nm, d.DisplayName, d.HostName, d.Mac, d.Vendor, KindName(d.Kind),
-        d.PortsText(9999)]) then
-        Continue;
-      it := LvScan.Items.Add;
-      it.Caption := '';
-      it.ImageIndex := Ord(d.Kind);
-      it.Data := d;
-      it.SubItems.Add(d.IpText);
-      if d.IsSelf then
-        it.SubItems.Add(IfThen(nm <> '', nm + ' · ', '') + _('máy này'))
-      else if d.IsGateway and (nm = '') then
-        it.SubItems.Add(_('Cổng mặc định (gateway)'))
-      else
-        it.SubItems.Add(nm);
-      it.SubItems.Add(d.DisplayName);
-      it.SubItems.Add(d.Mac);
-      it.SubItems.Add(d.Vendor);
-      it.SubItems.Add(KindName(d.Kind));
-      if d.PortsScanned or (Length(d.Ports) > 0) then
-        it.SubItems.Add(IfThen(Length(d.Ports) = 0, '–', d.PortsText(10)))
-      else
-        it.SubItems.Add('');
-      it.SubItems.Add(IfThen(d.RttMs >= 0, IntToStr(d.RttMs) + ' ms', ''));
-      if d.IpText = selIp then
-        it.Selected := True;
-      Inc(shown);
-    end;
+      for i := 0 to High(FDevs) do
+        if Match(FDevs[i]) then
+          AddDev(FDevs[i]);
+    end
+    else
+      for g := 0 to Length(nets) do   // nhóm cuối (g = Length) = thiết bị ngoài các dải (tên máy…)
+      begin
+        rows.Clear;
+        for i := 0 to High(FDevs) do
+        begin
+          d := FDevs[i];
+          n := NetIndexOf(nets, d.Ip);
+          if ((n = g) or (n < 0) and (g = Length(nets))) and Match(d) then
+            rows.Add(d);
+        end;
+        if rows.Count = 0 then
+          Continue;
+        if g < Length(nets) then
+          AddHeader(nets[g].Name, rows.Count)
+        else
+          AddHeader(_('Khác'), rows.Count);
+        for i := 0 to rows.Count - 1 do
+          AddDev(TDevice(rows[i]));
+      end;
   finally
     LvScan.Items.EndUpdate;
+    rows.Free;
   end;
   if (topIdx > 0) and (topIdx < LvScan.Items.Count) then
     LvScan.Items[Min(LvScan.Items.Count - 1, topIdx + LvScan.VisibleRowCount - 1)].MakeVisible(False);
   if f <> '' then
     LblCount.Caption := Format(_('%d / %d thiết bị'), [shown, Length(FDevs)])
+  else if multi then
+    LblCount.Caption := Format(_('%d thiết bị đang bật · %d mạng'), [Length(FDevs), Length(nets)])
   else
     LblCount.Caption := Format(_('%d thiết bị đang bật'), [Length(FDevs)]);
 end;
@@ -1760,7 +1839,12 @@ begin
   Sender.Canvas.Font.Style := [];
   Sender.Canvas.Font.Color := ClrText;
   if d = nil then
+  begin
+    // dòng tiêu đề nhóm mạng
+    Sender.Canvas.Font.Style := [fsBold];
+    Sender.Canvas.Font.Color := IfThen(SubItem = COL_IP, ClrPrimary, ClrMuted);
     Exit;
+  end;
   case SubItem of
     COL_IP:
       begin

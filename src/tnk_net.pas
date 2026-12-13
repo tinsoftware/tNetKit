@@ -13,6 +13,12 @@ uses
 type
   TIPv4 = LongWord;
   TIpArray = array of TIPv4;
+  { một mạng / dải trong ô Dải quét – để nhóm kết quả khi quét nhiều dải }
+  TTargetNet = record
+    Name: string;      // "10.0.19.0/24", "192.168.5.10-50", "10.0.0.5"
+    Lo, Hi: TIPv4;
+  end;
+  TTargetNets = array of TTargetNet;
 
   TNetIface = record
     Name: string;        // tên card (eth0, Ethernet, Wi-Fi…)
@@ -63,6 +69,10 @@ function ToSlash24(const Spec: string): string;
 { thay từ khoá "@local" (mạng của máy này) / "@local24" (/24 của từng card) bằng danh sách dải – dùng được trong
   lịch quét & dòng lệnh, đổi mạng (DHCP, Wi-Fi khác) vẫn quét đúng }
 function ExpandLocalTargets(const Spec: string): string;
+{ các mạng / dải trong dải quét (đã mở @local; tên máy bỏ qua – không tra DNS), không trùng tên }
+function TargetNets(const Spec: string): TTargetNets;
+{ mạng đầu tiên chứa Ip; -1 nếu không thuộc mạng nào }
+function NetIndexOf(const Nets: TTargetNets; Ip: TIPv4): Integer;
 { tra tên → IPv4 (DNS / hosts); False nếu không ra }
 function ResolveHost(const Host: string; out A: TIPv4): Boolean;
 { chuẩn hóa MAC về AA:BB:CC:DD:EE:FF; '' nếu không hợp lệ / toàn 0 }
@@ -505,6 +515,75 @@ begin
   finally
     sl.Free;
   end;
+end;
+
+function TargetNets(const Spec: string): TTargetNets;
+var
+  parts: TStringArray;
+  t, nm: string;
+  i, j, k, pre, v: Integer;
+  ia, ib, m: TIPv4;
+  ok, dup: Boolean;
+begin
+  Result := nil;
+  parts := SplitTargets(ExpandLocalTargets(Spec));
+  for i := 0 to High(parts) do
+  begin
+    t := Trim(parts[i]);
+    ok := False;
+    nm := t;
+    k := Pos('/', t);
+    if k > 0 then
+    begin
+      if StrToIp(Copy(t, 1, k - 1), ia) and TryStrToInt(Copy(t, k + 1, 3), pre) and (pre >= 0) and (pre <= 32) then
+      begin
+        m := PrefixToMask(pre);
+        ia := ia and m;
+        ib := ia or not m;
+        nm := IpToStr(ia) + '/' + IntToStr(pre);
+        ok := True;
+      end;
+    end
+    else if Pos('-', t) > 0 then
+    begin
+      k := Pos('-', t);
+      if StrToIp(Copy(t, 1, k - 1), ia) then
+        if StrToIp(Copy(t, k + 1, MaxInt), ib) then
+          ok := ib >= ia
+        else if TryStrToInt(Copy(t, k + 1, 3), v) and (v >= 0) and (v <= 255) then
+        begin
+          ib := (ia and $FFFFFF00) or TIPv4(v);
+          ok := ib >= ia;
+        end;
+    end
+    else if StrToIp(t, ia) then
+    begin
+      ib := ia;
+      ok := True;
+    end;
+    if not ok then
+      Continue;
+    dup := False;
+    for j := 0 to High(Result) do
+      if Result[j].Name = nm then
+        dup := True;
+    if dup then
+      Continue;
+    SetLength(Result, Length(Result) + 1);
+    Result[High(Result)].Name := nm;
+    Result[High(Result)].Lo := ia;
+    Result[High(Result)].Hi := ib;
+  end;
+end;
+
+function NetIndexOf(const Nets: TTargetNets; Ip: TIPv4): Integer;
+var
+  i: Integer;
+begin
+  for i := 0 to High(Nets) do
+    if (Ip >= Nets[i].Lo) and (Ip <= Nets[i].Hi) then
+      Exit(i);
+  Result := -1;
 end;
 
 function ExpandLocalTargets(const Spec: string): string;
