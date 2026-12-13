@@ -93,23 +93,8 @@ Nút / menu **vẫn hiện** (đừng ẩn – người dùng không biết có 
 - **Chọn đường dẫn…**: hộp chọn exe (đúng tên exe của app kia) → lưu `ManualPath`.
 - **Mở trang tải**: trang giới thiệu app (`Page`).
 - Máy không có Internet: app gửi vẫn nên có đường thay thế (VD tNetKit › *Xuất chia sẻ cho tFolderAudit* ra CSV → tFA `--import-sources`).
-
-### 6b. Cài đặt › Ứng dụng liên kết – **giống nhau ở mọi app**
-
-Trang **bắt buộc** trong Cài đặt của mỗi app tKit, cùng bố cục, chữ, biểu tượng – người dùng chuyển app không phải học lại:
-
-| Thành phần | Quy định |
-|---|---|
-| Trang | tên `Ứng dụng liên kết`, biểu tượng Lucide `link`; đặt sau các trang tính năng, trước trang cập nhật / bản quyền (nếu có) |
-| Đầu trang | tiêu đề mục `Ứng dụng tinsoftware trên máy này` + ghi chú chung **nguyên văn**: `Các app máy tính của tinsoftware tự tìm thấy nhau trên máy này (mỗi app tự ghi danh khi mở – không cần quyền quản trị) để gửi việc qua lại.` + ghi chú riêng app: `VD <việc gửi sang app khác>. Chưa có app thì cài tự động từ trang phát hành chính thức (kiểm tra SHA-256).` |
-| Mỗi app khác (thứ tự `KIT_APPS`, bỏ chính mình) | tiêu đề mục = `Name` · 1 dòng trạng thái chữ mờ = `KitStatusText(key)` (`Phiên bản x · <đường dẫn>` hoặc `Chưa có trên máy này.`) · hàng 4 nút cách nhau `S(10)` |
-| 4 nút | **Mở** (`bkPrimary`, `play`) → `KitOpenApp(key, [], '')` · **Cài / cài lại…** (`file-down`) → `KitInstallDialog(key, '', f)` · **Chọn đường dẫn…** (`folder-open`) → `KitChooseExe` · **Giới thiệu** (`info`) → mở `Page` |
-| Mã | `Tag = chỉ số KIT_APPS × 10 + thao tác (0–3)`, một hàm xử lý chung; sau mỗi thao tác **và mỗi lần mở trang** cập nhật lại dòng trạng thái |
-| Thử | mở thẳng trang để chụp ảnh (1400×1000 & 1280×620): tFolderAudit `TFA_DEMO=settingslink` · tNetKit `TNK_TAB=8 TNK_SETPAGE=5` · tVideoAuto `TVA_SETPAGE=7` |
-
-Chữ trong bảng trên là chữ chung – dùng đúng nguyên văn để bản dịch tiếng Anh giống nhau ở mọi app
-(`Linked apps` · `tinsoftware apps on this computer` · `Open` · `Install / reinstall…` · `Choose path…` · `About` · `Not installed on this computer.`).
-Bản dịch tiếng Anh mọi chuỗi của `tkit_link.pas` và phần giao diện (`*_kitlink.pas`): chép theo `lang/en.po` của **tFolderAudit** (bản gốc).
+- Cài Settings mỗi app: trang **Cài đặt › Ứng dụng liên kết** liệt kê app khác: trạng thái (phiên bản · đường dẫn / *Chưa có trên máy
+  này.*) + nút **Mở · Cài / cài lại… · Chọn đường dẫn… · Giới thiệu**.
 
 ## 7. Dùng unit `tkit_link.pas`
 
@@ -141,6 +126,5 @@ else
 - [ ] Thư mục bên cạnh chứa exe app kia → `--find-app <key>` báo `source=sibling`; xoá đi → báo chưa có (mã thoát 1).
 - [ ] Nút gọi app kia khi chưa cài → hộp thoại 4 nút; *Chọn đường dẫn…* lưu được; *Tải & cài tự động* kiểm SHA-256 (thử trên Windows).
 - [ ] App kia bản cũ (không `Caps`) → chỉ mở thường, không truyền tham số lạ.
-- [ ] Cài đặt › Ứng dụng liên kết đúng mục 6b (so ảnh chụp với app khác).
 - [ ] Biên dịch chéo Windows (unit dùng `Registry` / `ShellApi` – chỉ có trên Windows).
 - [ ] Đổi hợp đồng tham số → sửa bảng mục 5 ở **bản gốc** rồi chép skill + unit sang các app.

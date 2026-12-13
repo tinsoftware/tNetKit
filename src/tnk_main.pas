@@ -131,8 +131,7 @@ type
     SetNav: TTnkSubNav;
     CLang, CZoom: TTnkCombo;
     LblUpd, LblClean, LblPro: TLabel;
-    FKitLbl: array[0..High(KIT_APPS)] of TLabel;
-    FKitPage: TPanel;   // Cài đặt › Ứng dụng liên kết – trạng thái từng app
+    FKitLbl: array[0..High(KIT_APPS)] of TLabel;   // Cài đặt › Ứng dụng liên kết – trạng thái từng app
     XPromo, XAutoUpd, XAutoInst, XResolve, XNetBios, XBanners, XTrace, XSaveHist, XAllowPublic: TCheckBox;
     SThreads, STimeout: TTnkSpin;
     EProxy, EExtraScope: TEdit;
@@ -325,8 +324,10 @@ type
     procedure GoPage(const pg: string);
     procedure RefApp(const Target: string);
     procedure RefreshKitApps;
-    procedure KitLinkClick(Sender: TObject);
-    procedure SetNavChange(Sender: TObject);
+    procedure KitOpenClick(Sender: TObject);
+    procedure KitInstallClick(Sender: TObject);
+    procedure KitChooseClick(Sender: TObject);
+    procedure KitPageClick(Sender: TObject);
     procedure TestAsync(Data: PtrInt);
   public
     constructor Create(AOwner: TComponent); override;
@@ -1222,22 +1223,6 @@ var
     l.SetBounds(lx, y + S(4), fx - lx - S(12), S(40));
   end;
 
-  { ghi chú rộng hết trang, thẳng cột trái (đầu trang Ứng dụng liên kết – skill tkit-link mục 6b) }
-  procedure KitNote(const T: string);
-  var
-    l: TLabel;
-  begin
-    l := TLabel.Create(Self);
-    l.Parent := box;
-    l.AutoSize := False;
-    l.WordWrap := True;
-    l.ShowAccelChar := False;
-    l.Caption := T;
-    l.Font.Color := ClrMuted;
-    l.SetBounds(lx, y - S(4), S(760), S(20) * (1 + Length(T) div 120));
-    Inc(y, l.Height + S(6));
-  end;
-
   procedure Note(const T: string);
   var
     l: TLabel;
@@ -1337,7 +1322,6 @@ begin
   b := MkBtn(bar, _('Lưu cài đặt'), 'check', bkPrimary, @SaveSettingsClick);
   b.Upper := True;
   SetNav := TTnkSubNav.CreateNav(Self, TsSettings, True);
-  SetNav.OnChange := @SetNavChange;
   box := nil;
   lx := S(24);
   fx := S(280);
@@ -1537,13 +1521,21 @@ begin
   Sec(_('Nhận diện thiết bị'));
   XDeep := Cb(_('Hỏi tên mDNS (.local) cho thiết bị chưa có tên khi quét'));
   ESnmpComm := Ed(_('SNMP community (chỉ đọc)'), _('Dùng ở Công cụ › Nhận diện thiết bị. Không thử đoán community.'));
-  { tKit Link – bố cục chung 3 app (skill tkit-link mục 6b): đầu trang · mỗi app khác: tên, trạng thái, 4 nút }
-  Page(_('Ứng dụng liên kết'), 'link');
-  FKitPage := SetNav.PageAt(SetNav.Count - 1);
-  Sec(_('Ứng dụng tinsoftware trên máy này'));
-  KitNote(_('Các app máy tính của tinsoftware tự tìm thấy nhau trên máy này (mỗi app tự ghi danh khi mở – không cần quyền quản trị) để gửi việc qua lại.'));
-  KitNote(_('VD thư mục chia sẻ tìm thấy khi quét mạng → gửi sang tFolderAudit kiểm kê. Chưa có app thì cài tự động từ trang phát hành chính thức (kiểm tra SHA-256).'));
-  Inc(y, S(8));
+  { tKit Link: app tinsoftware khác trên máy này (skill tkit-link mục 6) }
+  Page(_('Ứng dụng liên kết'), 'share-2');
+  Sec(_('App tinsoftware trên máy này'));
+  with TLabel.Create(Self) do
+  begin
+    Parent := box;
+    AutoSize := False;
+    WordWrap := True;
+    ShowAccelChar := False;
+    Font.Color := ClrMuted;
+    Caption := _('tNetKit tự tìm app tinsoftware khác (đường dẫn tự chọn, đã từng mở, thư mục bên cạnh, chỗ cài quen thuộc) để gửi việc qua lại.') + ' ' +
+      _('VD thư mục chia sẻ tìm thấy → tFolderAudit kiểm kê. Không gửi dữ liệu đi đâu.');
+    SetBounds(lx, y - S(4), S(760), S(44));
+  end;
+  Inc(y, S(56));
   for i := 0 to High(KIT_APPS) do
   begin
     if KIT_APPS[i].Key = 'tnk' then   {noi18n}
@@ -1556,15 +1548,15 @@ begin
     FKitLbl[i].Font.Color := ClrMuted;
     FKitLbl[i].SetBounds(lx, y - S(6), S(760), S(20));
     Inc(y, S(22));
-    b := MkBtnAt(box, _('Mở'), 'play', bkPrimary, @KitLinkClick, lx, y);
-    b.Tag := i * 10;
-    b := MkBtnAt(box, _('Cài / cài lại…'), 'file-down', bkLight, @KitLinkClick, b.Left + b.Width + S(10), y);
-    b.Tag := i * 10 + 1;
-    b := MkBtnAt(box, _('Chọn đường dẫn…'), 'folder-open', bkLight, @KitLinkClick, b.Left + b.Width + S(10), y);
-    b.Tag := i * 10 + 2;
-    b := MkBtnAt(box, _('Giới thiệu'), 'info', bkLight, @KitLinkClick, b.Left + b.Width + S(10), y);
-    b.Tag := i * 10 + 3;
-    Inc(y, S(48));
+    b := MkBtnAt(box, _('Mở'), 'external-link', bkLight, @KitOpenClick, lx, y);
+    b.Tag := i;
+    b := MkBtnAt(box, _('Cài / cài lại…'), 'download', bkLight, @KitInstallClick, b.Left + b.Width + S(8), y);
+    b.Tag := i;
+    b := MkBtnAt(box, _('Chọn đường dẫn…'), 'folder-open', bkLight, @KitChooseClick, b.Left + b.Width + S(8), y);
+    b.Tag := i;
+    b := MkBtnAt(box, _('Giới thiệu'), 'info', bkLight, @KitPageClick, b.Left + b.Width + S(8), y);
+    b.Tag := i;
+    Inc(y, S(44));
   end;
   RefreshKitApps;
   Page('', '');
@@ -4784,29 +4776,57 @@ begin
       FKitLbl[i].Caption := KitStatusText(KIT_APPS[i].Key);
 end;
 
-{ Tag = chỉ số KIT_APPS × 10 + thao tác (0 mở · 1 cài / cài lại · 2 chọn đường dẫn · 3 trang giới thiệu) – giống tFolderAudit / tVideoAuto }
-procedure TMainForm.KitLinkClick(Sender: TObject);
-var
-  k, a: Integer;
-  f: TKitFound;
+procedure TMainForm.KitOpenClick(Sender: TObject);
 begin
-  k := TComponent(Sender).Tag div 10;
-  a := TComponent(Sender).Tag mod 10;
-  if (k < 0) or (k > High(KIT_APPS)) then
-    Exit;
-  case a of
-    0: KitOpenApp(KIT_APPS[k].Key, [], '');
-    1: KitInstallDialog(KIT_APPS[k].Key, '', f);
-    2: KitChooseExe(KIT_APPS[k].Key, f);
-    3: OpenURL(KIT_APPS[k].Page);
-  end;
+  KitOpenApp(KIT_APPS[TComponent(Sender).Tag].Key, [], '');
   RefreshKitApps;
 end;
 
-procedure TMainForm.SetNavChange(Sender: TObject);
+procedure TMainForm.KitInstallClick(Sender: TObject);
+var
+  i: Integer;
+  f: TKitFound;
+  err: string;
+  ok: Boolean;
 begin
-  if (FKitPage <> nil) and (SetNav.ActivePage = FKitPage) then
-    RefreshKitApps;
+  i := TComponent(Sender).Tag;
+  {$IFDEF LINUX}
+  if MessageDlg(KIT_APPS[i].Name, _('Linux: cài gói .deb hoặc .tar.gz ở trang tải, rồi mở lại.'), mtInformation,
+    [mbOK, mbCancel], 0) = mrOk then
+    OpenURL(KIT_APPS[i].Page);
+  Exit;
+  {$ENDIF}
+  if QuestionDlg(KIT_APPS[i].Name, Format(_('Tải & cài tự động: tải bản mới nhất từ trang phát hành chính thức (kiểm tra SHA-256), giải nén vào %s – không cần quyền quản trị.'),
+    [KitInstallDir(KIT_APPS[i].Key)]), mtConfirmation, [mrYes, _('Tải & cài tự động'), mrCancel, _('Đóng')], 0) <> mrYes then
+    Exit;
+  Screen.Cursor := crHourGlass;
+  try
+    ok := KitInstall(KIT_APPS[i].Key, nil, f, err);
+  finally
+    Screen.Cursor := crDefault;
+  end;
+  if ok then
+  begin
+    AuditLog('kit-install', KIT_APPS[i].Name + ' ' + f.Path);  {noi18n}
+    MessageDlg(KIT_APPS[i].Name, Format(_('Đã cài %s: %s'), [KIT_APPS[i].Name, f.Path]), mtInformation, [mbOK], 0);
+  end
+  else
+    MessageDlg(KIT_APPS[i].Name, Format(_('Không cài được %s: %s'), [KIT_APPS[i].Name, err]) + LineEnding + LineEnding +
+      _('Có thể tải tay ở trang tải.'), mtError, [mbOK], 0);
+  RefreshKitApps;
+end;
+
+procedure TMainForm.KitChooseClick(Sender: TObject);
+var
+  f: TKitFound;
+begin
+  KitChooseExe(KIT_APPS[TComponent(Sender).Tag].Key, f);
+  RefreshKitApps;
+end;
+
+procedure TMainForm.KitPageClick(Sender: TObject);
+begin
+  OpenURL(KIT_APPS[TComponent(Sender).Tag].Page);
 end;
 
 { link trong Tra cứu: 'tool:<công cụ>' (trang trong Công cụ) · 'page:<thẻ>' (như --page) }
