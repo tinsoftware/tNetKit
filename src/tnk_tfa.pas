@@ -23,8 +23,8 @@ type
   end;
   TShareArray = array of TShareRef;
 
-{ đường dẫn tFolderAudit (bản giao diện): Configured (nếu có) → TNK_TFA → cạnh tNetKit → thư mục anh em
-  (..\tFolderAudit) → menu Explorer "Quét bằng tFolderAudit" (HKCU) → Program Files / LOCALAPPDATA → PATH; '' nếu không có }
+{ đường dẫn tFolderAudit (bản giao diện): tKit Link (KitFind – đường dẫn tự chọn, ghi danh, thư mục bên cạnh, chỗ cài quen thuộc)
+  → Configured → TNK_TFA → menu Explorer "Quét bằng tFolderAudit" (HKCU) → Program Files → PATH; '' nếu không có }
 function FindTfa(const Configured: string = ''): string;
 { \\máy\chia sẻ }
 function ShareUnc(const S: TShareRef): string;
@@ -38,7 +38,10 @@ procedure AddShares(var A: TShareArray; R: TJSONObject; const Site: string = '')
 function SharesCsv(const A: TShareArray): string;
 { ổ sắp đầy trong báo cáo: danh sách "C:" có % trống < Pct }
 function LowDisks(R: TJSONObject; Pct: Integer): TStringArray;
-{ chạy tFolderAudit (không chờ): Target = \\máy\chia sẻ hoặc ổ đĩa; Page = perm | files | tree…; trả False + Err nếu lỗi }
+{ khả năng tFolderAudit đã khai (tKit Link) cho đúng exe này; '' = bản cũ / chưa từng chạy → chỉ mở thường, không tham số }
+function TfaCaps(const Exe: string): string;
+{ chạy tFolderAudit (không chờ): Target = \\máy\chia sẻ hoặc ổ đĩa; Page = perm | files | tree…; trả False + Err nếu lỗi.
+  Tham số theo khả năng tFA khai (skill tkit-link mục 5) }
 function OpenInTfa(const Exe, Target, Page: string; out Err: string): Boolean;
 { ghi danh sách chia sẻ ra tệp tạm rồi mở tFolderAudit quét chung một cây (bộ nguồn SetName) }
 function OpenSharesInTfa(const Exe: string; const A: TShareArray; const SetName, Page: string; out Err: string): Boolean;
@@ -46,7 +49,7 @@ function OpenSharesInTfa(const Exe: string; const A: TShareArray; const SetName,
 implementation
 
 uses
-  Process, StrUtils, tnk_sys, tnk_i18n, tnk_model
+  Process, StrUtils, tnk_sys, tnk_i18n, tnk_model, tkit_link
   {$IFDEF WINDOWS}, Registry{$ENDIF};
 
 function JS(O: TJSONObject; const Path: string): string;
@@ -115,6 +118,8 @@ var
   p: string;
   i: Integer;
 begin
+  if KitFind('tfa').Ok then   {noi18n}
+    Exit(KitFind('tfa').Path);   {noi18n}
   c := nil;
   if Configured <> '' then
     c := [Configured];
@@ -264,9 +269,30 @@ begin
   end;
 end;
 
-function OpenInTfa(const Exe, Target, Page: string; out Err: string): Boolean;
+function TfaCaps(const Exe: string): string;
+var
+  f: TKitFound;
 begin
-  if Page <> '' then
+  f := KitFind('tfa');   {noi18n}
+  if f.Ok and SameText(f.Path, Exe) then
+    Result := f.Caps
+  else
+    Result := '';
+end;
+
+function HasCap(const Caps, Cap: string): Boolean;
+begin
+  Result := Pos(',' + Cap + ',', ',' + StringReplace(Caps, ' ', '', [rfReplaceAll]) + ',') > 0;
+end;
+
+function OpenInTfa(const Exe, Target, Page: string; out Err: string): Boolean;
+var
+  caps: string;
+begin
+  caps := TfaCaps(Exe);
+  if caps = '' then
+    Result := Launch(Exe, [], Err)   // tFA chưa khai khả năng: mở thường
+  else if (Page <> '') and HasCap(caps, 'page') then   {noi18n}
     Result := Launch(Exe, [Target, '--page', Page], Err)  {noi18n}
   else
     Result := Launch(Exe, [Target], Err);
@@ -282,7 +308,7 @@ begin
     Err := _('Không có thư mục chia sẻ nào.');
     Exit(False);
   end;
-  if Length(A) = 1 then
+  if (Length(A) = 1) or not HasCap(TfaCaps(Exe), 'source-file') then   {noi18n}
     Exit(OpenInTfa(Exe, ShareUnc(A[0]), Page, Err));
   fn := IncludeTrailingPathDelimiter(GetTempDir(False)) + 'tnetkit-shares-' + FormatDateTime('yyyymmdd-hhnnss', Now) + '.csv';  {noi18n}
   try

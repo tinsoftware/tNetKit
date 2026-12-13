@@ -10,7 +10,7 @@ program tnk;
 uses
   {$IFDEF UNIX}cthreads,{$ENDIF}
   Interfaces, Forms, Dialogs, SysUtils, tnk_sys,
-  tnk_brand, tnk_cli, tnk_ui, tnk_i18n, tnk_model, tnk_update, tnk_main;
+  tnk_brand, tnk_cli, tnk_ui, tnk_i18n, tnk_model, tnk_update, tnk_kitlink, tnk_main;
 
 {$R *.res}
 
@@ -43,6 +43,7 @@ begin
   Store.Load;
   I18nInit(Store.Settings.Lang);
   TranslateLclStrings;
+  KitLinkInit;   // tKit Link: ghi danh tNetKit để app tinsoftware khác tìm thấy
   if not RelaunchLock then
   begin
     Application.Initialize;

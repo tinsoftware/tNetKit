@@ -50,6 +50,8 @@ function UpdateLeftovers(L: TStrings): Int64;
 function CleanUpdateLeftovers: Int64;
 function UpdateStageDir: string;
 function Sha256File(const FN: string): string;
+{ tải Url (HTTPS, qua curl như cập nhật) vào Dest – dùng cho tKit Link (tự cài app tinsoftware khác) }
+function HttpGetStream(const Url: string; Dest: TStream; out Err: string): Boolean;
 
 var
   { proxy cho curl khi kiểm tra / tải bản mới (giao diện gán từ cài đặt) }
@@ -471,6 +473,33 @@ begin
     end;
   end;
   Result := True;
+end;
+
+function HttpGetStream(const Url: string; Dest: TStream; out Err: string): Boolean;
+var
+  o, fn: string;
+  fs: TFileStream;
+begin
+  Result := False;
+  Err := '';
+  fn := GetTempFileName(GetTempDir(False), 'tnkget');   {noi18n}
+  try
+    if RunCapture(CurlExe, CurlArgs(['-f', '-o', fn, Url]), o, 900000) <> 0 then
+    begin
+      Err := Trim(RightStr(o, 200));
+      Exit;
+    end;
+    fs := TFileStream.Create(fn, fmOpenRead or fmShareDenyNone);
+    try
+      Dest.CopyFrom(fs, 0);
+    finally
+      fs.Free;
+    end;
+    Result := True;
+  finally
+    if FileExists(fn) then
+      DeleteFile(fn);
+  end;
 end;
 
 { ---------- áp dụng ---------- }

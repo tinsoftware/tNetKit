@@ -116,6 +116,12 @@ footer{margin-top:48px;padding-top:14px;border-top:1px solid var(--line);color:v
 <tr><td><code>--net-summary [--online] [--json]</code></td><td>Tổng quan mạng từ lần quét gần nhất: subnet, router (UPnP), DHCP, DNS, NAT / CGNAT, VPN, tường lửa, IPv6, dịch vụ rủi ro + đề xuất; <code>--online</code> hỏi thêm IP công cộng</td></tr>
 <tr><td><code>--net-structure [--json]</code></td><td>Cấu trúc mạng từ lần quét gần nhất + thiết lập <code>networks.json</code>: tình huống nhận ra (một router, NAT kép, CGNAT, VPN toàn phần / tách luồng, cổng VPN trong LAN, nhiều card, nhiều mạng con, VPN site-to-site, hop ẩn) kèm bằng chứng &amp; cách thiết lập; các mạng (loại, router, đi qua, độ tin cậy)</td></tr>
 </tbody></table></div>
+<p><strong>Ứng dụng liên kết (tKit Link)</strong> – app tinsoftware khác trên máy này:</p>
+<div class="tbl"><table><thead><tr><th>Lệnh</th><th>Việc</th></tr></thead><tbody>
+<tr><td><code>--capabilities</code></td><td>JSON khả năng tNetKit nhận khi app khác gọi (<code>page</code>, <code>net-structure</code>, <code>shares</code>, <code>mcp</code>…); đồng thời ghi chỗ cài của tNetKit cho app khác tìm (Windows <code>HKCU\Software\tinsoftware\Apps\tNetKit</code>, Linux / macOS <code>~/.config/tinsoftware/apps.ini</code>)</td></tr>
+<tr><td><code>--find-app &lt;tfa\|tnk\|tva&gt;</code></td><td>Tìm app tinsoftware: <code>path=</code>, <code>cli=</code>, <code>version=</code>, <code>caps=</code>, <code>source=</code> (manual · registry · sibling · installed); mã thoát 1 = chưa có, 2 = khoá sai</td></tr>
+<tr><td><code>tNetKit --page &lt;trang&gt; [--for &lt;app&gt;]</code></td><td>(bản giao diện) mở thẳng: <code>scan</code> · <code>shares</code> · <code>inventory</code> · <code>endpoints</code> · <code>map</code> · <code>monitor</code> · <code>logs</code> · <code>security</code> · <code>host</code> · <code>host-shares</code> · <code>tools</code> · <code>history</code> · <code>settings</code></td></tr>
+</tbody></table></div>
 <p>Máy chủ MCP (<code>--mcp</code>) có thêm 5 công cụ chỉ đọc: <code>host_info</code>, <code>diagnose_network</code>, <code>connections</code>, <code>net_summary</code>, <code>net_structure</code>.</p>
 <p><strong>Nhật ký thiết bị (syslog / SNMP trap)</strong></p>
 <div class="tbl"><table><thead><tr><th>Lệnh</th><th>Việc làm</th></tr></thead><tbody>
