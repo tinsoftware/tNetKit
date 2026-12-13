@@ -103,14 +103,35 @@ how to fix it. **Check Internet** asks for your public IP (api.ipify.org) to det
 | IP address | **Blue** = seen for the first time (not yet in the Inventory) |
 | Name | Your own name (green) · *this computer* · *Default gateway* |
 | Host name | DNS or NetBIOS name reported by the device |
+| NetBIOS group | Workgroup or NetBIOS domain of Windows PCs / NAS |
 | MAC | Only for devices on the same LAN. Devices behind a router have no MAC here |
 | Vendor | Looked up from the first 6 hex digits of the MAC. **Random MAC** = phone / laptop using Wi-Fi privacy addresses |
 | Device type | Guessed from open ports, vendor and TTL – may be wrong; fix it in the Inventory |
 | Open ports | **Orange** = remote administration (RDP, SSH, SMB, VNC…) · **Red** = legacy cleartext (Telnet, FTP…) |
+| User | User name announced over NetBIOS (only older Windows / special setups – usually empty on modern PCs) |
+| Note | Your note from the Inventory (green) |
 | Latency | Response time |
+| Network | Only shown when scanning several ranges (section 3) |
 
 > 💡 **Red** ports should be closed or replaced by encrypted protocols (Telnet → SSH, FTP → SFTP). **Orange** ports should only
 > be reachable from the admin network, never from the Internet.
+
+- **Sort:** click a column header (click again to reverse). With several ranges, sorting happens inside each network group.
+- **Expand:** the **Expand all** / **Collapse all** buttons on the bar (Ctrl + + / Ctrl + −), or select a device and press → / ←.
+  Each device then lists its **services** on open ports (with the banner when *Read service banners* is on) and its **SMB shared
+  folders**. Double-click (or Enter) a child row to open it: web page, Remote Desktop, SSH, FTP, shared folder; right-click a
+  shared folder › *Open shared folder in tFolderAudit* to see its size / permissions.
+- **SMB shared folders** are only listed (like `net view`) with the signed-in user's rights, when port 445 is open; hidden `$`
+  shares are skipped. On / off with *Query NetBIOS names & SMB shared folders* (Settings › Scan). Linux / macOS need `smbclient`.
+- **Details:** the **Details** button opens the right pane (it shares the place of the Network summary): status, guessed OS, role
+  (gateway, DNS server), NetBIOS, Inventory data (name, group, note, first / last seen), services & shared folders (double-click to
+  open). The copy button takes all details.
+- **Copy** (right-click): IP · MAC · name · row · **whole table** (paste straight into Excel / Google Sheets).
+- **Rescan this device** (right-click): rescans only that address in the background and updates only its row – the current
+  results stay.
+- **Favorites:** right-click › *Add to Favorites*. The **Favorites** page (next to *Scan results*) lists these devices with their
+  state in the latest scan, last IP, group and note; **Re-check** rescans only the Favorite devices. The Favorite mark is stored in
+  the Inventory (not a separate list). For alerts when a device goes down, use the **Monitoring** tab (section 14).
 
 ## 5. Device inventory
 

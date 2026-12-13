@@ -14,7 +14,7 @@ uses
   tnk_i18n, tnk_sys, tnk_net, tnk_sock, tnk_ports, tnk_scan, tnk_model, tnk_oui, tnk_update, tnk_guideform,
   tnk_dialogs, tnk_types, tnk_watch, tnk_monitor, tnk_jobs, tnk_topo, tnk_secaudit, tnk_panels, tnk_mcp, tnk_serve,
   tnk_netmap, tnk_mapview, tnk_exportform, tnk_report, tnk_admin, tnk_hostview, tnk_netview, tnk_logview, tnk_invview,
-  tnk_license, tnk_pro, tnk_proform;
+  tnk_license, tnk_pro, tnk_proform, tnk_devinfo, tnk_tfaui;
 
 type
   { TUpdTask – kiểm tra / tải bản mới }
@@ -95,6 +95,20 @@ type
     EFilter: TEdit;
     LblCount, LblDiff: TLabel;
     LvScan: TListView;
+    ScanNav: TTnkSubNav;
+    PgScanRes, PgScanFav: TPanel;
+    LvFav: TListView;
+    LblFavCount: TLabel;
+    FFavDevs: TDeviceArray;      // dòng trang Yêu thích (bản sao / dựng từ kho)
+    DevInfo: TDevInfoPanel;
+    BtnDetails, BtnExpand, BtnCollapse, BtnFavCheck: TTnkButton;
+    FSortCol: Integer;
+    FSortDesc: Boolean;
+    FExpanded: TStringList;      // IP thiết bị đang mở rộng (dòng con dịch vụ / chia sẻ)
+    FRowAct: TStringList;        // thao tác theo chỉ số dòng của LvScan (dòng con)
+    FRescan: TScanner;           // quét lại vài địa chỉ ở nền
+    FRescanIps: string;
+    MiFav, MiExpand, MiRescan, MiOpenSmb, MiOpenTfa: TMenuItem;
     KindImages: TImageList;
     // Kho thiết bị
     EDevFilter: TEdit;
@@ -184,6 +198,35 @@ type
     procedure ExportClick(Sender: TObject);
     procedure OpenExport(Fmt: Integer);
     procedure IfacesClick(Sender: TObject);
+    function NetNameOf(D: TDevice): string;
+    function ActiveScanList: TListView;
+    function SelRowAct: string;
+    procedure ScanColClick(Sender: TObject; Column: TListColumn);
+    procedure ScanSelect(Sender: TObject; Item: TListItem; Selected: Boolean);
+    procedure ScanListKey(Sender: TObject; var Key: Word; Shift: TShiftState);
+    procedure SetExpanded(D: TDevice; On: Boolean);
+    procedure ExpandAllClick(Sender: TObject);
+    procedure CollapseAllClick(Sender: TObject);
+    procedure MToggleExpand(Sender: TObject);
+    procedure DevAction(D: TDevice; const Act: string);
+    procedure DetailsToggle(Sender: TObject);
+    procedure DevInfoClose(Sender: TObject);
+    procedure RefreshFavList;
+    procedure FavCustomDraw(Sender: TCustomListView; Item: TListItem; SubItem: Integer;
+      State: TCustomDrawState; var DefaultDraw: Boolean);
+    procedure ScanNavChange(Sender: TObject);
+    procedure MFav(Sender: TObject);
+    function ScanOptsFromSettings: TScanOptions;
+    procedure StartRescan(const Ips: string);
+    procedure RescanDone;
+    procedure MRescan(Sender: TObject);
+    procedure FavCheckClick(Sender: TObject);
+    procedure MOpenTfa(Sender: TObject);
+    procedure MCopyName(Sender: TObject);
+    procedure MCopyAll(Sender: TObject);
+    procedure OpenRdpIp(const Ip: string);
+    procedure OpenSshIp(const Ip: string);
+    procedure OpenSmbPath(const Ip, Share: string);
     procedure LocalNetsClick(Sender: TObject);
     procedure NetPick(Sender: TObject);
     procedure Net24Click(Sender: TObject);
@@ -283,7 +326,8 @@ var
 implementation
 
 const
-  COL_IP = 1; COL_NAME = 2; COL_HOST = 3; COL_MAC = 4; COL_VENDOR = 5; COL_KIND = 6; COL_PORTS = 7; COL_RTT = 8; COL_NET = 9;
+  COL_IP = 1; COL_NAME = 2; COL_HOST = 3; COL_GROUP = 4; COL_MAC = 5; COL_VENDOR = 6; COL_KIND = 7; COL_PORTS = 8;
+  COL_USER = 9; COL_NOTE = 10; COL_RTT = 11; COL_NET = 12;
 
 { dung lượng dễ đọc: 512 B · 3,4 MB }
 function FmtBytes(N: Int64): string;
@@ -534,6 +578,11 @@ constructor TMainForm.Create(AOwner: TComponent);
 begin
   inherited CreateNew(AOwner, 1);
   FNewKeys := TStringList.Create;
+  FExpanded := TStringList.Create;
+  FExpanded.Sorted := True;
+  FExpanded.Duplicates := dupIgnore;
+  FRowAct := TStringList.Create;
+  FSortCol := COL_IP;
   FNewKeys.Sorted := True;
   FSends := TList.Create;
   Monitors.Load;
@@ -741,8 +790,9 @@ end;
 
 procedure TMainForm.BuildScanTab;
 var
-  bar: TPanel;
+  bar, fbar: TPanel;
   mi: TMenuItem;
+  x: Integer;
 
   procedure Item(const Cap: string; Ev: TNotifyEvent);
   begin
@@ -753,26 +803,50 @@ var
     ScanMenu.Items.Add(mi);
   end;
 
+  function IconBtn(P: TWinControl; const AIcon, AHint: string; Ev: TNotifyEvent): TTnkButton;
+  begin
+    Result := MkBtn(P, '', AIcon, bkLight, Ev);
+    Result.IconOnly := True;
+    Result.Hint := AHint;
+    Result.ShowHint := True;
+    Result.SetBounds(x, S(8), S(34), S(34));
+    Inc(x, S(38));
+  end;
+
 begin
   TsScan := Pages.AddTabSheet;
   TsScan.Caption := _('Quét mạng');
-  bar := MkBar(TsScan);
+  { 2 trang ngang (không chiếm bề ngang bảng): kết quả lần quét · thiết bị Yêu thích (đánh dấu trong kho thiết bị) }
+  ScanNav := TTnkSubNav.CreateNav(Self, TsScan, False);
+  PgScanRes := ScanNav.AddPage(_('Kết quả quét'), 'radar');
+  PgScanFav := ScanNav.AddPage(_('Yêu thích'), 'star');
+  ScanNav.SetHint(PgScanFav, _('Thiết bị bạn đánh dấu Yêu thích (chuột phải › Thêm vào Yêu thích): truy cập nhanh, kiểm tra lại khi cần.'));
+  ScanNav.OnChange := @ScanNavChange;
+  bar := MkBar(PgScanRes);
   BtnNetSum := MkBtn(bar, _('Tổng quan mạng'), 'network', bkLight, @NetSumToggle);
   BtnNetSum.SetBounds(S(14), S(8), BtnNetSum.Width, S(34));
   BtnNetSum.Hint := _('Subnet, router, DHCP, DNS, NAT / CGNAT, tường lửa, VPN, IPv6, dịch vụ – tự hiện sau khi quét.');
   BtnNetSum.ShowHint := True;
+  BtnDetails := MkBtn(bar, _('Chi tiết'), 'panel-right', bkLight, @DetailsToggle);
+  BtnDetails.SetBounds(BtnNetSum.Left + BtnNetSum.Width + S(6), S(8), BtnDetails.Width, S(34));
+  BtnDetails.Hint := _('Khung chi tiết thiết bị đang chọn: trạng thái, hệ điều hành, NetBIOS, kho thiết bị, dịch vụ & thư mục chia sẻ');
+  BtnDetails.ShowHint := True;
   EFilter := TEdit.Create(Self);
   EFilter.Parent := bar;
-  EFilter.SetBounds(BtnNetSum.Left + BtnNetSum.Width + S(10), S(11), S(300), S(28));
+  EFilter.SetBounds(BtnDetails.Left + BtnDetails.Width + S(10), S(11), S(280), S(28));
   EFilter.TextHint := _('Lọc theo IP, tên, MAC, nhà sản xuất, cổng… (Ctrl+F)');
   EFilter.OnChange := @FilterChange;
-  LblCount := MkLabel(bar, '', EFilter.OuterRect.Right + S(14), S(16));
+  x := EFilter.OuterRect.Right + S(8);
+  BtnExpand := IconBtn(bar, 'chevrons-up-down', _('Mở rộng tất cả: hiện dịch vụ & thư mục chia sẻ dưới mỗi thiết bị (Ctrl + +)'),
+    @ExpandAllClick);
+  BtnCollapse := IconBtn(bar, 'chevrons-down-up', _('Thu gọn tất cả (Ctrl + −)'), @CollapseAllClick);
+  LblCount := MkLabel(bar, '', x + S(8), S(16));
   LblCount.Font.Name := UIFontHead;
   LblCount.Font.Style := [fsBold];
   LblCount.Font.Color := ClrInk;
   LblDiff := MkLabel(bar, '', LblCount.Left + S(200), S(16));
   LblDiff.Font.Color := HexToColor(HexLive);
-  NetSum := TNetSumPanel.CreatePanel(Self, TsScan);
+  NetSum := TNetSumPanel.CreatePanel(Self, PgScanRes);
   NetSum.Align := alRight;
   NetSum.Width := S(460);
   NetSum.Visible := False;
@@ -780,40 +854,88 @@ begin
   NetSum.OnStatus := @AuditStatus;
   NetSum.OnClose := @NetSumClose;
   NetSum.Demo := EnvUtf8('TNK_DEMO') <> '';
+  DevInfo := TDevInfoPanel.CreatePanel(Self, PgScanRes);
+  DevInfo.Align := alRight;
+  DevInfo.Width := S(420);
+  DevInfo.Visible := False;
+  DevInfo.OnClose := @DevInfoClose;
+  DevInfo.OnAction := @DevAction;
+  DevInfo.OnStatus := @AuditStatus;
   SpNetSum := TSplitter.Create(Self);
-  SpNetSum.Parent := TsScan;
+  SpNetSum.Parent := PgScanRes;
   SpNetSum.Align := alRight;
   SpNetSum.Visible := False;
-  LvScan := MkList(TsScan, ['', _('Địa chỉ IP'), _('Tên'), _('Tên máy'), 'MAC', _('Nhà sản xuất'), _('Loại thiết bị'),
-    _('Cổng mở'), _('Độ trễ'), _('Mạng')], [30, 120, 150, 150, 140, 170, 130, 190, 70, 0]);
+  LvScan := MkList(PgScanRes, ['', _('Địa chỉ IP'), _('Tên'), _('Tên máy'), _('Nhóm NetBIOS'), 'MAC', _('Nhà sản xuất'),
+    _('Loại thiết bị'), _('Cổng mở'), _('Người dùng'), _('Ghi chú'), _('Độ trễ'), _('Mạng')],
+    [30, 120, 150, 150, 110, 140, 170, 130, 190, 100, 160, 70, 0]);
   LvScan.SmallImages := KindImages;
+  LvScan.AutoSort := False;
   LvScan.OnDblClick := @ScanDblClick;
   LvScan.OnCustomDrawSubItem := @ScanCustomDraw;
+  LvScan.OnColumnClick := @ScanColClick;
+  LvScan.OnSelectItem := @ScanSelect;
+  LvScan.OnKeyDown := @ScanListKey;
+  LvScan.Columns[COL_IP].SortIndicator := siAscending;
+
+  // trang Yêu thích
+  fbar := MkBar(PgScanFav);
+  BtnFavCheck := MkBtn(fbar, _('Kiểm tra lại'), 'refresh-cw', bkLight, @FavCheckClick);
+  BtnFavCheck.SetBounds(S(14), S(8), BtnFavCheck.Width, S(34));
+  BtnFavCheck.Hint := _('Quét lại các thiết bị Yêu thích (theo IP gần nhất) – không làm mất kết quả quét đang có');
+  BtnFavCheck.ShowHint := True;
+  LblFavCount := MkLabel(fbar, '', BtnFavCheck.Left + BtnFavCheck.Width + S(16), S(16));
+  LblFavCount.Font.Color := ClrMuted;
+  LvFav := MkList(PgScanFav, ['', _('Trạng thái'), _('Tên'), _('IP gần nhất'), 'MAC', _('Nhà sản xuất'), _('Nhóm'),
+    _('Ghi chú'), _('Lần cuối thấy')], [30, 120, 190, 120, 140, 170, 120, 200, 130]);
+  LvFav.SmallImages := KindImages;
+  LvFav.OnDblClick := @ScanDblClick;
+  LvFav.OnSelectItem := @ScanSelect;
+  LvFav.OnCustomDrawSubItem := @FavCustomDraw;
+
   ScanMenu := TTnkPopup.Create(Self);
   ScanMenu.OnPopup := @ScanMenuPopup;
+  // mở
   Item(_('Mở trang quản trị (web)'), @MOpenWeb);
   Item(_('Remote Desktop (RDP)'), @MOpenRdp);
   Item(_('SSH'), @MOpenSsh);
   Item(_('Mở thư mục chia sẻ (SMB)'), @MOpenSmb);
+  MiOpenSmb := mi;
+  Item(_('Mở thư mục chia sẻ bằng tFolderAudit'), @MOpenTfa);
+  MiOpenTfa := mi;
   Item('-', nil);
+  // kiểm tra
+  Item(_('Quét lại thiết bị này'), @MRescan);
+  MiRescan := mi;
   Item(_('Quét cổng phổ biến…'), @MPortScan);
   Item(_('Ping liên tục…'), @MPingHost);
-  Item(_('Bật máy từ xa (Wake-on-LAN)'), @MWake);
-  MiWake := mi;
+  Item(_('Dò đường (traceroute)'), @MTrace);
+  Item(_('Kiểm tra SSL/TLS'), @MTls);
   Item(_('Tra MAC & nhà sản xuất'), @MLookupMac);
   MiMacLookup := mi;
-  Item(_('Kiểm tra SSL/TLS'), @MTls);
-  Item(_('Dò đường (traceroute)'), @MTrace);
+  Item(_('Bật máy từ xa (Wake-on-LAN)'), @MWake);
+  MiWake := mi;
   Item(_('Thêm vào giám sát'), @MMonitor);
   Item('-', nil);
+  // đánh dấu
+  Item(_('Thêm vào Yêu thích'), @MFav);
+  MiFav := mi;
   Item(_('Đặt tên & ghi chú… (F2)'), @MRename);
+  Item(_('Mở rộng / thu gọn (→ ←)'), @MToggleExpand);
+  MiExpand := mi;
+  Item('-', nil);
+  // sao chép
   Item(_('Sao chép IP'), @MCopyIp);
   Item(_('Sao chép MAC'), @MCopyMac);
   MiCopyMac := mi;
+  Item(_('Sao chép tên'), @MCopyName);
   Item(_('Sao chép cả dòng'), @MCopyRow);
-  ScanMenu.SetIcons(['globe', 'monitor', 'terminal', 'folder-open', '', 'scan-search', 'activity', 'power', 'search', 'lock',
-    'route', 'bell', '', 'pencil', 'copy', 'copy', 'copy']);
+  Item(_('Sao chép cả bảng (dán vào Excel)'), @MCopyAll);
+  ScanMenu.SetIcons(['globe', 'monitor', 'terminal', 'folder-open', 'folder-search', '',
+    'refresh-cw', 'scan-search', 'activity', 'route', 'lock', 'search', 'power', 'bell', '',
+    'star', 'pencil', 'chevrons-up-down', '',
+    'copy', 'copy', 'copy', 'copy', 'clipboard-copy']);
   LvScan.PopupMenu := ScanMenu;
+  LvFav.PopupMenu := ScanMenu;
 end;
 
 procedure TMainForm.BuildDevicesTab;
@@ -1206,7 +1328,7 @@ begin
   STimeout.Increment := 100;
   Sec(_('Thông tin thu thập'));
   XResolve := Cb(_('Tra tên DNS ngược (PTR)'));
-  XNetBios := Cb(_('Hỏi tên NetBIOS (máy Windows, NAS Samba)'));
+  XNetBios := Cb(_('Hỏi tên NetBIOS & thư mục chia sẻ SMB (máy Windows, NAS Samba)'));
   XBanners := Cb(_('Đọc dòng chào dịch vụ trên cổng mở (banner – phiên bản SSH, máy chủ web…)'));
   XSaveHist := Cb(_('Lưu lịch sử quét & so sánh với lần trước'));
 
@@ -1511,6 +1633,22 @@ begin
     StartScan;
 end;
 
+function TMainForm.ScanOptsFromSettings: TScanOptions;
+var
+  opt: TScanOptions;
+begin
+  opt := DefaultScanOptions;
+  opt.PortSpec := PortSpecOfCombo;
+  opt.Threads := Store.Settings.Threads;
+  opt.TimeoutMs := Store.Settings.TimeoutMs;
+  opt.Resolve := Store.Settings.Resolve;
+  opt.NetBios := Store.Settings.NetBios;
+  opt.Shares := Store.Settings.NetBios;
+  opt.Mdns := Store.Settings.DeepIdentify;
+  opt.Banners := Store.Settings.Banners;
+  Result := opt;
+end;
+
 procedure TMainForm.StartScan;
 var
   opt: TScanOptions;
@@ -1519,15 +1657,10 @@ var
 begin
   if FScanner <> nil then
     Exit;
-  opt := DefaultScanOptions;
+  if FRescan <> nil then
+    Exit;
+  opt := ScanOptsFromSettings;
   opt.Targets := Trim(CTarget.Text);
-  opt.PortSpec := PortSpecOfCombo;
-  opt.Threads := Store.Settings.Threads;
-  opt.TimeoutMs := Store.Settings.TimeoutMs;
-  opt.Resolve := Store.Settings.Resolve;
-  opt.NetBios := Store.Settings.NetBios;
-  opt.Mdns := Store.Settings.DeepIdentify;
-  opt.Banners := Store.Settings.Banners;
   if not TScanner.Validate(opt, n, err) then
   begin
     if err = 'too-many' then
@@ -1558,6 +1691,8 @@ begin
   FDiff := nil;
   FNewKeys.Clear;
   LvScan.Items.Clear;
+  FRowAct.Clear;
+  FExpanded.Clear;
   LblDiff.Caption := '';
   FScanTarget := exp;
   FScanWhen := Now;
@@ -1660,7 +1795,7 @@ begin
   begin
     MapPanel.ScanDone(FDevs);
     // tổng quan mạng sau khi quét (chỉ trong mạng nội bộ; Internet khi bấm)
-    if not FNetSumHidden then
+    if not FNetSumHidden and not DevInfo.Visible then
     begin
       NetSum.Visible := True;
       SpNetSum.Visible := True;
@@ -1684,12 +1819,82 @@ begin
   Result := False;
 end;
 
-{ bảng kết quả; quét nhiều dải → nhóm theo từng mạng (dòng tiêu đề "10.0.19.0/24 · n thiết bị") + cột Mạng }
+{ sắp xếp bảng kết quả theo cột (bấm tiêu đề cột) }
+var
+  GSortCol: Integer = COL_IP;
+  GSortDesc: Boolean = False;
+
+function ScanCmp(P1, P2: Pointer): Integer;
+var
+  a, b: TDevice;
+
+  function KnownOf(D: TDevice; Note: Boolean): string;
+  var
+    k: TKnown;
+  begin
+    Result := '';
+    k := Store.FindKnown(DevKey(D));
+    if k <> nil then
+      if Note then
+        Result := k.Note
+      else
+        Result := k.Name;
+  end;
+
+  function Txt(const X, Y: string): Integer;
+  begin
+    // ô trống luôn xuống cuối
+    if (X = '') <> (Y = '') then
+      Exit(IfThen(X = '', 1, -1) * IfThen(GSortDesc, -1, 1));
+    Result := AnsiCompareText(X, Y);
+  end;
+
+begin
+  a := TDevice(P1);
+  b := TDevice(P2);
+  case GSortCol of
+    0: Result := Ord(a.Kind) - Ord(b.Kind);
+    COL_NAME: Result := Txt(KnownOf(a, False), KnownOf(b, False));
+    COL_HOST: Result := Txt(a.DisplayName, b.DisplayName);
+    COL_GROUP: Result := Txt(a.NbGroup, b.NbGroup);
+    COL_MAC: Result := Txt(a.Mac, b.Mac);
+    COL_VENDOR: Result := Txt(a.Vendor, b.Vendor);
+    COL_KIND: Result := Txt(KindName(a.Kind), KindName(b.Kind));
+    COL_PORTS: Result := Length(a.Ports) - Length(b.Ports);
+    COL_USER: Result := Txt(a.NbUser, b.NbUser);
+    COL_NOTE: Result := Txt(KnownOf(a, True), KnownOf(b, True));
+    COL_RTT: Result := a.RttMs - b.RttMs;
+  else
+    Result := 0;
+  end;
+  if GSortDesc then
+    Result := -Result;
+  if Result = 0 then
+    Result := CompareValue(Int64(a.Ip), Int64(b.Ip)) * IfThen((GSortCol = COL_IP) and GSortDesc, -1, 1);
+end;
+
+function TMainForm.NetNameOf(D: TDevice): string;
+var
+  nets: TTargetNets;
+  k: Integer;
+begin
+  Result := '';
+  if D = nil then
+    Exit;
+  nets := TargetNets(FScanTarget);
+  if Length(nets) < 2 then
+    Exit;
+  k := NetIndexOf(nets, D.Ip);
+  if k >= 0 then
+    Result := nets[k].Name;
+end;
+
+{ bảng kết quả: sắp xếp theo cột; quét nhiều dải → nhóm theo mạng (dòng tiêu đề Data = nil); thiết bị mở rộng →
+  dòng con dịch vụ / thư mục chia sẻ (Data = thiết bị, ImageIndex = -1, thao tác ở FRowAct) }
 procedure TMainForm.RefreshScanList;
 var
   i, g, topIdx, n: Integer;
   d: TDevice;
-  it: TListItem;
   f, selIp: string;
   shown: Integer;
   nets: TTargetNets;
@@ -1710,72 +1915,87 @@ var
   function Match(D: TDevice): Boolean;
   var
     k: TKnown;
-    nm: string;
+    nm, nt: string;
   begin
     k := Store.FindKnown(DevKey(D));
     nm := '';
+    nt := '';
     if k <> nil then
+    begin
       nm := k.Name;
-    Result := FilterMatch(f, [D.IpText, nm, D.DisplayName, D.HostName, D.Mac, D.Vendor, KindName(D.Kind),
-      D.PortsText(9999), IfThen(multi, NetName(D), '')]);
+      nt := k.Note;
+    end;
+    Result := FilterMatch(f, [D.IpText, nm, nt, D.DisplayName, D.HostName, D.Mac, D.Vendor, KindName(D.Kind),
+      D.PortsText(9999), D.NbGroup, D.NbUser, String.Join(' ', D.Shares), IfThen(multi, NetName(D), '')]);
   end;
 
-  procedure AddDev(D: TDevice);
-  var
-    k: TKnown;
-    nm: string;
-    li: TListItem;
-  begin
-    k := Store.FindKnown(DevKey(D));
-    nm := '';
-    if k <> nil then
-      nm := k.Name;
-    li := LvScan.Items.Add;
-    li.Caption := '';
-    li.ImageIndex := Ord(D.Kind);
-    li.Data := D;
-    li.SubItems.Add(D.IpText);
-    if D.IsSelf then
-      li.SubItems.Add(IfThen(nm <> '', nm + ' · ', '') + _('máy này'))
-    else if D.IsGateway and (nm = '') then
-      li.SubItems.Add(_('Cổng mặc định (gateway)'))
-    else
-      li.SubItems.Add(nm);
-    li.SubItems.Add(D.DisplayName);
-    li.SubItems.Add(D.Mac);
-    li.SubItems.Add(D.Vendor);
-    li.SubItems.Add(KindName(D.Kind));
-    if D.PortsScanned or (Length(D.Ports) > 0) then
-      li.SubItems.Add(IfThen(Length(D.Ports) = 0, '–', D.PortsText(10)))
-    else
-      li.SubItems.Add('');
-    li.SubItems.Add(IfThen(D.RttMs >= 0, IntToStr(D.RttMs) + ' ms', ''));
-    li.SubItems.Add(IfThen(multi, NetName(D), ''));
-    if D.IpText = selIp then
-      li.Selected := True;
-    Inc(shown);
-  end;
-
-  procedure AddHeader(const Net: string; Cnt: Integer);
+  procedure AddRow(const Cells: array of string; Img: Integer; Data: Pointer; const Act: string);
   var
     li: TListItem;
     c: Integer;
   begin
     li := LvScan.Items.Add;
     li.Caption := '';
-    li.ImageIndex := -1;
-    li.Data := nil;
-    li.SubItems.Add(Net);
-    li.SubItems.Add(Format(_('%d thiết bị đang bật'), [Cnt]));
-    for c := 3 to COL_NET do
-      li.SubItems.Add('');
+    li.ImageIndex := Img;
+    li.Data := Data;
+    for c := 1 to COL_NET do
+      if c - 1 <= High(Cells) then
+        li.SubItems.Add(Cells[c - 1])
+      else
+        li.SubItems.Add('');
+    FRowAct.Add(Act);
+  end;
+
+  procedure AddDev(D: TDevice);
+  var
+    k: TKnown;
+    nm, nt, pt: string;
+    sv: TDevServices;
+    j: Integer;
+  begin
+    k := Store.FindKnown(DevKey(D));
+    nm := '';
+    nt := '';
+    if k <> nil then
+    begin
+      nm := k.Name;
+      nt := k.Note;
+    end;
+    if D.IsSelf then
+      nm := IfThen(nm <> '', nm + ' · ', '') + _('máy này')
+    else if D.IsGateway and (nm = '') then
+      nm := _('Cổng mặc định (gateway)');
+    if D.PortsScanned or (Length(D.Ports) > 0) then
+      pt := IfThen(Length(D.Ports) = 0, '–', D.PortsText(10))
+    else
+      pt := '';
+    AddRow([D.IpText, nm, D.DisplayName, D.NbGroup, D.Mac, D.Vendor, KindName(D.Kind), pt, D.NbUser, nt,
+      IfThen(D.RttMs >= 0, IntToStr(D.RttMs) + ' ms', IfThen(D.Alive, '', _('không trả lời'))),
+      IfThen(multi, NetName(D), '')], Ord(D.Kind), D, '');
+    if D.IpText = selIp then
+      LvScan.Items[LvScan.Items.Count - 1].Selected := True;
+    Inc(shown);
+    if FExpanded.IndexOf(D.IpText) < 0 then
+      Exit;
+    sv := DevServiceRows(D);
+    for j := 0 to High(sv) do
+      AddRow(['', '    ' + sv[j].Lbl, sv[j].Detail], -1, D, sv[j].Act);
+  end;
+
+  procedure AddList(L: TList);
+  var
+    j: Integer;
+  begin
+    L.Sort(@ScanCmp);
+    for j := 0 to L.Count - 1 do
+      AddDev(TDevice(L[j]));
   end;
 
 begin
   f := LowerCase(Trim(EFilter.Text));
   selIp := '';
   if (LvScan.Selected <> nil) and (LvScan.Selected.Data <> nil) then
-    selIp := LvScan.Selected.SubItems[0];
+    selIp := TDevice(LvScan.Selected.Data).IpText;
   topIdx := 0;
   if LvScan.TopItem <> nil then
     topIdx := LvScan.TopItem.Index;
@@ -1784,15 +2004,19 @@ begin
   multi := Length(nets) > 1;
   if multi <> (LvScan.Columns[COL_NET].Width > 0) then
     LvScan.Columns[COL_NET].Width := IfThen(multi, S(130), 0);
+  GSortCol := FSortCol;
+  GSortDesc := FSortDesc;
   rows := TList.Create;
   LvScan.Items.BeginUpdate;
   try
     LvScan.Items.Clear;
+    FRowAct.Clear;
     if not multi then
     begin
       for i := 0 to High(FDevs) do
         if Match(FDevs[i]) then
-          AddDev(FDevs[i]);
+          rows.Add(FDevs[i]);
+      AddList(rows);
     end
     else
       for g := 0 to Length(nets) do   // nhóm cuối (g = Length) = thiết bị ngoài các dải (tên máy…)
@@ -1807,12 +2031,9 @@ begin
         end;
         if rows.Count = 0 then
           Continue;
-        if g < Length(nets) then
-          AddHeader(nets[g].Name, rows.Count)
-        else
-          AddHeader(_('Khác'), rows.Count);
-        for i := 0 to rows.Count - 1 do
-          AddDev(TDevice(rows[i]));
+        AddRow([IfThen(g < Length(nets), nets[Min(g, High(nets))].Name, _('Khác')),
+          Format(_('%d thiết bị đang bật'), [rows.Count])], -1, nil, '');
+        AddList(rows);
       end;
   finally
     LvScan.Items.EndUpdate;
@@ -1826,6 +2047,7 @@ begin
     LblCount.Caption := Format(_('%d thiết bị đang bật · %d mạng'), [Length(FDevs), Length(nets)])
   else
     LblCount.Caption := Format(_('%d thiết bị đang bật'), [Length(FDevs)]);
+  LblDiff.Left := LblCount.Left + LblCount.Canvas.TextWidth(LblCount.Caption) + S(24);
 end;
 
 procedure TMainForm.ScanCustomDraw(Sender: TCustomListView; Item: TListItem; SubItem: Integer;
@@ -1845,6 +2067,15 @@ begin
     Sender.Canvas.Font.Color := IfThen(SubItem = COL_IP, ClrPrimary, ClrMuted);
     Exit;
   end;
+  if Item.ImageIndex < 0 then
+  begin
+    // dòng con: dịch vụ / thư mục chia sẻ (mở được → chữ xanh)
+    if (SubItem = COL_NAME) and (Item.Index < FRowAct.Count) and (FRowAct[Item.Index] <> '') then
+      Sender.Canvas.Font.Color := ClrPrimary
+    else
+      Sender.Canvas.Font.Color := ClrMuted;
+    Exit;
+  end;
   case SubItem of
     COL_IP:
       begin
@@ -1854,9 +2085,9 @@ begin
         else
           Sender.Canvas.Font.Color := ClrInk;
       end;
-    COL_NAME:
-      Sender.Canvas.Font.Color := HexToColor(HexMy);         // tên người dùng tự đặt – dữ liệu cá nhân
-    COL_KIND, COL_RTT:
+    COL_NAME, COL_NOTE:
+      Sender.Canvas.Font.Color := HexToColor(HexMy);         // tên / ghi chú người dùng tự đặt – dữ liệu cá nhân
+    COL_KIND, COL_RTT, COL_GROUP, COL_USER:
       Sender.Canvas.Font.Color := ClrMuted;
     COL_PORTS:
       begin
@@ -1871,11 +2102,453 @@ begin
   end;
 end;
 
+procedure TMainForm.ScanColClick(Sender: TObject; Column: TListColumn);
+var
+  i: Integer;
+begin
+  if Column.Index = FSortCol then
+    FSortDesc := not FSortDesc
+  else
+  begin
+    FSortCol := Column.Index;
+    FSortDesc := False;
+  end;
+  for i := 0 to LvScan.Columns.Count - 1 do
+    if i = FSortCol then
+      LvScan.Columns[i].SortIndicator := TSortIndicator(IfThen(FSortDesc, Ord(siDescending), Ord(siAscending)))
+    else
+      LvScan.Columns[i].SortIndicator := siNone;
+  RefreshScanList;
+end;
+
+function TMainForm.ActiveScanList: TListView;
+begin
+  if (ScanNav <> nil) and (ScanNav.ActivePage = PgScanFav) and (Pages.ActivePage = TsScan) then
+    Result := LvFav
+  else
+    Result := LvScan;
+end;
+
 function TMainForm.SelDevice: TDevice;
+var
+  lv: TListView;
 begin
   Result := nil;
-  if (LvScan.Selected <> nil) and (LvScan.Selected.Data <> nil) then
-    Result := TDevice(LvScan.Selected.Data);
+  lv := ActiveScanList;
+  if (lv.Selected <> nil) and (lv.Selected.Data <> nil) then
+    Result := TDevice(lv.Selected.Data);
+end;
+
+{ thao tác của dòng con đang chọn ('' nếu không phải dòng con) }
+function TMainForm.SelRowAct: string;
+begin
+  Result := '';
+  if (ActiveScanList = LvScan) and (LvScan.Selected <> nil) and (LvScan.Selected.ImageIndex < 0) and
+    (LvScan.Selected.Index < FRowAct.Count) then
+    Result := FRowAct[LvScan.Selected.Index];
+end;
+
+procedure TMainForm.ScanSelect(Sender: TObject; Item: TListItem; Selected: Boolean);
+begin
+  if Selected and DevInfo.Visible then
+    DevInfo.ShowDevice(SelDevice, NetNameOf(SelDevice));
+end;
+
+procedure TMainForm.SetExpanded(D: TDevice; On: Boolean);
+var
+  k: Integer;
+begin
+  if D = nil then
+    Exit;
+  k := FExpanded.IndexOf(D.IpText);
+  if On and (k < 0) and (Length(DevServiceRows(D)) > 0) then
+    FExpanded.Add(D.IpText)
+  else if not On and (k >= 0) then
+    FExpanded.Delete(k)
+  else
+    Exit;
+  RefreshScanList;
+end;
+
+procedure TMainForm.ScanListKey(Sender: TObject; var Key: Word; Shift: TShiftState);
+var
+  d: TDevice;
+  i: Integer;
+begin
+  d := SelDevice;
+  if (Key = VK_RIGHT) and (Shift = []) and (d <> nil) then
+  begin
+    Key := 0;
+    SetExpanded(d, True);
+  end
+  else if (Key = VK_LEFT) and (Shift = []) and (d <> nil) then
+  begin
+    Key := 0;
+    SetExpanded(d, False);
+    for i := 0 to LvScan.Items.Count - 1 do
+      if (LvScan.Items[i].Data = Pointer(d)) and (LvScan.Items[i].ImageIndex >= 0) then
+      begin
+        LvScan.Items[i].Selected := True;
+        LvScan.Items[i].MakeVisible(False);
+        Break;
+      end;
+  end
+  else if (Key = VK_RETURN) and (Shift = []) and (SelRowAct <> '') then
+  begin
+    Key := 0;
+    DevAction(d, SelRowAct);
+  end;
+end;
+
+procedure TMainForm.ExpandAllClick(Sender: TObject);
+var
+  i: Integer;
+begin
+  FExpanded.Clear;
+  for i := 0 to High(FDevs) do
+    if Length(DevServiceRows(FDevs[i])) > 0 then
+      FExpanded.Add(FDevs[i].IpText);
+  RefreshScanList;
+end;
+
+procedure TMainForm.CollapseAllClick(Sender: TObject);
+begin
+  FExpanded.Clear;
+  RefreshScanList;
+end;
+
+procedure TMainForm.MToggleExpand(Sender: TObject);
+var
+  d: TDevice;
+begin
+  d := SelDevice;
+  if d <> nil then
+    SetExpanded(d, FExpanded.IndexOf(d.IpText) < 0);
+end;
+
+{ mở dịch vụ / thư mục chia sẻ (dòng con, khung chi tiết) }
+procedure TMainForm.DevAction(D: TDevice; const Act: string);
+begin
+  if (D = nil) or (Act = '') then
+    Exit;
+  if Copy(Act, 1, 4) = 'url:' then
+    OpenURL(Copy(Act, 5, MaxInt))
+  else if Act = 'rdp' then
+    OpenRdpIp(D.IpText)
+  else if Act = 'ssh' then
+    OpenSshIp(D.IpText)
+  else if Copy(Act, 1, 4) = 'smb:' then
+    OpenSmbPath(D.IpText, Copy(Act, 5, MaxInt));
+end;
+
+procedure TMainForm.DetailsToggle(Sender: TObject);
+begin
+  if DevInfo.Visible then
+  begin
+    DevInfoClose(nil);
+    Exit;
+  end;
+  // khung chi tiết và tổng quan mạng dùng chung chỗ bên phải – hiện cái này thì ẩn cái kia
+  NetSum.Visible := False;
+  DevInfo.Visible := True;
+  SpNetSum.Visible := True;
+  SpNetSum.Left := DevInfo.Left - SpNetSum.Width;
+  DevInfo.ShowDevice(SelDevice, NetNameOf(SelDevice));
+end;
+
+procedure TMainForm.DevInfoClose(Sender: TObject);
+begin
+  DevInfo.Visible := False;
+  SpNetSum.Visible := NetSum.Visible;
+end;
+
+{ ---------- Yêu thích (đánh dấu trong kho thiết bị) ---------- }
+
+procedure TMainForm.RefreshFavList;
+var
+  i, j, n: Integer;
+  k: TKnown;
+  d, cur: TDevice;
+  it: TListItem;
+  ip: TIPv4;
+  st, selKey: string;
+begin
+  selKey := '';
+  if (LvFav.Selected <> nil) and (LvFav.Selected.Data <> nil) then
+    selKey := DevKey(TDevice(LvFav.Selected.Data));
+  FreeDevices(FFavDevs);
+  LvFav.Items.BeginUpdate;
+  try
+    LvFav.Items.Clear;
+    n := 0;
+    for i := 0 to Store.KnownCount - 1 do
+    begin
+      k := Store.KnownAt(i);
+      if not k.Fav then
+        Continue;
+      cur := nil;
+      for j := 0 to High(FDevs) do
+        if DevKey(FDevs[j]) = k.Key then
+        begin
+          cur := FDevs[j];
+          Break;
+        end;
+      if cur <> nil then
+        d := cur.Clone
+      else
+      begin
+        d := TDevice.Create;
+        if StrToIp(k.LastIp, ip) then
+          d.Ip := ip;
+        d.Mac := k.Mac;
+        d.Vendor := k.LastVendor;
+        d.HostName := k.LastName;
+        d.Kind := TDevKind(EnsureRange(k.Kind, 0, Ord(High(TDevKind))));
+        d.RttMs := -1;
+        d.Done := True;
+      end;
+      SetLength(FFavDevs, n + 1);
+      FFavDevs[n] := d;
+      Inc(n);
+      if cur = nil then
+        st := _('chưa kiểm tra')
+      else if cur.Alive then
+        st := _('Đang bật')
+      else
+        st := _('Không trả lời');
+      it := LvFav.Items.Add;
+      it.Caption := '';
+      it.ImageIndex := Ord(d.Kind);
+      it.Data := d;
+      it.SubItems.Add(st);
+      it.SubItems.Add(IfThen(k.Name <> '', k.Name, d.DisplayName));
+      it.SubItems.Add(k.LastIp);
+      it.SubItems.Add(k.Mac);
+      it.SubItems.Add(IfThen(k.LastVendor <> '', k.LastVendor, d.Vendor));
+      it.SubItems.Add(k.Group);
+      it.SubItems.Add(k.Note);
+      it.SubItems.Add(IfThen(k.LastSeen > 0, FormatDateTime('dd/mm/yyyy hh:nn', k.LastSeen), ''));
+      if k.Key = selKey then
+        it.Selected := True;
+    end;
+  finally
+    LvFav.Items.EndUpdate;
+  end;
+  if n = 0 then
+    LblFavCount.Caption := _('Chưa có thiết bị Yêu thích – chuột phải một thiết bị ở Kết quả quét › Thêm vào Yêu thích.')
+  else
+    LblFavCount.Caption := Format(_('%d thiết bị Yêu thích'), [n]);
+  ScanNav.SetCaption(PgScanFav, _('Yêu thích') + IfThen(n > 0, ' (' + IntToStr(n) + ')', ''));
+end;
+
+procedure TMainForm.FavCustomDraw(Sender: TCustomListView; Item: TListItem; SubItem: Integer;
+  State: TCustomDrawState; var DefaultDraw: Boolean);
+begin
+  DefaultDraw := True;
+  Sender.Canvas.Font.Style := [];
+  Sender.Canvas.Font.Color := ClrText;
+  case SubItem of
+    1:
+      if Item.SubItems[0] = _('Đang bật') then
+        Sender.Canvas.Font.Color := HexToColor(HexLive)
+      else
+        Sender.Canvas.Font.Color := ClrMuted;
+    2, 6, 7:
+      Sender.Canvas.Font.Color := HexToColor(HexMy);   // dữ liệu cá nhân
+  end;
+end;
+
+procedure TMainForm.ScanNavChange(Sender: TObject);
+begin
+  if ScanNav.ActivePage = PgScanFav then
+    RefreshFavList;
+end;
+
+procedure TMainForm.MFav(Sender: TObject);
+var
+  d: TDevice;
+  k: TKnown;
+begin
+  d := SelDevice;
+  if d = nil then
+    Exit;
+  k := Store.FindKnown(DevKey(d));
+  Store.SetFav(DevKey(d), d.IpText, d.Mac, d.Vendor, d.DisplayName, (k = nil) or not k.Fav);
+  Store.SaveInventory;
+  k := Store.FindKnown(DevKey(d));
+  if (k <> nil) and k.Fav then
+    SetStatus(Format(_('Đã thêm %s vào Yêu thích.'), [d.IpText]))
+  else
+    SetStatus(Format(_('Đã bỏ %s khỏi Yêu thích.'), [d.IpText]));
+  RefreshFavList;
+end;
+
+{ quét lại một / vài địa chỉ ở nền rồi cập nhật đúng các dòng đó (không xoá kết quả đang có) }
+procedure TMainForm.StartRescan(const Ips: string);
+var
+  opt: TScanOptions;
+  n: Integer;
+  err, blocked: string;
+begin
+  if (FScanner <> nil) or (FRescan <> nil) or (Trim(Ips) = '') then
+    Exit;
+  opt := ScanOptsFromSettings;
+  opt.Targets := Ips;
+  if not TScanner.Validate(opt, n, err) then
+    Exit;
+  if not CheckScope(opt.Targets, Store.Settings, blocked) then
+  begin
+    MessageDlg(AppName, Format(_('%s là địa chỉ công cộng (ngoài mạng nội bộ).'), [blocked]) + LineEnding + LineEnding +
+      _(ScopeNote), mtWarning, [mbOK], 0);
+    Exit;
+  end;
+  AuditLog('scan', Ips + ' (rescan) ports=' + IfThen(opt.PortSpec = '', 'none', opt.PortSpec));  {noi18n}
+  FRescanIps := Ips;
+  FRescan := TScanner.Create(opt);
+  SetStatus(Format(_('Đang quét lại %s…'), [Ips]));
+end;
+
+procedure TMainForm.RescanDone;
+var
+  res: TDeviceArray;
+  i, j, upd: Integer;
+  found: Boolean;
+  sc: TScanner;
+  parts: TStringArray;
+  ip: TIPv4;
+begin
+  sc := FRescan;
+  FRescan := nil;
+  res := sc.Snapshot;
+  sc.Free;
+  upd := 0;
+  for i := 0 to High(res) do
+  begin
+    found := False;
+    for j := 0 to High(FDevs) do
+      if FDevs[j].Ip = res[i].Ip then
+      begin
+        FDevs[j].Free;
+        FDevs[j] := res[i];
+        found := True;
+        Break;
+      end;
+    if not found then
+    begin
+      SetLength(FDevs, Length(FDevs) + 1);
+      FDevs[High(FDevs)] := res[i];
+    end;
+    Inc(upd);
+  end;
+  // địa chỉ không trả lời: giữ dòng, ghi "không trả lời"
+  parts := FRescanIps.Split([',', ' '], TStringSplitOptions.ExcludeEmpty);
+  for i := 0 to High(parts) do
+    if StrToIp(Trim(parts[i]), ip) then
+    begin
+      found := False;
+      for j := 0 to High(res) do
+        if res[j].Ip = ip then
+          found := True;
+      if not found then
+        for j := 0 to High(FDevs) do
+          if FDevs[j].Ip = ip then
+          begin
+            FDevs[j].Alive := False;
+            FDevs[j].RttMs := -1;
+          end;
+    end;
+  if Length(res) > 0 then
+  begin
+    Store.MergeScan(res, Now);
+    Store.SaveInventory;
+  end;
+  RefreshScanList;
+  RefreshFavList;
+  if DevInfo.Visible then
+    DevInfo.ShowDevice(SelDevice, NetNameOf(SelDevice));
+  SetStatus(Format(_('Quét lại xong: %d / %d địa chỉ đang bật.'), [upd, Length(parts)]));
+end;
+
+procedure TMainForm.MRescan(Sender: TObject);
+begin
+  if SelDevice <> nil then
+    StartRescan(SelDevice.IpText);
+end;
+
+procedure TMainForm.FavCheckClick(Sender: TObject);
+var
+  i: Integer;
+  t: string;
+begin
+  t := '';
+  for i := 0 to Store.KnownCount - 1 do
+    if Store.KnownAt(i).Fav and (Store.KnownAt(i).LastIp <> '') then
+      t := t + IfThen(t <> '', ', ') + Store.KnownAt(i).LastIp;
+  if t = '' then
+    Exit;
+  if (FScanner <> nil) or (FRescan <> nil) then
+  begin
+    SetStatus(_('Đang quét – thử lại khi quét xong.'));
+    Exit;
+  end;
+  StartRescan(t);
+end;
+
+procedure TMainForm.MOpenTfa(Sender: TObject);
+var
+  d: TDevice;
+  a: string;
+begin
+  d := SelDevice;
+  a := SelRowAct;
+  if (d = nil) or (Copy(a, 1, 4) <> 'smb:') or (Copy(a, 5, MaxInt) = '') then
+    Exit;
+  TfaOpen('\\' + d.IpText + '\' + Copy(a, 5, MaxInt), 'files');  {noi18n}
+end;
+
+procedure TMainForm.MCopyName(Sender: TObject);
+var
+  d: TDevice;
+  k: TKnown;
+begin
+  d := SelDevice;
+  if d = nil then
+    Exit;
+  k := Store.FindKnown(DevKey(d));
+  if (k <> nil) and (k.Name <> '') then
+    Clipboard.AsText := k.Name
+  else
+    Clipboard.AsText := d.DisplayName;
+end;
+
+procedure TMainForm.MCopyAll(Sender: TObject);
+var
+  lv: TListView;
+  sb: TStringList;
+  i, j: Integer;
+  t: string;
+begin
+  lv := ActiveScanList;
+  sb := TStringList.Create;
+  try
+    t := '';
+    for j := 1 to lv.Columns.Count - 1 do
+      if lv.Columns[j].Width > 0 then
+        t := t + IfThen(t <> '', #9) + lv.Columns[j].Caption;
+    sb.Add(t);
+    for i := 0 to lv.Items.Count - 1 do
+    begin
+      t := '';
+      for j := 0 to lv.Items[i].SubItems.Count - 1 do
+        if (j + 1 < lv.Columns.Count) and (lv.Columns[j + 1].Width > 0) then
+          t := t + IfThen(j > 0, #9) + lv.Items[i].SubItems[j];
+      sb.Add(t);
+    end;
+    Clipboard.AsText := sb.Text;
+    SetStatus(Format(_('Đã sao chép %d dòng – dán vào Excel / Google Sheets.'), [lv.Items.Count]));
+  finally
+    sb.Free;
+  end;
 end;
 
 procedure TMainForm.FilterChange(Sender: TObject);
@@ -1888,6 +2561,7 @@ end;
 
 procedure TMainForm.ScanMenuPopup(Sender: TObject);
 var
+  k: TKnown;
   d: TDevice;
   https: Boolean;
   i: Integer;
@@ -1905,10 +2579,18 @@ begin
   ScanMenu.Items[0].Enabled := web or not d.PortsScanned;
   ScanMenu.Items[1].Enabled := d.HasPort(3389) or not d.PortsScanned;
   ScanMenu.Items[2].Enabled := d.HasPort(22) or not d.PortsScanned;
-  ScanMenu.Items[3].Enabled := d.HasPort(445) or d.HasPort(139) or not d.PortsScanned;
+  ScanMenu.Items[3].Enabled := d.HasPort(445) or d.HasPort(139) or not d.PortsScanned or (Length(d.Shares) > 0);
   MiWake.Enabled := d.Mac <> '';
   MiMacLookup.Enabled := d.Mac <> '';
   MiCopyMac.Enabled := d.Mac <> '';
+  MiOpenTfa.Enabled := (Copy(SelRowAct, 1, 4) = 'smb:') and (Length(SelRowAct) > 4);
+  MiExpand.Enabled := (ActiveScanList = LvScan) and (Length(DevServiceRows(d)) > 0);
+  MiRescan.Enabled := (FScanner = nil) and (FRescan = nil);
+  k := Store.FindKnown(DevKey(d));
+  if (k <> nil) and k.Fav then
+    MiFav.Caption := _('Bỏ khỏi Yêu thích')
+  else
+    MiFav.Caption := _('Thêm vào Yêu thích');
 end;
 
 procedure RunDetached(const Exe: string; const Args: array of string);
@@ -1955,18 +2637,20 @@ begin
 end;
 
 procedure TMainForm.MOpenRdp(Sender: TObject);
+begin
+  if SelDevice <> nil then
+    OpenRdpIp(SelDevice.IpText);
+end;
+
+procedure TMainForm.OpenRdpIp(const Ip: string);
 var
-  d: TDevice;
   f: string;
 begin
-  d := SelDevice;
-  if d = nil then
-    Exit;
   {$IFDEF WINDOWS}
-  RunDetached('mstsc.exe', ['/v:' + d.IpText]);
+  RunDetached('mstsc.exe', ['/v:' + Ip]);
   {$ELSE}
   {$IFDEF DARWIN}
-  OpenURL('rdp://full%20address=s:' + d.IpText);
+  OpenURL('rdp://full%20address=s:' + Ip);
   {$ELSE}
   f := FindTool('xfreerdp');
   if f = '' then
@@ -1974,26 +2658,28 @@ begin
   if f = '' then
     MessageDlg(AppName, _('Chưa có trình Remote Desktop (cài xfreerdp hoặc Remmina).'), mtInformation, [mbOK], 0)
   else if Pos('remmina', f) > 0 then
-    RunDetached(f, ['-c', 'rdp://' + d.IpText])
+    RunDetached(f, ['-c', 'rdp://' + Ip])
   else
-    RunDetached(f, ['/v:' + d.IpText]);
+    RunDetached(f, ['/v:' + Ip]);
   {$ENDIF}
   {$ENDIF}
 end;
 
 procedure TMainForm.MOpenSsh(Sender: TObject);
+begin
+  if SelDevice <> nil then
+    OpenSshIp(SelDevice.IpText);
+end;
+
+procedure TMainForm.OpenSshIp(const Ip: string);
 var
-  d: TDevice;
   t: string;
 begin
-  d := SelDevice;
-  if d = nil then
-    Exit;
   {$IFDEF WINDOWS}
-  RunDetached('cmd.exe', ['/c', 'start', 'ssh', d.IpText]);
+  RunDetached('cmd.exe', ['/c', 'start', 'ssh', Ip]);
   {$ELSE}
   {$IFDEF DARWIN}
-  OpenURL('ssh://' + d.IpText);
+  OpenURL('ssh://' + Ip);
   {$ELSE}
   t := FindTool('x-terminal-emulator');
   if t = '' then
@@ -2001,24 +2687,32 @@ begin
   if t = '' then
     t := FindTool('xterm');
   if t = '' then
-    MessageDlg(AppName, 'ssh ' + d.IpText, mtInformation, [mbOK], 0)
+    MessageDlg(AppName, 'ssh ' + Ip, mtInformation, [mbOK], 0)
   else
-    RunDetached(t, ['-e', 'ssh ' + d.IpText]);
+    RunDetached(t, ['-e', 'ssh ' + Ip]);
   {$ENDIF}
   {$ENDIF}
 end;
 
 procedure TMainForm.MOpenSmb(Sender: TObject);
 var
-  d: TDevice;
+  a: string;
 begin
-  d := SelDevice;
-  if d = nil then
+  if SelDevice = nil then
     Exit;
+  a := SelRowAct;
+  if Copy(a, 1, 4) = 'smb:' then
+    OpenSmbPath(SelDevice.IpText, Copy(a, 5, MaxInt))
+  else
+    OpenSmbPath(SelDevice.IpText, '');
+end;
+
+procedure TMainForm.OpenSmbPath(const Ip, Share: string);
+begin
   {$IFDEF WINDOWS}
-  OpenDocument('\\' + d.IpText + '\');
+  OpenDocument('\\' + Ip + '\' + Share);
   {$ELSE}
-  OpenURL('smb://' + d.IpText + '/');
+  OpenURL('smb://' + Ip + '/' + Share);
   {$ENDIF}
 end;
 
@@ -2210,8 +2904,16 @@ begin
 end;
 
 procedure TMainForm.ScanDblClick(Sender: TObject);
+var
+  lv: TListView;
 begin
-  MRename(nil);
+  lv := ActiveScanList;
+  if (lv.Selected = nil) or (lv.Selected.Data = nil) then
+    Exit;                                   // dòng tiêu đề nhóm mạng
+  if (lv = LvScan) and (lv.Selected.ImageIndex < 0) then
+    DevAction(SelDevice, SelRowAct)         // dòng con: mở dịch vụ / thư mục chia sẻ
+  else
+    MRename(nil);
 end;
 
 procedure TMainForm.MCopyIp(Sender: TObject);
@@ -3320,6 +4022,8 @@ begin
       RefreshScanList;
     end;
   end;
+  if (FRescan <> nil) and FRescan.Finished then
+    RescanDone;
   if FTool <> nil then
   begin
     t := FTool.Take;
@@ -3408,6 +4112,16 @@ begin
       EFilter.SetFocus;
     end;
   end
+  else if (Shift = [ssCtrl]) and (Pages.ActivePage = TsScan) and ((Key = VK_ADD) or (Key = VK_OEM_PLUS)) then
+  begin
+    Key := 0;
+    ExpandAllClick(nil);
+  end
+  else if (Shift = [ssCtrl]) and (Pages.ActivePage = TsScan) and ((Key = VK_SUBTRACT) or (Key = VK_OEM_MINUS)) then
+  begin
+    Key := 0;
+    CollapseAllClick(nil);
+  end
   else if (Key = VK_F2) and (Shift = []) then
   begin
     Key := 0;
@@ -3453,6 +4167,11 @@ begin
     FScanner.Cancel;
     FreeAndNil(FScanner);
   end;
+  if FRescan <> nil then
+  begin
+    FRescan.Cancel;
+    FreeAndNil(FRescan);
+  end;
   StopTool;
   Store.Save;
   Store.SaveInventory;
@@ -3469,6 +4188,9 @@ begin
   end;
   FreeDevices(FDevs);
   FNewKeys.Free;
+  FExpanded.Free;
+  FRowAct.Free;
+  FreeDevices(FFavDevs);
   FNetChoices.Free;
   FSends.Free;
   // cài bản mới đã tải (khởi động lại để cài; "Để sau" hoặc thoát từ khay → cài khi thoát)
@@ -3527,6 +4249,7 @@ begin
     Exit;
   end;
   FNetSumHidden := False;
+  DevInfo.Visible := False;
   NetSum.Visible := True;
   SpNetSum.Visible := True;
   SpNetSum.Left := NetSum.Left - SpNetSum.Width;
@@ -3539,7 +4262,7 @@ begin
   if Sender <> nil then
     FNetSumHidden := True;
   NetSum.Visible := False;
-  SpNetSum.Visible := False;
+  SpNetSum.Visible := DevInfo.Visible;
 end;
 
 procedure TMainForm.BuildHostTab;
@@ -3853,6 +4576,14 @@ begin
     dv.Ttl := D[i].Ttl;
     dv.IsGateway := i = 0;
     dv.IsDns := i = 0;
+    if D[i].Nb <> '' then
+      dv.NbGroup := 'CONGTY';  {noi18n}
+    case i of
+      1: dv.Shares := ['Backup', 'Media', 'Public'];  {noi18n}
+      2: dv.Shares := ['NETLOGON', 'SYSVOL', 'PhongBan'];  {noi18n}
+      7: dv.NbUser := 'ketoan';  {noi18n}
+      9: dv.Shares := ['Scan'];  {noi18n}
+    end;
     dv.PortsScanned := True;
     p := D[i].Ports.Split([','], TStringSplitOptions.ExcludeEmpty);
     SetLength(dv.Ports, Length(p));
@@ -3872,6 +4603,9 @@ begin
     Store.MergeScan(FDevs, Now - 1);
     Store.DeleteKnown('00:1A:11:5E:01:20');
     Store.DeleteKnown('DA:A1:19:3C:44:77');
+    Store.SetFav('E4:8D:8C:12:34:01', '192.168.1.1', '', '', '', True);  {noi18n}
+    Store.SetFav('00:11:32:AB:CD:02', '192.168.1.2', '', '', '', True);  {noi18n}
+    Store.SetFav('00:15:5D:01:02:05', '192.168.1.5', '', '', '', True);  {noi18n}
   end;
   FNewKeys.Clear;
   FNewKeys.Add('00:1A:11:5E:01:20');
@@ -3960,6 +4694,23 @@ begin
   v := EnvUtf8('TNK_SETPAGE');
   if v <> '' then
     SetNav.ActivePage := SetNav.PageAt(EnsureRange(StrToIntDef(v, 0), 0, SetNav.Count - 1));
+  v := EnvUtf8('TNK_SCANPAGE');
+  if (v <> '') and (StrToIntDef(v, 0) >= 0) and (StrToIntDef(v, 0) < ScanNav.Count) then
+  begin
+    ScanNav.ActivePage := ScanNav.PageAt(StrToIntDef(v, 0));
+    RefreshFavList;
+  end;
+  v := EnvUtf8('TNK_SCANVIEW');   // details · expand · details,expand
+  if Pos('expand', v) > 0 then
+    ExpandAllClick(nil);
+  if Pos('details', v) > 0 then
+  begin
+    if LvScan.Items.Count > 2 then
+      LvScan.Items[2].Selected := True;
+    DetailsToggle(nil);
+    if Length(FDevs) > 1 then
+      DevInfo.ShowDevice(FDevs[1], '');
+  end;
   v := EnvUtf8('TNK_DEVPAGE');
   if (v <> '') and (StrToIntDef(v, 0) >= 0) and (StrToIntDef(v, 0) < DevNav.Count) then
     DevNav.ActivePage := DevNav.PageAt(StrToIntDef(v, 0));

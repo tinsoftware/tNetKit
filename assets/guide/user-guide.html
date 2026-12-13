@@ -120,13 +120,26 @@ footer{margin-top:48px;padding-top:14px;border-top:1px solid var(--line);color:v
 <tr><td>IP address</td><td><strong>Blue</strong> = seen for the first time (not yet in the Inventory)</td></tr>
 <tr><td>Name</td><td>Your own name (green) · <em>this computer</em> · <em>Default gateway</em></td></tr>
 <tr><td>Host name</td><td>DNS or NetBIOS name reported by the device</td></tr>
+<tr><td>NetBIOS group</td><td>Workgroup or NetBIOS domain of Windows PCs / NAS</td></tr>
 <tr><td>MAC</td><td>Only for devices on the same LAN. Devices behind a router have no MAC here</td></tr>
 <tr><td>Vendor</td><td>Looked up from the first 6 hex digits of the MAC. <strong>Random MAC</strong> = phone / laptop using Wi-Fi privacy addresses</td></tr>
 <tr><td>Device type</td><td>Guessed from open ports, vendor and TTL – may be wrong; fix it in the Inventory</td></tr>
 <tr><td>Open ports</td><td><strong>Orange</strong> = remote administration (RDP, SSH, SMB, VNC…) · <strong>Red</strong> = legacy cleartext (Telnet, FTP…)</td></tr>
+<tr><td>User</td><td>User name announced over NetBIOS (only older Windows / special setups – usually empty on modern PCs)</td></tr>
+<tr><td>Note</td><td>Your note from the Inventory (green)</td></tr>
 <tr><td>Latency</td><td>Response time</td></tr>
+<tr><td>Network</td><td>Only shown when scanning several ranges (section 3)</td></tr>
 </tbody></table></div>
 <blockquote><p>💡 <strong>Red</strong> ports should be closed or replaced by encrypted protocols (Telnet → SSH, FTP → SFTP). <strong>Orange</strong> ports should only be reachable from the admin network, never from the Internet.</p></blockquote>
+<ul>
+<li><strong>Sort:</strong> click a column header (click again to reverse). With several ranges, sorting happens inside each network group.</li>
+<li><strong>Expand:</strong> the <strong>Expand all</strong> / <strong>Collapse all</strong> buttons on the bar (Ctrl + + / Ctrl + −), or select a device and press → / ←. Each device then lists its <strong>services</strong> on open ports (with the banner when <em>Read service banners</em> is on) and its <strong>SMB shared folders</strong>. Double-click (or Enter) a child row to open it: web page, Remote Desktop, SSH, FTP, shared folder; right-click a shared folder › <em>Open shared folder in tFolderAudit</em> to see its size / permissions.</li>
+<li><strong>SMB shared folders</strong> are only listed (like <code>net view</code>) with the signed-in user's rights, when port 445 is open; hidden <code>$</code> shares are skipped. On / off with <em>Query NetBIOS names &amp; SMB shared folders</em> (Settings › Scan). Linux / macOS need <code>smbclient</code>.</li>
+<li><strong>Details:</strong> the <strong>Details</strong> button opens the right pane (it shares the place of the Network summary): status, guessed OS, role (gateway, DNS server), NetBIOS, Inventory data (name, group, note, first / last seen), services &amp; shared folders (double-click to open). The copy button takes all details.</li>
+<li><strong>Copy</strong> (right-click): IP · MAC · name · row · <strong>whole table</strong> (paste straight into Excel / Google Sheets).</li>
+<li><strong>Rescan this device</strong> (right-click): rescans only that address in the background and updates only its row – the current results stay.</li>
+<li><strong>Favorites:</strong> right-click › <em>Add to Favorites</em>. The <strong>Favorites</strong> page (next to <em>Scan results</em>) lists these devices with their state in the latest scan, last IP, group and note; <strong>Re-check</strong> rescans only the Favorite devices. The Favorite mark is stored in the Inventory (not a separate list). For alerts when a device goes down, use the <strong>Monitoring</strong> tab (section 14).</li>
+</ul>
 <h2 id="5-device-inventory">5. Device inventory</h2>
 <p>The tab has 2 pages (left column): <strong>Network devices</strong> (everything found by scans – described below) and <strong>Endpoints (agent)</strong> – inventory of Windows / Linux computers sent by the agent (section 20).</p>
 <p>The Inventory remembers <strong>every device ever seen</strong> (keyed by MAC; by IP for routed hosts): first seen, last seen, last IP and the <strong>name, group and note</strong> you give it.</p>

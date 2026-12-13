@@ -120,13 +120,26 @@ footer{margin-top:48px;padding-top:14px;border-top:1px solid var(--line);color:v
 <tr><td>Địa chỉ IP</td><td><strong>Màu xanh</strong> = thiết bị lần đầu thấy (chưa có trong Kho thiết bị)</td></tr>
 <tr><td>Tên</td><td>Tên bạn tự đặt (chữ xanh lá) · <em>máy này</em> · <em>Cổng mặc định (gateway)</em></td></tr>
 <tr><td>Tên máy</td><td>Tên DNS hoặc NetBIOS do thiết bị tự khai báo</td></tr>
+<tr><td>Nhóm NetBIOS</td><td>Nhóm làm việc (workgroup) hoặc tên miền NetBIOS của máy Windows / NAS</td></tr>
 <tr><td>MAC</td><td>Chỉ có với máy cùng mạng LAN. Máy ở mạng khác (sau router) không lấy được MAC</td></tr>
 <tr><td>Nhà sản xuất</td><td>Tra theo 6 ký tự đầu của MAC. <strong>MAC ngẫu nhiên</strong> = điện thoại / máy tính bật chế độ riêng tư Wi-Fi</td></tr>
 <tr><td>Loại thiết bị</td><td>Đoán theo cổng mở, nhà sản xuất và TTL – có thể sai, bạn sửa được trong Kho thiết bị</td></tr>
 <tr><td>Cổng mở</td><td><strong>Cam</strong> = có cổng quản trị từ xa (RDP, SSH, SMB, VNC…) · <strong>Đỏ</strong> = giao thức cũ không mã hóa (Telnet, FTP…)</td></tr>
+<tr><td>Người dùng</td><td>Tên người dùng máy tự khai báo qua NetBIOS (chỉ máy Windows cũ / cấu hình riêng – máy mới thường để trống)</td></tr>
+<tr><td>Ghi chú</td><td>Ghi chú bạn đặt trong Kho thiết bị (chữ xanh lá)</td></tr>
 <tr><td>Độ trễ</td><td>Thời gian trả lời</td></tr>
+<tr><td>Mạng</td><td>Chỉ hiện khi quét nhiều dải (mục 3)</td></tr>
 </tbody></table></div>
 <blockquote><p>💡 Cổng <strong>đỏ</strong> nên được tắt hoặc thay bằng giao thức mã hóa (Telnet → SSH, FTP → SFTP). Cổng <strong>cam</strong> chỉ nên mở cho mạng quản trị, không mở ra Internet.</p></blockquote>
+<ul>
+<li><strong>Sắp xếp:</strong> bấm tiêu đề cột (bấm lần nữa để đảo chiều). Quét nhiều dải thì sắp xếp trong từng nhóm mạng.</li>
+<li><strong>Mở rộng:</strong> nút <strong>Mở rộng tất cả</strong> / <strong>Thu gọn tất cả</strong> trên thanh (Ctrl + + / Ctrl + −), hoặc chọn thiết bị rồi bấm → / ←. Dưới mỗi thiết bị hiện <strong>dịch vụ</strong> trên cổng mở (kèm dòng chào nếu bật <em>Đọc dòng chào dịch vụ</em>) và <strong>thư mục chia sẻ SMB</strong>. Nhấp đúp (hoặc Enter) vào dòng con để mở: trang web, Remote Desktop, SSH, FTP, thư mục chia sẻ; chuột phải thư mục chia sẻ › <em>Mở thư mục chia sẻ bằng tFolderAudit</em> để xem dung lượng / phân quyền.</li>
+<li><strong>Thư mục chia sẻ SMB</strong> chỉ đọc danh sách (như lệnh <code>net view</code>) bằng quyền của người đang đăng nhập, khi cổng 445 mở; bỏ chia sẻ ẩn có dấu <code>$</code>. Bật / tắt cùng tuỳ chọn <em>Hỏi tên NetBIOS &amp; thư mục chia sẻ SMB</em> (Cài đặt › Quét). Linux / macOS cần <code>smbclient</code>.</li>
+<li><strong>Chi tiết:</strong> nút <strong>Chi tiết</strong> mở khung bên phải (dùng chung chỗ với Tổng quan mạng): trạng thái, hệ điều hành ước đoán, vai trò (gateway, máy chủ DNS), NetBIOS, dữ liệu trong Kho thiết bị (tên, nhóm, ghi chú, lần đầu / cuối thấy), dịch vụ &amp; thư mục chia sẻ (nhấp đúp để mở). Nút sao chép lấy toàn bộ chi tiết.</li>
+<li><strong>Sao chép</strong> (chuột phải): IP · MAC · tên · cả dòng · <strong>cả bảng</strong> (dán thẳng vào Excel / Google Sheets).</li>
+<li><strong>Quét lại thiết bị này</strong> (chuột phải): quét lại riêng địa chỉ đó ở nền, chỉ cập nhật dòng đó – không mất kết quả đang có.</li>
+<li><strong>Yêu thích:</strong> chuột phải › <em>Thêm vào Yêu thích</em>. Trang <strong>Yêu thích</strong> (cạnh <em>Kết quả quét</em>) liệt kê các thiết bị này cùng tình trạng ở lần quét gần nhất, IP gần nhất, nhóm, ghi chú; <strong>Kiểm tra lại</strong> quét lại riêng các thiết bị Yêu thích. Đánh dấu Yêu thích lưu trong Kho thiết bị (không phải danh sách riêng). Cần cảnh báo khi thiết bị rớt mạng thì dùng thẻ <strong>Giám sát</strong> (mục 14).</li>
+</ul>
 <h2 id="5-kho-thiết-bị">5. Kho thiết bị</h2>
 <p>Thẻ có 2 trang (cột trái): <strong>Thiết bị mạng</strong> (mọi thiết bị tìm thấy khi quét – mô tả dưới đây) và <strong>Máy trạm (agent)</strong> – kiểm kê máy Windows / Linux do agent gửi về (mục 20).</p>
 <p>Kho thiết bị ghi nhớ <strong>mọi thiết bị đã từng thấy</strong> (nhận theo MAC; máy khác mạng nhận theo IP): lần đầu thấy, lần cuối thấy, IP gần nhất, cùng <strong>tên, nhóm, ghi chú</strong> bạn đặt.</p>

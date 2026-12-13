@@ -104,14 +104,34 @@ hoặc trợ lý AI.
 | Địa chỉ IP | **Màu xanh** = thiết bị lần đầu thấy (chưa có trong Kho thiết bị) |
 | Tên | Tên bạn tự đặt (chữ xanh lá) · *máy này* · *Cổng mặc định (gateway)* |
 | Tên máy | Tên DNS hoặc NetBIOS do thiết bị tự khai báo |
+| Nhóm NetBIOS | Nhóm làm việc (workgroup) hoặc tên miền NetBIOS của máy Windows / NAS |
 | MAC | Chỉ có với máy cùng mạng LAN. Máy ở mạng khác (sau router) không lấy được MAC |
 | Nhà sản xuất | Tra theo 6 ký tự đầu của MAC. **MAC ngẫu nhiên** = điện thoại / máy tính bật chế độ riêng tư Wi-Fi |
 | Loại thiết bị | Đoán theo cổng mở, nhà sản xuất và TTL – có thể sai, bạn sửa được trong Kho thiết bị |
 | Cổng mở | **Cam** = có cổng quản trị từ xa (RDP, SSH, SMB, VNC…) · **Đỏ** = giao thức cũ không mã hóa (Telnet, FTP…) |
+| Người dùng | Tên người dùng máy tự khai báo qua NetBIOS (chỉ máy Windows cũ / cấu hình riêng – máy mới thường để trống) |
+| Ghi chú | Ghi chú bạn đặt trong Kho thiết bị (chữ xanh lá) |
 | Độ trễ | Thời gian trả lời |
+| Mạng | Chỉ hiện khi quét nhiều dải (mục 3) |
 
 > 💡 Cổng **đỏ** nên được tắt hoặc thay bằng giao thức mã hóa (Telnet → SSH, FTP → SFTP). Cổng **cam** chỉ nên mở cho mạng
 > quản trị, không mở ra Internet.
+
+- **Sắp xếp:** bấm tiêu đề cột (bấm lần nữa để đảo chiều). Quét nhiều dải thì sắp xếp trong từng nhóm mạng.
+- **Mở rộng:** nút **Mở rộng tất cả** / **Thu gọn tất cả** trên thanh (Ctrl + + / Ctrl + −), hoặc chọn thiết bị rồi bấm → / ←.
+  Dưới mỗi thiết bị hiện **dịch vụ** trên cổng mở (kèm dòng chào nếu bật *Đọc dòng chào dịch vụ*) và **thư mục chia sẻ SMB**.
+  Nhấp đúp (hoặc Enter) vào dòng con để mở: trang web, Remote Desktop, SSH, FTP, thư mục chia sẻ; chuột phải thư mục chia sẻ ›
+  *Mở thư mục chia sẻ bằng tFolderAudit* để xem dung lượng / phân quyền.
+- **Thư mục chia sẻ SMB** chỉ đọc danh sách (như lệnh `net view`) bằng quyền của người đang đăng nhập, khi cổng 445 mở; bỏ chia
+  sẻ ẩn có dấu `$`. Bật / tắt cùng tuỳ chọn *Hỏi tên NetBIOS & thư mục chia sẻ SMB* (Cài đặt › Quét). Linux / macOS cần `smbclient`.
+- **Chi tiết:** nút **Chi tiết** mở khung bên phải (dùng chung chỗ với Tổng quan mạng): trạng thái, hệ điều hành ước đoán, vai trò
+  (gateway, máy chủ DNS), NetBIOS, dữ liệu trong Kho thiết bị (tên, nhóm, ghi chú, lần đầu / cuối thấy), dịch vụ & thư mục chia
+  sẻ (nhấp đúp để mở). Nút sao chép lấy toàn bộ chi tiết.
+- **Sao chép** (chuột phải): IP · MAC · tên · cả dòng · **cả bảng** (dán thẳng vào Excel / Google Sheets).
+- **Quét lại thiết bị này** (chuột phải): quét lại riêng địa chỉ đó ở nền, chỉ cập nhật dòng đó – không mất kết quả đang có.
+- **Yêu thích:** chuột phải › *Thêm vào Yêu thích*. Trang **Yêu thích** (cạnh *Kết quả quét*) liệt kê các thiết bị này cùng tình
+  trạng ở lần quét gần nhất, IP gần nhất, nhóm, ghi chú; **Kiểm tra lại** quét lại riêng các thiết bị Yêu thích. Đánh dấu Yêu
+  thích lưu trong Kho thiết bị (không phải danh sách riêng). Cần cảnh báo khi thiết bị rớt mạng thì dùng thẻ **Giám sát** (mục 14).
 
 ## 5. Kho thiết bị
 

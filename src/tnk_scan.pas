@@ -31,6 +31,7 @@ type
     Mac, Vendor: string;
     HostName: string;        // DNS ngược
     NbName, NbGroup, NbUser: string;   // NetBIOS
+    Shares: TStringArray;    // thư mục chia sẻ SMB (khi Opt.Shares)
     Ports: TOpenPorts;
     PortsScanned: Boolean;
     Kind: TDevKind;
@@ -55,6 +56,7 @@ type
     Resolve: Boolean;        // tên DNS ngược
     NetBios: Boolean;        // tên NetBIOS (máy Windows / Samba)
     Banners: Boolean;        // đọc dòng chào dịch vụ trên cổng mở
+    Shares: Boolean;         // liệt kê thư mục chia sẻ SMB (cổng 445 mở) – chỉ đọc danh sách
     KeepDead: Boolean;       // giữ cả địa chỉ không trả lời trong kết quả
     Mdns: Boolean;           // máy chưa có tên: hỏi tên .local qua mDNS (Apple, máy in, Linux, IoT – cùng mạng)
   end;
@@ -250,6 +252,7 @@ begin
   Result.NbName := NbName;
   Result.NbGroup := NbGroup;
   Result.NbUser := NbUser;
+  Result.Shares := Copy(Shares);
   Result.Ports := Copy(Ports);
   Result.PortsScanned := PortsScanned;
   Result.Kind := Kind;
@@ -539,6 +542,8 @@ begin
       d.Ports := ScanHostPorts(ip, FPorts, FOpt.TimeoutMs, FOpt.Banners, @FCancel);
       d.PortsScanned := not FCancel;
     end;
+    if FOpt.Shares and not FCancel and (not d.PortsScanned or d.HasPort(445)) then
+      d.Shares := ListSmbShares(ip, Min(FOpt.TimeoutMs, 800));
     GuessKind(d);
   end;
   d.Done := True;
