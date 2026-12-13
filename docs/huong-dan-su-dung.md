@@ -169,6 +169,12 @@ gần nhất, cùng **tên, nhóm, ghi chú** bạn đặt.
 - **WHOIS · IP công cộng** – tra chủ sở hữu IP / tên miền / số AS (RDAP) và xem IP công cộng của mạng bạn. Cần Internet.
 - **Nhận diện thiết bị** – nghe mDNS & SSDP/UPnP để biết tên, hãng, model (TV, máy in, NAS…); đọc SNMP v2c (tên, mô tả, thời
   gian chạy) khi bạn nhập community của thiết bị mình quản lý.
+- **Tra cứu** – sổ tay hiện trường, dùng được khi không có Internet: **cáp đồng** (Cat5e–Cat8, T568A / T568B, thi công, đo sơ đồ
+  dây), **cáp quang** (OM1–OM5 / OS2, LC / SC / MPO, UPC / APC, ngân sách suy hao), **dải IP đặc biệt** (RFC 1918, CGNAT, APIPA,
+  bảng mạng con, IPv6), **cổng dịch vụ**. Mỗi chủ đề cùng một khung: thẻ bỏ túi → thuật ngữ → thông số → thi công → kiểm tra →
+  lỗi thường gặp → liên quan trong tNetKit → chuẩn tham chiếu. Ô tìm không phân biệt dấu; link trong bài mở thẳng công cụ / thẻ
+  liên quan (VD Máy tính subnet, Máy này › Card mạng); **Mở trong trình duyệt (in)** để in mang ra hiện trường; đổi ngôn ngữ nội
+  dung Tiếng Việt / English ở góc dưới.
 
 ## 7. Lịch sử & so sánh
 

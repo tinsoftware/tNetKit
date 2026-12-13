@@ -169,6 +169,12 @@ The Inventory remembers **every device ever seen** (keyed by MAC; by IP for rout
 - **WHOIS · Public IP** – owner of an IP / domain / AS number (RDAP) and your network's public IP. Needs Internet.
 - **Device identification** – listens to mDNS & SSDP/UPnP for names, makes and models (TVs, printers, NAS…); reads SNMP v2c
   (name, description, uptime) when you enter the community of a device you manage.
+- **Reference** – a field handbook that works offline: **copper cabling** (Cat5e–Cat8, T568A / T568B, installation, wiremap
+  testing), **fibre** (OM1–OM5 / OS2, LC / SC / MPO, UPC / APC, loss budget), **special IP ranges** (RFC 1918, CGNAT, APIPA,
+  subnet table, IPv6), **service ports**. Every topic has the same outline: pocket card → terms → specs → installation → testing →
+  common faults → related in tNetKit → standards. Search ignores diacritics; links open the related tool / tab directly (e.g.
+  Subnet calculator, This computer › Adapters); **Open in browser (print)** to take a printout on site; switch the content
+  language Tiếng Việt / English at the bottom.
 
 ## 7. History & comparison
 

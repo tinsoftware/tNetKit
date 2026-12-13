@@ -1,0 +1,430 @@
+<!DOCTYPE html>
+<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Field reference – tNetKit</title><style>
+@font-face{font-family:'Exo 2';src:url('Exo2-Regular.ttf');font-weight:400}
+@font-face{font-family:'Exo 2';src:url('Exo2-Bold.ttf');font-weight:700}
+@font-face{font-family:'Chakra Petch';src:url('ChakraPetch-SemiBold.ttf');font-weight:600}
+@font-face{font-family:'Chakra Petch';src:url('ChakraPetch-Bold.ttf');font-weight:700}
+:root{--ink:#0F172A;--text:#1E293B;--muted:#64748B;--line:#E2E8F0;--soft:#F1F5F9;--pri:#2563EB;--blue:#3d9bff;--red:#F87171;--yel:#FDE047;--live:#E11D48}
+*{box-sizing:border-box}
+html{scroll-behavior:smooth;scroll-padding-top:76px}
+body{margin:0;padding-top:60px;font:15px/1.6 'Exo 2','Segoe UI',system-ui,sans-serif;color:var(--text);background:#fff}
+header{position:fixed;top:0;left:0;right:0;z-index:5;display:flex;align-items:center;gap:12px;height:60px;padding:0 20px;background:var(--ink);color:#fff}
+header svg{width:36px;height:36px;flex:none}
+.brand{font:700 22px 'Chakra Petch',sans-serif;color:var(--blue);white-space:nowrap}.brand b{color:var(--yel)}
+.sub{color:#94A3B8;font-size:13px;margin-top:2px}
+header .sp{flex:1}
+header input{width:240px;max-width:32vw;padding:7px 12px;border-radius:8px;border:1px solid #334155;background:#1E293B;color:#fff;font:inherit;font-size:14px}
+header a.lang{color:#fff;text-decoration:none;border:1px solid #334155;border-radius:8px;padding:6px 12px;font:600 14px 'Chakra Petch',sans-serif;white-space:nowrap}
+header a.lang:hover{background:#1E293B}
+.wrap{display:flex;align-items:flex-start}
+nav{position:sticky;top:60px;flex:none;width:280px;height:calc(100vh - 60px);overflow:auto;padding:16px 10px 24px;border-right:1px solid var(--line);background:var(--soft)}
+nav a{display:block;padding:6px 10px;border-radius:6px;color:var(--text);text-decoration:none;font-size:14px;line-height:1.35}
+nav a:hover{background:#E2E8F0}
+nav a.on{background:var(--pri);color:#fff}
+nav a.hide{display:none}
+main{flex:1;min-width:0;max-width:980px;padding:8px 40px 80px}
+h1{font:700 30px 'Chakra Petch',sans-serif;color:var(--ink);margin:20px 0 6px}
+h2{font:700 22px 'Chakra Petch',sans-serif;color:var(--ink);margin:40px 0 10px;padding-top:14px;border-top:1px solid var(--line)}
+h3{font:600 18px 'Chakra Petch',sans-serif;color:var(--ink);margin:24px 0 8px}
+h4{font-size:16px;margin:18px 0 6px}
+h1+p,h1+p+p{color:var(--muted)}
+a{color:var(--pri)}a.ext::after{content:' ↗';font-size:.8em}
+code{font:13px Consolas,'Cascadia Mono',monospace;background:var(--soft);border:1px solid var(--line);border-radius:4px;padding:1px 5px}
+pre{background:var(--ink);color:#E2E8F0;border-radius:10px;padding:14px 16px;overflow:auto}
+pre code{background:none;border:0;color:inherit;padding:0}
+.tbl{overflow-x:auto;margin:12px 0}
+table{border-collapse:collapse;width:100%;font-size:14px}
+th,td{border:1px solid var(--line);padding:7px 10px;text-align:left;vertical-align:top}
+th{background:var(--soft);font-family:'Chakra Petch',sans-serif;font-weight:600}
+tr:nth-child(even) td{background:#FAFBFC}
+blockquote{margin:14px 0;padding:10px 16px;border-left:4px solid var(--pri);background:#EFF6FF;border-radius:0 8px 8px 0}
+blockquote.warn{border-color:#D97706;background:#FFFBEB}
+blockquote p{margin:4px 0}
+hr{border:0;border-top:1px solid var(--line);margin:24px 0}
+li{margin:3px 0}
+mark{background:#FEF08A;padding:0 1px}
+.top{position:fixed;right:22px;bottom:22px;width:42px;height:42px;border-radius:50%;border:0;background:var(--pri);color:#fff;font-size:20px;cursor:pointer;box-shadow:0 4px 12px rgba(15,23,42,.25);display:none}
+footer{margin-top:48px;padding-top:14px;border-top:1px solid var(--line);color:var(--muted);font-size:13px}
+.tin{color:var(--red)}.sw{color:var(--blue)}
+@media (max-width:860px){nav{display:none}main{padding:8px 18px 60px}}
+@media print{header,nav,.top{display:none}main{max-width:none;padding:0}}
+</style></head>
+<body>
+<header><!-- tNetKit – logo chính thức (bản nền sáng) -->
+<svg width="850.4" height="850.4" xmlns="http://www.w3.org/2000/svg" viewBox="0 0 850.4 850.4"><defs><linearGradient id="tnk1" gradientUnits="userSpaceOnUse" x1="237.6595" y1="749.9621" x2="612.6929" y2="100.4062" gradientTransform="matrix(1 0 0 -1 0 850.39)"><stop offset="0" stop-color="#FFFB59"/><stop offset="0.05" stop-color="#EFF16A"/><stop offset="0.21" stop-color="#C6D697"/><stop offset="0.38" stop-color="#A3C0BD"/><stop offset="0.54" stop-color="#88AFDA"/><stop offset="0.69" stop-color="#75A3EE"/><stop offset="0.85" stop-color="#6A9BFB"/><stop offset="1" stop-color="#6699FF"/></linearGradient><linearGradient id="tnk2" gradientUnits="userSpaceOnUse" x1="377.3944" y1="506.4909" x2="536.4953" y2="230.9093" gradientTransform="matrix(1 0 0 -1 0 850.39)"><stop offset="0" stop-color="#FFFB59"/><stop offset="0.05" stop-color="#EFF16A"/><stop offset="0.21" stop-color="#C6D697"/><stop offset="0.38" stop-color="#A3C0BD"/><stop offset="0.54" stop-color="#88AFDA"/><stop offset="0.69" stop-color="#75A3EE"/><stop offset="0.85" stop-color="#6A9BFB"/><stop offset="1" stop-color="#6699FF"/></linearGradient></defs><path fill="url(#tnk1)" d="M748.3,178.7L477.1,22.1c-32.2-18.5-71.7-18.5-103.9,0L102.1,178.7c-32.1,18.6-51.9,52.9-51.9,90v313.1 c0,37.1,19.8,71.4,51.9,90l271.2,156.5c32.2,18.5,71.7,18.5,103.9,0l271.2-156.5c32.1-18.6,51.9-52.9,51.9-90V268.6 C800.2,231.5,780.4,197.3,748.3,178.7z M734.2,581.8c0,13.5-7.2,26-18.9,32.8L444.1,771.1c-11.7,6.7-26.1,6.7-37.9,0L208.4,656.9 h-0.9l0.1-0.4l-72.6-41.9c-11.7-6.8-18.9-19.3-18.9-32.8V268.6c0-13.5,7.2-26,18.9-32.8L406.3,79.3c11.7-6.7,26.1-6.7,37.9,0 l195.8,113l0.2-0.1l-0.1,0.2l75.2,43.4c11.7,6.8,18.9,19.3,18.9,32.8L734.2,581.8z"/><path fill="url(#tnk2)" d="M587.1,339.8l53-147.4l-0.2-0.1L483.2,283c9.9,23.5,15,48.8,15,74.3c0,105.6-85.6,191.1-191.1,191.1 c-19.4,0-38.7-2.9-57.2-8.7l-42.1,116.8l0.7,0.4h263.3l72-199.6H599l114.2-117.4H587.1z"/><path fill="#FF6666" d="M362.1,321.6c-14.1-14.1-33.6-22.8-55.1-22.8v0h0v0c-21.5,0-41,8.7-55.1,22.8c-14.1,14.1-22.8,33.6-22.8,55.1 h0v0h0c0,21.5,8.7,41,22.8,55.1c14.1,14.1,33.6,22.8,55.1,22.8v0h0h0v0c21.5,0,41-8.7,55.1-22.8c2.2-2.2,4.3-4.6,6.2-7l0.1,0l0-0.1 c10.4-13.2,16.5-29.9,16.5-48h0v0v0h0C384.9,355.2,376.2,335.7,362.1,321.6z M333.9,311.1c8.8,3.6,16.6,8.9,23.2,15.5 c1.4,1.4,2.8,2.9,4.1,4.5c-6.8-0.3-13.4-0.2-19.7,0.3c-1.3-4.8-4.9-8.8-9.5-10.5C332.7,317.6,333.3,314.4,333.9,311.1z M336.4,359.8c2.3,4.8,4.2,9.8,5.7,15.1c-1.9,1.3-3.4,3.1-4.5,5.2c-7.1-0.9-13.9-2.2-20.5-3.9c2.7-8.1,5.3-16.6,7.8-25.4 c0.6,0.1,1.2,0.1,1.7,0.1c1.5,0,3-0.2,4.4-0.6C333,353.3,334.8,356.5,336.4,359.8z M287.7,365.5c0.3-1.2,0.5-2.5,0.5-3.8 c0-2-0.4-3.9-1.2-5.6c1.4-0.9,2.9-1.8,4.3-2.7c6.8-4,14.2-7.3,22.1-9.8c1.2,1.9,2.9,3.6,4.8,4.8c-2.5,9-5.1,17.6-7.9,25.9 C302.8,372,295.3,369.1,287.7,365.5z M308.2,380.9c-2.8,8.2-5.8,16-8.7,23.6c-0.5-0.1-0.9-0.1-1.4-0.1c-4.9,0-9.1,2.8-11.2,6.9 c-11.7-4.8-23.1-11.4-34.5-19.7c4.4-6.7,9.1-12.8,14.3-18.3c2.2,1.4,4.8,2.2,7.6,2.2c3.8,0,7.3-1.5,9.8-4 C292.2,375.4,300.1,378.5,308.2,380.9z M307,305.8L307,305.8L307,305.8L307,305.8c7.1,0,13.9,1,20.3,3c-0.7,3.8-1.4,7.5-2.1,11.2 c-3.3,0.3-6.4,1.7-8.7,3.8c-7.1-6-15.3-11.4-24.4-16.3C296.8,306.3,301.8,305.8,307,305.8z M256.9,326.6 c7.1-7.1,15.8-12.8,25.4-16.3c11.5,5.6,21.6,12,30.1,19.2c-0.8,1.8-1.2,3.9-1.2,6c0,0.6,0,1.1,0.1,1.7c-8.3,2.6-16.1,6.1-23.3,10.4 c-1.7,1-3.4,2.1-5.1,3.2c-2.3-1.8-5.3-2.9-8.4-2.9c-4,0-7.6,1.7-10.1,4.4c-5.7-3.7-11.5-7.8-17.7-12.5 C249.4,334.9,252.9,330.5,256.9,326.6z M236.1,379c0-0.7,0-1.5,0-2.2h0v0h0c0-11.1,2.5-21.5,7.1-30.9c6.1,4.6,12,8.7,17.7,12.4 c-0.3,1.1-0.4,2.2-0.4,3.4c0,2.4,0.6,4.6,1.6,6.5c-5.5,5.8-10.5,12.2-15.1,19.2c-3.5-2.8-7-5.7-10.5-8.8L236.1,379z M237,388.3 c2.1,1.7,4.1,3.4,6.2,5.1c-1.2,2-2.3,4-3.4,6C238.5,395.8,237.6,392.1,237,388.3z M284.2,443.9c-10.4-3.5-19.8-9.4-27.4-17 c-5.5-5.5-10.2-12-13.7-19.1c1.8-3.5,3.6-6.9,5.6-10.2c12.1,8.9,24.3,15.8,36.9,20.8c0.4,3.6,2.3,6.7,5,8.7 C288.5,432.7,286.4,438.2,284.2,443.9z M342.5,438.1c-10.4,6-22.6,9.5-35.5,9.5v0h0h0v0c-5.5,0-10.9-0.6-16.1-1.8 c2-5.2,4.1-10.7,6.3-16.4c0.3,0,0.6,0,0.8,0c3.8,0,7.3-1.7,9.6-4.5c11.8,2.5,23.9,3.4,36.6,2.7 C343.8,431.2,343.2,434.6,342.5,438.1z M345.2,420.7c-12,0.7-23.5,0-34.6-2.2c0.1-0.5,0.1-1,0.1-1.5c0-3.9-1.8-7.5-4.7-9.8 c3-7.9,6-16,9-24.4c6.9,1.8,14,3.1,21.4,4.1c0.3,5.9,4.3,10.8,9.7,12.5C346.2,406.2,346,413.3,345.2,420.7z M357.2,426.9 c-2.1,2.1-4.3,4-6.6,5.8c0.3-1.8,0.6-3.6,0.8-5.4c2-0.2,4-0.4,6.1-0.7L357.2,426.9z M364.4,418.4c-4.1,0.7-8.1,1.3-12.1,1.7 c0.7-7.1,0.9-13.9,0.7-20.4c5.4-1.1,9.7-5.4,10.8-10.8c4.2,0.1,8.6,0.2,13.1,0.2C374.9,400,370.6,409.9,364.4,418.4z M377.9,376.7 c0,1.9-0.1,3.8-0.2,5.6c-4.9,0-9.7-0.1-14.3-0.3c-1.8-5.7-7-9.8-13.3-9.8c-0.5,0-1,0-1.5,0.1c-1.6-5.5-3.6-10.7-6-15.7 c-1.7-3.4-3.5-6.7-5.6-9.9c2.4-2.2,4.1-5.2,4.8-8.5c7.8-0.6,16.1-0.6,24.8,0.1C373.8,349.4,377.9,362.6,377.9,376.7L377.9,376.7 L377.9,376.7L377.9,376.7L377.9,376.7z"/><path fill="#FF6666" d="M307,166.2c-105.6,0-191.1,85.6-191.1,191.1S201.5,548.4,307,548.4s191.1-85.6,191.1-191.1 S412.6,166.2,307,166.2z M435.2,466.2H178.8c-4.6,0-8.3-3.7-8.3-8.3V294.1c0-4.6,3.7-8.3,8.3-8.3h70.5v-32.5c0-4.9,4-9,9-9H353 c4.9,0,9,4,9,9v32.5h73.3c4.6,0,8.3,3.7,8.3,8.3v163.8C443.5,462.5,439.8,466.2,435.2,466.2z"/><path fill="#FF6666" d="M344,270c0-4.9-4-9-9-9h-58.7c-4.9,0-9,4-9,9v15.9H344V270z"/></svg><div><div class="brand"><b>t</b>NetKit</div><div class="sub">Field reference</div></div>
+<span class="sp"></span><input id="q" type="search" placeholder="Search the reference…" aria-label="Search the reference…"><a class="lang" href="tra-cuu.html">Tiếng Việt</a></header>
+<div class="wrap"><nav aria-label="Contents"><a href="#1-copper-cabling-twisted-pair">1. Copper cabling (twisted pair)</a>
+<a href="#2-fibre-optics">2. Fibre optics</a>
+<a href="#3-special-ip-ranges">3. Special IP ranges</a>
+<a href="#4-service-ports">4. Service ports</a></nav>
+<main><h1 id="field-reference--tnetkit">Field reference – tNetKit</h1>
+<p>A pocket handbook for network technicians: standard figures, installation practice, testing and common faults. Works offline. Every topic follows the same outline: <strong>pocket card → terms → types &amp; specs → installation / termination → testing → common faults → related in tNetKit → standards</strong>.</p>
+<blockquote><p>Figures follow public standards (TIA, ISO/IEC, IEEE, IETF, IANA) – this page only summarises technical values and does not reproduce standard texts. Vendor-specific values (devices, transceivers, cable) always follow the vendor's datasheet.</p></blockquote>
+<h2 id="1-copper-cabling-twisted-pair">1. Copper cabling (twisted pair)</h2>
+<h3 id="11-pocket-card">1.1 Pocket card</h3>
+<div class="tbl"><table><thead><tr><th>Category (TIA)</th><th>Class (ISO/IEC)</th><th>Frequency</th><th>Typical speed</th><th>Max distance</th></tr></thead><tbody>
+<tr><td>Cat5e</td><td>Class D</td><td>100 MHz</td><td>1 Gbps · 2.5 Gbps</td><td>100 m</td></tr>
+<tr><td>Cat6</td><td>Class E</td><td>250 MHz</td><td>1 Gbps · 5 Gbps · 10 Gbps</td><td>100 m (10 Gbps: only ~37–55 m)</td></tr>
+<tr><td>Cat6A</td><td>Class EA</td><td>500 MHz</td><td>10 Gbps</td><td>100 m</td></tr>
+<tr><td>Cat7 / Cat7A</td><td>Class F / FA</td><td>600 / 1000 MHz</td><td>10 Gbps</td><td>100 m – ISO only, not a TIA category</td></tr>
+<tr><td>Cat8 (8.1 / 8.2)</td><td>Class I / II</td><td>2000 MHz</td><td>25 / 40 Gbps</td><td>30 m (data centre)</td></tr>
+</tbody></table></div>
+<ul>
+<li><strong>100 m = 90 m permanent link + up to 10 m of patch cords</strong> at both ends combined.</li>
+<li>New installations: at least <strong>Cat6</strong>; backbones / Wi-Fi 6E–7 / 4K cameras should use <strong>Cat6A</strong>.</li>
+<li><strong>T568B</strong> (most common): white-orange · orange · white-green · blue · white-blue · green · white-brown · brown.</li>
+</ul>
+<h3 id="12-terms">1.2 Terms</h3>
+<ul>
+<li><strong>U/UTP, F/UTP, U/FTP, S/FTP</strong> – ISO/IEC 11801 shielding codes: before the <code>/</code> is the <strong>overall</strong> screen (U = none, F = foil, S = braid, SF = both), after it the <strong>per-pair</strong> screen (UTP = none, FTP = foil). Shielded cabling must be <strong>bonded end to end</strong> (patch panel bar, outlets, metal-body plugs) – badly grounded shielding is worse than UTP.</li>
+<li><strong>Solid</strong> conductors – permanent cabling in walls / trays, punched down on keystones &amp; patch panels. <strong>Stranded</strong> – patch cords, flexible, higher loss. <strong>RJ45 plugs for solid and stranded wire are different</strong> – the wrong one makes poor contact.</li>
+<li><strong>AWG</strong> – conductor gauge: 23–24 AWG for permanent cabling; slim 26–28 AWG patch cords only for short runs.</li>
+<li><strong>Jacket</strong>: CM (general) · CMR (riser) · CMP (plenum) under the US NEC; <strong>LSZH / LS0H</strong> (low smoke, zero halogen – IEC 60332 / IEC 61034) for public buildings; the EU uses CPR fire classes (Euroclass B2ca, Cca, Dca, Eca).</li>
+<li><strong>CCA</strong> (copper-clad aluminium) – cheap but <strong>not standards-compliant</strong>: high resistance, heats up under PoE, breaks easily. Never use it.</li>
+<li><strong>Permanent link / Channel</strong> – the fixed run (patch panel → outlet) / the whole channel including patch cords at both ends.</li>
+</ul>
+<h3 id="13-types--specs">1.3 Types &amp; specs</h3>
+<div class="tbl"><table><thead><tr><th>Channel parameter</th><th>Limit</th><th>Note</th></tr></thead><tbody>
+<tr><td>Length</td><td>100 m</td><td>90 m permanent + 10 m patch cords</td></tr>
+<tr><td>Propagation delay</td><td>≤ 555 ns</td><td>measured on the channel</td></tr>
+<tr><td>Delay skew between pairs</td><td>≤ 50 ns</td><td>more → errors at 1 Gbps and above</td></tr>
+<tr><td>Connections in a channel</td><td>up to 4</td><td>patch panel, outlet, consolidation point</td></tr>
+</tbody></table></div>
+<div class="tbl"><table><thead><tr><th>Ethernet standard</th><th>Pairs used</th><th>Minimum cable</th></tr></thead><tbody>
+<tr><td>10BASE-T / 100BASE-TX</td><td>2 pairs (pins 1-2, 3-6)</td><td>Cat3 / Cat5</td></tr>
+<tr><td>1000BASE-T</td><td>4 pairs, bidirectional</td><td>Cat5e</td></tr>
+<tr><td>2.5GBASE-T / 5GBASE-T (IEEE 802.3bz)</td><td>4 pairs</td><td>Cat5e / Cat6</td></tr>
+<tr><td>10GBASE-T</td><td>4 pairs</td><td>Cat6A (Cat6 ≤ 55 m)</td></tr>
+<tr><td>25G / 40GBASE-T</td><td>4 pairs</td><td>Cat8, ≤ 30 m</td></tr>
+</tbody></table></div>
+<h3 id="14-termination-t568a--t568b">1.4 Termination (T568A / T568B)</h3>
+<div class="tbl"><table><thead><tr><th>Pin</th><th>T568A</th><th>T568B</th><th>10/100 Mbps</th></tr></thead><tbody>
+<tr><td>1</td><td>White-green</td><td>White-orange</td><td>TX+</td></tr>
+<tr><td>2</td><td>Green</td><td>Orange</td><td>TX−</td></tr>
+<tr><td>3</td><td>White-orange</td><td>White-green</td><td>RX+</td></tr>
+<tr><td>4</td><td>Blue</td><td>Blue</td><td>–</td></tr>
+<tr><td>5</td><td>White-blue</td><td>White-blue</td><td>–</td></tr>
+<tr><td>6</td><td>Orange</td><td>Green</td><td>RX−</td></tr>
+<tr><td>7</td><td>White-brown</td><td>White-brown</td><td>–</td></tr>
+<tr><td>8</td><td>Brown</td><td>Brown</td><td>–</td></tr>
+</tbody></table></div>
+<ul>
+<li><strong>Straight-through</strong> – the same scheme at both ends (usually B–B). <strong>Crossover</strong> – A at one end, B at the other (legacy like-to-like links). Almost all current equipment has <strong>Auto-MDIX</strong>, so a straight cable is enough.</li>
+<li>TIA lists T568A as the preferred scheme, yet T568B is very common – what matters is <strong>one scheme across the whole site</strong> (patch panels, outlets, patch cords).</li>
+<li><strong>PoE</strong>: Alternative A powers the data pairs 1-2 / 3-6, Alternative B the pairs 4-5 / 7-8; 4-pair PoE (IEEE 802.3bt) uses both.</li>
+</ul>
+<h3 id="15-installation">1.5 Installation</h3>
+<ol>
+<li>Keep the twists up to the termination: <strong>≤ 13 mm</strong> untwisted.</li>
+<li>Installed bend radius <strong>≥ 4 × cable diameter</strong> (UTP); shielded cable ≥ 8 ×.</li>
+<li>Pulling tension for 4-pair cable <strong>≤ 110 N</strong> (25 lbf) – use a pull string, never jerk.</li>
+<li>No over-tightened plastic ties, no crushing, no staples – use hook-and-loop ties, trays, conduit.</li>
+<li>Keep away from power cables, fluorescent lights, motors; where crossing is unavoidable, <strong>cross at 90°</strong> (exact separation per TIA-569 / ISO/IEC 14763-2 and whether the tray has a divider).</li>
+<li>Leave a service loop at the rack and outlet; <strong>label both ends with the same ID</strong> (TIA-606) – e.g. <code>R01-PP1-24</code> ↔ <code>R01-PP1-24</code>.</li>
+<li><strong>Test</strong> (section 1.6) before ceilings are closed / the site is handed over.</li>
+</ol>
+<h3 id="16-testing--pass-criteria">1.6 Testing &amp; pass criteria</h3>
+<div class="tbl"><table><thead><tr><th>Level</th><th>Answers</th><th>Tool</th><th>When</th></tr></thead><tbody>
+<tr><td><strong>Verification</strong></td><td>Are the wires on the right pins?</td><td>Two-piece cable tester with length</td><td>Repairs, quick checks</td></tr>
+<tr><td><strong>Qualification</strong></td><td>Will this link run 1G / 10G?</td><td>Network tester with speed test</td><td>Speed upgrades, intermittent faults</td></tr>
+<tr><td><strong>Certification</strong></td><td>Does the link meet Cat6 / Cat6A?</td><td>Cable certifier (insertion loss, NEXT, return loss…)</td><td>Acceptance, cable vendor warranty</td></tr>
+</tbody></table></div>
+<p><strong>Wiremap – faults a tester reports:</strong></p>
+<ul>
+<li><strong>Open</strong> · <strong>Short</strong> – one or more wires not connected or touching.</li>
+<li><strong>Reversed pair</strong> – the two wires of a pair swapped, e.g. pin 1 ↔ 2.</li>
+<li><strong>Crossed pair</strong> – a whole pair on the wrong pins, e.g. pair 1-2 ↔ 3-6 (an unintended crossover).</li>
+<li><strong>Split pair</strong> – every pin is continuous, but the two wires on a pin pair come from <strong>two different twisted pairs</strong>. A simple continuity tester <strong>cannot detect it</strong>; the link comes up but crosstalk is high → CRC errors, drop to 100 Mbps.</li>
+</ul>
+<h3 id="17-common-faults">1.7 Common faults</h3>
+<div class="tbl"><table><thead><tr><th>Symptom</th><th>Usual cause</th><th>Fix</th></tr></thead><tbody>
+<tr><td>NIC links at <strong>100 Mbps</strong> instead of 1 Gbps</td><td>Broken / poor contact on pair 4-5 or 7-8 (1 Gbps needs all 4 pairs)</td><td>Run a wiremap test, re-terminate both ends, replace the patch cord</td></tr>
+<tr><td>Intermittent link, rising CRC errors</td><td>Split pair, loose crimp, over-length, next to power, CCA cable</td><td>Certify / replace the bad segment; check the cable route</td></tr>
+<tr><td>PoE device keeps rebooting</td><td>Not enough PoE budget, CCA / long slim patch cords, wrong PoE class</td><td>Check the switch PoE budget, use solid copper cable</td></tr>
+<tr><td><strong>Half duplex</strong>, very slow</td><td>One end forced to a speed / duplex, the other on auto</td><td>Set <strong>auto</strong> on both ends</td></tr>
+<tr><td>No link light</td><td>Broken cable, wrong RJ45 type, port disabled / faulty</td><td>Try another patch cord and port, test the cable</td></tr>
+</tbody></table></div>
+<h3 id="18-related-in-tnetkit">1.8 Related in tNetKit</h3>
+<ul>
+<li><strong>This computer › Adapters</strong> – speed and duplex of each adapter. The diagnosis on <strong>This computer</strong> reports <strong>"The cable runs at 100 Mbps (not 1 Gbps)"</strong>; the Network summary after a scan flags adapters running at 100 Mbps.</li>
+<li><strong>Monitoring</strong> – continuous ping to catch flapping links; <strong>Device logs</strong> receive <em>link up / down</em> syslog from switches.</li>
+</ul>
+<h3 id="19-standards">1.9 Standards</h3>
+<ul>
+<li>ANSI/TIA-568.0-D, TIA-568.1-D, TIA-568.2-D (balanced twisted-pair) · TIA-569 (pathways) · TIA-606 (labelling) · TIA-607 (bonding).</li>
+<li>ISO/IEC 11801-1 (generic cabling) · ISO/IEC 14763-2 (installation).</li>
+<li>IEEE 802.3 (Ethernet: 1000BASE-T, 802.3bz 2.5G/5G, 10GBASE-T, 802.3af/at/bt PoE).</li>
+</ul>
+<h2 id="2-fibre-optics">2. Fibre optics</h2>
+<h3 id="21-pocket-card">2.1 Pocket card</h3>
+<div class="tbl"><table><thead><tr><th>Type</th><th>Core</th><th>Jacket colour (indoor)</th><th>1 Gbps</th><th>10 Gbps</th><th>40 / 100 Gbps</th></tr></thead><tbody>
+<tr><td>OM1</td><td>62.5 µm</td><td>Orange</td><td>275 m (SX)</td><td>33 m (SR)</td><td>–</td></tr>
+<tr><td>OM2</td><td>50 µm</td><td>Orange</td><td>550 m (SX)</td><td>82 m (SR)</td><td>–</td></tr>
+<tr><td>OM3</td><td>50 µm</td><td>Aqua</td><td>550 m</td><td>300 m</td><td>100 m / 70 m (SR4)</td></tr>
+<tr><td>OM4</td><td>50 µm</td><td>Aqua (violet in many places)</td><td>550 m</td><td>400 m</td><td>150 m / 100 m (SR4)</td></tr>
+<tr><td>OM5</td><td>50 µm</td><td>Lime green</td><td>550 m</td><td>400 m</td><td>as OM4, plus SWDM</td></tr>
+<tr><td>OS2 (single-mode)</td><td>9 µm</td><td>Yellow</td><td>5–10 km (LX)</td><td>10 km (LR) · 40 km (ER)</td><td>10 km (LR4)</td></tr>
+</tbody></table></div>
+<ul>
+<li><strong>Single-mode (SMF / OS2)</strong> for distance and future-proofing; <strong>multimode (OM3/OM4)</strong> inside a building / data room.</li>
+<li><strong>APC (green) must never be mated with UPC (blue).</strong></li>
+<li><strong>Inspect &amp; clean before you connect</strong> – contamination is the number one cause of fibre faults.</li>
+</ul>
+<h3 id="22-terms">2.2 Terms</h3>
+<ul>
+<li><strong>SMF / MMF</strong> – single-mode fibre (9 µm core, 1310 / 1550 nm lasers) / multimode (50 or 62.5 µm core, 850 nm).</li>
+<li><strong>Connectors</strong>: <strong>LC</strong> (1.25 mm ferrule – used on SFP transceivers), <strong>SC</strong> (2.5 mm, push-pull – FTTH, older gear), <strong>ST</strong> (bayonet – legacy), <strong>MPO/MTP</strong> (12 / 24 fibres in one connector – parallel 40 / 100 / 400 Gbps).</li>
+<li><strong>Polish</strong>: <strong>UPC</strong> (domed, blue body on SMF) · <strong>APC</strong> (8° angle, <strong>green</strong> body, lower back-reflection – FTTH, CATV). Multimode is always UPC (beige / black / aqua body).</li>
+<li><strong>Transceivers</strong>: SFP (1G) · SFP+ (10G) · SFP28 (25G) · QSFP+ (40G) · QSFP28 (100G). The standard code tells the fibre type: <strong>SX / SR</strong> = multimode 850 nm · <strong>LX / LR</strong> = single-mode 1310 nm · <strong>ER / ZR</strong> = single-mode 1550 nm, long reach.</li>
+<li><strong>BiDi</strong> – one fibre, two wavelengths (e.g. 1310 / 1550 nm): <strong>the two ends must be a matching pair</strong>.</li>
+<li><strong>dB / dBm</strong> – loss (relative) / optical power (absolute, referenced to 1 mW).</li>
+<li><strong>DDM / DOM</strong> – the transceiver reports TX / RX power and temperature – read it from the switch CLI.</li>
+</ul>
+<h3 id="23-types--specs">2.3 Types &amp; specs</h3>
+<div class="tbl"><table><thead><tr><th>Parameter (TIA-568.3-D)</th><th>Maximum</th></tr></thead><tbody>
+<tr><td>Multimode fibre attenuation</td><td>3.5 dB/km @ 850 nm · 1.5 dB/km @ 1300 nm</td></tr>
+<tr><td>Single-mode fibre attenuation</td><td>1.0 dB/km (inside plant) · 0.5 dB/km (outside plant) @ 1310 / 1550 nm</td></tr>
+<tr><td>One mated connector pair</td><td>0.75 dB</td></tr>
+<tr><td>One splice</td><td>0.3 dB</td></tr>
+<tr><td>Return loss</td><td>UPC ≥ 50 dB · APC ≥ 60 dB</td></tr>
+</tbody></table></div>
+<p><strong>Loss budget</strong> = length (km) × fibre attenuation + connector pairs × 0.75 + splices × 0.3.</p>
+<p>Example: 300 m of OM3 at 850 nm with 2 connector pairs (two patch panels): 0.3 × 3.5 + 2 × 0.75 = <strong>2.55 dB</strong> – right at the 2.6 dB limit of 10GBASE-SR over 300 m of OM3 → connectors must be spotless, no extra mated pairs.</p>
+<h3 id="24-installation--connection">2.4 Installation / connection</h3>
+<ol>
+<li><strong>TX at one end goes to RX at the other.</strong> Standard duplex patch cords are already crossed (A–B); no link → swap the two fibres.</li>
+<li>Both ends must use the <strong>same fibre type</strong> (SMF with SMF, OM3 with OM3/OM4), <strong>matching transceivers</strong> (SR–SR, LR–LR) and the <strong>same polish</strong> (UPC–UPC).</li>
+<li>Bend radius: per the cable vendor (typically ≥ 10 × diameter installed, ≥ 20 × while pulling); bend-insensitive fibre (ITU-T G.657) helps but still avoid kinks.</li>
+<li>Always cap unused connectors and transceiver ports.</li>
+<li>Short single-mode run with high-power optics (ER / ZR) → <strong>fit an attenuator</strong> so the receiver is not overloaded.</li>
+</ol>
+<blockquote class="warn"><p>⚠ Safety: <strong>never look into a fibre end or transceiver port</strong> – infrared laser light is invisible but can still cause harm. Fibre offcuts are very sharp: collect them in a dedicated container.</p></blockquote>
+<h3 id="25-testing--pass-criteria">2.5 Testing &amp; pass criteria</h3>
+<div class="tbl"><table><thead><tr><th>Tool</th><th>Used to</th></tr></thead><tbody>
+<tr><td><strong>Fibre inspection scope</strong></td><td>Check end faces per IEC 61300-3-35 (core zone must be clean) – <strong>inspect before connecting</strong></td></tr>
+<tr><td><strong>Visual fault locator (VFL, 650 nm)</strong></td><td>Find breaks / tight bends in the first few km, check continuity &amp; polarity</td></tr>
+<tr><td><strong>Light source + power meter (OLTS)</strong></td><td>Measure end-to-end loss against the loss budget – Tier 1 testing</td></tr>
+<tr><td><strong>OTDR</strong></td><td>Locate each splice, connector, bend, break – Tier 2 testing, test in both directions</td></tr>
+</tbody></table></div>
+<ul>
+<li>Set the reference with the <strong>one-jumper method</strong> (IEC 61280-4-1 / -2) at the operating wavelengths (850 / 1300 nm multimode, 1310 / 1550 nm single-mode).</li>
+<li>Pass: measured loss <strong>≤ the budget</strong> from section 2.3; received power (DDM) between the receiver sensitivity and overload in the transceiver datasheet.</li>
+</ul>
+<h3 id="26-common-faults">2.6 Common faults</h3>
+<div class="tbl"><table><thead><tr><th>Symptom</th><th>Usual cause</th><th>Fix</th></tr></thead><tbody>
+<tr><td>No link</td><td>TX/RX swapped, mismatched optics (SR with LR), SMF mixed with MMF</td><td>Swap the fibre pair; check transceiver codes and fibre type at both ends</td></tr>
+<tr><td>High loss, flapping link</td><td>Dirty connector, tight bend, 50 µm mixed with 62.5 µm</td><td>Inspect &amp; clean; find bends with a VFL / OTDR</td></tr>
+<tr><td>Very high loss from the start</td><td>APC mated with UPC</td><td>Replace the patch cord with the right polish (check connector body colour)</td></tr>
+<tr><td>Short link with many errors</td><td>Receiver overloaded (long-reach optics on a short run)</td><td>Fit an attenuator or use suitable optics</td></tr>
+<tr><td>Transceiver "not supported"</td><td>Switch rejects third-party optics</td><td>Use optics certified compatible by the switch vendor</td></tr>
+</tbody></table></div>
+<h3 id="27-related-in-tnetkit">2.7 Related in tNetKit</h3>
+<ul>
+<li><strong>Device logs</strong> – receive syslog / SNMP traps from switches: fibre port <em>link up / down</em>, optical power (DDM) alarms.</li>
+<li><strong>Monitoring</strong> – continuous checks of devices behind a fibre link (other buildings, branches).</li>
+</ul>
+<h3 id="28-standards">2.8 Standards</h3>
+<ul>
+<li>ANSI/TIA-568.3-D (optical fibre cabling) · TIA-598-C (colour coding) · ISO/IEC 11801-1.</li>
+<li>IEC 61300-3-35 (end-face inspection) · IEC 61280-4-1 / -2 (multimode / single-mode attenuation).</li>
+<li>ITU-T G.652.D, G.657 (single-mode fibre) · IEEE 802.3 (1000BASE-SX/LX, 10GBASE-SR/LR/ER, 40/100GBASE-SR4/LR4).</li>
+</ul>
+<h2 id="3-special-ip-ranges">3. Special IP ranges</h2>
+<h3 id="31-pocket-card">3.1 Pocket card</h3>
+<div class="tbl"><table><thead><tr><th>Range</th><th>Used for</th><th>Note</th></tr></thead><tbody>
+<tr><td>10.0.0.0/8 · 172.16.0.0/12 · 192.168.0.0/16</td><td><strong>Private networks</strong> (RFC 1918)</td><td>172.16/12 = 172.16.0.0 – <strong>172.31</strong>.255.255</td></tr>
+<tr><td>100.64.0.0/10</td><td><strong>CGNAT</strong> – carrier shared space (RFC 6598)</td><td>Router WAN in this range → no inbound port forwarding</td></tr>
+<tr><td>169.254.0.0/16</td><td><strong>APIPA</strong> – self-assigned without DHCP (RFC 3927)</td><td>A host with this address <strong>got no DHCP lease</strong></td></tr>
+<tr><td>127.0.0.0/8</td><td>Loopback (this host)</td><td></td></tr>
+<tr><td>224.0.0.0/4</td><td>Multicast</td><td></td></tr>
+<tr><td>192.0.2.0/24 · 198.51.100.0/24 · 203.0.113.0/24</td><td>Documentation examples (TEST-NET, RFC 5737)</td><td>Never on real networks</td></tr>
+</tbody></table></div>
+<h3 id="32-terms">3.2 Terms</h3>
+<ul>
+<li><strong>CIDR /n</strong> – number of network bits (e.g. /24 = 255.255.255.0). The correct term is "/24"; "class C" is pre-1993 wording.</li>
+<li><strong>Network / broadcast address</strong> – the first / last address of a range, not assigned to hosts (except /31, /32).</li>
+<li><strong>Wildcard</strong> – the inverse of the mask (ACLs, OSPF): 255.255.255.0 → 0.0.0.255.</li>
+<li><strong>NAT / CGNAT</strong> – private-to-public translation at the router / at the carrier (double NAT).</li>
+<li><strong>SLAAC</strong> – IPv6 stateless address autoconfiguration, requires a <strong>/64</strong> subnet.</li>
+</ul>
+<h3 id="33-ipv4-subnet-table">3.3 IPv4 subnet table</h3>
+<div class="tbl"><table><thead><tr><th>Prefix</th><th>Mask</th><th>Wildcard</th><th>Addresses</th><th>Usable hosts</th></tr></thead><tbody>
+<tr><td>/16</td><td>255.255.0.0</td><td>0.0.255.255</td><td>65,536</td><td>65,534</td></tr>
+<tr><td>/20</td><td>255.255.240.0</td><td>0.0.15.255</td><td>4,096</td><td>4,094</td></tr>
+<tr><td>/21</td><td>255.255.248.0</td><td>0.0.7.255</td><td>2,048</td><td>2,046</td></tr>
+<tr><td>/22</td><td>255.255.252.0</td><td>0.0.3.255</td><td>1,024</td><td>1,022</td></tr>
+<tr><td>/23</td><td>255.255.254.0</td><td>0.0.1.255</td><td>512</td><td>510</td></tr>
+<tr><td>/24</td><td>255.255.255.0</td><td>0.0.0.255</td><td>256</td><td>254</td></tr>
+<tr><td>/25</td><td>255.255.255.128</td><td>0.0.0.127</td><td>128</td><td>126</td></tr>
+<tr><td>/26</td><td>255.255.255.192</td><td>0.0.0.63</td><td>64</td><td>62</td></tr>
+<tr><td>/27</td><td>255.255.255.224</td><td>0.0.0.31</td><td>32</td><td>30</td></tr>
+<tr><td>/28</td><td>255.255.255.240</td><td>0.0.0.15</td><td>16</td><td>14</td></tr>
+<tr><td>/29</td><td>255.255.255.248</td><td>0.0.0.7</td><td>8</td><td>6</td></tr>
+<tr><td>/30</td><td>255.255.255.252</td><td>0.0.0.3</td><td>4</td><td>2</td></tr>
+<tr><td>/31</td><td>255.255.255.254</td><td>0.0.0.1</td><td>2</td><td>2 – point-to-point (RFC 3021)</td></tr>
+<tr><td>/32</td><td>255.255.255.255</td><td>0.0.0.0</td><td>1</td><td>1 – single host (loopback, host route)</td></tr>
+</tbody></table></div>
+<h3 id="34-reserved-ipv4-ranges-iana-rfc-6890">3.4 Reserved IPv4 ranges (IANA, RFC 6890)</h3>
+<div class="tbl"><table><thead><tr><th>Range</th><th>Meaning</th></tr></thead><tbody>
+<tr><td>0.0.0.0/8</td><td>"This network" – 0.0.0.0 = any address / no address yet</td></tr>
+<tr><td>192.0.0.0/24</td><td>IETF protocol assignments</td></tr>
+<tr><td>198.18.0.0/15</td><td>Network device benchmarking (RFC 2544)</td></tr>
+<tr><td>240.0.0.0/4</td><td>Reserved, unused</td></tr>
+<tr><td>255.255.255.255</td><td>Broadcast on the local subnet</td></tr>
+<tr><td>224.0.0.1 · 224.0.0.2</td><td>All hosts · all routers on the subnet</td></tr>
+<tr><td>224.0.0.5 · 224.0.0.6</td><td>OSPF</td></tr>
+<tr><td>224.0.0.9 · 224.0.0.10 · 224.0.0.18</td><td>RIPv2 · EIGRP · VRRP</td></tr>
+<tr><td>224.0.0.251 · 224.0.0.252</td><td>mDNS (.local) · LLMNR</td></tr>
+<tr><td>239.0.0.0/8</td><td>Organisation-local multicast (IPTV, cameras)</td></tr>
+</tbody></table></div>
+<h3 id="35-ipv6-ranges-to-know">3.5 IPv6 ranges to know</h3>
+<div class="tbl"><table><thead><tr><th>Range</th><th>Meaning</th></tr></thead><tbody>
+<tr><td>::1/128 · ::/128</td><td>Loopback · unspecified</td></tr>
+<tr><td>fe80::/10</td><td><strong>Link-local</strong> – every IPv6 interface has one, valid on one subnet only</td></tr>
+<tr><td>fc00::/7 (in practice fd00::/8)</td><td><strong>ULA</strong> – private IPv6 (RFC 4193), generate 40 random bits</td></tr>
+<tr><td>2000::/3</td><td>Global unicast</td></tr>
+<tr><td>2001:db8::/32</td><td>Documentation</td></tr>
+<tr><td>ff02::1 · ff02::2 · ff02::fb</td><td>All nodes · all routers · mDNS</td></tr>
+<tr><td>64:ff9b::/96</td><td>NAT64</td></tr>
+<tr><td>::ffff:0:0/96</td><td>IPv4-mapped addresses</td></tr>
+</tbody></table></div>
+<ul>
+<li>Each LAN uses a <strong>/64</strong>; carriers usually delegate a <strong>/56</strong> or <strong>/48</strong> per customer.</li>
+</ul>
+<h3 id="36-design--practice">3.6 Design &amp; practice</h3>
+<ol>
+<li>Pick <strong>uncommon</strong> private ranges: avoid 192.168.0.0/24 and 192.168.1.0/24 (home routers, café Wi-Fi) – a VPN between two sites using the same range cannot route. Use 10.x.y.0/24 with x, y by branch / floor / VLAN.</li>
+<li>Never use someone else's public range internally, never use TEST-NET ranges on real networks.</li>
+<li>One subnet per VLAN; keep an addressing plan (range, gateway, DHCP scope, reserved static IPs) in the network documentation.</li>
+<li>Use one gateway convention (e.g. always .1 or .254).</li>
+</ol>
+<h3 id="37-common-faults">3.7 Common faults</h3>
+<div class="tbl"><table><thead><tr><th>Symptom</th><th>Cause</th><th>Fix</th></tr></thead><tbody>
+<tr><td>Host has a 169.254.x.x address</td><td>No DHCP lease (cable, VLAN, DHCP scope full / off)</td><td>Check cabling &amp; VLAN, the DHCP scope</td></tr>
+<tr><td>Port forwarding does not work</td><td>Router WAN in 100.64.0.0/10 (CGNAT) or a carrier router in front (double NAT)</td><td>Ask for a static / public IP; set the modem to bridge mode</td></tr>
+<tr><td>VPN is up but remote hosts unreachable</td><td>Both sites use the same range</td><td>Renumber one side or NAT the VPN</td></tr>
+<tr><td>Wrong mask (/16 instead of /24)</td><td>Static IP typed by hand</td><td>Check with the <strong>Subnet calculator</strong></td></tr>
+</tbody></table></div>
+<h3 id="38-related-in-tnetkit">3.8 Related in tNetKit</h3>
+<ul>
+<li><strong>Subnet calculator</strong> – network, broadcast, host range, wildcard.</li>
+<li><strong>Scan</strong> – by default <strong>scans private ranges only</strong> (10/8, 172.16/12, 192.168/16, 100.64/10, 169.254/16, 127/8); other ranges must be enabled in Settings › Scope &amp; audit (see <a href="user-guide.html#9">guide section 9</a>).</li>
+<li>The <strong>Network summary</strong> after a scan detects CGNAT and double NAT; <strong>Network map › Network structure</strong> tells these situations apart.</li>
+</ul>
+<h3 id="39-standards">3.9 Standards</h3>
+<ul>
+<li>RFC 1918 (private ranges) · RFC 6598 (CGNAT) · RFC 3927 (IPv4 link-local) · RFC 5737 (TEST-NET) · RFC 3021 (/31) · RFC 6890 (special-purpose).</li>
+<li>RFC 4291 (IPv6 addressing architecture) · RFC 4193 (ULA) · RFC 3849 (2001:db8::/32).</li>
+<li>IANA IPv4 / IPv6 Special-Purpose Address Registry.</li>
+</ul>
+<h2 id="4-service-ports">4. Service ports</h2>
+<h3 id="41-pocket-card">4.1 Pocket card</h3>
+<div class="tbl"><table><thead><tr><th>Port</th><th>Protocol</th><th>Service</th><th>Expose to the Internet?</th></tr></thead><tbody>
+<tr><td>22</td><td>TCP</td><td>SSH / SFTP</td><td>Restrict source IPs, use keys</td></tr>
+<tr><td>53</td><td>UDP + TCP</td><td>DNS</td><td>DNS servers only</td></tr>
+<tr><td>80 · 443</td><td>TCP (+ UDP 443)</td><td>HTTP · HTTPS (UDP 443 = HTTP/3)</td><td>Yes (web)</td></tr>
+<tr><td>123</td><td>UDP</td><td>NTP</td><td>No</td></tr>
+<tr><td>161 · 162</td><td>UDP</td><td>SNMP · SNMP trap</td><td><strong>No</strong></td></tr>
+<tr><td>445</td><td>TCP</td><td>SMB (Windows file sharing)</td><td><strong>Never</strong></td></tr>
+<tr><td>3389</td><td>TCP + UDP</td><td>RDP (remote desktop)</td><td><strong>No</strong> – use a VPN</td></tr>
+<tr><td>500 · 4500</td><td>UDP</td><td>IPsec IKE · NAT-T</td><td>Yes on a VPN gateway</td></tr>
+<tr><td>51820</td><td>UDP</td><td>WireGuard</td><td>Yes on a VPN gateway</td></tr>
+</tbody></table></div>
+<h3 id="42-terms">4.2 Terms</h3>
+<ul>
+<li><strong>Port</strong> – a number 0–65535 identifying a service on a host; TCP and UDP have separate port spaces.</li>
+<li><strong>Port ranges (IANA, RFC 6335)</strong>: 0–1023 <em>well-known</em> · 1024–49151 <em>registered</em> · 49152–65535 <em>dynamic / ephemeral</em> (client-side temporary ports – Windows 49152–65535, Linux default 32768–60999).</li>
+<li><strong>TCP</strong> – connection-oriented, scanned by opening a connection; <strong>UDP</strong> – connectionless, no reply does not mean closed.</li>
+<li><strong>Open · closed · filtered</strong> – a service answers · the host refuses · a firewall drops the packet, no answer.</li>
+</ul>
+<h3 id="43-common-ports">4.3 Common ports</h3>
+<div class="tbl"><table><thead><tr><th>Port</th><th>Protocol</th><th>Service</th><th>Note</th></tr></thead><tbody>
+<tr><td>20 · 21</td><td>TCP</td><td>FTP</td><td>Unencrypted – replace with SFTP / FTPS</td></tr>
+<tr><td>23</td><td>TCP</td><td>Telnet</td><td>Unencrypted – disable, use SSH</td></tr>
+<tr><td>25 · 465 · 587</td><td>TCP</td><td>SMTP · SMTPS · mail submission</td><td></td></tr>
+<tr><td>67 · 68</td><td>UDP</td><td>DHCP server · client</td><td></td></tr>
+<tr><td>69</td><td>UDP</td><td>TFTP</td><td>Firmware / config loading, no password</td></tr>
+<tr><td>88</td><td>TCP + UDP</td><td>Kerberos</td><td>Active Directory</td></tr>
+<tr><td>110 · 995</td><td>TCP</td><td>POP3 · POP3S</td><td></td></tr>
+<tr><td>135</td><td>TCP</td><td>Microsoft RPC</td><td></td></tr>
+<tr><td>137 · 138 · 139</td><td>UDP · UDP · TCP</td><td>NetBIOS name · datagram · session</td><td></td></tr>
+<tr><td>143 · 993</td><td>TCP</td><td>IMAP · IMAPS</td><td></td></tr>
+<tr><td>389 · 636</td><td>TCP</td><td>LDAP · LDAPS</td><td>3268 / 3269 Global Catalog</td></tr>
+<tr><td>514 · 6514</td><td>UDP · TCP</td><td>Syslog · Syslog over TLS</td><td></td></tr>
+<tr><td>554</td><td>TCP</td><td>RTSP</td><td>IP camera streams</td></tr>
+<tr><td>631 · 9100</td><td>TCP</td><td>IPP · raw printing</td><td>Printers</td></tr>
+<tr><td>853</td><td>TCP</td><td>DNS over TLS (DoT)</td><td></td></tr>
+<tr><td>1194</td><td>UDP</td><td>OpenVPN</td><td></td></tr>
+<tr><td>1433 · 3306 · 5432</td><td>TCP</td><td>SQL Server · MySQL · PostgreSQL</td><td><strong>Never</strong> expose to the Internet</td></tr>
+<tr><td>1812 · 1813</td><td>UDP</td><td>RADIUS authentication · accounting</td><td>Enterprise Wi-Fi (802.1X)</td></tr>
+<tr><td>1900 · 5353</td><td>UDP</td><td>SSDP (UPnP) · mDNS</td><td>Device discovery</td></tr>
+<tr><td>3478</td><td>UDP</td><td>STUN / TURN</td><td>Video calls</td></tr>
+<tr><td>5060 · 5061</td><td>UDP / TCP</td><td>SIP · SIP TLS</td><td>IP telephony</td></tr>
+<tr><td>5900</td><td>TCP</td><td>VNC</td><td><strong>Never</strong> expose to the Internet</td></tr>
+<tr><td>5985 · 5986</td><td>TCP</td><td>WinRM HTTP · HTTPS</td><td>Windows remote management</td></tr>
+<tr><td>6379 · 27017</td><td>TCP</td><td>Redis · MongoDB</td><td><strong>Never</strong> expose to the Internet</td></tr>
+<tr><td>8291 · 8728</td><td>TCP</td><td>MikroTik Winbox · API</td><td>Management network only</td></tr>
+<tr><td>49</td><td>TCP</td><td>TACACS+</td><td>Network device admin authentication</td></tr>
+</tbody></table></div>
+<h3 id="44-good-practice">4.4 Good practice</h3>
+<ol>
+<li><strong>Deny by default</strong>, open only what is needed; record the reason, owner and review date for every open port.</li>
+<li>Management services (SSH, RDP, Winbox, web admin, SNMP) only from the <strong>management network / VPN</strong>, never from the Internet.</li>
+<li>Disable legacy cleartext protocols: Telnet, FTP, SNMP v1/v2c (use SNMPv3), HTTP admin (use HTTPS).</li>
+<li>Re-check from <strong>outside</strong> after every NAT / firewall change (what is really open, not what the config says).</li>
+</ol>
+<h3 id="45-testing--common-faults">4.5 Testing &amp; common faults</h3>
+<div class="tbl"><table><thead><tr><th>Symptom</th><th>Cause</th><th>Fix</th></tr></thead><tbody>
+<tr><td>Port shows "filtered"</td><td>Host firewall / firewall on the path</td><td>Check Windows Firewall, ACLs, NAT</td></tr>
+<tr><td>Service running but port "closed"</td><td>Service listens on 127.0.0.1 only or on another port</td><td>Check the service's listen settings</td></tr>
+<tr><td>TCP scan does not show DNS / SNMP / NTP</td><td>These run over <strong>UDP</strong></td><td>Use dedicated tools: <strong>DNS lookup</strong>, <strong>Device identification</strong> (SNMP)</td></tr>
+<tr><td>Port open to the Internet unexpectedly</td><td>UPnP on the router opened it</td><td>Disable UPnP or review the list in the Network summary</td></tr>
+</tbody></table></div>
+<h3 id="46-related-in-tnetkit">4.6 Related in tNetKit</h3>
+<ul>
+<li><strong>Port scan</strong> – TCP scan of one host with banners; a 64-service table with risk levels (normal · remote admin · legacy cleartext).</li>
+<li><strong>Security</strong> – read-only security check: risky open ports, SMB, Telnet, FTP…</li>
+<li><strong>Network summary</strong> – router ports opened to the Internet via UPnP.</li>
+<li>tNetKit only uses <strong>TCP connect</strong> scans (no admin rights, no stealth scans); UDP services are identified with dedicated probes (DNS, SNMP, mDNS, SSDP, NetBIOS).</li>
+</ul>
+<h3 id="47-standards">4.7 Standards</h3>
+<ul>
+<li>IANA Service Name and Transport Protocol Port Number Registry · RFC 6335 (port management).</li>
+<li>CIS Controls v8 (control 4 – secure configuration, control 12 – network infrastructure) – only run necessary services.</li>
+</ul>
+<footer>Developed by <b><span class="tin">tin</span><span class="sw">software</span></b> ·
+<a href="https://tinsoftware.net" class="ext" target="_blank">tinsoftware.net</a> · tinsoftware89@gmail.com</footer>
+</main></div><button class="top" title="↑">↑</button>
+<script>
+(function(){
+  var links=[].slice.call(document.querySelectorAll('nav a'));
+  var heads=links.map(function(a){return document.getElementById(a.getAttribute('href').slice(1));});
+  function spy(){var y=window.scrollY+90,k=0;for(var i=0;i<heads.length;i++){if(heads[i]&&heads[i].offsetTop<=y)k=i;}
+    links.forEach(function(a,i){a.classList.toggle('on',i===k);});
+    document.querySelector('.top').style.display=window.scrollY>600?'block':'none';}
+  window.addEventListener('scroll',spy);spy();
+  document.querySelector('.top').onclick=function(){window.scrollTo(0,0);};
+  // tìm trong hướng dẫn: ẩn mục lục không khớp, tô vàng chữ khớp, nhảy tới chỗ đầu tiên
+  var box=document.getElementById('q'),main=document.querySelector('main');
+  function norm(t){return t.normalize('NFD').replace(/[\u0300-\u036f]/g,'').replace(/đ/g,'d').replace(/Đ/g,'D').toLowerCase();}
+  function clear(){[].slice.call(main.querySelectorAll('mark')).forEach(function(m){m.replaceWith(document.createTextNode(m.textContent));});main.normalize();}
+  var timer;
+  box.addEventListener('input',function(){clearTimeout(timer);timer=setTimeout(run,200);});
+  box.addEventListener('keydown',function(e){if(e.key==='Escape'){box.value='';run();}});
+  function run(){
+    clear();var q=norm(box.value.trim());
+    if(!q){links.forEach(function(a){a.classList.remove('hide');});return;}
+    var first=null;
+    var walk=document.createTreeWalker(main,NodeFilter.SHOW_TEXT,null),nodes=[],n;
+    while((n=walk.nextNode()))nodes.push(n);
+    nodes.forEach(function(t){var s=norm(t.data),i=s.indexOf(q);if(i<0)return;
+      var r=document.createRange();r.setStart(t,i);r.setEnd(t,i+q.length);var m=document.createElement('mark');
+      try{r.surroundContents(m);if(!first)first=m;}catch(e){}});
+    links.forEach(function(a,i){var h=heads[i],ok=false,e=h;
+      while(e){if(e!==h&&e.tagName==='H2')break;if(e.querySelector&&e.querySelector('mark')||e.tagName==='MARK')ok=true;e=e.nextElementSibling;}
+      a.classList.toggle('hide',!ok);});
+    if(first)first.scrollIntoView({block:'center'});
+  }
+})();
+</script></body></html>

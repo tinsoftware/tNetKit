@@ -25,6 +25,8 @@ PAGES = [  # (md, html, lang, tên tài nguyên) – bản khối: .txt cùng t�
     ('huong-dan-su-dung.md', 'huong-dan-su-dung.html', 'vi', 'GUIDE_VI'),
     ('user-guide.md', 'user-guide.html', 'en', 'GUIDE_EN'),
     ('huong-dan-dong-lenh.md', 'huong-dan-dong-lenh.html', 'vi', 'GUIDE_CLI'),
+    ('tra-cuu.md', 'tra-cuu.html', 'vi', 'GUIDE_REFVI'),      # Công cụ › Tra cứu (sổ tay hiện trường)
+    ('reference.md', 'reference.html', 'en', 'GUIDE_REFEN'),
 ]
 MD2HTML = {p[0]: p[1] for p in PAGES}
 
@@ -58,6 +60,9 @@ def inline(t):
         base, _, frag = url.partition('#')
         if base in MD2HTML:
             url = MD2HTML[base] + ('#' + frag if frag else '')
+        if url.startswith('tool:') or url.startswith('page:'):
+            # link mở công cụ / thẻ trong app (Công cụ › Tra cứu) – bản HTML chỉ giữ chữ đậm
+            return '<strong>%s</strong>' % label
         ext = url.startswith('http://') or url.startswith('https://')
         return '<a href="%s"%s>%s</a>' % (html.escape(url), ' class="ext" target="_blank"' if ext else '', label)
 
@@ -372,6 +377,12 @@ JS = """
 })();
 """
 
+REF_TEXT = {  # trang Tra cứu: tiêu đề phụ / nút đổi ngôn ngữ riêng
+    'vi': {'sub': 'Tra cứu hiện trường', 'search': 'Tìm trong tra cứu…', 'toc': 'Mục lục', 'other': ('English', 'reference.html'),
+           'foot': 'Phát triển bởi'},
+    'en': {'sub': 'Field reference', 'search': 'Search the reference…', 'toc': 'Contents', 'other': ('Tiếng Việt', 'tra-cuu.html'),
+           'foot': 'Developed by'},
+}
 TEXT = {
     'vi': {'sub': 'Hướng dẫn sử dụng', 'search': 'Tìm trong hướng dẫn…', 'toc': 'Mục lục', 'other': ('English', 'user-guide.html'),
            'foot': 'Phát triển bởi'},
@@ -391,7 +402,7 @@ def page(md_name, lang):
     body = body.replace('<hr>\n', '')
     logo = open(os.path.join(ROOT, 'assets', 'brand', 'tnk-logo.svg'), encoding='utf-8').read()
     logo = re.sub(r'<\?xml[^>]*\?>', '', logo).strip()
-    tx = TEXT[lang]
+    tx = (REF_TEXT if md_name in ('tra-cuu.md', 'reference.md') else TEXT)[lang]
     nav = '\n'.join('<a href="#%s">%s</a>' % (html.escape(h), html.escape(t)) for h, t in toc)
     other = '<a class="lang" href="%s">%s</a>' % (tx['other'][1], tx['other'][0]) if md_name != 'huong-dan-dong-lenh.md' else \
         '<a class="lang" href="huong-dan-su-dung.html">← Hướng dẫn sử dụng</a>'

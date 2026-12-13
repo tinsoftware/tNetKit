@@ -4,3 +4,7 @@ assets/guide/user-guide.html=GUIDE_EN
 assets/guide/user-guide.txt=GDOC_EN
 assets/guide/huong-dan-dong-lenh.html=GUIDE_CLI
 assets/guide/huong-dan-dong-lenh.txt=GDOC_CLI
+assets/guide/tra-cuu.html=GUIDE_REFVI
+assets/guide/tra-cuu.txt=GDOC_REFVI
+assets/guide/reference.html=GUIDE_REFEN
+assets/guide/reference.txt=GDOC_REFEN

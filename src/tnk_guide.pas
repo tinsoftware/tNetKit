@@ -1,6 +1,6 @@
 { tNetKit – Hướng dẫn sử dụng nhúng trong app (không cần mạng, luôn khớp phiên bản đang dùng).
   scripts/build-guide.sh: docs/*.md → assets/guide/*.html + *.txt → assets/tnk_guide.res
-  (GUIDE_VI / GUIDE_EN / GUIDE_CLI = trang HTML, GDOC_VI / GDOC_EN / GDOC_CLI = bản khối cho cửa sổ tự vẽ tnk_guideform).
+  (GUIDE_VI / GUIDE_EN / GUIDE_CLI / GUIDE_REFVI / GUIDE_REFEN = trang HTML, GDOC_… = bản khối cho cửa sổ tự vẽ tnk_guideform).
   GuideDoc: nội dung bản khối. GuideFile: giải nén các trang HTML + phông thương hiệu ra thư mục tạm của phiên bản (AssetDir)
   và trả về đường dẫn trang cần mở (nút "Mở trong trình duyệt (in)"). }
 unit tnk_guide;
@@ -13,7 +13,7 @@ uses
   Classes, SysUtils;
 
 type
-  TGuidePage = (gpVi, gpEn, gpCli);
+  TGuidePage = (gpVi, gpEn, gpCli, gpRefVi, gpRefEn);   // gpRef… = Công cụ › Tra cứu (docs/tra-cuu.md, docs/reference.md)
 
 function UserPage(Vi: Boolean): TGuidePage;
 { bản khối của trang (UTF-8, mỗi dòng một khối); '' nếu exe không có tài nguyên hướng dẫn }
@@ -27,10 +27,12 @@ uses
   tnk_assets;
 
 const
-  Pages: array[0..2] of array[0..1] of string = (
+  Pages: array[0..4] of array[0..1] of string = (
     ('GUIDE_VI', 'huong-dan-su-dung.html'),
     ('GUIDE_EN', 'user-guide.html'),
-    ('GUIDE_CLI', 'huong-dan-dong-lenh.html'));
+    ('GUIDE_CLI', 'huong-dan-dong-lenh.html'),
+    ('GUIDE_REFVI', 'tra-cuu.html'),
+    ('GUIDE_REFEN', 'reference.html'));
 
 { ghi đè mỗi lần mở (vài chục KB) – bản dựng thử cùng số phiên bản vẫn luôn đúng nội dung mới }
 function WritePage(const Res, FileName: string): Boolean;
@@ -69,7 +71,7 @@ end;
 
 function GuideDoc(Page: TGuidePage): string;
 const
-  Docs: array[TGuidePage] of string = ('GDOC_VI', 'GDOC_EN', 'GDOC_CLI');
+  Docs: array[TGuidePage] of string = ('GDOC_VI', 'GDOC_EN', 'GDOC_CLI', 'GDOC_REFVI', 'GDOC_REFEN');
 var
   rs: TStream;
 begin

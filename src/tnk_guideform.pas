@@ -16,16 +16,7 @@ uses
 type
   TGuideKind = (gkUser, gkCli);
 
-{ mở cửa sổ hướng dẫn (đang có hộp thoại thì mở dạng hộp thoại); Anchor = id mục hoặc số mục ('4' = mục 4. …) – '' = đầu trang.
-  Exe thiếu tài nguyên hướng dẫn → mở bản trực tuyến. }
-procedure ShowGuide(Kind: TGuideKind = gkUser; const Anchor: string = '');
-
-implementation
-
-uses
-  tnk_brand, tnk_ui, tnk_i18n, tnk_guide, tnk_combo;
-
-type
+  { TGuideView – vùng nội dung tự vẽ (bản khối của docs/*.md), cuộn dọc; dùng chung cửa sổ Hướng dẫn và Công cụ › Tra cứu }
   TGFont = (gfBody, gfBold, gfItal, gfCode, gfH1, gfH2, gfH3, gfPre, gfCap, gfTh, gfLink, gfSym);
   TOpKind = (okText, okFill, okBox, okLine, okCopy);
 
@@ -100,8 +91,24 @@ type
     function FindNext(const Q: string): Boolean;
     property OnSection: TSecEvent read FOnSec write FOnSec;
     property OnLink: TLinkEvent read FOnLink write FOnLink;
+    { mục lục (dùng ở trang Tra cứu – tnk_refview) }
+    function SecCount: Integer;
+    function SecTitle(I: Integer): string;
+    function SecLevel(I: Integer): Integer;
+    function SecId(I: Integer): string;
   end;
 
+
+{ mở cửa sổ hướng dẫn (đang có hộp thoại thì mở dạng hộp thoại); Anchor = id mục hoặc số mục ('4' = mục 4. …) – '' = đầu trang.
+  Exe thiếu tài nguyên hướng dẫn → mở bản trực tuyến. }
+procedure ShowGuide(Kind: TGuideKind = gkUser; const Anchor: string = '');
+
+implementation
+
+uses
+  tnk_brand, tnk_ui, tnk_i18n, tnk_guide, tnk_combo;
+
+type
   { TGuideForm }
 
   TGuideForm = class(TForm)
@@ -880,6 +887,26 @@ begin
   ScrollTo(FSecs[I].Y - S(6));
   // mục ngắn ở cuối trang không cuộn lên đầu được – vẫn đánh dấu đúng mục được chọn
   FCurSec := I;
+end;
+
+function TGuideView.SecCount: Integer;
+begin
+  Result := Length(FSecs);
+end;
+
+function TGuideView.SecTitle(I: Integer): string;
+begin
+  Result := FSecs[I].Title;
+end;
+
+function TGuideView.SecLevel(I: Integer): Integer;
+begin
+  Result := FSecs[I].Level;
+end;
+
+function TGuideView.SecId(I: Integer): string;
+begin
+  Result := FSecs[I].Id;
 end;
 
 function TGuideView.SectionOf(const Id: string): Integer;

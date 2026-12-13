@@ -93,7 +93,8 @@
 | `tnk_i18n`, `tnk_guide` | `_()` + bản dịch nhúng; Hướng dẫn nhúng `assets/tnk_guide.res` | không |
 | `tnk_ui`, `tnk_field`, `tnk_combo`, `tnk_menu`, `tnk_subnav`, `tnk_assets` | bộ giao diện tGKIT (chép tVideoAuto) | có |
 | `tnk_promo` | ô giới thiệu app tinsoftware ở thanh trạng thái (`SISTER_APPS`) | có |
-| `tnk_guideform` | cửa sổ Hướng dẫn tự vẽ (`ShowGuide(gkUser / gkCli, mục)`), F1 mở mục của thẻ đang xem | có |
+| `tnk_guideform` | cửa sổ Hướng dẫn tự vẽ (`ShowGuide(gkUser / gkCli, mục)`), F1 mở mục của thẻ đang xem; `TGuideView` (vùng nội dung tự vẽ, ở interface) dùng chung với Tra cứu | có |
+| `tnk_refview` | **Công cụ › Tra cứu** (`TRefPanel`, trang cuối của Công cụ): sổ tay hiện trường từ `docs/tra-cuu.md` (vi) + `docs/reference.md` (en) → `build-guide.sh` → `GDOC_REFVI` / `GDOC_REFEN`; ô tìm · mục lục · ngôn ngữ nội dung · bản in HTML; link `tool:<ping\|ports\|subnet\|wol\|mac\|trace\|dns\|tls\|http\|whois\|discover>` / `page:<tên như --page, thêm host-nics>` (`RefApp` → `GoPage` trong `tnk_main`). Chủ đề mới: thêm `## n.` ở **cả hai** tệp, cùng khung 9 mục (thẻ bỏ túi · thuật ngữ · thông số · thi công · kiểm tra · lỗi · liên quan · chuẩn), chỉ số liệu từ chuẩn công khai / RFC / IANA, không chép văn bản chuẩn | có |
 | `tnk_reportview` | `TReportPreview` – xem trước trang A4 (bố cục theo mm, phóng to, chế độ chữ cho CSV / JSON / tóm tắt AI) | có |
 | `tnk_exportform` | hộp Xuất báo cáo (`ShowExportDialog`: tuỳ chọn trái · xem trước phải, cùng cách tFolderAudit) | có |
 | `tnk_dialogs` | Giới thiệu (`ShowAbout`), Đặt tên & ghi chú thiết bị (`EditDeviceInfo`), sửa thiết bị trên sơ đồ (`EditMapNode`), Có bản mới (`ShowUpdateDialog`), đếm ngược khởi động lại (`ShowRestartCountdown`) | có |
@@ -152,8 +153,8 @@
   (biên dịch chéo `bin/tNetKit.exe` trên Linux, lần đầu ~5 phút).
 - **Chạy thử bản dòng lệnh** (dịch vụ giả trên 127.0.0.1, không cần mạng ngoài): `bash tests/e2e.sh`.
 - Ảnh giao diện: `TNK_DATA=<thư mục tạm> TNK_DEMO=1 TNK_TAB=0..8 xvfb-run ./bin/tNetKit` (0 Quét mạng · 1 Kho thiết bị · 2 Sơ đồ mạng · 3 Giám sát ·
-  4 An toàn · 5 Máy này · 6 Công cụ · 7 Lịch sử · 8 Cài đặt); `TNK_TOOL=0..10` (trang Công cụ: Ping · Quét cổng · Subnet · WoL · Tra MAC (`TNK_MAC=<chữ>` tự tra) ·
-  Traceroute/MTR · DNS · SSL/TLS · HTTP · WHOIS · Nhận diện), `TNK_HOSTPAGE=0..5` (trang Máy này: Tổng quan & chẩn đoán · Card mạng ·
+  4 An toàn · 5 Máy này · 6 Công cụ · 7 Lịch sử · 8 Cài đặt); `TNK_TOOL=0..11` (trang Công cụ: Ping · Quét cổng · Subnet · WoL · Tra MAC (`TNK_MAC=<chữ>` tự tra) ·
+  Traceroute/MTR · DNS · SSL/TLS · HTTP · WHOIS · Nhận diện · Tra cứu (`TNK_REF=<mục>` – VD `1.4`, `3`)), `TNK_HOSTPAGE=0..5` (trang Máy này: Tổng quan & chẩn đoán · Card mạng ·
   Luồng mạng · Chia sẻ · Hồ sơ IP · Driver), `TNK_SETPAGE=0..5` (Chung · Quét · Phạm vi · Cảnh báo & lịch quét · Trợ lý AI & máy chủ · Ứng dụng liên kết), `TNK_MONPAGE=0..1` (thẻ Giám sát: Giám sát kết nối · Nhật ký thiết bị), `TNK_DEVPAGE=0..1` (thẻ Kho thiết bị: Thiết bị mạng · Máy trạm (agent)), `TNK_SCANPAGE=0..1` (thẻ Quét mạng: Kết quả quét · Yêu thích), `TNK_SCANVIEW=details,expand` (khung chi tiết / mở rộng tất cả), `TNK_DLG=about|edit|update|restart|export|newmap|netplan|hostip|logcfg|invcfg|invkit|pro` (`TNK_EXPORT=0..4` định dạng),
   `TNK_SCAN=<dải>` (tự quét khi mở). `TNK_DATA` cũng tắt tự kiểm tra cập nhật.
 - `Application.Scaled := False` (tnk.lpr): kích thước đã nhân DPI qua `S()`.
@@ -165,6 +166,6 @@
   Kiểm tra cập nhật · Dọn dẹp bản cũ. Chụp ảnh hộp thoại: `TNK_DLG=update|restart`.
 - Phát hành: Actions › Run workflow › tích *Phát hành bản mới* – số tự tăng `VERSION` + `.n` (0.1.0, 0.1.1…). **Ghi chú phát hành tự sinh** từ lịch sử git kể từ thẻ trước (`scripts/release-notes.sh`: mỗi commit một dòng, commit gộp PR thêm các dòng `* …` trong thân làm mục con; bỏ commit chỉ đổi `web/` / CI, bỏ dòng kỹ thuật) → nội dung Release (tNetKit + tNetKit-releases) và `notes` của `tNetKit-update.json` → khung *Có gì mới* trong hộp Có bản mới. Bản đã phát hành: Actions › *Release notes* (`release-notes.yml`, nhập thẻ) ghi lại ghi chú ở cả 2 kho + `tNetKit-update.json`. Muốn ghi chú hay thì viết tiêu đề commit / PR cho người dùng đọc được. **Không** tự đổi
   `VERSION` khi chủ dự án chưa yêu cầu.
-- **Hướng dẫn sử dụng** `docs/huong-dan-su-dung.md` (vi) + `docs/user-guide.md` (en) + `docs/huong-dan-dong-lenh.md`: đổi tính năng →
+- **Hướng dẫn sử dụng** `docs/huong-dan-su-dung.md` (vi) + `docs/user-guide.md` (en) + `docs/huong-dan-dong-lenh.md` (+ Tra cứu `docs/tra-cuu.md` / `docs/reference.md`): đổi tính năng →
   **sửa cả 2 bản** rồi chạy `scripts/build-guide.sh` (commit `assets/guide/*` + `assets/tnk_guide.res`; CI `gen_guide.py --check`).
   Giữ số mục giống nhau ở 2 bản – F1 tra theo số mục (`TabSec`: Quét mạng 3 · Kho thiết bị 5 (trang Máy trạm 20) · Sơ đồ mạng 17 · Giám sát 14 (trang Nhật ký thiết bị 19) · An toàn 15 · Máy này 18 · Công cụ 6 · Lịch sử 7 · Cài đặt 8).
