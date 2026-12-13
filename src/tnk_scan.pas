@@ -60,6 +60,9 @@ type
     Gw: TIPv4;               // router ngay trước mạng đích: gateway của card (mạng gắn trực tiếp) hoặc hop cuối
     Attached: Boolean;       // mạng gắn trực tiếp vào một card của máy này (không qua router)
     Vpn: Boolean;            // đi qua card VPN / đường hầm của máy này
+    { chỉ để nhận dạng tình huống (tnk_netplan): card của máy này không nằm trong dải quét (card VPN, card thứ hai…) –
+      sơ đồ không vẽ mạng con cho mục này }
+    Info: Boolean;
     Hops: TRouteHops;        // router trên đường đi, theo thứ tự (không gồm máy đích)
   end;
   TScanRoutes = array of TScanRoute;
@@ -244,7 +247,7 @@ function DemoRoutes: TScanRoutes;
   end;
 
 begin
-  SetLength(Result, 3);
+  SetLength(Result, 4);
   Result[0].Dest := 'internet';   {noi18n}
   Result[0].Hops := [Hop('192.168.1.1', 1)];   {noi18n}
   StrToIp('192.168.1.1', Result[0].Gw);   {noi18n}
@@ -254,6 +257,11 @@ begin
   Result[2].Dest := '10.20.0.0/24';   {noi18n}
   Result[2].Hops := [Hop('192.168.1.1', 1), Hop('10.20.0.1', 28)];   {noi18n}
   StrToIp('10.20.0.1', Result[2].Gw);   {noi18n}
+  { card VPN của máy (VPN tách luồng – Internet vẫn đi đường thường) }
+  Result[3].Dest := '10.8.0.0/24';   {noi18n}
+  Result[3].Attached := True;
+  Result[3].Info := True;
+  Result[3].Vpn := True;
 end;
 
 function CurrentDnsServers: TStringArray;
@@ -692,6 +700,23 @@ begin
       r.Gw := r.Hops[High(r.Hops)].Ip;
       r.Vpn := IsTunGw(r.Hops[0].Ip);
     end;
+    Add(r);
+  end;
+  { 3. card khác của máy này không nằm trong dải quét (card VPN, card Wi-Fi + LAN, WAN thứ hai…) – bằng chứng nhận dạng
+    tình huống: VPN toàn phần / tách luồng, máy nhiều card, hai đường Internet }
+  for k := 0 to High(FIfaces) do
+  begin
+    if (FIfaces[k].Mask = 0) or (FIfaces[k].Ip shr 24 = 127) or (FIfaces[k].Ip shr 16 = $A9FE) or
+      (FIfaces[k].Gateway = 0) and not IfaceIsTunnel(FIfaces[k]) then
+      Continue;
+    if NetIndexOf(nets, FIfaces[k].Ip) >= 0 then
+      Continue;
+    r := Default(TScanRoute);
+    r.Dest := IpToStr(FIfaces[k].Ip and FIfaces[k].Mask) + '/' + IntToStr(MaskToPrefix(FIfaces[k].Mask));
+    r.Attached := True;
+    r.Info := True;
+    r.Gw := FIfaces[k].Gateway;
+    r.Vpn := IfaceIsTunnel(FIfaces[k]);
     Add(r);
   end;
 end;

@@ -339,6 +339,34 @@ to match reality (switches, Wi-Fi, branches, virtual machines…).
 - **Redraw by network structure** (route icon next to *Update from last scan*): removes the links between scanned devices,
   then reconnects and re-lays out the map from the traced routes – use it when an older map is wrong (e.g. a VPN gateway
   connected straight to the Internet). Names, notes and nodes / links you added are kept; **Ctrl+Z** undoes it.
+- **Network structure** (network icon in the toolbar): tNetKit **recognises the situation** by a common standard from the evidence
+  collected while scanning (adapter routing table, path to the Internet, path to each network, VPN / second adapters) – each
+  situation comes with its **evidence** and **how to configure it**:
+
+  | Situation | Detected when |
+  |---|---|
+  | Single router | only 1 internal router on the path to the Internet (gateway = edge router) |
+  | Several router tiers (double NAT / core router / L3 switch) | 2 or more RFC 1918 routers in different networks before a public IP |
+  | ISP CGNAT | a 100.64.0.0/10 hop on the path to the Internet |
+  | Full-tunnel / split-tunnel VPN | the first Internet hop is the VPN adapter's gateway / only some networks go through the VPN adapter |
+  | VPN gateway / secondary router in the LAN | the path to another network goes through a LAN device that is not the main router (e.g. a DrayTek site-to-site VPN) |
+  | Adapter gateway is not the main router | the adapter's gateway differs from the last hop inside the network on the Internet path |
+  | Several adapters with a gateway | LAN + Wi-Fi, two Internet links (Windows picks by metric) |
+  | Several subnets / VLANs · Remote network over VPN / WAN | scanned networks reached through a router · latency jump ≥ 8 ms between 2 routers |
+  | Hidden hops · Path not traced | routers that do not answer traceroute · no trace results |
+
+  **Settings** (take priority over detection, saved in `networks.json` in the data folder):
+  - **Per network** (CIDR): *Name* (e.g. Head office), *Type* – LAN · VLAN / subnet at the same site · Remote network · Guest network ·
+    DMZ · Server network · Management network · Branch over site-to-site VPN · Network via this computer's VPN · Ignore (not drawn);
+    *Router* (the network's L3 gateway – the subnet node links to it); *Via* (the intermediate device to reach a remote network,
+    e.g. a VPN router in the LAN). Networks that cannot be traced (traceroute blocked) can be declared too – the map is still right.
+  - **Device roles** (by IP – set here or when editing a device on the map, *Role* field): Edge router · ISP modem / router (double
+    NAT) · Internal router · Layer 3 switch · Firewall · VPN gateway · Not a router.
+  - Example: a branch with main router 192.168.1.1 and a DrayTek router 192.168.1.254 with a VPN to the head office 10.20.0.0/24: give
+    192.168.1.254 the role *VPN gateway*, declare 10.20.0.0/24 as *Branch over site-to-site VPN* with *Via* = 192.168.1.254 → the map:
+    Internet → 192.168.1.1 → local network → 192.168.1.254 ⇢ (VPN) → head-office router → 10.20.0.0/24.
+  - **SAVE & REDRAW** saves the settings and redraws the map (Ctrl+Z to undo). Command line: `--net-structure [--json]`; AI
+    assistant: MCP tool `net_structure`.
 - **Update from last scan:** adds the devices of the latest scan. New devices are connected to their subnet (or to the router
   when there are no traced routes; phones over Wi-Fi) and placed automatically; existing devices keep their position and your connections. Tick **Auto-update on scan** to update
   the map after every scan (scheduled scans too). Devices not seen in the latest scan have a pink background and a grey dot.

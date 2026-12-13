@@ -338,7 +338,7 @@ msgstr ""
 msgid "Độ trễ"
 msgstr ""
 
-#: src/tnk_cli.pas:116 src/tnk_main.pas:871 src/tnk_mcp.pas:104 src/tnk_model.pas:1324
+#: src/tnk_cli.pas:116 src/tnk_main.pas:871 src/tnk_mcp.pas:104 src/tnk_model.pas:1327
 msgid "Cổng mở"
 msgstr ""
 
@@ -366,7 +366,7 @@ msgstr ""
 msgid "Mạng /24 của từng card"
 msgstr ""
 
-#: src/tnk_cli.pas:158 src/tnk_devinfo.pas:224 src/tnk_netmap.pas:765 src/tnk_netmap.pas:937
+#: src/tnk_cli.pas:158 src/tnk_devinfo.pas:224 src/tnk_netmap.pas:820 src/tnk_netmap.pas:1115
 msgid "Máy chủ DNS đang dùng"
 msgstr ""
 
@@ -638,7 +638,7 @@ msgstr ""
 msgid "Không thấy địa chỉ MAC nào (VD AA:BB:CC:DD:EE:FF, aa-bb-cc-dd-ee-ff, aabb.ccdd.eeff hoặc tiền tố AA:BB:CC)."
 msgstr ""
 
-#: src/tnk_cli.pas:883 src/tnk_mapview.pas:1489 src/tnk_mcp.pas:208
+#: src/tnk_cli.pas:883 src/tnk_mapview.pas:1536 src/tnk_mcp.pas:208
 msgid "%d thiết bị"
 msgstr ""
 
@@ -750,15 +750,15 @@ msgstr ""
 msgid "Không trả lời"
 msgstr ""
 
-#: src/tnk_devinfo.pas:215 src/tnk_doctor.pas:1175 src/tnk_hostcli.pas:179 src/tnk_hostview.pas:1044
+#: src/tnk_devinfo.pas:215 src/tnk_doctor.pas:1175 src/tnk_hostcli.pas:181 src/tnk_hostview.pas:1044
 msgid "Trạng thái"
 msgstr ""
 
-#: src/tnk_devinfo.pas:216 src/tnk_model.pas:1324
+#: src/tnk_devinfo.pas:216 src/tnk_model.pas:1327
 msgid "Hệ điều hành (ước đoán)"
 msgstr ""
 
-#: src/tnk_devinfo.pas:217 src/tnk_main.pas:871 src/tnk_model.pas:1324 src/tnk_report.pas:245
+#: src/tnk_devinfo.pas:217 src/tnk_main.pas:871 src/tnk_model.pas:1327 src/tnk_report.pas:245
 msgid "Loại thiết bị"
 msgstr ""
 
@@ -770,11 +770,11 @@ msgstr ""
 msgid "Cổng mặc định (gateway)"
 msgstr ""
 
-#: src/tnk_devinfo.pas:225
+#: src/tnk_devinfo.pas:225 src/tnk_dialogs.pas:594 src/tnk_netplanview.pas:447 src/tnk_netplanview.pas:452
 msgid "Vai trò"
 msgstr ""
 
-#: src/tnk_devinfo.pas:227 src/tnk_main.pas:871
+#: src/tnk_devinfo.pas:227 src/tnk_main.pas:871 src/tnk_netplanview.pas:410
 msgid "Mạng"
 msgstr ""
 
@@ -798,7 +798,7 @@ msgstr ""
 msgid "Nhóm"
 msgstr ""
 
-#: src/tnk_devinfo.pas:241 src/tnk_dialogs.pas:474 src/tnk_dialogs.pas:593 src/tnk_main.pas:871
+#: src/tnk_devinfo.pas:241 src/tnk_dialogs.pas:474 src/tnk_dialogs.pas:605 src/tnk_main.pas:871
 msgid "Ghi chú"
 msgstr ""
 
@@ -954,55 +954,59 @@ msgstr ""
 msgid "Không bắt buộc"
 msgstr ""
 
-#: src/tnk_dialogs.pas:669 src/tnk_dialogs.pas:681
+#: src/tnk_dialogs.pas:602
+msgid "Vai trò trong cấu trúc mạng (theo địa chỉ IP) – dùng khi vẽ lại sơ đồ. Tự nhận = theo dò đường lúc quét."
+msgstr ""
+
+#: src/tnk_dialogs.pas:683 src/tnk_dialogs.pas:695
 msgid "Có bản mới"
 msgstr ""
 
-#: src/tnk_dialogs.pas:683
+#: src/tnk_dialogs.pas:697
 msgid "Bỏ qua bản này"
 msgstr ""
 
-#: src/tnk_dialogs.pas:684 src/tnk_dialogs.pas:826
+#: src/tnk_dialogs.pas:698 src/tnk_dialogs.pas:840
 msgid "Để sau"
 msgstr ""
 
-#: src/tnk_dialogs.pas:686
+#: src/tnk_dialogs.pas:700
 msgid "Cập nhật ngay"
 msgstr ""
 
-#: src/tnk_dialogs.pas:688
+#: src/tnk_dialogs.pas:702
 msgid "Mở trang tải"
 msgstr ""
 
-#: src/tnk_dialogs.pas:708
+#: src/tnk_dialogs.pas:722
 msgid "Bạn đang dùng bản %s. Bản mới được tải từ trang phát hành chính thức, kiểm tra mã SHA-256 rồi cài; tNetKit tự mở lại."
 msgstr ""
 
-#: src/tnk_dialogs.pas:710
+#: src/tnk_dialogs.pas:724
 msgid "Bạn đang dùng bản %s. Bản này không tự cài được (Linux hoặc thư mục app không ghi được) – mở trang tải để tải bản mới."
 msgstr ""
 
-#: src/tnk_dialogs.pas:726
+#: src/tnk_dialogs.pas:740
 msgid "Có gì mới"
 msgstr ""
 
-#: src/tnk_dialogs.pas:736
+#: src/tnk_dialogs.pas:750
 msgid "Chưa có ghi chú cho bản này."
 msgstr ""
 
-#: src/tnk_dialogs.pas:770
+#: src/tnk_dialogs.pas:784
 msgid "Đã tải và kiểm tra xong tNetKit %s. App sẽ khởi động lại sau %d giây để cài bản mới."
 msgstr ""
 
-#: src/tnk_dialogs.pas:809 src/tnk_dialogs.pas:824 src/tnk_main.pas:1310
+#: src/tnk_dialogs.pas:823 src/tnk_dialogs.pas:838 src/tnk_main.pas:1310
 msgid "Cập nhật tNetKit"
 msgstr ""
 
-#: src/tnk_dialogs.pas:827
+#: src/tnk_dialogs.pas:841
 msgid "Khởi động lại ngay"
 msgstr ""
 
-#: src/tnk_dialogs.pas:840
+#: src/tnk_dialogs.pas:854
 msgid "Để sau: bản mới sẽ được cài khi bạn thoát tNetKit."
 msgstr ""
 
@@ -1926,7 +1930,7 @@ msgstr ""
 msgid "Kiểm tra an toàn"
 msgstr ""
 
-#: src/tnk_exportform.pas:382 src/tnk_main.pas:4230 src/tnk_main.pas:4786 src/tnk_mapview.pas:1451
+#: src/tnk_exportform.pas:382 src/tnk_main.pas:4230 src/tnk_main.pas:4786 src/tnk_mapview.pas:1498
 msgid "Sơ đồ mạng"
 msgstr ""
 
@@ -2190,103 +2194,107 @@ msgstr ""
 msgid "Tắt"
 msgstr ""
 
-#: src/tnk_hostcli.pas:53
+#: src/tnk_hostcli.pas:54
 msgid "Máy này (chỉ đọc):"
 msgstr ""
 
-#: src/tnk_hostcli.pas:54
+#: src/tnk_hostcli.pas:55
 msgid "card mạng, IP, DNS, route, tường lửa, proxy, VPN, chia sẻ"
 msgstr ""
 
-#: src/tnk_hostcli.pas:55
+#: src/tnk_hostcli.pas:56
 msgid "chẩn đoán mạng 7 bước (card → IP → router → DNS → Internet)"
 msgstr ""
 
-#: src/tnk_hostcli.pas:56
+#: src/tnk_hostcli.pas:57
 msgid "kết nối TCP / UDP đang mở và tiến trình"
 msgstr ""
 
-#: src/tnk_hostcli.pas:57
+#: src/tnk_hostcli.pas:58
 msgid "tổng quan mạng: subnet, router, DNS, NAT / CGNAT, tường lửa…"
 msgstr ""
 
-#: src/tnk_hostcli.pas:93
+#: src/tnk_hostcli.pas:59
+msgid "cấu trúc mạng: tình huống nhận ra (NAT kép, VPN…), các mạng, router"
+msgstr ""
+
+#: src/tnk_hostcli.pas:95
 msgid "Miền (domain): "
 msgstr ""
 
-#: src/tnk_hostcli.pas:103
+#: src/tnk_hostcli.pas:105
 msgid "đang ra Internet"
 msgstr ""
 
-#: src/tnk_hostcli.pas:105 src/tnk_hostview.pas:1192 src/tnk_hostview.pas:1888 src/tnk_netinfo.pas:484
+#: src/tnk_hostcli.pas:107 src/tnk_hostview.pas:1192 src/tnk_hostview.pas:1888 src/tnk_netinfo.pas:484
 msgid "Phần cứng"
 msgstr ""
 
-#: src/tnk_hostcli.pas:108 src/tnk_hostview.pas:1044 src/tnk_main.pas:1326
+#: src/tnk_hostcli.pas:110 src/tnk_hostview.pas:1044 src/tnk_main.pas:1326
 msgid "Tốc độ"
 msgstr ""
 
-#: src/tnk_hostcli.pas:114 src/tnk_hostcli.pas:116 src/tnk_hostview.pas:1897 src/tnk_hostview.pas:1899
+#: src/tnk_hostcli.pas:116 src/tnk_hostcli.pas:118 src/tnk_hostview.pas:1897 src/tnk_hostview.pas:1899
 msgid "Cấp địa chỉ"
 msgstr ""
 
-#: src/tnk_hostcli.pas:116 src/tnk_hostview.pas:1899
+#: src/tnk_hostcli.pas:118 src/tnk_hostview.pas:1899
 msgid "IP tĩnh"
 msgstr ""
 
-#: src/tnk_hostcli.pas:118 src/tnk_hostview.pas:1910 src/tnk_netinfo.pas:749
+#: src/tnk_hostcli.pas:120 src/tnk_hostview.pas:1910 src/tnk_netinfo.pas:749
 msgid "Hồ sơ mạng"
 msgstr ""
 
-#: src/tnk_hostcli.pas:123
+#: src/tnk_hostcli.pas:125
 msgid "Sóng"
 msgstr ""
 
-#: src/tnk_hostcli.pas:123
+#: src/tnk_hostcli.pas:125
 msgid "kênh"
 msgstr ""
 
-#: src/tnk_hostcli.pas:128 src/tnk_netinfo.pas:554
+#: src/tnk_hostcli.pas:130 src/tnk_netinfo.pas:554
 msgid "Lỗi thiết bị"
 msgstr ""
 
-#: src/tnk_hostcli.pas:133
+#: src/tnk_hostcli.pas:135
 msgid "Bảng định tuyến (route mặc định):"
 msgstr ""
 
-#: src/tnk_hostcli.pas:141
+#: src/tnk_hostcli.pas:143
 msgid "Tường lửa:"
 msgstr ""
 
-#: src/tnk_hostcli.pas:146
+#: src/tnk_hostcli.pas:148
 msgid "Tường lửa: "
 msgstr ""
 
-#: src/tnk_hostcli.pas:154
+#: src/tnk_hostcli.pas:156
 msgid "Thư mục chia sẻ:"
 msgstr ""
 
-#: src/tnk_hostcli.pas:176
+#: src/tnk_hostcli.pas:178
 msgid "Không đọc được bảng kết nối."
 msgstr ""
 
-#: src/tnk_hostcli.pas:179 src/tnk_hostview.pas:1079
+#: src/tnk_hostcli.pas:181 src/tnk_hostview.pas:1079
 msgid "Cục bộ"
 msgstr ""
 
-#: src/tnk_hostcli.pas:179 src/tnk_hostview.pas:1079
+#: src/tnk_hostcli.pas:181 src/tnk_hostview.pas:1079
 msgid "Từ xa"
 msgstr ""
 
-#: src/tnk_hostcli.pas:179 src/tnk_hostview.pas:1079
+#: src/tnk_hostcli.pas:181 src/tnk_hostview.pas:1079
 msgid "Tiến trình"
 msgstr ""
 
-#: src/tnk_hostcli.pas:194
+#: src/tnk_hostcli.pas:196
 msgid "%d kết nối"
 msgstr ""
 
-#: src/tnk_hostcli.pas:264 src/tnk_hostview.pas:1526
+#: src/tnk_hostcli.pas:292 src/tnk_hostview.pas:1526
 msgid "Đã lưu báo cáo: "
 msgstr ""
 
@@ -2618,7 +2626,7 @@ msgstr ""
 msgid "Lưu cấu hình hiện tại…"
 msgstr ""
 
-#: src/tnk_hostview.pas:1152 src/tnk_main.pas:1109 src/tnk_mapview.pas:512 src/tnk_panels.pas:598
+#: src/tnk_hostview.pas:1152 src/tnk_main.pas:1109 src/tnk_mapview.pas:516 src/tnk_panels.pas:598
 msgid "Xóa"
 msgstr ""
 
@@ -2802,7 +2810,7 @@ msgstr ""
 msgid "Trong máy"
 msgstr ""
 
-#: src/tnk_hostview.pas:2166 src/tnk_maplib.pas:416 src/tnk_netmap.pas:868
+#: src/tnk_hostview.pas:2166 src/tnk_maplib.pas:416 src/tnk_netmap.pas:556 src/tnk_netmap.pas:569
 msgid "Mạng nội bộ"
 msgstr ""
 
@@ -4362,7 +4370,7 @@ msgstr ""
 msgid "Thời gian"
 msgstr ""
 
-#: src/tnk_logview.pas:463 src/tnk_main.pas:1128 src/tnk_netinfo.pas:858
+#: src/tnk_logview.pas:463 src/tnk_main.pas:1128 src/tnk_netinfo.pas:858 src/tnk_netplanview.pas:410
 msgid "Thiết bị"
 msgstr ""
 
@@ -4578,7 +4586,7 @@ msgstr ""
 msgid "IP gần nhất"
 msgstr ""
 
-#: src/tnk_main.pas:900 src/tnk_mapview.pas:558
+#: src/tnk_main.pas:900 src/tnk_mapview.pas:562
 msgid "Mở trang quản trị (web)"
 msgstr ""
 
@@ -5538,11 +5546,11 @@ msgstr ""
 msgid "Tắt UPnP nếu không cần."
 msgstr ""
 
-#: src/tnk_main.pas:4826 src/tnk_maplib.pas:432
+#: src/tnk_main.pas:4831 src/tnk_maplib.pas:432
 msgid "Switch tầng 1"
 msgstr ""
 
-#: src/tnk_main.pas:4827 src/tnk_maplib.pas:374
+#: src/tnk_main.pas:4832 src/tnk_maplib.pas:374
 msgid "Wi-Fi văn phòng"
 msgstr ""
 
@@ -5670,7 +5678,7 @@ msgstr ""
 msgid "Smart TV / camera"
 msgstr ""
 
-#: src/tnk_maplib.pas:370 src/tnk_maplib.pas:389
+#: src/tnk_maplib.pas:370 src/tnk_maplib.pas:389 src/tnk_netplanview.pas:410
 msgid "Router"
 msgstr ""
 
@@ -5826,7 +5834,7 @@ msgstr ""
 msgid "Tự chuyển sang đường còn lại khi một đường mất"
 msgstr ""
 
-#: src/tnk_maplib.pas:471 src/tnk_netmap.pas:148 src/tnk_scan.pas:283
+#: src/tnk_maplib.pas:471 src/tnk_netmap.pas:148 src/tnk_scan.pas:291
 msgid "Máy chủ"
 msgstr ""
 
@@ -6050,239 +6058,243 @@ msgstr ""
 msgid "Camera khu B"
 msgstr ""
 
-#: src/tnk_mapview.pas:457
+#: src/tnk_mapview.pas:459
 msgid "Sơ đồ đã lưu"
 msgstr ""
 
-#: src/tnk_mapview.pas:468
+#: src/tnk_mapview.pas:470
 msgid "Mới"
 msgstr ""
 
-#: src/tnk_mapview.pas:472
+#: src/tnk_mapview.pas:474
 msgid "Sơ đồ mới: trống, từ lần quét hoặc từ mẫu"
 msgstr ""
 
-#: src/tnk_mapview.pas:486
+#: src/tnk_mapview.pas:488
 msgid "Đổi tên…"
 msgstr ""
 
-#: src/tnk_mapview.pas:486
+#: src/tnk_mapview.pas:488
 msgid "Nhân bản"
 msgstr ""
 
-#: src/tnk_mapview.pas:486
+#: src/tnk_mapview.pas:488
 msgid "Mở thư mục sơ đồ"
 msgstr ""
 
-#: src/tnk_mapview.pas:486
+#: src/tnk_mapview.pas:488
 msgid "Xóa sơ đồ"
 msgstr ""
 
-#: src/tnk_mapview.pas:507
+#: src/tnk_mapview.pas:509
 msgid "Cập nhật từ lần quét"
 msgstr ""
 
-#: src/tnk_mapview.pas:508
+#: src/tnk_mapview.pas:510
 msgid "Vẽ lại theo cấu trúc mạng (Internet → router → VPN → mạng con → thiết bị)"
 msgstr ""
 
-#: src/tnk_mapview.pas:510
-msgid "Thêm thiết bị"
-msgstr ""
-
-#: src/tnk_mapview.pas:511
-msgid "Nối dây"
-msgstr ""
-
-#: src/tnk_mapview.pas:513
-msgid "Tự sắp xếp"
+#: src/tnk_mapview.pas:512
+msgid "Cấu trúc mạng – tình huống nhận ra, loại mạng, router, vai trò thiết bị"
 msgstr ""
 
 #: src/tnk_mapview.pas:514
-msgid "Thu nhỏ"
+msgid "Thêm thiết bị"
 msgstr ""
 
 #: src/tnk_mapview.pas:515
-msgid "Phóng to"
-msgstr ""
-
-#: src/tnk_mapview.pas:516 src/tnk_mapview.pas:573 src/tnk_reportview.pas:157
-msgid "Vừa khung"
+msgid "Nối dây"
 msgstr ""
 
 #: src/tnk_mapview.pas:517
-msgid "Xuất"
+msgid "Tự sắp xếp"
 msgstr ""
 
 #: src/tnk_mapview.pas:518
+msgid "Thu nhỏ"
+msgstr ""
+
+#: src/tnk_mapview.pas:519
+msgid "Phóng to"
+msgstr ""
+
+#: src/tnk_mapview.pas:520 src/tnk_mapview.pas:577 src/tnk_reportview.pas:157
+msgid "Vừa khung"
+msgstr ""
+
+#: src/tnk_mapview.pas:521
+msgid "Xuất"
+msgstr ""
+
+#: src/tnk_mapview.pas:522
 msgid "Nhập JSON"
 msgstr ""
 
-#: src/tnk_mapview.pas:528
+#: src/tnk_mapview.pas:532
 msgid "Tự cập nhật khi quét"
 msgstr ""
 
-#: src/tnk_mapview.pas:529
+#: src/tnk_mapview.pas:533
 msgid "Mỗi lần quét xong, thêm thiết bị mới vào sơ đồ đang mở"
 msgstr ""
 
-#: src/tnk_mapview.pas:556
+#: src/tnk_mapview.pas:560
 msgid "Ảnh PNG…"
 msgstr ""
 
-#: src/tnk_mapview.pas:556
+#: src/tnk_mapview.pas:560
 msgid "Ảnh SVG…"
 msgstr ""
 
-#: src/tnk_mapview.pas:556
+#: src/tnk_mapview.pas:560
 msgid "Trang HTML (in / PDF)…"
 msgstr ""
 
-#: src/tnk_mapview.pas:556
+#: src/tnk_mapview.pas:560
 msgid "Tệp JSON (mở bằng bản web)…"
 msgstr ""
 
-#: src/tnk_mapview.pas:557
+#: src/tnk_mapview.pas:561
 msgid "Sao chép JSON"
 msgstr ""
 
-#: src/tnk_mapview.pas:558
+#: src/tnk_mapview.pas:562
 msgid "Sửa… (nhấp đúp)"
 msgstr ""
 
-#: src/tnk_mapview.pas:558
+#: src/tnk_mapview.pas:562
 msgid "Nối dây từ thiết bị này"
 msgstr ""
 
-#: src/tnk_mapview.pas:559
+#: src/tnk_mapview.pas:563
 msgid "Xóa (Delete)"
 msgstr ""
 
-#: src/tnk_mapview.pas:565
+#: src/tnk_mapview.pas:569
 msgid "Xóa dây"
 msgstr ""
 
-#: src/tnk_mapview.pas:569
+#: src/tnk_mapview.pas:573
 msgid "Thêm thiết bị ở đây…"
 msgstr ""
 
-#: src/tnk_mapview.pas:605
+#: src/tnk_mapview.pas:609
 msgid "Nối dây: bấm thiết bị thứ nhất rồi thiết bị thứ hai. Esc để thôi."
 msgstr ""
 
-#: src/tnk_mapview.pas:607
+#: src/tnk_mapview.pas:611
 msgid "Nối dây: bấm thiết bị thứ hai. Esc để thôi."
 msgstr ""
 
-#: src/tnk_mapview.pas:615
+#: src/tnk_mapview.pas:619
 msgid "Sơ đồ trống: bấm Cập nhật từ lần quét để tự dựng, hoặc Thêm thiết bị để tự vẽ."
 msgstr ""
 
-#: src/tnk_mapview.pas:617
+#: src/tnk_mapview.pas:621
 msgid "%d thiết bị · %d dây · kéo để di chuyển (Shift: bỏ bắt lưới) · lăn chuột để phóng to · nhấp đúp nền để thêm · chuột phải để sửa / nối / xóa"
 msgstr ""
 
-#: src/tnk_mapview.pas:669
+#: src/tnk_mapview.pas:673
 msgid "Không lưu được sơ đồ mạng"
 msgstr ""
 
-#: src/tnk_mapview.pas:790 src/tnk_mapview.pas:959
+#: src/tnk_mapview.pas:794 src/tnk_mapview.pas:979
 msgid "Chưa có kết quả quét. Quét mạng ở thẻ Quét mạng trước."
 msgstr ""
 
-#: src/tnk_mapview.pas:801
+#: src/tnk_mapview.pas:805
 msgid "Sơ đồ mạng: %d thiết bị mới, %d thiết bị tổng"
 msgstr ""
 
-#: src/tnk_mapview.pas:963
+#: src/tnk_mapview.pas:983
 msgid "Vẽ lại sơ đồ theo cấu trúc mạng"
 msgstr ""
 
-#: src/tnk_mapview.pas:965
+#: src/tnk_mapview.pas:985
 msgid "Nối lại dây theo đường đi đã dò lúc quét: Internet → router biên → router / cổng VPN → mạng con → thiết bị."
 msgstr ""
 
-#: src/tnk_mapview.pas:966
+#: src/tnk_mapview.pas:986
 msgid "Lần quét này chưa dò đường (traceroute) – chỉ nối được Internet → gateway → thiết bị. Bật \"Dò đường\" ở Cài đặt › Quét rồi quét lại để có router / VPN / mạng con."
 msgstr ""
 
-#: src/tnk_mapview.pas:968
+#: src/tnk_mapview.pas:988
 msgid "Dây giữa các thiết bị quét được sẽ vẽ lại và xếp lại vị trí; tên, ghi chú và nút / dây bạn tự thêm vẫn giữ. Hoàn tác bằng Ctrl+Z."
 msgstr ""
 
-#: src/tnk_mapview.pas:1036
+#: src/tnk_mapview.pas:1083
 msgid "Sơ đồ đang trống."
 msgstr ""
 
-#: src/tnk_mapview.pas:1044
+#: src/tnk_mapview.pas:1091
 msgid "Đã sao chép JSON sơ đồ mạng"
 msgstr ""
 
-#: src/tnk_mapview.pas:1068
+#: src/tnk_mapview.pas:1115
 msgid "Đã xuất"
 msgstr ""
 
-#: src/tnk_mapview.pas:1073
+#: src/tnk_mapview.pas:1120
 msgid "Không ghi được tệp"
 msgstr ""
 
-#: src/tnk_mapview.pas:1296 src/tnk_mapview.pas:1311
+#: src/tnk_mapview.pas:1343 src/tnk_mapview.pas:1358
 msgid "Sơ đồ mới"
 msgstr ""
 
-#: src/tnk_mapview.pas:1326
+#: src/tnk_mapview.pas:1373
 msgid "Tạo sơ đồ"
 msgstr ""
 
-#: src/tnk_mapview.pas:1344 src/tnk_mapview.pas:1642
+#: src/tnk_mapview.pas:1391 src/tnk_mapview.pas:1689
 msgid "Tên sơ đồ"
 msgstr ""
 
-#: src/tnk_mapview.pas:1359
+#: src/tnk_mapview.pas:1406
 msgid "Sơ đồ trống"
 msgstr ""
 
-#: src/tnk_mapview.pas:1359
+#: src/tnk_mapview.pas:1406
 msgid "Tự vẽ từ đầu: thêm thiết bị, kéo thả, nối dây."
 msgstr ""
 
-#: src/tnk_mapview.pas:1361
+#: src/tnk_mapview.pas:1408
 msgid "Từ lần quét gần nhất"
 msgstr ""
 
-#: src/tnk_mapview.pas:1361
+#: src/tnk_mapview.pas:1408
 msgid "Tự dựng Internet → router → thiết bị theo kết quả quét, rồi chỉnh tiếp."
 msgstr ""
 
-#: src/tnk_mapview.pas:1525
+#: src/tnk_mapview.pas:1572
 msgid "Đã mở sơ đồ: %s"
 msgstr ""
 
-#: src/tnk_mapview.pas:1591
+#: src/tnk_mapview.pas:1638
 msgid "Đã tạo sơ đồ: %s"
 msgstr ""
 
-#: src/tnk_mapview.pas:1642
+#: src/tnk_mapview.pas:1689
 msgid "Đổi tên sơ đồ"
 msgstr ""
 
-#: src/tnk_mapview.pas:1658
+#: src/tnk_mapview.pas:1705
 msgid "bản sao"
 msgstr ""
 
-#: src/tnk_mapview.pas:1676
+#: src/tnk_mapview.pas:1723
 msgid "Xóa sơ đồ \"%s\"? Không hoàn tác được."
 msgstr ""
 
-#: src/tnk_mapview.pas:1725
+#: src/tnk_mapview.pas:1772
 msgid "Văn phòng chính"
 msgstr ""
 
-#: src/tnk_mapview.pas:1968 src/tnk_netmap.pas:1276
+#: src/tnk_mapview.pas:2015 src/tnk_netmap.pas:1454
 msgid "không thấy"
 msgstr ""
 
-#: src/tnk_mapview.pas:1985
+#: src/tnk_mapview.pas:2032
 msgid "Sơ đồ trống – bấm Cập nhật từ lần quét để tự dựng, hoặc nhấp đúp vào đây để thêm thiết bị."
 msgstr ""
 
@@ -6350,47 +6362,47 @@ msgstr ""
 msgid "thấy lần cuối %s"
 msgstr ""
 
-#: src/tnk_model.pas:720 src/tnk_model.pas:1312
+#: src/tnk_model.pas:720 src/tnk_model.pas:1315
 msgid "chưa duyệt"
 msgstr ""
 
-#: src/tnk_model.pas:1189
+#: src/tnk_model.pas:1192
 msgid "Thiết bị mới"
 msgstr ""
 
-#: src/tnk_model.pas:1190
+#: src/tnk_model.pas:1193
 msgid "Không còn thấy"
 msgstr ""
 
-#: src/tnk_model.pas:1191
+#: src/tnk_model.pas:1194
 msgid "Đổi địa chỉ IP"
 msgstr ""
 
-#: src/tnk_model.pas:1193
+#: src/tnk_model.pas:1196
 msgid "Đổi cổng mở"
 msgstr ""
 
-#: src/tnk_model.pas:1308
+#: src/tnk_model.pas:1311
 msgid "chưa"
 msgstr ""
 
-#: src/tnk_model.pas:1310
+#: src/tnk_model.pas:1313
 msgid "đã duyệt"
 msgstr ""
 
-#: src/tnk_model.pas:1324
+#: src/tnk_model.pas:1327
 msgid "Độ trễ (ms)"
 msgstr ""
 
-#: src/tnk_model.pas:1325
+#: src/tnk_model.pas:1328
 msgid "Phát hiện bằng"
 msgstr ""
 
-#: src/tnk_model.pas:1483
+#: src/tnk_model.pas:1486
 msgid "Tệp CSV trống hoặc không có dòng dữ liệu."
 msgstr ""
 
-#: src/tnk_model.pas:1500
+#: src/tnk_model.pas:1503
 msgid "Không thấy cột \"mac\" hoặc \"ip\" ở dòng tiêu đề (xuất thử kho thiết bị để xem mẫu)."
 msgstr ""
 
@@ -6898,7 +6910,7 @@ msgstr ""
 msgid "Phát hiện & khuyến nghị"
 msgstr ""
 
-#: src/tnk_netmap.pas:144 src/tnk_scan.pas:281
+#: src/tnk_netmap.pas:144 src/tnk_scan.pas:289
 msgid "Router / cổng mạng"
 msgstr ""
 
@@ -6910,31 +6922,31 @@ msgstr ""
 msgid "Điểm phát Wi-Fi"
 msgstr ""
 
-#: src/tnk_netmap.pas:149 src/tnk_scan.pas:282
+#: src/tnk_netmap.pas:149 src/tnk_scan.pas:290
 msgid "Máy tính"
 msgstr ""
 
-#: src/tnk_netmap.pas:151 src/tnk_scan.pas:285
+#: src/tnk_netmap.pas:151 src/tnk_scan.pas:293
 msgid "Camera / đầu ghi"
 msgstr ""
 
-#: src/tnk_netmap.pas:152 src/tnk_scan.pas:286
+#: src/tnk_netmap.pas:152 src/tnk_scan.pas:294
 msgid "NAS"
 msgstr ""
 
-#: src/tnk_netmap.pas:153 src/tnk_scan.pas:287
+#: src/tnk_netmap.pas:153 src/tnk_scan.pas:295
 msgid "Điện thoại / máy tính bảng"
 msgstr ""
 
-#: src/tnk_netmap.pas:154 src/tnk_scan.pas:288
+#: src/tnk_netmap.pas:154 src/tnk_scan.pas:296
 msgid "Thiết bị IoT"
 msgstr ""
 
-#: src/tnk_netmap.pas:155 src/tnk_scan.pas:289 src/tnk_scan.pas:818
+#: src/tnk_netmap.pas:155 src/tnk_scan.pas:297 src/tnk_scan.pas:843
 msgid "Thiết bị mạng"
 msgstr ""
 
-#: src/tnk_netmap.pas:156 src/tnk_scan.pas:290
+#: src/tnk_netmap.pas:156 src/tnk_scan.pas:298
 msgid "Máy ảo"
 msgstr ""
 
@@ -6978,64 +6990,472 @@ msgstr ""
 msgid "Không đọc được tệp"
 msgstr ""
 
-#: src/tnk_netmap.pas:665 src/tnk_netmap.pas:855
-msgid "VPN (máy này)"
-msgstr ""
-
-#: src/tnk_netmap.pas:666 src/tnk_netmap.pas:846 src/tnk_netmap.pas:856
-msgid "Cổng VPN – máy này kết nối VPN tới đây"
-msgstr ""
-
-#: src/tnk_netmap.pas:673
-msgid "VPN / WAN · +%d ms"
-msgstr ""
-
-#: src/tnk_netmap.pas:674
-msgid "Cổng VPN / WAN (độ trễ tăng mạnh sau router này)"
-msgstr ""
-
-#: src/tnk_netmap.pas:821
-msgid "Router biên – ra Internet (NAT)"
-msgstr ""
-
-#: src/tnk_netmap.pas:824
-msgid "Cổng mặc định (gateway) của máy này"
-msgstr ""
-
-#: src/tnk_netmap.pas:848
-msgid "Cổng mặc định của máy này – chuyển tiếp sang router chính của mạng"
-msgstr ""
-
-#: src/tnk_netmap.pas:850
-msgid "Gateway của card mạng khác (VPN / mạng phụ) – không phải router chính"
-msgstr ""
-
-#: src/tnk_netmap.pas:866
-msgid "Mạng qua VPN"
-msgstr ""
-
-#: src/tnk_netmap.pas:870
+#: src/tnk_netmap.pas:558 src/tnk_netmap.pas:571
 msgid "Mạng ở xa"
 msgstr ""
 
-#: src/tnk_netmap.pas:874
+#: src/tnk_netmap.pas:559
+msgid "Mạng khách"
+msgstr ""
+
+#: src/tnk_netmap.pas:561 src/tnk_netplan.pas:158
+msgid "Mạng máy chủ"
+msgstr ""
+
+#: src/tnk_netmap.pas:562
+msgid "Mạng quản trị"
+msgstr ""
+
+#: src/tnk_netmap.pas:563
+msgid "Chi nhánh (VPN)"
+msgstr ""
+
+#: src/tnk_netmap.pas:564 src/tnk_netmap.pas:567
+msgid "Mạng qua VPN"
+msgstr ""
+
+#: src/tnk_netmap.pas:713 src/tnk_netmap.pas:950
+msgid "VPN (máy này)"
+msgstr ""
+
+#: src/tnk_netmap.pas:714 src/tnk_netmap.pas:941 src/tnk_netmap.pas:951
+msgid "Cổng VPN – máy này kết nối VPN tới đây"
+msgstr ""
+
+#: src/tnk_netmap.pas:720 src/tnk_netmap.pas:991 src/tnk_netmap.pas:1006
+msgid "VPN site-to-site"
+msgstr ""
+
+#: src/tnk_netmap.pas:723
+msgid "VPN / WAN · +%d ms"
+msgstr ""
+
+#: src/tnk_netmap.pas:724
+msgid "Cổng VPN / WAN (độ trễ tăng mạnh sau router này)"
+msgstr ""
+
+#: src/tnk_netmap.pas:902
+msgid "Router biên – ra Internet qua CGNAT của nhà mạng (IP WAN không phải IP công cộng)"
+msgstr ""
+
+#: src/tnk_netmap.pas:904
+msgid "Router biên – ra Internet (NAT)"
+msgstr ""
+
+#: src/tnk_netmap.pas:907
+msgid "Cổng mặc định (gateway) của máy này"
+msgstr ""
+
+#: src/tnk_netmap.pas:943
+msgid "Cổng mặc định của máy này – chuyển tiếp sang router chính của mạng"
+msgstr ""
+
+#: src/tnk_netmap.pas:945
+msgid "Gateway của card mạng khác (VPN / mạng phụ) – không phải router chính"
+msgstr ""
+
+#: src/tnk_netmap.pas:1015 src/tnk_netmap.pas:1017
+msgid "Cổng VPN – nối chi nhánh / người dùng từ xa"
+msgstr ""
+
+#: src/tnk_netmap.pas:1039
 msgid "Mạng máy này vào qua card VPN"
 msgstr ""
 
-#: src/tnk_netmap.pas:876
+#: src/tnk_netmap.pas:1041
 msgid "Mạng gắn trực tiếp vào máy này"
 msgstr ""
 
-#: src/tnk_netmap.pas:878
+#: src/tnk_netmap.pas:1043
 msgid "Mạng ở xa – đi qua router"
 msgstr ""
 
-#: src/tnk_netmap.pas:901
+#: src/tnk_netmap.pas:1069
 msgid "Router trên đường đi (dò đường lúc quét)"
 msgstr ""
 
-#: src/tnk_netmap.pas:1303
+#: src/tnk_netmap.pas:1093 src/tnk_netplan.pas:960
+msgid "bạn đã đặt"
+msgstr ""
+
+#: src/tnk_netmap.pas:1481
 msgid "Tạo bởi tNetKit"
+msgstr ""
+
+#: src/tnk_netplan.pas:153
+msgid "LAN (mạng nội bộ)"
+msgstr ""
+
+#: src/tnk_netplan.pas:154
+msgid "VLAN / mạng con cùng nơi"
+msgstr ""
+
+#: src/tnk_netplan.pas:155
+msgid "Mạng ở xa (qua router / WAN)"
+msgstr ""
+
+#: src/tnk_netplan.pas:156
+msgid "Mạng khách (cách ly)"
+msgstr ""
+
+#: src/tnk_netplan.pas:157
+msgid "DMZ (máy chủ mở ra Internet)"
+msgstr ""
+
+#: src/tnk_netplan.pas:159
+msgid "Mạng quản trị thiết bị"
+msgstr ""
+
+#: src/tnk_netplan.pas:160
+msgid "Chi nhánh qua VPN site-to-site"
+msgstr ""
+
+#: src/tnk_netplan.pas:161
+msgid "Mạng qua VPN của máy này"
+msgstr ""
+
+#: src/tnk_netplan.pas:162
+msgid "Bỏ qua (không vẽ)"
+msgstr ""
+
+#: src/tnk_netplan.pas:164 src/tnk_netplan.pas:179 src/tnk_netplanview.pas:132
+msgid "Tự nhận"
+msgstr ""
+
+#: src/tnk_netplan.pas:171
+msgid "Router biên (ra Internet, NAT)"
+msgstr ""
+
+#: src/tnk_netplan.pas:172
+msgid "Modem / router nhà mạng"
+msgstr ""
+
+#: src/tnk_netplan.pas:173
+msgid "Router nội bộ"
+msgstr ""
+
+#: src/tnk_netplan.pas:174
+msgid "Switch tầng 3 (định tuyến VLAN)"
+msgstr ""
+
+#: src/tnk_netplan.pas:176
+msgid "Cổng VPN (site-to-site / truy cập từ xa)"
+msgstr ""
+
+#: src/tnk_netplan.pas:177
+msgid "Không phải router"
+msgstr ""
+
+#: src/tnk_netplan.pas:186
+msgid "Router biên – ra Internet (NAT) · bạn đã đặt"
+msgstr ""
+
+#: src/tnk_netplan.pas:187
+msgid "Modem / router nhà mạng – trước router biên (NAT kép) · bạn đã đặt"
+msgstr ""
+
+#: src/tnk_netplan.pas:188
+msgid "Router nội bộ · bạn đã đặt"
+msgstr ""
+
+#: src/tnk_netplan.pas:189
+msgid "Switch tầng 3 – định tuyến giữa các VLAN · bạn đã đặt"
+msgstr ""
+
+#: src/tnk_netplan.pas:190
+msgid "Tường lửa · bạn đã đặt"
+msgstr ""
+
+#: src/tnk_netplan.pas:191
+msgid "Cổng VPN – nối chi nhánh / người dùng từ xa · bạn đã đặt"
+msgstr ""
+
+#: src/tnk_netplan.pas:211
+msgid "Một router – gateway của máy cũng là router ra Internet"
+msgstr ""
+
+#: src/tnk_netplan.pas:212
+msgid "Nhiều tầng router trước khi ra Internet (NAT kép hoặc router lõi / L3 switch)"
+msgstr ""
+
+#: src/tnk_netplan.pas:213
+msgid "Nhà mạng dùng CGNAT (100.64.0.0/10) – IP WAN của router không phải IP công cộng"
+msgstr ""
+
+#: src/tnk_netplan.pas:214
+msgid "VPN toàn phần – mọi kết nối Internet của máy này đi qua đường hầm VPN"
+msgstr ""
+
+#: src/tnk_netplan.pas:215
+msgid "VPN tách luồng – chỉ một số mạng đi qua VPN, Internet đi đường thường"
+msgstr ""
+
+#: src/tnk_netplan.pas:216
+msgid "Cổng VPN / router phụ nằm trong LAN (đường tĩnh tới mạng khác)"
+msgstr ""
+
+#: src/tnk_netplan.pas:217
+msgid "Gateway của một card không phải router chính của mạng"
+msgstr ""
+
+#: src/tnk_netplan.pas:218
+msgid "Máy này nhiều card có gateway (LAN + Wi-Fi, hai đường Internet)"
+msgstr ""
+
+#: src/tnk_netplan.pas:219
+msgid "Nhiều mạng con / VLAN – một số mạng đi qua router"
+msgstr ""
+
+#: src/tnk_netplan.pas:220
+msgid "Mạng ở xa qua VPN / WAN (độ trễ tăng mạnh giữa hai router)"
+msgstr ""
+
+#: src/tnk_netplan.pas:221
+msgid "Có router không trả lời traceroute (hop ẩn)"
+msgstr ""
+
+#: src/tnk_netplan.pas:222
+msgid "Chưa dò được đường đi – cấu trúc chỉ dựa vào gateway"
+msgstr ""
+
+#: src/tnk_netplan.pas:223
+msgid "Đang áp dụng thiết lập cấu trúc mạng của bạn"
+msgstr ""
+
+#: src/tnk_netplan.pas:230
+msgid "Mô hình chuẩn của văn phòng nhỏ: Internet → router → switch / Wi-Fi → thiết bị. Không cần thiết lập thêm."
+msgstr ""
+
+#: src/tnk_netplan.pas:231
+msgid "Nếu thiết bị đầu là modem nhà mạng: đặt vai trò Modem nhà mạng (NAT kép – nên bật bridge). Nếu là L3 switch / router lõi: đặt vai trò cho đúng."
+msgstr ""
+
+#: src/tnk_netplan.pas:232
+msgid "Không mở cổng / VPN vào từ ngoài được bằng IP WAN. Cần IP tĩnh từ nhà mạng hoặc VPN đi ra (máy chủ trung gian)."
+msgstr ""
+
+#: src/tnk_netplan.pas:233
+msgid "Router thấy được qua traceroute là của mạng bên kia VPN. Ngắt VPN rồi quét lại nếu muốn vẽ mạng tại chỗ."
+msgstr ""
+
+#: src/tnk_netplan.pas:234
+msgid "Mạng sau VPN được vẽ nối từ Internet bằng dây VPN. Đặt loại \"Mạng qua VPN của máy này\" nếu tự nhận sai."
+msgstr ""
+
+#: src/tnk_netplan.pas:235
+msgid "Thiết bị này chuyển tiếp sang mạng khác (thường là router VPN site-to-site). Đặt vai trò Cổng VPN và khai báo mạng bên kia với \"Đi qua\" = IP này."
+msgstr ""
+
+#: src/tnk_netplan.pas:236
+msgid "Router chính lấy theo đường ra Internet. Nếu sai, khai báo Router cho mạng đó hoặc đặt vai trò Router biên."
+msgstr ""
+
+#: src/tnk_netplan.pas:237
+msgid "Windows chọn đường theo metric – card có metric nhỏ hơn được dùng ra Internet. Quét từng mạng để thấy đủ."
+msgstr ""
+
+#: src/tnk_netplan.pas:238
+msgid "Mỗi mạng ở xa là một nút mạng con nối sau router dò được. Đặt loại VLAN (cùng nơi) hoặc Mạng ở xa (chi nhánh) cho đúng."
+msgstr ""
+
+#: src/tnk_netplan.pas:239
+msgid "Dây giữa hai router vẽ là VPN / WAN. Nếu là đường cùng toà nhà chậm, đặt loại VLAN cho mạng đó."
+msgstr ""
+
+#: src/tnk_netplan.pas:240
+msgid "Router / tường lửa chặn ICMP nên không hiện trên đường đi. Khai báo Router / Đi qua cho mạng đó để vẽ đúng."
+msgstr ""
+
+#: src/tnk_netplan.pas:241
+msgid "Bật \"Dò đường\" ở Cài đặt › Quét rồi quét lại; nếu mạng chặn traceroute thì khai báo mạng & vai trò thiết bị tại đây."
+msgstr ""
+
+#: src/tnk_netplan.pas:242
+msgid "Thiết lập của bạn ưu tiên hơn tự nhận. Bỏ thiết lập để quay về tự nhận."
+msgstr ""
+
+#: src/tnk_netplan.pas:760
+msgid "hop đầu %s là cổng của card VPN"
+msgstr ""
+
+#: src/tnk_netplan.pas:796
+msgid "router = hop cuối trong mạng này trên đường ra Internet"
+msgstr ""
+
+#: src/tnk_netplan.pas:799
+msgid "; gateway của card là %s"
+msgstr ""
+
+#: src/tnk_netplan.pas:801
+msgid "%s (gateway card VPN, cùng dải %s)"
+msgstr ""
+
+#: src/tnk_netplan.pas:803
+msgid "%s: gateway card %s, router ra Internet %s"
+msgstr ""
+
+#: src/tnk_netplan.pas:811
+msgid "router = gateway của card mạng (bảng định tuyến)"
+msgstr ""
+
+#: src/tnk_netplan.pas:816
+msgid "mạng gắn trực tiếp, card không có gateway"
+msgstr ""
+
+#: src/tnk_netplan.pas:826
+msgid "dò đường: %s"
+msgstr ""
+
+#: src/tnk_netplan.pas:864
+msgid "%s: +%d ms sau %s"
+msgstr ""
+
+#: src/tnk_netplan.pas:875
+msgid "%d card có gateway"
+msgstr ""
+
+#: src/tnk_netplan.pas:877
+msgid "card VPN: %s"
+msgstr ""
+
+#: src/tnk_netplan.pas:888
+msgid "%d mạng, %d thiết bị"
+msgstr ""
+
+#: src/tnk_netplan.pas:908
+msgid "bạn tự khai báo"
+msgstr ""
+
+#: src/tnk_netplan.pas:934
+msgid "CẤU TRÚC MẠNG"
+msgstr ""
+
+#: src/tnk_netplan.pas:936 src/tnk_netplanview.pas:387
+msgid "Đường ra Internet: %s"
+msgstr ""
+
+#: src/tnk_netplan.pas:938
+msgid "Gateway của máy này: %s"
+msgstr ""
+
+#: src/tnk_netplan.pas:940
+msgid "Router biên (NAT): %s"
+msgstr ""
+
+#: src/tnk_netplan.pas:942
+msgid "Modem / router phía trước: %s"
+msgstr ""
+
+#: src/tnk_netplan.pas:944
+msgid "Tình huống nhận ra:"
+msgstr ""
+
+#: src/tnk_netplan.pas:949 src/tnk_netplanview.pas:155 src/tnk_netplanview.pas:401
+msgid "Bằng chứng: %s"
+msgstr ""
+
+#: src/tnk_netplan.pas:953
+msgid "Các mạng:"
+msgstr ""
+
+#: src/tnk_netplan.pas:958
+msgid "Router: %s · Đi qua: %s · Thiết bị: %d · Tin cậy: %d%%%s"
+msgstr ""
+
+#: src/tnk_netplanview.pas:95 src/tnk_netplanview.pas:127
+msgid "Bạn đặt"
+msgstr ""
+
+#: src/tnk_netplanview.pas:97
+msgid "Tự nhận · %d%%"
+msgstr ""
+
+#: src/tnk_netplanview.pas:194
+msgid "Nhập mạng dạng CIDR, VD 192.168.1.0/24."
+msgstr ""
+
+#: src/tnk_netplanview.pas:204
+msgid "Router / Đi qua phải là địa chỉ IPv4 (hoặc để trống = tự nhận)."
+msgstr ""
+
+#: src/tnk_netplanview.pas:242
+msgid "Nhập địa chỉ IPv4 của thiết bị."
+msgstr ""
+
+#: src/tnk_netplanview.pas:354
+msgid "Cấu trúc mạng"
+msgstr ""
+
+#: src/tnk_netplanview.pas:367
+msgid "Cấu trúc mạng – tình huống nhận ra & thiết lập"
+msgstr ""
+
+#: src/tnk_netplanview.pas:370
+msgid "Lưu & vẽ lại"
+msgstr ""
+
+#: src/tnk_netplanview.pas:390
+msgid "Gateway của máy này: %s · Router biên (NAT): %s"
+msgstr ""
+
+#: src/tnk_netplanview.pas:394
+msgid "Tình huống nhận ra"
+msgstr ""
+
+#: src/tnk_netplanview.pas:409
+msgid "Các mạng"
+msgstr ""
+
+#: src/tnk_netplanview.pas:410
+msgid "Đi qua"
+msgstr ""
+
+#: src/tnk_netplanview.pas:410 src/tnk_netplanview.pas:447
+msgid "Nguồn"
+msgstr ""
+
+#: src/tnk_netplanview.pas:418
+msgid "Mạng (CIDR)"
+msgstr ""
+
+#: src/tnk_netplanview.pas:420
+msgid "Tên (VD Trụ sở, Kho)"
+msgstr ""
+
+#: src/tnk_netplanview.pas:431
+msgid "Router của mạng"
+msgstr ""
+
+#: src/tnk_netplanview.pas:433
+msgid "Đi qua (cổng / VPN)"
+msgstr ""
+
+#: src/tnk_netplanview.pas:436
+msgid "Áp dụng cho mạng này"
+msgstr ""
+
+#: src/tnk_netplanview.pas:438
+msgid "Về tự nhận"
+msgstr ""
+
+#: src/tnk_netplanview.pas:440
+msgid "Thêm mạng"
+msgstr ""
+
+#: src/tnk_netplanview.pas:442
+msgid "Router = cổng L3 của mạng (nút mạng con nối vào đây). Đi qua = thiết bị trung gian để tới mạng ở xa, VD router VPN site-to-site trong LAN. Loại \"Bỏ qua\" = không vẽ."
+msgstr ""
+
+#: src/tnk_netplanview.pas:446
+msgid "Vai trò thiết bị"
+msgstr ""
+
+#: src/tnk_netplanview.pas:463
+msgid "Đặt vai trò"
+msgstr ""
+
+#: src/tnk_netplanview.pas:465
+msgid "Thiết lập lưu ở networks.json trong thư mục dữ liệu, ưu tiên hơn tự nhận và dùng khi vẽ lại sơ đồ. Vai trò cũng đặt được khi sửa thiết bị trên sơ đồ."
 msgstr ""
 
 #: src/tnk_netview.pas:132

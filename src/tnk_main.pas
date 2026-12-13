@@ -4791,6 +4791,11 @@ begin
     Pages.ActivePage := TsMap;
     MapPanel.NewClick(nil);
   end
+  else if v = 'netplan' then
+  begin
+    Pages.ActivePage := TsMap;
+    MapPanel.StructClick(nil);
+  end
   else if v = 'export' then
     OpenExport(StrToIntDef(EnvUtf8('TNK_EXPORT'), EF_HTML))
   else if (v = 'hostip') and (HostPanel.Host <> nil) and (HostPanel.Host.Primary <> nil) then

@@ -53,8 +53,9 @@ TR	`--host-info [--json]`	Thông tin máy này: card mạng (tốc độ, Wi-Fi,
 TR	`--doctor [--offline] [--report <file.html>]`	Chẩn đoán mạng từng lớp (card → IP/DHCP → gateway → DNS → Internet → captive portal → IP công cộng); `--offline` chỉ kiểm tra nội bộ; mã thoát 2 khi có bước lỗi
 TR	`--connections [--all]`	Kết nối mạng theo chương trình (mặc định chỉ TCP đang kết nối / đang nghe và UDP; `--all` thêm kết nối đang đóng như TIME_WAIT)
 TR	`--net-summary [--online] [--json]`	Tổng quan mạng từ lần quét gần nhất: subnet, router (UPnP), DHCP, DNS, NAT / CGNAT, VPN, tường lửa, IPv6, dịch vụ rủi ro + đề xuất; `--online` hỏi thêm IP công cộng
+TR	`--net-structure [--json]`	Cấu trúc mạng từ lần quét gần nhất + thiết lập `networks.json`: tình huống nhận ra (một router, NAT kép, CGNAT, VPN toàn phần / tách luồng, cổng VPN trong LAN, nhiều card, nhiều mạng con, VPN site-to-site, hop ẩn) kèm bằng chứng & cách thiết lập; các mạng (loại, router, đi qua, độ tin cậy)
 /T
-P	Máy chủ MCP (`--mcp`) có thêm 4 công cụ chỉ đọc: `host_info`, `diagnose_network`, `connections`, `net_summary`.
+P	Máy chủ MCP (`--mcp`) có thêm 5 công cụ chỉ đọc: `host_info`, `diagnose_network`, `connections`, `net_summary`, `net_structure`.
 P	**Nhật ký thiết bị (syslog / SNMP trap)**
 TR	Lệnh	Việc làm
 TR	`--logserver [--syslog-port n] [--trap-port n] [--bind ip] [--no-tcp]`	Chạy bộ nhận syslog (UDP + TCP) & SNMP trap (v1 / v2c / v3) theo Cài đặt, in sự kiện ra màn hình; Ctrl+C dừng. Tham số chỉ áp dụng cho lần chạy này

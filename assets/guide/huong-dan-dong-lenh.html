@@ -114,8 +114,9 @@ footer{margin-top:48px;padding-top:14px;border-top:1px solid var(--line);color:v
 <tr><td><code>--doctor [--offline] [--report &lt;file.html&gt;]</code></td><td>Chẩn đoán mạng từng lớp (card → IP/DHCP → gateway → DNS → Internet → captive portal → IP công cộng); <code>--offline</code> chỉ kiểm tra nội bộ; mã thoát 2 khi có bước lỗi</td></tr>
 <tr><td><code>--connections [--all]</code></td><td>Kết nối mạng theo chương trình (mặc định chỉ TCP đang kết nối / đang nghe và UDP; <code>--all</code> thêm kết nối đang đóng như TIME_WAIT)</td></tr>
 <tr><td><code>--net-summary [--online] [--json]</code></td><td>Tổng quan mạng từ lần quét gần nhất: subnet, router (UPnP), DHCP, DNS, NAT / CGNAT, VPN, tường lửa, IPv6, dịch vụ rủi ro + đề xuất; <code>--online</code> hỏi thêm IP công cộng</td></tr>
+<tr><td><code>--net-structure [--json]</code></td><td>Cấu trúc mạng từ lần quét gần nhất + thiết lập <code>networks.json</code>: tình huống nhận ra (một router, NAT kép, CGNAT, VPN toàn phần / tách luồng, cổng VPN trong LAN, nhiều card, nhiều mạng con, VPN site-to-site, hop ẩn) kèm bằng chứng &amp; cách thiết lập; các mạng (loại, router, đi qua, độ tin cậy)</td></tr>
 </tbody></table></div>
-<p>Máy chủ MCP (<code>--mcp</code>) có thêm 4 công cụ chỉ đọc: <code>host_info</code>, <code>diagnose_network</code>, <code>connections</code>, <code>net_summary</code>.</p>
+<p>Máy chủ MCP (<code>--mcp</code>) có thêm 5 công cụ chỉ đọc: <code>host_info</code>, <code>diagnose_network</code>, <code>connections</code>, <code>net_summary</code>, <code>net_structure</code>.</p>
 <p><strong>Nhật ký thiết bị (syslog / SNMP trap)</strong></p>
 <div class="tbl"><table><thead><tr><th>Lệnh</th><th>Việc làm</th></tr></thead><tbody>
 <tr><td><code>--logserver [--syslog-port n] [--trap-port n] [--bind ip] [--no-tcp]</code></td><td>Chạy bộ nhận syslog (UDP + TCP) &amp; SNMP trap (v1 / v2c / v3) theo Cài đặt, in sự kiện ra màn hình; Ctrl+C dừng. Tham số chỉ áp dụng cho lần chạy này</td></tr>

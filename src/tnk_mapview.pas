@@ -77,6 +77,7 @@ type
     procedure UpdateClick(Sender: TObject);
     procedure RebuildClick(Sender: TObject);
     function CurRoutes: TScanRoutes;
+    procedure SaveRole(const Ip, Role: string);
     procedure AddClick(Sender: TObject);
     procedure AddTypeClick(Sender: TObject);
     procedure LinkClick(Sender: TObject);
@@ -132,6 +133,7 @@ type
     procedure DemoList;
     { Sơ đồ mới (hộp chọn trống / từ lần quét / mẫu) }
     procedure NewClick(Sender: TObject);
+    procedure StructClick(Sender: TObject);
     property MapFileName: string read FFile;
     property Map: TNetMap read FMap;
     property SelNode: string read FSelNode write FSelNode;
@@ -144,7 +146,7 @@ type
 implementation
 
 uses
-  StrUtils, Clipbrd, tnk_i18n, tnk_model, tnk_dialogs, tnk_brand, tnk_reportview;
+  StrUtils, Clipbrd, tnk_i18n, tnk_model, tnk_dialogs, tnk_brand, tnk_reportview, tnk_net, tnk_netplan, tnk_netplanview;
 
 const
   AUTO_FILE = 'netmap-auto.txt';   {noi18n}
@@ -507,6 +509,8 @@ begin
   Btn(_('Cập nhật từ lần quét'), 'refresh-cw', bkPrimary, @UpdateClick);
   Btn(_('Vẽ lại theo cấu trúc mạng (Internet → router → VPN → mạng con → thiết bị)'), 'route', bkLight,
     @RebuildClick, True);
+  Btn(_('Cấu trúc mạng – tình huống nhận ra, loại mạng, router, vai trò thiết bị'), 'network', bkLight,
+    @StructClick, True);
   Btn(_('Thêm thiết bị'), 'plus', bkLight, @AddClick);
   BtnLink := Btn(_('Nối dây'), 'cable', bkLight, @LinkClick);
   Btn(_('Xóa'), 'trash-2', bkLight, @DelClick, True);
@@ -821,17 +825,31 @@ begin
   AddNodeAt(NODE_TYPES[TMenuItem(Sender).Tag], wx, wy, True);
 end;
 
+{ lưu vai trò thiết bị vào thiết lập cấu trúc mạng (networks.json) – chỉ khi IP hợp lệ }
+procedure TMapPanel.SaveRole(const Ip, Role: string);
+var
+  a: TIPv4;
+begin
+  if not StrToIp(Ip, a) or (NetPlan.RoleOf(Ip) = IfThen(Role = 'auto', '', Role)) then   {noi18n}
+    Exit;
+  NetPlan.SetRole(Ip, Role);
+  NetPlan.Save;
+  AuditLog('net-structure', Format('role %s = %s', [Ip, Role]));   {noi18n}
+end;
+
 procedure TMapPanel.AddNodeAt(const Typ: string; WX, WY: Double; Ask: Boolean);
 var
   nd: TMapNode;
-  lb, tp, ip, nt: string;
+  lb, tp, ip, nt, rl: string;
 begin
   lb := TypeName(Typ);
   tp := Typ;
   ip := '';
   nt := '';
-  if Ask and not EditMapNode(Self, lb, tp, ip, nt) then
+  rl := '';
+  if Ask and not EditMapNode(Self, lb, tp, ip, nt, rl) then
     Exit;
+  SaveRole(ip, rl);
   if FUndo.Count = 0 then
     Snapshot;
   nd := FMap.AddNode(tp, lb, Round(WX / 10) * 10, Round(WY / 10) * 10);
@@ -847,14 +865,16 @@ end;
 
 procedure TMapPanel.EditNode(Nd: TMapNode);
 var
-  lb, tp, ip, nt: string;
+  lb, tp, ip, nt, rl: string;
 begin
   lb := Nd.Lbl;
   tp := Nd.Typ;
   ip := Nd.Ip;
   nt := Nd.Note;
-  if not EditMapNode(Self, lb, tp, ip, nt) then
+  rl := NetPlan.RoleOf(ip);
+  if not EditMapNode(Self, lb, tp, ip, nt, rl) then
     Exit;
+  SaveRole(ip, rl);
   if FUndo.Count = 0 then
     Snapshot;
   Nd.Lbl := lb;
@@ -967,6 +987,33 @@ begin
       + LineEnding + LineEnding +
       _('Dây giữa các thiết bị quét được sẽ vẽ lại và xếp lại vị trí; tên, ghi chú và nút / dây bạn tự thêm vẫn giữ. Hoàn tác bằng Ctrl+Z.'),
       mtConfirmation, [mbOK, mbCancel], 0) <> mrOK then
+      Exit;
+    if FUndo.Count = 0 then
+      Snapshot;
+    FMap.MergeScan(devs, CurrentDnsServers, routes, True);
+    Changed(True);
+    Fit;
+  finally
+    for i := 0 to High(devs) do
+      devs[i].Free;
+  end;
+end;
+
+procedure TMapPanel.StructClick(Sender: TObject);
+var
+  devs: TDeviceArray;
+  routes: TScanRoutes;
+  tg: string;
+  i: Integer;
+begin
+  devs := nil;
+  if Assigned(GetDevs) then
+    devs := GetDevs(tg);
+  try
+    routes := CurRoutes;
+    if not ShowNetStructure(Self, devs, routes, FMap) then
+      Exit;
+    if Length(devs) = 0 then
       Exit;
     if FUndo.Count = 0 then
       Snapshot;
