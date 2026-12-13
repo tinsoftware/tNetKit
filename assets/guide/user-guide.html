@@ -24,6 +24,8 @@ nav a:hover{background:#E2E8F0}
 nav a.on{background:var(--pri);color:#fff}
 nav a.hide{display:none}
 main{flex:1;min-width:0;max-width:980px;padding:8px 40px 80px}
+figure{margin:14px 0 18px;break-inside:avoid}figure svg{display:block;max-width:100%;height:auto;border:1px solid #E2E8F0;border-radius:10px}
+figcaption{font-size:13px;color:#64748B;text-align:center;margin-top:6px}
 h1{font:700 30px 'Chakra Petch',sans-serif;color:var(--ink);margin:20px 0 6px}
 h2{font:700 22px 'Chakra Petch',sans-serif;color:var(--ink);margin:40px 0 10px;padding-top:14px;border-top:1px solid var(--line)}
 h3{font:600 18px 'Chakra Petch',sans-serif;color:var(--ink);margin:24px 0 8px}
@@ -163,6 +165,7 @@ footer{margin-top:48px;padding-top:14px;border-top:1px solid var(--line);color:v
 <li><strong>HTTP headers</strong> – status code, redirect chain, missing security headers (HSTS, CSP, X-Frame-Options…).</li>
 <li><strong>WHOIS · Public IP</strong> – owner of an IP / domain / AS number (RDAP) and your network's public IP. Needs Internet.</li>
 <li><strong>Device identification</strong> – listens to mDNS &amp; SSDP/UPnP for names, makes and models (TVs, printers, NAS…); reads SNMP v2c (name, description, uptime) when you enter the community of a device you manage.</li>
+<li><strong>Reference</strong> – a field handbook that works offline: <strong>copper cabling</strong> (Cat5e–Cat8, T568A / T568B, installation, wiremap testing), <strong>fibre</strong> (OM1–OM5 / OS2, LC / SC / MPO, UPC / APC, loss budget), <strong>special IP ranges</strong> (RFC 1918, CGNAT, APIPA, subnet table, IPv6), <strong>service ports</strong>. Every topic has the same outline: pocket card → terms → specs → installation → testing → common faults → related in tNetKit → standards. Search ignores diacritics; links open the related tool / tab directly (e.g. Subnet calculator, This computer › Adapters); <strong>Open in browser (print)</strong> to take a printout on site; switch the content language Tiếng Việt / English at the bottom.</li>
 </ul>
 <h2 id="7-history--comparison">7. History &amp; comparison</h2>
 <p>Each finished scan is saved (can be turned off in Settings). Select a scan to see <strong>changes since the previous scan of the same range</strong>:</p>

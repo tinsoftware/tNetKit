@@ -16,18 +16,9 @@ uses
 type
   TGuideKind = (gkUser, gkCli);
 
-{ mở cửa sổ hướng dẫn (đang có hộp thoại thì mở dạng hộp thoại); Anchor = id mục hoặc số mục ('4' = mục 4. …) – '' = đầu trang.
-  Exe thiếu tài nguyên hướng dẫn → mở bản trực tuyến. }
-procedure ShowGuide(Kind: TGuideKind = gkUser; const Anchor: string = '');
-
-implementation
-
-uses
-  tnk_brand, tnk_ui, tnk_i18n, tnk_guide, tnk_combo;
-
-type
+  { TGuideView – vùng nội dung tự vẽ (bản khối của docs/*.md), cuộn dọc; dùng chung cửa sổ Hướng dẫn và Công cụ › Tra cứu }
   TGFont = (gfBody, gfBold, gfItal, gfCode, gfH1, gfH2, gfH3, gfPre, gfCap, gfTh, gfLink, gfSym);
-  TOpKind = (okText, okFill, okBox, okLine, okCopy);
+  TOpKind = (okText, okFill, okBox, okLine, okCopy, okImg);
 
   TGOp = record
     K: TOpKind;
@@ -37,6 +28,13 @@ type
     C: TColor;
     N: Integer;      // okCopy: chỉ số khối lệnh
     L: string;       // okText: đích link ('#id', 'file.md#id', 'https://…')
+  end;
+
+  { hình (dòng IMG – PNG nhúng GIMG_…): ảnh gốc + bản đã thu nhỏ đúng cỡ đang vẽ }
+  TGImg = class
+    Src: TPortableNetworkGraphic;
+    Bmp: TBitmap;
+    destructor Destroy; override;
   end;
 
   TGSection = record
@@ -64,6 +62,7 @@ type
     FN: Integer;
     FSecs: array of TGSection;
     FCodes: TStringList;
+    FImgs: TStringList;   // tên tài nguyên → TGImg
     FTop, FDocH, FLayW: Integer;
     FBar: TScrollBar;
     FHit, FCopied, FCurSec, FHotCopy, FHotLink: Integer;
@@ -82,6 +81,7 @@ type
     procedure CheckSec;
     function LineH: Integer;
     function OpAt(X, Y: Integer; K: TOpKind; Link: Boolean = False): Integer;
+    function ImgFor(const ResName: string; W, H: Integer): TBitmap;
   protected
     procedure Paint; override;
     procedure Resize; override;
@@ -100,8 +100,24 @@ type
     function FindNext(const Q: string): Boolean;
     property OnSection: TSecEvent read FOnSec write FOnSec;
     property OnLink: TLinkEvent read FOnLink write FOnLink;
+    { mục lục (dùng ở trang Tra cứu – tnk_refview) }
+    function SecCount: Integer;
+    function SecTitle(I: Integer): string;
+    function SecLevel(I: Integer): Integer;
+    function SecId(I: Integer): string;
   end;
 
+
+{ mở cửa sổ hướng dẫn (đang có hộp thoại thì mở dạng hộp thoại); Anchor = id mục hoặc số mục ('4' = mục 4. …) – '' = đầu trang.
+  Exe thiếu tài nguyên hướng dẫn → mở bản trực tuyến. }
+procedure ShowGuide(Kind: TGuideKind = gkUser; const Anchor: string = '');
+
+implementation
+
+uses
+  IntfGraphics, LazCanvas, FPCanvas, GraphType, tnk_brand, tnk_ui, tnk_i18n, tnk_guide, tnk_combo, tnk_assets;
+
+type
   { TGuideForm }
 
   TGuideForm = class(TForm)
@@ -360,6 +376,8 @@ begin
   TabStop := True;
   Color := clWhite;
   FCodes := TStringList.Create;
+  FImgs := TStringList.Create;
+  FImgs.OwnsObjects := True;
   FMeas := TBitmap.Create;
   FMeas.SetSize(4, 4);
   FHit := -1;
@@ -382,8 +400,74 @@ end;
 destructor TGuideView.Destroy;
 begin
   FCodes.Free;
+  FImgs.Free;
   FMeas.Free;
   inherited Destroy;
+end;
+
+destructor TGImg.Destroy;
+begin
+  Src.Free;
+  Bmp.Free;
+  inherited Destroy;
+end;
+
+{ ảnh PNG nhúng, thu nhỏ mịn (Mitchell) đúng W × H một lần rồi giữ lại; thiếu tài nguyên → nil }
+function TGuideView.ImgFor(const ResName: string; W, H: Integer): TBitmap;
+var
+  k: Integer;
+  it: TGImg;
+  rs: TStream;
+  src, dst: TLazIntfImage;
+  cv: TLazCanvas;
+  ip: TMitchelInterpolation;
+begin
+  Result := nil;
+  k := FImgs.IndexOf(ResName);
+  if k < 0 then
+  begin
+    it := TGImg.Create;
+    FImgs.AddObject(ResName, it);
+    rs := ResStream(ResName);
+    if rs <> nil then
+      try
+        it.Src := TPortableNetworkGraphic.Create;
+        try
+          it.Src.LoadFromStream(rs);
+        except
+          FreeAndNil(it.Src);
+        end;
+      finally
+        rs.Free;
+      end;
+  end
+  else
+    it := TGImg(FImgs.Objects[k]);
+  if (it.Src = nil) or (W < 4) or (H < 4) then
+    Exit;
+  if (it.Bmp <> nil) and (it.Bmp.Width = W) and (it.Bmp.Height = H) then
+    Exit(it.Bmp);
+  FreeAndNil(it.Bmp);
+  it.Bmp := TBitmap.Create;
+  src := it.Src.CreateIntfImage;
+  dst := TLazIntfImage.Create(0, 0, [riqfRGB, riqfAlpha]);
+  try
+    dst.DataDescription := GetDescriptionFromDevice(0, W, H);
+    cv := TLazCanvas.Create(dst);
+    ip := TMitchelInterpolation.Create;
+    try
+      cv.Interpolation := ip;
+      cv.StretchDraw(0, 0, W, H, src);
+    finally
+      cv.Free;
+      ip.Free;
+    end;
+    it.Bmp.LoadFromIntfImage(dst);
+  finally
+    src.Free;
+    dst.Free;
+  end;
+  Result := it.Bmp;
 end;
 
 procedure TGuideView.SetF(Cv: TCanvas; F: TGFont);
@@ -677,6 +761,19 @@ begin
         Inc(i);
       Continue;
     end
+    else if f[0] = 'IMG' then
+    begin
+      // hình: rộng theo thiết kế (Fld 2 × Fld 3, px ở 100 %), không quá khung; chú thích nhỏ bên dưới
+      cols := Max(1, StrToIntDef(Fld(2), 860));
+      tot := Max(1, StrToIntDef(Fld(3), 400));
+      bw := Min(xr - x0, S(cols));
+      Inc(y, S(4));
+      Add(okImg, Rect(x0, y, x0 + bw, y + Round(bw * tot / cols)), Fld(1), gfBody, ClrLine);
+      Inc(y, Round(bw * tot / cols) + S(6));
+      if Fld(4) <> '' then
+        Flow(Fld(4), x0, x0 + bw, y, gfCap, ClrMuted);
+      Inc(y, S(12));
+    end
     else if f[0] = 'LI2' then
     begin
       // mục con: chấm rỗng, thụt thêm một bậc
@@ -810,18 +907,31 @@ end;
 procedure TGuideView.Resize;
 var
   frac: Double;
+  sec, off: Integer;
 begin
   inherited Resize;
   if FDoc = '' then
     Exit;
   if FLayW <> ClientWidth then
   begin
+    // giữ đúng mục đang đọc (hình đổi chiều cao theo bề rộng nên tỉ lệ cuộn không còn đúng)
+    sec := FCurSec;
+    if (sec >= 0) and (sec <= High(FSecs)) then
+      off := FTop - FSecs[sec].Y
+    else
+      off := 0;
     if FDocH > 0 then
       frac := FTop / FDocH
     else
       frac := 0;
     Layout;
-    ScrollTo(Round(frac * FDocH));
+    if (sec >= 0) and (sec <= High(FSecs)) then
+    begin
+      ScrollTo(FSecs[sec].Y + off);
+      FCurSec := sec;
+    end
+    else
+      ScrollTo(Round(frac * FDocH));
   end
   else
   begin
@@ -882,6 +992,26 @@ begin
   FCurSec := I;
 end;
 
+function TGuideView.SecCount: Integer;
+begin
+  Result := Length(FSecs);
+end;
+
+function TGuideView.SecTitle(I: Integer): string;
+begin
+  Result := FSecs[I].Title;
+end;
+
+function TGuideView.SecLevel(I: Integer): Integer;
+begin
+  Result := FSecs[I].Level;
+end;
+
+function TGuideView.SecId(I: Integer): string;
+begin
+  Result := FSecs[I].Id;
+end;
+
 function TGuideView.SectionOf(const Id: string): Integer;
 begin
   for Result := 0 to High(FSecs) do
@@ -928,6 +1058,7 @@ end;
 
 procedure TGuideView.Paint;
 var
+  bmp: TBitmap;
   i, bt: Integer;
   r: TRect;
   t: string;
@@ -972,6 +1103,21 @@ begin
             Canvas.Font.Style := Canvas.Font.Style + [fsUnderline];
           Canvas.Brush.Style := bsClear;
           Canvas.TextOut(r.Left, r.Top, FOps[i].S);
+        end;
+      okImg:
+        begin
+          bmp := ImgFor(FOps[i].S, r.Right - r.Left, r.Bottom - r.Top);
+          if bmp <> nil then
+            Canvas.Draw(r.Left, r.Top, bmp)
+          else
+          begin
+            Canvas.Brush.Style := bsSolid;
+            Canvas.Brush.Color := HexToColor('#F1F5F9');
+            Canvas.FillRect(r);
+          end;
+          Canvas.Brush.Style := bsClear;
+          Canvas.Pen.Color := FOps[i].C;
+          Canvas.RoundRect(r, S(10), S(10));
         end;
       okCopy:
         begin

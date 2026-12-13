@@ -14,7 +14,7 @@ uses
   tnk_i18n, tnk_sys, tnk_net, tnk_sock, tnk_ports, tnk_scan, tnk_model, tnk_oui, tnk_update, tnk_guideform,
   tnk_dialogs, tnk_types, tnk_watch, tnk_monitor, tnk_jobs, tnk_topo, tnk_secaudit, tnk_panels, tnk_mcp, tnk_serve,
   tnk_netmap, tnk_mapview, tnk_exportform, tnk_report, tnk_admin, tnk_hostview, tnk_netview, tnk_logview, tnk_invview,
-  tnk_license, tnk_pro, tnk_proform, tnk_devinfo, tnk_tfaui, tkit_link, tnk_kitlink;
+  tnk_license, tnk_pro, tnk_proform, tnk_devinfo, tnk_tfaui, tkit_link, tnk_kitlink, tnk_refview;
 
 type
   { TUpdTask – kiểm tra / tải bản mới }
@@ -78,6 +78,7 @@ type
     SpNetSum: TSplitter;
     FNetSumHidden: Boolean;
     ToolX: TToolPages;
+    RefPanel: TRefPanel;   // Công cụ › Tra cứu
     Tray: TTrayIcon;
     FJob: TJobThread;
     FNextSched: TDateTime;
@@ -320,6 +321,8 @@ type
     procedure TestSetup;
     { --page <thẻ> [--for <app>]: app tinsoftware khác gọi sang (tKit Link) }
     procedure OpenPageArg;
+    procedure GoPage(const pg: string);
+    procedure RefApp(const Target: string);
     procedure RefreshKitApps;
     procedure KitActClick(Sender: TObject);
     procedure TestAsync(Data: PtrInt);
@@ -1100,6 +1103,10 @@ begin
 
   // công cụ chẩn đoán (0.4)
   ToolX := TToolPages.CreatePages(Self, ToolNav);
+  // Tra cứu hiện trường – trang cuối (giữ số TNK_TOOL 0..10 của các công cụ cũ)
+  pg := ToolNav.AddPage(_('Tra cứu'), 'book-open');
+  RefPanel := TRefPanel.CreateRef(Self, pg);
+  RefPanel.OnApp := @RefApp;
 end;
 
 procedure TMainForm.BuildHistoryTab;
@@ -4754,7 +4761,7 @@ begin
   SetStatus(Format(_('Xong · %d thiết bị đang bật · %d lần đầu thấy · %s'), [Length(FDevs), 2, FormatDateTime('hh:nn:ss', Now)]));
 end;
 
-{ chụp ảnh / kiểm thử: TNK_TAB=0..8 (thẻ), TNK_TOOL=0..10 (trang Công cụ), TNK_MAC=<chữ> (tự tra MAC), TNK_HOSTPAGE=0..5 (thẻ Máy này), TNK_MONPAGE=0..1 (thẻ Giám sát), TNK_DEVPAGE=0..1 (thẻ Kho thiết bị), TNK_SETPAGE=0..5,
+{ chụp ảnh / kiểm thử: TNK_TAB=0..8 (thẻ), TNK_TOOL=0..11 (trang Công cụ), TNK_REF=<mục> (Tra cứu), TNK_MAC=<chữ> (tự tra MAC), TNK_HOSTPAGE=0..5 (thẻ Máy này), TNK_MONPAGE=0..1 (thẻ Giám sát), TNK_DEVPAGE=0..1 (thẻ Kho thiết bị), TNK_SETPAGE=0..5,
   TNK_DLG=about|edit|update|restart|export|newmap|hostip|logcfg (update / restart: hộp Có bản mới / đếm ngược khởi động lại với bản giả 9.9.9;
   export: hộp Xuất báo cáo, TNK_EXPORT=0..4 định dạng) }
 procedure TMainForm.RefreshKitApps;
@@ -4787,12 +4794,32 @@ begin
   RefreshKitApps;
 end;
 
+{ link trong Tra cứu: 'tool:<công cụ>' (trang trong Công cụ) · 'page:<thẻ>' (như --page) }
+procedure TMainForm.RefApp(const Target: string);
+const
+  TOOLS: array[0..10] of string = ('ping', 'ports', 'subnet', 'wol', 'mac', 'trace', 'dns', 'tls', 'http', 'whois',
+    'discover');   {noi18n}
+var
+  i: Integer;
+begin
+  if StartsText('page:', Target) then   {noi18n}
+  begin
+    GoPage(LowerCase(Copy(Target, 6, MaxInt)));
+    Exit;
+  end;
+  for i := 0 to High(TOOLS) do
+    if SameText('tool:' + TOOLS[i], Target) then   {noi18n}
+    begin
+      Pages.ActivePage := TsTools;
+      ToolNav.ActivePage := ToolNav.PageAt(i);
+      Exit;
+    end;
+end;
+
 procedure TMainForm.OpenPageArg;
 var
   i: Integer;
-  pg, forApp, t: string;
-  hist: THistArray;
-  w: TDateTime;
+  pg, forApp: string;
 begin
   pg := '';
   forApp := '';
@@ -4804,6 +4831,16 @@ begin
   if pg = '' then
     Exit;
   AuditLog('kit-page', pg + IfThen(forApp <> '', ' --for ' + forApp));  {noi18n}
+  GoPage(pg);
+end;
+
+{ mở thẻ / trang theo tên – dùng chung cho --page (app khác gọi sang) và link 'page:' trong Công cụ › Tra cứu }
+procedure TMainForm.GoPage(const pg: string);
+var
+  t: string;
+  hist: THistArray;
+  w: TDateTime;
+begin
   case pg of
     'scan', 'shares':   {noi18n}
       begin
@@ -4834,12 +4871,14 @@ begin
     'monitor': begin Pages.ActivePage := TsMonitor; MonNav.ActivePage := MonNav.PageAt(0); end;   {noi18n}
     'logs': begin Pages.ActivePage := TsMonitor; MonNav.ActivePage := MonNav.PageAt(1); end;   {noi18n}
     'security': Pages.ActivePage := TsAudit;   {noi18n}
-    'host', 'host-shares':   {noi18n}
+    'host', 'host-shares', 'host-nics':   {noi18n}
       begin
         Pages.ActivePage := TsHost;
         HostPanel.RefreshHost;
         if pg = 'host-shares' then   {noi18n}
           HostPanel.ShowPage(3)
+        else if pg = 'host-nics' then   {noi18n}
+          HostPanel.ShowPage(1)
         else
           HostPanel.ShowPage(0);
       end;
@@ -4864,6 +4903,15 @@ begin
   begin
     EMacLookup.Text := v;
     MacLookupClick(nil);
+  end;
+  // TNK_REF=<mục>: mở Công cụ › Tra cứu tại mục (VD 1.4, 2, 3.3) – chụp ảnh
+  v := EnvUtf8('TNK_REF');
+  if v <> '' then
+  begin
+    Pages.ActivePage := TsTools;
+    ToolNav.ActivePage := ToolNav.PageAt(ToolNav.Count - 1);
+    Application.ProcessMessages;
+    RefPanel.GoAnchor(v);
   end;
   v := EnvUtf8('TNK_SETPAGE');
   if v <> '' then

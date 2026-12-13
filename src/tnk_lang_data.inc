@@ -3,7 +3,7 @@
 const
   EMB_LANGS = 'en';
 
-  EMB_EN: array[0..4555] of string = (
+  EMB_EN: array[0..4563] of string = (
     '  (portable – cạnh file exe)',
     '  (portable – next to the exe)',
     ' (+%d mục)',
@@ -652,6 +652,8 @@ const
     'Subject',
     'Chủ thể: %s – trình duyệt sẽ cảnh báo, người dùng quen bỏ qua cảnh báo.',
     'Subject: %s – browsers will warn, and users get used to ignoring warnings.',
+    'Chủ đề',
+    'Topics',
     'Chứng chỉ',
     'Certificate',
     'Chứng chỉ TLS sắp hết hạn',
@@ -2462,6 +2464,8 @@ const
     'Language',
     'Ngôn ngữ hướng dẫn',
     'Guide language',
+    'Ngôn ngữ nội dung',
+    'Content language',
     'Người dùng',
     'User',
     'Người dùng (NetBIOS)',
@@ -3218,6 +3222,8 @@ const
     'MAC & vendor lookup',
     'Tra WHOIS địa chỉ này để biết nhà mạng.',
     'Look up WHOIS for this address to find the ISP.',
+    'Tra cứu',
+    'Reference',
     'Tra nhà sản xuất theo MAC bằng bảng OUI của IEEE nhúng sẵn trong app – không cần Internet, không gửi đi đâu.',
     'Looks up the vendor of a MAC using the IEEE OUI table built into the app – no Internet needed, nothing is sent anywhere.',
     'Tra qua RDAP (rdap.org) – cần Internet; chỉ gửi đúng địa chỉ / tên miền bạn nhập.',
@@ -3354,6 +3360,8 @@ const
     'Found %d devices (UPnP: %d · mDNS: %d) in %.1f seconds.',
     'Tìm trong hướng dẫn… (Enter: kết quả kế)',
     'Search the guide… (Enter: next match)',
+    'Tìm trong tra cứu…',
+    'Search the reference…',
     'Tìm trên Windows Update',
     'Search Windows Update',
     'Tình huống nhận ra',

@@ -24,6 +24,8 @@ nav a:hover{background:#E2E8F0}
 nav a.on{background:var(--pri);color:#fff}
 nav a.hide{display:none}
 main{flex:1;min-width:0;max-width:980px;padding:8px 40px 80px}
+figure{margin:14px 0 18px;break-inside:avoid}figure svg{display:block;max-width:100%;height:auto;border:1px solid #E2E8F0;border-radius:10px}
+figcaption{font-size:13px;color:#64748B;text-align:center;margin-top:6px}
 h1{font:700 30px 'Chakra Petch',sans-serif;color:var(--ink);margin:20px 0 6px}
 h2{font:700 22px 'Chakra Petch',sans-serif;color:var(--ink);margin:40px 0 10px;padding-top:14px;border-top:1px solid var(--line)}
 h3{font:600 18px 'Chakra Petch',sans-serif;color:var(--ink);margin:24px 0 8px}
@@ -163,6 +165,7 @@ footer{margin-top:48px;padding-top:14px;border-top:1px solid var(--line);color:v
 <li><strong>Tiêu đề HTTP</strong> – mã trả lời, chuỗi chuyển hướng, tiêu đề bảo mật còn thiếu (HSTS, CSP, X-Frame-Options…).</li>
 <li><strong>WHOIS · IP công cộng</strong> – tra chủ sở hữu IP / tên miền / số AS (RDAP) và xem IP công cộng của mạng bạn. Cần Internet.</li>
 <li><strong>Nhận diện thiết bị</strong> – nghe mDNS &amp; SSDP/UPnP để biết tên, hãng, model (TV, máy in, NAS…); đọc SNMP v2c (tên, mô tả, thời gian chạy) khi bạn nhập community của thiết bị mình quản lý.</li>
+<li><strong>Tra cứu</strong> – sổ tay hiện trường, dùng được khi không có Internet: <strong>cáp đồng</strong> (Cat5e–Cat8, T568A / T568B, thi công, đo sơ đồ dây), <strong>cáp quang</strong> (OM1–OM5 / OS2, LC / SC / MPO, UPC / APC, ngân sách suy hao), <strong>dải IP đặc biệt</strong> (RFC 1918, CGNAT, APIPA, bảng mạng con, IPv6), <strong>cổng dịch vụ</strong>. Mỗi chủ đề cùng một khung: thẻ bỏ túi → thuật ngữ → thông số → thi công → kiểm tra → lỗi thường gặp → liên quan trong tNetKit → chuẩn tham chiếu. Ô tìm không phân biệt dấu; link trong bài mở thẳng công cụ / thẻ liên quan (VD Máy tính subnet, Máy này › Card mạng); <strong>Mở trong trình duyệt (in)</strong> để in mang ra hiện trường; đổi ngôn ngữ nội dung Tiếng Việt / English ở góc dưới.</li>
 </ul>
 <h2 id="7-lịch-sử--so-sánh">7. Lịch sử &amp; so sánh</h2>
 <p>Mỗi lần quét xong được lưu (tắt được trong Cài đặt). Chọn một lần quét để xem <strong>thay đổi so với lần trước cùng dải</strong>:</p>
