@@ -64,7 +64,19 @@ Phím tắt: **F5** quét · **Esc** dừng · **Ctrl+F** lọc · **F2** đặt
    - `192.168.1.0/24` – cả mạng (254 địa chỉ).
    - `192.168.1.10-50` hoặc `192.168.1.10-192.168.1.50` – một khoảng.
    - `10.0.0.5` hoặc `nas01.congty.local` – một máy.
-   - Nhiều dải cách nhau dấu phẩy: `192.168.1.0/24, 192.168.2.0/24`.
+   - Nhiều dải cách nhau dấu phẩy: `192.168.1.0/24, 192.168.2.0/24` – quét cùng lúc trong một lần.
+   - `@local` – mọi mạng của máy này, tự theo mạng đang dùng (hợp cho lịch quét: đổi Wi-Fi / DHCP vẫn quét đúng);
+     `@local24` – mạng /24 của từng card.
+
+   **Quét nhiều mạng cùng lúc:** nút **Mạng của máy này** (biểu tượng máy tính, cạnh ô Dải quét) liệt kê mạng của các card
+   đang dùng: *Tất cả mạng của máy này* (điền mọi mạng, cách dấu phẩy) · *Thêm cả card ảo / VPN* · *@local* · từng card riêng.
+   Card ảo / VPN không có gateway (VMware, VirtualBox, Hyper-V, Docker, WSL, WireGuard, TAP…) mặc định **không** quét: đó là
+   mạng ảo nằm trong máy, thường không có thiết bị thật. Nút **/24** đổi từng dải về mạng /24 chứa nó (`10.0.19.7` →
+   `10.0.19.0/24`); ô trống thì lấy /24 của từng card.
+
+   > 💡 **Thuật ngữ:** "lớp C" (class C) là cách chia mạng theo lớp A / B / C đã bỏ từ 1993 (CIDR). Nay gọi đúng là **mạng /24**
+   > (mặt nạ `255.255.255.0`, 254 địa chỉ dùng được). Mạng có mặt nạ lớn hơn (VD /16 = 65.534 địa chỉ) tNetKit thu về /24 quanh
+   > máy này cho nhanh; muốn quét cả mạng thì gõ đúng dải, VD `10.0.0.0/16`.
 2. Chọn **Cổng**: *Không quét cổng* (nhanh nhất) · *Cổng nhanh (16)* · *Cổng phổ biến (64)* · *Tất cả 1–65535* (rất lâu).
 3. Bấm **QUÉT** (F5). Thiết bị hiện dần trong bảng khi được tìm thấy. Bấm **DỪNG** (Esc) để dừng giữa chừng.
 
@@ -236,7 +248,7 @@ nên làm ngoài giờ.
 - **MAC router thay đổi** – cổng mặc định đổi địa chỉ MAC, hoặc một MAC mang nhiều IP: có thể bị thay thiết bị hoặc **giả mạo ARP**.
 - **Thiết bị đổi cổng mở** · **Thiết bị đã duyệt không còn thấy** · **Mất kết nối** / có lại của mục giám sát.
 
-**Lịch quét:** bật *Tự quét định kỳ*, chọn dải và chu kỳ (phút) – app tự quét khi đang mở và gửi cảnh báo. Bật **Bấm đóng cửa sổ =
+**Lịch quét:** bật *Tự quét định kỳ*, chọn dải (gõ `@local` để luôn quét mạng hiện tại của máy) và chu kỳ (phút) – app tự quét khi đang mở và gửi cảnh báo. Bật **Bấm đóng cửa sổ =
 thu nhỏ xuống khay** để lịch quét và giám sát chạy tiếp khi đóng cửa sổ (thoát hẳn: nhấp phải biểu tượng ở khay › Thoát). Muốn chạy cả
 khi không đăng nhập máy: dùng bản dòng lệnh `--agent` (mục 16).
 
@@ -279,6 +291,9 @@ Thẻ **Sơ đồ mạng** vẽ mạng của bạn thành sơ đồ thiết bị
 - **Cập nhật từ lần quét:** đưa thiết bị của lần quét gần nhất vào sơ đồ. Thiết bị mới được nối vào router (điện thoại nối qua
   Wi-Fi) và tự xếp chỗ; thiết bị đã có giữ nguyên vị trí và dây bạn đã nối. Tích **Tự cập nhật khi quét** để mỗi lần quét xong
   (kể cả lịch quét) sơ đồ tự cập nhật. Thiết bị không thấy trong lần quét gần nhất hiện nền hồng, chấm trạng thái xám.
+  **Máy chủ DNS** máy này đang dùng cũng được vẽ: nằm trong lần quét thì ghi chú *Máy chủ DNS đang dùng* (router, Pi-hole, máy chủ
+  miền…; máy chưa rõ loại thành *Máy chủ*); DNS công cộng (8.8.8.8, 1.1.1.1…) thành nút **DNS · nhà cung cấp** nối Internet; DNS
+  nội bộ ở mạng khác thành nút **DNS** nối router.
 - **Thêm thiết bị:** chọn loại (router, switch, Wi-Fi, tường lửa, máy chủ, máy tính, máy in, camera, NAS, điện thoại, IoT,
   máy ảo, đám mây / chi nhánh, Internet…). Nhấp đúp vào chỗ trống cũng thêm được thiết bị tại đó.
 - **Nối dây:** bấm nút **Nối dây** (hoặc **Ctrl+L**), bấm thiết bị thứ nhất rồi thiết bị thứ hai; **Esc** để thôi. Chuột phải

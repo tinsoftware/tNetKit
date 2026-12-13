@@ -30,6 +30,8 @@ sleep 1
 echo "== phiên bản, card mạng"
 $CLI --version > $T/o.txt; check "--version" "tNetKit" $T/o.txt
 $CLI --ifaces > $T/o.txt; check "--ifaces" "IPv4\|127.0.0.1\|/" $T/o.txt
+TNK_DEMO=1 $CLI --ifaces > $T/o.txt; check "mạng của máy này (@local)" "(@local): 192.168.1.0/24" $T/o.txt
+check "máy chủ DNS đang dùng" "192.168.1.1, 8.8.8.8" $T/o.txt
 
 echo "== quét dải"
 $CLI --scan 127.0.0.1-3 --port-list 18080,12222 --banners --html $T/r.html --csv $T/r.csv --json $T/r.json > $T/o.txt

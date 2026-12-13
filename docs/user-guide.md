@@ -61,7 +61,20 @@ Shortcuts: **F5** scan · **Esc** stop · **Ctrl+F** filter · **F2** name a dev
    - `192.168.1.0/24` – a whole network (254 addresses).
    - `192.168.1.10-50` or `192.168.1.10-192.168.1.50` – a span.
    - `10.0.0.5` or `nas01.company.local` – one host.
-   - Several ranges separated by commas.
+   - Several ranges separated by commas: `192.168.1.0/24, 192.168.2.0/24` – scanned together in one pass.
+   - `@local` – all networks of this computer, following the current network (good for scheduled scans: still correct after a
+     Wi-Fi / DHCP change); `@local24` – the /24 network of each adapter.
+
+   **Scanning several networks at once:** the **This computer's networks** button (computer icon, next to the Range box) lists
+   the networks of the active adapters: *All networks of this computer* (fills every network, comma-separated) · *Include
+   virtual / VPN adapters* · *@local* · each adapter on its own. Virtual / VPN adapters without a gateway (VMware, VirtualBox,
+   Hyper-V, Docker, WSL, WireGuard, TAP…) are **not** scanned by default: they are virtual networks inside the computer and
+   rarely hold real devices. The **/24** button turns each range into the /24 network containing it (`10.0.19.7` →
+   `10.0.19.0/24`); with an empty box it uses the /24 of each adapter.
+
+   > 💡 **Terminology:** "class C" comes from classful A / B / C addressing, retired in 1993 (CIDR). The correct term today is a
+   > **/24 network** (mask `255.255.255.0`, 254 usable addresses). For networks with a larger mask (e.g. /16 = 65,534 addresses)
+   > tNetKit narrows to the /24 around this computer for speed; to scan the whole network type the range, e.g. `10.0.0.0/16`.
 2. Pick **Ports**: *No port scan* (fastest) · *Quick ports (16)* · *Common ports (64)* · *All 1–65535* (very slow).
 3. Press **SCAN** (F5). Devices appear as they are found. Press **STOP** (Esc) to stop early.
 
@@ -239,7 +252,7 @@ The **Monitoring** tab has 2 pages: **Connection monitoring** (below) and **Devi
 - **Router MAC changed** – the default gateway changed MAC, or one MAC holds several IPs: replaced hardware or **ARP spoofing**.
 - **Open ports changed** · **Approved device no longer seen** · a monitor going **down** / back up.
 
-**Schedule:** enable *Scan periodically while the app is open*, pick a range and an interval (minutes) – the app scans while open and sends alerts.
+**Schedule:** enable *Scan periodically while the app is open*, pick a range (type `@local` to always scan the computer's current network) and an interval (minutes) – the app scans while open and sends alerts.
 Enable **Closing the window minimises to the tray** so scheduled scans and monitors keep running after closing the window (to quit: right-click the tray
 icon › Quit). To run even when nobody is signed in, use the command-line `--agent` (section 16).
 
@@ -283,6 +296,9 @@ to match reality (switches, Wi-Fi, branches, virtual machines…).
 - **Update from last scan:** adds the devices of the latest scan. New devices are connected to the router (phones over Wi-Fi)
   and placed automatically; existing devices keep their position and your connections. Tick **Auto-update on scan** to update
   the map after every scan (scheduled scans too). Devices not seen in the latest scan have a pink background and a grey dot.
+  The **DNS servers** this computer uses are drawn too: when found by the scan they get the note *DNS server in use* (router,
+  Pi-hole, domain controller…; an unknown device becomes a *Server*); public DNS (8.8.8.8, 1.1.1.1…) becomes a **DNS · provider**
+  node connected to the Internet; an internal DNS on another network becomes a **DNS** node connected to the router.
 - **Add device:** pick a type (router, switch, Wi-Fi, firewall, server, PC, printer, camera, NAS, phone, IoT, VM,
   cloud / branch, Internet…). Double-clicking an empty area also adds a device there.
 - **Connect:** press **Connect** (or **Ctrl+L**), click the first device then the second; **Esc** to stop. Right-click a

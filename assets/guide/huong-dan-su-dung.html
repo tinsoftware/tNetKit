@@ -101,8 +101,13 @@ footer{margin-top:48px;padding-top:14px;border-top:1px solid var(--line);color:v
 <li><code>192.168.1.0/24</code> – cả mạng (254 địa chỉ).</li>
 <li><code>192.168.1.10-50</code> hoặc <code>192.168.1.10-192.168.1.50</code> – một khoảng.</li>
 <li><code>10.0.0.5</code> hoặc <code>nas01.congty.local</code> – một máy.</li>
-<li>Nhiều dải cách nhau dấu phẩy: <code>192.168.1.0/24, 192.168.2.0/24</code>.</li>
+<li>Nhiều dải cách nhau dấu phẩy: <code>192.168.1.0/24, 192.168.2.0/24</code> – quét cùng lúc trong một lần.</li>
+<li><code>@local</code> – mọi mạng của máy này, tự theo mạng đang dùng (hợp cho lịch quét: đổi Wi-Fi / DHCP vẫn quét đúng); <code>@local24</code> – mạng /24 của từng card.</li>
 </ul></li>
+</ol>
+<p><strong>Quét nhiều mạng cùng lúc:</strong> nút <strong>Mạng của máy này</strong> (biểu tượng máy tính, cạnh ô Dải quét) liệt kê mạng của các card đang dùng: <em>Tất cả mạng của máy này</em> (điền mọi mạng, cách dấu phẩy) · <em>Thêm cả card ảo / VPN</em> · <em>@local</em> · từng card riêng. Card ảo / VPN không có gateway (VMware, VirtualBox, Hyper-V, Docker, WSL, WireGuard, TAP…) mặc định <strong>không</strong> quét: đó là mạng ảo nằm trong máy, thường không có thiết bị thật. Nút <strong>/24</strong> đổi từng dải về mạng /24 chứa nó (<code>10.0.19.7</code> → <code>10.0.19.0/24</code>); ô trống thì lấy /24 của từng card.</p>
+<blockquote><p>💡 <strong>Thuật ngữ:</strong> "lớp C" (class C) là cách chia mạng theo lớp A / B / C đã bỏ từ 1993 (CIDR). Nay gọi đúng là <strong>mạng /24</strong> (mặt nạ <code>255.255.255.0</code>, 254 địa chỉ dùng được). Mạng có mặt nạ lớn hơn (VD /16 = 65.534 địa chỉ) tNetKit thu về /24 quanh máy này cho nhanh; muốn quét cả mạng thì gõ đúng dải, VD <code>10.0.0.0/16</code>.</p></blockquote>
+<ol>
 <li>Chọn <strong>Cổng</strong>: <em>Không quét cổng</em> (nhanh nhất) · <em>Cổng nhanh (16)</em> · <em>Cổng phổ biến (64)</em> · <em>Tất cả 1–65535</em> (rất lâu).</li>
 <li>Bấm <strong>QUÉT</strong> (F5). Thiết bị hiện dần trong bảng khi được tìm thấy. Bấm <strong>DỪNG</strong> (Esc) để dừng giữa chừng.</li>
 </ol>
@@ -216,7 +221,7 @@ footer{margin-top:48px;padding-top:14px;border-top:1px solid var(--line);color:v
 <li><strong>MAC router thay đổi</strong> – cổng mặc định đổi địa chỉ MAC, hoặc một MAC mang nhiều IP: có thể bị thay thiết bị hoặc <strong>giả mạo ARP</strong>.</li>
 <li><strong>Thiết bị đổi cổng mở</strong> · <strong>Thiết bị đã duyệt không còn thấy</strong> · <strong>Mất kết nối</strong> / có lại của mục giám sát.</li>
 </ul>
-<p><strong>Lịch quét:</strong> bật <em>Tự quét định kỳ</em>, chọn dải và chu kỳ (phút) – app tự quét khi đang mở và gửi cảnh báo. Bật <strong>Bấm đóng cửa sổ = thu nhỏ xuống khay</strong> để lịch quét và giám sát chạy tiếp khi đóng cửa sổ (thoát hẳn: nhấp phải biểu tượng ở khay › Thoát). Muốn chạy cả khi không đăng nhập máy: dùng bản dòng lệnh <code>--agent</code> (mục 16).</p>
+<p><strong>Lịch quét:</strong> bật <em>Tự quét định kỳ</em>, chọn dải (gõ <code>@local</code> để luôn quét mạng hiện tại của máy) và chu kỳ (phút) – app tự quét khi đang mở và gửi cảnh báo. Bật <strong>Bấm đóng cửa sổ = thu nhỏ xuống khay</strong> để lịch quét và giám sát chạy tiếp khi đóng cửa sổ (thoát hẳn: nhấp phải biểu tượng ở khay › Thoát). Muốn chạy cả khi không đăng nhập máy: dùng bản dòng lệnh <code>--agent</code> (mục 16).</p>
 <p>Mật khẩu email, mã bot Telegram được mã hóa trong <code>settings.json</code> (Windows: DPAPI theo tài khoản máy tính).</p>
 <h2 id="15-kiểm-tra-an-toàn">15. Kiểm tra an toàn</h2>
 <p><strong>Thẻ An toàn</strong> rà kết quả quét gần nhất để tìm cấu hình rủi ro – <strong>chỉ đọc</strong>: không đăng nhập, không thử mật khẩu, không khai thác lỗ hổng, không thay đổi gì trên thiết bị.</p>
@@ -237,7 +242,7 @@ footer{margin-top:48px;padding-top:14px;border-top:1px solid var(--line);color:v
 <h2 id="17-sơ-đồ-mạng">17. Sơ đồ mạng</h2>
 <p>Thẻ <strong>Sơ đồ mạng</strong> vẽ mạng của bạn thành sơ đồ thiết bị nối dây – <strong>tự dựng từ lần quét</strong> rồi <strong>tự chỉnh tay</strong> cho đúng thực tế (switch, Wi-Fi, chi nhánh, máy chủ ảo…).</p>
 <ul>
-<li><strong>Cập nhật từ lần quét:</strong> đưa thiết bị của lần quét gần nhất vào sơ đồ. Thiết bị mới được nối vào router (điện thoại nối qua Wi-Fi) và tự xếp chỗ; thiết bị đã có giữ nguyên vị trí và dây bạn đã nối. Tích <strong>Tự cập nhật khi quét</strong> để mỗi lần quét xong (kể cả lịch quét) sơ đồ tự cập nhật. Thiết bị không thấy trong lần quét gần nhất hiện nền hồng, chấm trạng thái xám.</li>
+<li><strong>Cập nhật từ lần quét:</strong> đưa thiết bị của lần quét gần nhất vào sơ đồ. Thiết bị mới được nối vào router (điện thoại nối qua Wi-Fi) và tự xếp chỗ; thiết bị đã có giữ nguyên vị trí và dây bạn đã nối. Tích <strong>Tự cập nhật khi quét</strong> để mỗi lần quét xong (kể cả lịch quét) sơ đồ tự cập nhật. Thiết bị không thấy trong lần quét gần nhất hiện nền hồng, chấm trạng thái xám. <strong>Máy chủ DNS</strong> máy này đang dùng cũng được vẽ: nằm trong lần quét thì ghi chú <em>Máy chủ DNS đang dùng</em> (router, Pi-hole, máy chủ miền…; máy chưa rõ loại thành <em>Máy chủ</em>); DNS công cộng (8.8.8.8, 1.1.1.1…) thành nút <strong>DNS · nhà cung cấp</strong> nối Internet; DNS nội bộ ở mạng khác thành nút <strong>DNS</strong> nối router.</li>
 <li><strong>Thêm thiết bị:</strong> chọn loại (router, switch, Wi-Fi, tường lửa, máy chủ, máy tính, máy in, camera, NAS, điện thoại, IoT, máy ảo, đám mây / chi nhánh, Internet…). Nhấp đúp vào chỗ trống cũng thêm được thiết bị tại đó.</li>
 <li><strong>Nối dây:</strong> bấm nút <strong>Nối dây</strong> (hoặc <strong>Ctrl+L</strong>), bấm thiết bị thứ nhất rồi thiết bị thứ hai; <strong>Esc</strong> để thôi. Chuột phải vào dây để đổi kiểu <strong>Dây mạng (LAN)</strong> · <strong>Wi-Fi</strong> (nét đứt) · <strong>Internet (WAN)</strong> · <strong>VPN</strong> hoặc <strong>Xóa dây</strong>.</li>
 <li><strong>Sửa thiết bị:</strong> nhấp đúp (hoặc chuột phải › Sửa…) để đặt tên, loại, địa chỉ IP, ghi chú. Tên bạn đặt ở Kho thiết bị hiện màu xanh lá.</li>

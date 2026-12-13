@@ -879,6 +879,8 @@ begin
   Result.Add('os', D.OsGuess);
   Result.Add('self', D.IsSelf);
   Result.Add('gateway', D.IsGateway);
+  if D.IsDns then
+    Result.Add('dns', True);
   Result.Add('portsScanned', D.PortsScanned);
   p := TJSONArray.Create;
   for i := 0 to High(D.Ports) do
@@ -909,6 +911,7 @@ begin
   Result.OsGuess := O.Get('os', '');
   Result.IsSelf := O.Get('self', False);
   Result.IsGateway := O.Get('gateway', False);
+  Result.IsDns := O.Get('dns', False);
   Result.PortsScanned := O.Get('portsScanned', False);
   Result.Done := True;
   if O.Find('ports') is TJSONArray then

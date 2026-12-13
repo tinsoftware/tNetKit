@@ -36,6 +36,7 @@ type
     Kind: TDevKind;
     OsGuess: string;
     IsSelf, IsGateway: Boolean;
+    IsDns: Boolean;          // là máy chủ DNS máy này đang dùng (lúc quét)
     Done: Boolean;
     function IpText: string;
     { tên hiển thị: NetBIOS → DNS (bỏ đuôi miền) }
@@ -79,7 +80,7 @@ type
     FNext, FDone, FAlive, FVersion: LongInt;
     FCancel: Boolean;
     FLock: TRTLCriticalSection;
-    FSelfIps, FGateways: array of TIPv4;
+    FSelfIps, FGateways, FDnsIps: array of TIPv4;
     FLocalNets: array of record Net, Mask: TIPv4; end;
     FStarted, FFinishedAt: TDateTime;
     FError: string;
@@ -110,6 +111,8 @@ type
   end;
 
 function DefaultScanOptions: TScanOptions;
+{ máy chủ DNS máy này đang dùng (IPv4; bản mẫu TNK_DEMO: 192.168.1.1 + 8.8.8.8) }
+function CurrentDnsServers: TStringArray;
 function KindName(K: TDevKind): string;
 function KindIcon(K: TDevKind): string;
 procedure FreeDevices(var A: TDeviceArray);
@@ -120,7 +123,15 @@ function ScanHostPorts(Ip: TIPv4; const Ports: TPortArray; TimeoutMs: Integer; B
 implementation
 
 uses
-  Math, StrUtils, tnk_oui, tnk_i18n, tnk_discover;
+  Math, StrUtils, tnk_oui, tnk_i18n, tnk_discover, tnk_dns, tnk_sys;
+
+function CurrentDnsServers: TStringArray;
+begin
+  if EnvUtf8('TNK_DEMO') = '1' then
+    Result := ['192.168.1.1', '8.8.8.8']  {noi18n}
+  else
+    Result := SystemDnsServers;
+end;
 
 function DefaultScanOptions: TScanOptions;
 begin
@@ -245,6 +256,7 @@ begin
   Result.OsGuess := OsGuess;
   Result.IsSelf := IsSelf;
   Result.IsGateway := IsGateway;
+  Result.IsDns := IsDns;
   Result.Done := Done;
 end;
 
@@ -307,6 +319,8 @@ var
   err: string;
   ifs: TNetIfaceArray;
   i: Integer;
+  dns: TStringArray;
+  ip: TIPv4;
 begin
   FOpt := Opt;
   if FOpt.Threads < 1 then
@@ -334,6 +348,13 @@ begin
       FGateways[High(FGateways)] := ifs[i].Gateway;
     end;
   end;
+  dns := CurrentDnsServers;
+  for i := 0 to High(dns) do
+    if StrToIp(dns[i], ip) then
+    begin
+      SetLength(FDnsIps, Length(FDnsIps) + 1);
+      FDnsIps[High(FDnsIps)] := ip;
+    end;
   FStarted := Now;
   FreeOnTerminate := False;
   inherited Create(False);
@@ -459,6 +480,9 @@ begin
   for k := 0 to High(FGateways) do
     if FGateways[k] = ip then
       d.IsGateway := True;
+  for k := 0 to High(FDnsIps) do
+    if FDnsIps[k] = ip then
+      d.IsDns := True;
   // 1. ping
   r := IcmpPing(ip, FOpt.TimeoutMs, ms, ttl);
   if r = 1 then
@@ -590,6 +614,9 @@ begin
     D.Kind := dkPc
   else
     D.Kind := dkUnknown;
+  // máy chủ DNS đang dùng (không phải router): Pi-hole, AdGuard Home, máy chủ miền…
+  if D.IsDns and not D.IsGateway and (D.Kind in [dkUnknown, dkPc, dkIot, dkPhone]) then
+    D.Kind := dkServer;
 end;
 
 procedure TScanner.Cancel;

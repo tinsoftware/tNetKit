@@ -56,11 +56,12 @@ type
     Header: TTnkHeader;
     HdrBar: TPanel;
     BtnUpd, BtnLang, BtnZoom, BtnHelp, BtnAbout, BtnSettings: TTnkButton;
-    LangMenu, ZoomMenu, ScanMenu: TTnkPopup;
+    LangMenu, ZoomMenu, ScanMenu, NetsMenu: TTnkPopup;
+    FNetChoices: TStringList;   // dải ứng với từng mục của NetsMenu (theo Tag)
     ScanBar: TPanel;
     LblTarget, LblPorts: TLabel;
     CTarget, CPorts: TTnkCombo;
-    BtnScan, BtnExport, BtnIfaces: TTnkButton;
+    BtnScan, BtnExport, BtnIfaces, BtnLocalNets, BtnNet24: TTnkButton;
     TabBar: TTabBar;
     Pages: TPageControl;
     TsScan, TsDevices, TsMap, TsMonitor, TsAudit, TsHost, TsTools, TsHistory, TsSettings: TTabSheet;
@@ -183,6 +184,9 @@ type
     procedure ExportClick(Sender: TObject);
     procedure OpenExport(Fmt: Integer);
     procedure IfacesClick(Sender: TObject);
+    procedure LocalNetsClick(Sender: TObject);
+    procedure NetPick(Sender: TObject);
+    procedure Net24Click(Sender: TObject);
     procedure EditDevice(const Key, Ip, Mac, Vendor, Host: string);
     // kho thiết bị
     procedure RefreshDevices;
@@ -642,8 +646,18 @@ begin
   CTarget.Parent := ScanBar;
   CTarget.Style := csDropDown;
   CTarget.DropDownCount := 14;
-  CTarget.Hint := _('Dải mạng cần quét: 192.168.1.0/24 · 192.168.1.10-50 · 10.0.0.5 · nhiều dải cách nhau dấu phẩy');
+  CTarget.Hint := _('Dải mạng cần quét: 192.168.1.0/24 · 192.168.1.10-50 · 10.0.0.5 · nhiều dải cách nhau dấu phẩy') + LineEnding +
+    _('@local = mọi mạng của máy này, tự theo mạng đang dùng (hợp cho lịch quét)');
   CTarget.ShowHint := True;
+  BtnLocalNets := MkBtn(ScanBar, '', 'laptop', bkLight, @LocalNetsClick);
+  BtnLocalNets.IconOnly := True;
+  BtnLocalNets.Hint := _('Mạng của máy này: chọn một hoặc tất cả mạng các card đang dùng để quét cùng lúc');
+  BtnLocalNets.ShowHint := True;
+  BtnNet24 := MkBtn(ScanBar, '/24', 'layout-grid', bkLight, @Net24Click);  {noi18n}
+  BtnNet24.Hint := _('Đổi từng dải về mạng /24 chứa nó (mặt nạ 255.255.255.0, 254 địa chỉ – xưa gọi là "lớp C"). Ô trống: /24 của từng card mạng');
+  BtnNet24.ShowHint := True;
+  NetsMenu := TTnkPopup.Create(Self);
+  FNetChoices := TStringList.Create;
   LblPorts := MkLabel(ScanBar, _('Cổng'), 0, S(20));
   LblPorts.Font.Color := ClrMuted;
   CPorts := TTnkCombo.Create(Self);
@@ -1402,7 +1416,10 @@ begin
   LblPorts.SetBounds(CPorts.Left - S(8) - LblPorts.Canvas.TextWidth(LblPorts.Caption) - S(4),
     (h - LblPorts.Canvas.TextHeight('Ag')) div 2, LblPorts.Canvas.TextWidth(LblPorts.Caption) + S(4),
     LblPorts.Canvas.TextHeight('Ag') + S(2));
-  CTarget.SetBounds(x, (h - S(30)) div 2, Max(S(200), LblPorts.Left - S(16) - x), S(30));
+  BtnNet24.FitWidth;
+  BtnNet24.SetBounds(LblPorts.Left - S(16) - BtnNet24.Width, (h - S(36)) div 2, BtnNet24.Width, S(36));
+  BtnLocalNets.SetBounds(BtnNet24.Left - S(6) - S(36), (h - S(36)) div 2, S(36), S(36));
+  CTarget.SetBounds(x, (h - S(30)) div 2, Max(S(200), BtnLocalNets.Left - S(8) - x), S(30));
 end;
 
 procedure TMainForm.StatusResize(Sender: TObject);
@@ -1436,15 +1453,26 @@ end;
 procedure TMainForm.FillTargets;
 var
   ifs: TNetIfaceArray;
+  loc: TStringArray;
   i: Integer;
   t: string;
 begin
   CTarget.Items.BeginUpdate;
   try
     CTarget.Items.Clear;
-    ifs := ListIfaces;
+    loc := LocalSubnets(0);
+    if Length(loc) > 1 then
+      CTarget.Items.Add(String.Join(', ', loc));
+    ifs := nil;
+    if EnvUtf8('TNK_DEMO') <> '1' then
+      ifs := ListIfaces;
+    for i := 0 to High(loc) do
+      if CTarget.Items.IndexOf(loc[i]) < 0 then
+        CTarget.Items.Add(loc[i]);
     for i := 0 to High(ifs) do
     begin
+      if IfaceIsVirtual(ifs[i]) then
+        Continue;
       t := IfaceSubnet(ifs[i]);
       if CTarget.Items.IndexOf(t) < 0 then
         CTarget.Items.Add(t);
@@ -1487,7 +1515,7 @@ procedure TMainForm.StartScan;
 var
   opt: TScanOptions;
   n: Integer;
-  err, blocked: string;
+  err, blocked, exp: string;
 begin
   if FScanner <> nil then
     Exit;
@@ -1509,6 +1537,7 @@ begin
         _('Ví dụ: 192.168.1.0/24 · 192.168.1.10-50 · 10.0.0.5, 10.0.0.9'), mtWarning, [mbOK], 0);
     Exit;
   end;
+  exp := ExpandLocalTargets(opt.Targets);
   if not CheckScope(opt.Targets, Store.Settings, blocked) then
   begin
     MessageDlg(AppName, Format(_('%s là địa chỉ công cộng (ngoài mạng nội bộ).'), [blocked]) + LineEnding + LineEnding +
@@ -1524,13 +1553,13 @@ begin
   Store.Settings.Remember(opt.Targets);
   Store.Unlock;
   Store.Save;
-  AuditLog('scan', opt.Targets + ' ports=' + IfThen(opt.PortSpec = '', 'none', opt.PortSpec));
+  AuditLog('scan', exp + ' ports=' + IfThen(opt.PortSpec = '', 'none', opt.PortSpec));
   FreeDevices(FDevs);
   FDiff := nil;
   FNewKeys.Clear;
   LvScan.Items.Clear;
   LblDiff.Caption := '';
-  FScanTarget := opt.Targets;
+  FScanTarget := exp;
   FScanWhen := Now;
   FLastVer := -1;
   FScanner := TScanner.Create(opt);
@@ -1541,7 +1570,7 @@ begin
   Prog.Visible := True;
   Prog.SetData(0, Format(_('0 / %d'), [n]), 101);
   StatusResize(nil);
-  SetStatus(Format(_('Đang quét %d địa chỉ (%s)…'), [n, opt.Targets]));
+  SetStatus(Format(_('Đang quét %d địa chỉ (%s)…'), [n, exp]));
   Pages.ActivePage := TsScan;
 end;
 
@@ -2152,6 +2181,84 @@ begin
   if ShowExportDialog(Self, FScanTarget, FScanWhen, FDevs, FDiff, AuditPanel.Findings, mj,
     AiSummary(FDevs, FDiff, AuditPanel.Findings, FScanTarget, FScanWhen), msg, Fmt) and (msg <> '') then
     SetStatus(msg);
+end;
+
+{ Mạng của máy này: tất cả mạng thật (bỏ card ảo / VPN) · thêm cả card ảo · @local · từng card }
+procedure TMainForm.LocalNetsClick(Sender: TObject);
+var
+  ifs: TNetIfaceArray;
+  real, all: TStringArray;
+  ic: array of string;
+  i: Integer;
+  p: TPoint;
+  nm: string;
+
+  procedure Add(const Cap, Target, AIcon: string);
+  var
+    mi: TMenuItem;
+  begin
+    mi := TMenuItem.Create(NetsMenu);
+    mi.Caption := Cap;
+    if Target <> '' then
+    begin
+      mi.Tag := FNetChoices.Add(Target);
+      mi.OnClick := @NetPick;
+    end
+    else
+      mi.Enabled := False;
+    NetsMenu.Items.Add(mi);
+    SetLength(ic, Length(ic) + 1);
+    ic[High(ic)] := AIcon;
+  end;
+
+begin
+  NetsMenu.Items.Clear;
+  FNetChoices.Clear;
+  ic := nil;
+  real := LocalSubnets(0);
+  all := LocalSubnets(0, True);
+  if Length(real) = 0 then
+    Add(_('Không tìm thấy card mạng có địa chỉ IPv4.'), '', 'circle-help')
+  else
+    Add(Format(_('Tất cả mạng của máy này (%d): %s'), [Length(real), String.Join(', ', real)]), String.Join(', ', real),
+      'laptop');
+  if Length(all) > Length(real) then
+    Add(Format(_('Thêm cả card ảo / VPN (%d): %s'), [Length(all), String.Join(', ', all)]), String.Join(', ', all), 'box');
+  Add(_('@local – tự theo mạng đang dùng (lịch quét, đổi Wi-Fi / DHCP)'), '@local', 'refresh-cw');  {noi18n}
+  ifs := nil;
+  if EnvUtf8('TNK_DEMO') <> '1' then
+    ifs := ListIfaces;
+  if Length(ifs) > 0 then
+  begin
+    NetsMenu.Items.Add(NewLine);
+    SetLength(ic, Length(ic) + 1);
+    ic[High(ic)] := '';
+  end;
+  for i := 0 to High(ifs) do
+  begin
+    nm := IfThen(ifs[i].Desc <> '', ifs[i].Desc, ifs[i].Name);
+    Add(IfaceSubnet(ifs[i]) + '   ' + nm + IfThen(IfaceIsVirtual(ifs[i]), ' · ' + _('card ảo / VPN')),
+      IfaceSubnet(ifs[i]), IfThen(IfaceIsVirtual(ifs[i]), 'box', 'network'));
+  end;
+  NetsMenu.SetIcons(ic);
+  p := BtnLocalNets.ClientToScreen(Point(0, BtnLocalNets.Height));
+  NetsMenu.PopUp(p.X, p.Y);
+end;
+
+procedure TMainForm.NetPick(Sender: TObject);
+var
+  k: Integer;
+begin
+  k := (Sender as TMenuItem).Tag;
+  if (k >= 0) and (k < FNetChoices.Count) then
+    CTarget.Text := FNetChoices[k];
+  SetStatus(Format(_('Dải quét: %s – bấm QUÉT để bắt đầu'), [ExpandLocalTargets(CTarget.Text)]));
+end;
+
+procedure TMainForm.Net24Click(Sender: TObject);
+begin
+  CTarget.Text := ToSlash24(CTarget.Text);
+  SetStatus(Format(_('Dải quét: %s – bấm QUÉT để bắt đầu'), [ExpandLocalTargets(CTarget.Text)]));
 end;
 
 procedure TMainForm.IfacesClick(Sender: TObject);
@@ -3278,6 +3385,7 @@ begin
   end;
   FreeDevices(FDevs);
   FNewKeys.Free;
+  FNetChoices.Free;
   FSends.Free;
   // cài bản mới đã tải (khởi động lại để cài; "Để sau" hoặc thoát từ khay → cài khi thoát)
   if (FApplyZip = '') and (FUpdZip <> '') and FileExists(FUpdZip) then
@@ -3660,6 +3768,7 @@ begin
     dv.RttMs := D[i].Rtt;
     dv.Ttl := D[i].Ttl;
     dv.IsGateway := i = 0;
+    dv.IsDns := i = 0;
     dv.PortsScanned := True;
     p := D[i].Ports.Split([','], TStringSplitOptions.ExcludeEmpty);
     SetLength(dv.Ports, Length(p));
@@ -3849,7 +3958,7 @@ var
 begin
   m := MapPanel.Map;
   m.Clear;
-  m.MergeScan(FDevs);
+  m.MergeScan(FDevs, CurrentDnsServers);
   gw := nil;
   for i := 0 to m.Count - 1 do
     if m[i].Typ = 'router' then

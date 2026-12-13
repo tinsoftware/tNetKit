@@ -101,8 +101,13 @@ footer{margin-top:48px;padding-top:14px;border-top:1px solid var(--line);color:v
 <li><code>192.168.1.0/24</code> – a whole network (254 addresses).</li>
 <li><code>192.168.1.10-50</code> or <code>192.168.1.10-192.168.1.50</code> – a span.</li>
 <li><code>10.0.0.5</code> or <code>nas01.company.local</code> – one host.</li>
-<li>Several ranges separated by commas.</li>
+<li>Several ranges separated by commas: <code>192.168.1.0/24, 192.168.2.0/24</code> – scanned together in one pass.</li>
+<li><code>@local</code> – all networks of this computer, following the current network (good for scheduled scans: still correct after a Wi-Fi / DHCP change); <code>@local24</code> – the /24 network of each adapter.</li>
 </ul></li>
+</ol>
+<p><strong>Scanning several networks at once:</strong> the <strong>This computer's networks</strong> button (computer icon, next to the Range box) lists the networks of the active adapters: <em>All networks of this computer</em> (fills every network, comma-separated) · <em>Include virtual / VPN adapters</em> · <em>@local</em> · each adapter on its own. Virtual / VPN adapters without a gateway (VMware, VirtualBox, Hyper-V, Docker, WSL, WireGuard, TAP…) are <strong>not</strong> scanned by default: they are virtual networks inside the computer and rarely hold real devices. The <strong>/24</strong> button turns each range into the /24 network containing it (<code>10.0.19.7</code> → <code>10.0.19.0/24</code>); with an empty box it uses the /24 of each adapter.</p>
+<blockquote><p>💡 <strong>Terminology:</strong> "class C" comes from classful A / B / C addressing, retired in 1993 (CIDR). The correct term today is a <strong>/24 network</strong> (mask <code>255.255.255.0</code>, 254 usable addresses). For networks with a larger mask (e.g. /16 = 65,534 addresses) tNetKit narrows to the /24 around this computer for speed; to scan the whole network type the range, e.g. <code>10.0.0.0/16</code>.</p></blockquote>
+<ol>
 <li>Pick <strong>Ports</strong>: <em>No port scan</em> (fastest) · <em>Quick ports (16)</em> · <em>Common ports (64)</em> · <em>All 1–65535</em> (very slow).</li>
 <li>Press <strong>SCAN</strong> (F5). Devices appear as they are found. Press <strong>STOP</strong> (Esc) to stop early.</li>
 </ol>
@@ -216,7 +221,7 @@ footer{margin-top:48px;padding-top:14px;border-top:1px solid var(--line);color:v
 <li><strong>Router MAC changed</strong> – the default gateway changed MAC, or one MAC holds several IPs: replaced hardware or <strong>ARP spoofing</strong>.</li>
 <li><strong>Open ports changed</strong> · <strong>Approved device no longer seen</strong> · a monitor going <strong>down</strong> / back up.</li>
 </ul>
-<p><strong>Schedule:</strong> enable <em>Scan periodically while the app is open</em>, pick a range and an interval (minutes) – the app scans while open and sends alerts. Enable <strong>Closing the window minimises to the tray</strong> so scheduled scans and monitors keep running after closing the window (to quit: right-click the tray icon › Quit). To run even when nobody is signed in, use the command-line <code>--agent</code> (section 16).</p>
+<p><strong>Schedule:</strong> enable <em>Scan periodically while the app is open</em>, pick a range (type <code>@local</code> to always scan the computer's current network) and an interval (minutes) – the app scans while open and sends alerts. Enable <strong>Closing the window minimises to the tray</strong> so scheduled scans and monitors keep running after closing the window (to quit: right-click the tray icon › Quit). To run even when nobody is signed in, use the command-line <code>--agent</code> (section 16).</p>
 <p>Email passwords and Telegram bot tokens are encrypted in <code>settings.json</code> (Windows: DPAPI, per OS account).</p>
 <h2 id="15-security-check">15. Security check</h2>
 <p>The <strong>Security</strong> tab reviews the latest scan for risky configurations – <strong>read-only</strong>: no logins, no password attempts, no exploits, nothing is changed on any device.</p>
@@ -237,7 +242,7 @@ footer{margin-top:48px;padding-top:14px;border-top:1px solid var(--line);color:v
 <h2 id="17-network-map">17. Network map</h2>
 <p>The <strong>Network map</strong> tab draws your network as connected devices – <strong>built automatically from a scan</strong>, then <strong>edited by hand</strong> to match reality (switches, Wi-Fi, branches, virtual machines…).</p>
 <ul>
-<li><strong>Update from last scan:</strong> adds the devices of the latest scan. New devices are connected to the router (phones over Wi-Fi) and placed automatically; existing devices keep their position and your connections. Tick <strong>Auto-update on scan</strong> to update the map after every scan (scheduled scans too). Devices not seen in the latest scan have a pink background and a grey dot.</li>
+<li><strong>Update from last scan:</strong> adds the devices of the latest scan. New devices are connected to the router (phones over Wi-Fi) and placed automatically; existing devices keep their position and your connections. Tick <strong>Auto-update on scan</strong> to update the map after every scan (scheduled scans too). Devices not seen in the latest scan have a pink background and a grey dot. The <strong>DNS servers</strong> this computer uses are drawn too: when found by the scan they get the note <em>DNS server in use</em> (router, Pi-hole, domain controller…; an unknown device becomes a <em>Server</em>); public DNS (8.8.8.8, 1.1.1.1…) becomes a <strong>DNS · provider</strong> node connected to the Internet; an internal DNS on another network becomes a <strong>DNS</strong> node connected to the router.</li>
 <li><strong>Add device:</strong> pick a type (router, switch, Wi-Fi, firewall, server, PC, printer, camera, NAS, phone, IoT, VM, cloud / branch, Internet…). Double-clicking an empty area also adds a device there.</li>
 <li><strong>Connect:</strong> press <strong>Connect</strong> (or <strong>Ctrl+L</strong>), click the first device then the second; <strong>Esc</strong> to stop. Right-click a connection to change it to <strong>Cable (LAN)</strong> · <strong>Wi-Fi</strong> (dashed) · <strong>Internet (WAN)</strong> · <strong>VPN</strong>, or <strong>Delete connection</strong>.</li>
 <li><strong>Edit a device:</strong> double-click (or right-click › Edit…) to set name, type, IP address, note. Names you set in the inventory are shown in green.</li>

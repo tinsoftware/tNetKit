@@ -64,8 +64,8 @@ footer{margin-top:48px;padding-top:14px;border-top:1px solid var(--line);color:v
 <blockquote class="warn"><p>⚠️ Chỉ quét mạng bạn quản lý hoặc được cho phép bằng văn bản. Địa chỉ công cộng bị chặn (mã thoát 3) trừ khi thêm <code>--allow-public</code> hoặc đã cho phép trong Cài đặt. Mọi lần quét được ghi vào <code>audit.log</code>.</p></blockquote>
 <h2 id="1-lệnh">1. Lệnh</h2>
 <div class="tbl"><table><thead><tr><th>Lệnh</th><th>Việc làm</th></tr></thead><tbody>
-<tr><td><code>--ifaces</code></td><td>Liệt kê card mạng: IP, mặt nạ, gateway, MAC, dải quét gợi ý</td></tr>
-<tr><td><code>--scan &lt;dải&gt;</code></td><td>Quét dải: <code>192.168.1.0/24</code>, <code>192.168.1.10-50</code>, <code>10.0.0.5</code>, nhiều dải cách dấu phẩy</td></tr>
+<tr><td><code>--ifaces</code></td><td>Liệt kê card mạng: IP, mặt nạ, gateway, MAC, dải quét gợi ý (đánh dấu card ảo / VPN), mạng của máy này, máy chủ DNS đang dùng</td></tr>
+<tr><td><code>--scan &lt;dải&gt;</code></td><td>Quét dải: <code>192.168.1.0/24</code>, <code>192.168.1.10-50</code>, <code>10.0.0.5</code>, nhiều dải cách dấu phẩy; <code>@local</code> = mọi mạng của máy này, <code>@local24</code> = /24 của từng card</td></tr>
 <tr><td><code>--ports &lt;máy&gt; [--port-list cổng]</code></td><td>Quét cổng một máy (<code>common</code> mặc định, <code>quick</code>, <code>all</code>, <code>22,80,8000-8100</code>)</td></tr>
 <tr><td><code>--ping &lt;máy&gt; [-n số]</code></td><td>Ping (mặc định 4 lần)</td></tr>
 <tr><td><code>--subnet &lt;ip/prefix&gt;</code></td><td>Máy tính subnet</td></tr>

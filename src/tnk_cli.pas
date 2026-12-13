@@ -53,7 +53,7 @@ begin
   WriteLn;
   WriteLn(_('Cách dùng:'));
   WriteLn('  tNetKit-cli --ifaces                                  ' + _('card mạng & dải mạng của máy này'));  {noi18n}
-  WriteLn('  tNetKit-cli --scan <dải> [tùy chọn]                    ' + _('quét thiết bị (192.168.1.0/24, 10.0.0.1-50…)'));  {noi18n}
+  WriteLn('  tNetKit-cli --scan <dải> [tùy chọn]                    ' + _('quét thiết bị (192.168.1.0/24, 10.0.0.1-50, @local = mọi mạng của máy này…)'));  {noi18n}
   WriteLn('  tNetKit-cli --ports <máy> [--port-list <cổng>]         ' + _('quét cổng một máy'));  {noi18n}
   WriteLn('  tNetKit-cli --ping <máy> [-n 4]                        ' + _('ping (ICMP, tự dùng TCP nếu bị chặn)'));  {noi18n}
   WriteLn('  tNetKit-cli --subnet 192.168.1.10/24                   ' + _('máy tính subnet'));  {noi18n}
@@ -142,7 +142,8 @@ begin
   end;
   for i := 0 to High(ifs) do
   begin
-    WriteLn(ifs[i].Name + IfThen(ifs[i].Desc <> '', ' – ' + ifs[i].Desc, ''));
+    WriteLn(ifs[i].Name + IfThen(ifs[i].Desc <> '', ' – ' + ifs[i].Desc, '') +
+      IfThen(IfaceIsVirtual(ifs[i]), '  [' + _('card ảo / VPN – không quét mặc định') + ']', ''));
     WriteLn('  IPv4     ' + IpToStr(ifs[i].Ip) + ' / ' + IpToStr(ifs[i].Mask) + '   ' + _('dải quét') + ': ' +
       IfaceSubnet(ifs[i]));
     if ifs[i].Gateway <> 0 then
@@ -150,6 +151,10 @@ begin
     if ifs[i].Mac <> '' then
       WriteLn('  MAC      ' + ifs[i].Mac + '  ' + VendorOf(ifs[i].Mac));  {noi18n}
   end;
+  WriteLn;
+  WriteLn(_('Mạng của máy này') + ' (@local): ' + String.Join(', ', LocalSubnets(0)));
+  WriteLn(_('Mạng /24 của từng card') + ' (@local24): ' + String.Join(', ', LocalSubnets(1)));
+  WriteLn(_('Máy chủ DNS đang dùng') + ': ' + String.Join(', ', CurrentDnsServers));
   Result := 0;
 end;
 
