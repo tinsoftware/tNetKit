@@ -10,120 +10,124 @@ msgstr ""
 "Content-Transfer-Encoding: 8bit\n"
 "X-Source-Language: vi\n"
 
-#: src/tkit_link.pas:515
+#: src/tkit_link.pas:520
 msgid "Ứng dụng liên kết"
 msgstr ""
 
-#: src/tkit_link.pas:521
+#: src/tkit_link.pas:526
 msgid "Các app máy tính của tinsoftware tự tìm thấy nhau trên máy này (mỗi app tự ghi danh khi mở – không cần cài đặt, không cần quyền quản trị) để gửi việc qua lại."
 msgstr ""
 
-#: src/tkit_link.pas:522
+#: src/tkit_link.pas:527
 msgid "App chưa có thì cài tự động từ trang phát hành chính thức (kiểm tra SHA-256)."
 msgstr ""
 
-#: src/tkit_link.pas:528
+#: src/tkit_link.pas:533
 msgid "Kiểm kê dung lượng & phân quyền thư mục, file trùng lặp, báo cáo cho IT."
 msgstr ""
 
-#: src/tkit_link.pas:530
+#: src/tkit_link.pas:535
 msgid "Quét mạng nội bộ, kho thiết bị, giám sát – tìm thư mục chia sẻ rồi gửi sang tFolderAudit kiểm kê."
 msgstr ""
 
-#: src/tkit_link.pas:532
+#: src/tkit_link.pas:537
 msgid "Tải video / playlist theo quy tắc, quản lý thư viện video và xử lý hàng loạt (cắt, đổi khung, tốc độ…)."
 msgstr ""
 
-#: src/tkit_link.pas:544
+#: src/tkit_link.pas:549
 msgid "Chưa có trên máy này."
 msgstr ""
 
-#: src/tkit_link.pas:549
+#: src/tkit_link.pas:554
 msgid "Đã có · phiên bản %s · %s"
 msgstr ""
 
-#: src/tkit_link.pas:551
+#: src/tkit_link.pas:556
 msgid "Đã có · %s"
 msgstr ""
 
-#: src/tkit_link.pas:553
+#: src/tkit_link.pas:558
 msgid "(đường dẫn tự chọn)"
 msgstr ""
 
-#: src/tkit_link.pas:559 src/tnk_doctor.pas:482
+#: src/tkit_link.pas:564 src/tnk_doctor.pas:482
 msgid "Mở"
 msgstr ""
 
-#: src/tkit_link.pas:560
+#: src/tkit_link.pas:565
 msgid "Cài / cài lại…"
 msgstr ""
 
-#: src/tkit_link.pas:561 src/tkit_link.pas:593
+#: src/tkit_link.pas:566 src/tkit_link.pas:598
 msgid "Chọn đường dẫn…"
 msgstr ""
 
-#: src/tkit_link.pas:563
+#: src/tkit_link.pas:568
 msgid "Giới thiệu"
 msgstr ""
 
-#: src/tkit_link.pas:578 src/tnk_kitlink.pas:80
+#: src/tkit_link.pas:583 src/tnk_kitlink.pas:80
 msgid "%s chưa có trên máy này."
 msgstr ""
 
-#: src/tkit_link.pas:582
+#: src/tkit_link.pas:587
 msgid "Linux: cài gói .deb hoặc .tar.gz ở trang tải, rồi mở lại."
 msgstr ""
 
-#: src/tkit_link.pas:584
+#: src/tkit_link.pas:589
 msgid "Tải & cài tự động: tải bản mới nhất từ trang phát hành chính thức (kiểm tra SHA-256), giải nén vào %s – không cần quyền quản trị."
 msgstr ""
 
-#: src/tkit_link.pas:592
+#: src/tkit_link.pas:597
 msgid "Tải & cài tự động"
 msgstr ""
 
-#: src/tkit_link.pas:594 src/tnk_dialogs.pas:702
+#: src/tkit_link.pas:599 src/tnk_dialogs.pas:702
 msgid "Mở trang tải"
 msgstr ""
 
-#: src/tkit_link.pas:596 src/tnk_dialogs.pas:256 src/tnk_invview.pas:529 src/tnk_proform.pas:108
+#: src/tkit_link.pas:601 src/tnk_dialogs.pas:256 src/tnk_invview.pas:529 src/tnk_proform.pas:108
 msgid "Đóng"
 msgstr ""
 
-#: src/tkit_link.pas:672
+#: src/tkit_link.pas:677
 msgid "Linux: cài bằng gói .deb / .tar.gz ở trang tải (%s)"
 msgstr ""
 
-#: src/tkit_link.pas:676
+#: src/tkit_link.pas:681
 msgid "Đang hỏi bản phát hành mới nhất…"
 msgstr ""
 
-#: src/tkit_link.pas:722
+#: src/tkit_link.pas:727
 msgid "Bản phát hành %s không có %s"
 msgstr ""
 
-#: src/tkit_link.pas:745
+#: src/tkit_link.pas:750
 msgid "Bản phát hành %s không có mã SHA-256 – không cài"
 msgstr ""
 
-#: src/tkit_link.pas:751
+#: src/tkit_link.pas:756
 msgid "Đang tải %s %s…"
 msgstr ""
 
-#: src/tkit_link.pas:761
+#: src/tkit_link.pas:766
 msgid "SHA-256 không khớp – gói tải về bị hỏng hoặc bị sửa, đã huỷ"
 msgstr ""
 
-#: src/tkit_link.pas:766
+#: src/tkit_link.pas:771
 msgid "Đang giải nén vào %s…"
 msgstr ""
 
-#: src/tkit_link.pas:777
+#: src/tkit_link.pas:782
 msgid "Giải nén: "
 msgstr ""
 
-#: src/tkit_link.pas:795
+#: src/tkit_link.pas:800
 msgid "Gói %s không có %s"
+msgstr ""
+
+#: src/tkit_link.pas:826
+msgid "Ứng dụng khác của tinsoftware – đã có trên máy thì bấm để mở, chưa có thì mở trang giới thiệu"
 msgstr ""
 
 #: src/tnk_admin.pas:200
@@ -8190,10 +8194,6 @@ msgstr ""
 msgid "%s – %s"
 msgstr ""
 
-#: src/tnk_promo.pas:146 src/tnk_ui.pas:684
-msgid "Ứng dụng khác của tinsoftware – bấm để mở trang giới thiệu"
-msgstr ""
-
 #: src/tnk_report.pas:189
 msgid "Loại thiết bị và hệ điều hành là ước đoán từ dấu hiệu mạng."
 msgstr ""
@@ -8956,6 +8956,10 @@ msgstr ""
 
 #: src/tnk_ui.pas:158
 msgid "Trợ giúp"
+msgstr ""
+
+#: src/tnk_ui.pas:684
+msgid "Ứng dụng khác của tinsoftware – bấm để mở trang giới thiệu"
 msgstr ""
 
 #: src/tnk_update.pas:329
