@@ -27,7 +27,7 @@ implementation
 
 uses
   Math, Controls, Graphics, StdCtrls, ExtCtrls, Dialogs, Clipbrd, LCLIntf, tnk_ui, tnk_field, tnk_combo, tnk_i18n,
-  tnk_dialogs, tnk_report, tnk_reportview;
+  tnk_dialogs, tnk_report, tnk_reportview, tnk_pro, tnk_proform;
 
 type
 
@@ -44,7 +44,7 @@ type
     CFmt: TTnkCombo;
     ETitle, EOrg, EAuthor: TEdit;
     XParts: array[0..5] of TCheckBox;
-    XOpen: TCheckBox;
+    XOpen, XClean: TCheckBox;
     LFmtNote: TLabel;
     BtnGo: TTnkButton;
     View: TReportPreview;
@@ -76,6 +76,7 @@ begin
     Result.Title := DefaultTitle;
   Result.Org := Trim(EOrg.Text);
   Result.Author := Trim(EAuthor.Text);
+  Result.Clean := XClean.Checked;
   Result.Parts := 0;
   for i := 0 to High(XParts) do
     if XParts[i].Checked then
@@ -96,6 +97,13 @@ begin
   EOrg.Enabled := k in [EF_HTML, EF_MAP];
   EAuthor.Enabled := k in [EF_HTML, EF_MAP];
   XOpen.Enabled := k in [EF_HTML, EF_MAP];
+  XClean.Enabled := k in [EF_HTML, EF_MAP];
+  // báo cáo sạch là tính năng PRO: chưa được dùng thì báo rồi bỏ chọn
+  if (Sender = XClean) and XClean.Checked and not ProAllowed(pfCleanReport) then
+  begin
+    XClean.Checked := False;
+    ProLockedDlg(pfCleanReport);
+  end;
   case k of
     EF_HTML: LFmtNote.Caption := _('Mở bằng trình duyệt rồi In → Lưu thành PDF (khổ A4). Bản xem trước giống bản in.');
     EF_CSV: LFmtNote.Caption := _('Danh sách thiết bị, mở bằng Excel (UTF-8 có BOM).');
@@ -401,6 +409,21 @@ begin
       Inc(y, S(42));
     end;
     Inc(y, S(8));
+    f.XClean := Cb(_('Báo cáo sạch') + ProSuffix, ProClean(Store.Settings.ReportClean));
+    f.XClean.Hint := _('Bỏ tên, logo và chân trang "Tạo bởi tNetKit" – chỉ giữ tên đơn vị của bạn.');
+    f.XClean.ShowHint := True;
+    with TLabel.Create(f) do
+    begin
+      Parent := sb;
+      ShowAccelChar := False;
+      WordWrap := True;
+      AutoSize := False;
+      Font.Color := ClrMuted;
+      Font.Size := FS(8);
+      Caption := _('Không ghi tên, logo, chân trang tNetKit – chỉ giữ tên đơn vị của bạn.');
+      SetBounds(x + S(26), y - S(4), cw - S(26), S(36));
+    end;
+    Inc(y, S(36));
     f.XOpen := Cb(_('Mở sau khi xuất'), True);
 
     f.Changed(nil);
@@ -415,6 +438,7 @@ begin
       try
         Store.Settings.ReportOrg := Copy(Trim(f.EOrg.Text), 1, 200);
         Store.Settings.ReportAuthor := Copy(Trim(f.EAuthor.Text), 1, 200);
+        Store.Settings.ReportClean := f.XClean.Checked;
         parts := 0;
         for i := 0 to 5 do
           if f.XParts[i].Checked then

@@ -130,6 +130,7 @@ Khi khoá: `--scan --alert` / `--test-alert` không gửi ra ngoài, `--agent --
 | `--no-trace` | Không dò đường (traceroute) tới Internet & mạng ở xa – lịch sử quét không có khoá `routes`, sơ đồ vẽ kiểu cũ |
 | `--banners` | Đọc banner dịch vụ |
 | `--csv f`, `--json f`, `--html f` | Xuất kết quả |
+| `--clean` | Báo cáo HTML sạch – không ghi tên, logo, chân trang tNetKit; đơn vị / người lập lấy từ Cài đặt (PRO – chưa có Pro thì báo rồi xuất bản có tên tNetKit) |
 | `--no-save` | Không lưu lịch sử / kho thiết bị |
 | `--allow-public` | Cho quét địa chỉ công cộng (chỉ khi đã được phép) |
 | `--lang vi\|en` | Ngôn ngữ đầu ra |

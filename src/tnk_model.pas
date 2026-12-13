@@ -22,6 +22,7 @@ type
     LastUpdCheck: Double;      // TDateTime lần kiểm tra được gần nhất
     ReportOrg, ReportAuthor: string;  // báo cáo: đơn vị · người lập
     ReportParts: Integer;      // báo cáo: phần được chọn (RP_* – tnk_report), 0 = mặc định
+    ReportClean: Boolean;      // báo cáo sạch (Pro) – nhớ lựa chọn ở hộp Xuất báo cáo
     SkipVersion: string;
     Proxy: string;
     Threads, TimeoutMs: Integer;
@@ -396,6 +397,7 @@ begin
       ReportOrg := o.Get('reportOrg', ReportOrg);
       ReportAuthor := o.Get('reportAuthor', ReportAuthor);
       ReportParts := o.Get('reportParts', ReportParts);
+      ReportClean := o.Get('reportClean', ReportClean);
       SkipVersion := o.Get('skipVersion', SkipVersion);
       Proxy := o.Get('proxy', Proxy);
       Threads := o.Get('threads', Threads);
@@ -526,6 +528,7 @@ begin
         o.Add('reportOrg', ReportOrg);
         o.Add('reportAuthor', ReportAuthor);
         o.Add('reportParts', ReportParts);
+        o.Add('reportClean', ReportClean);
         o.Add('skipVersion', SkipVersion);
         o.Add('proxy', Proxy);
         o.Add('threads', Threads);

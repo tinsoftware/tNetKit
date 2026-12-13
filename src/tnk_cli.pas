@@ -97,6 +97,7 @@ begin
   WriteLn('  --no-dns  --no-netbios  --banners         ' + _('bỏ tra tên / đọc dòng chào dịch vụ'));  {noi18n}
   WriteLn('  --no-trace                                ' + _('không dò đường (traceroute) tới Internet & mạng ở xa'));  {noi18n}
   WriteLn('  --csv <file>  --json <file>  --html <file> ' + _('xuất kết quả'));  {noi18n}
+  WriteLn('  --clean       ' + _('báo cáo HTML sạch: không ghi tên, logo, chân trang tNetKit (PRO)'));  {noi18n}
   WriteLn('  --no-save                                 ' + _('không lưu lịch sử & kho thiết bị'));  {noi18n}
   WriteLn('  --allow-public                            ' + _('cho quét IP công cộng (chỉ khi đã được phép)'));  {noi18n}
   WriteLn('  --lang vi|en                              ' + _('ngôn ngữ'));  {noi18n}
@@ -669,6 +670,9 @@ var
   f, err: string;
   i: Integer;
 begin
+  // báo cáo sạch chưa có Pro: báo rồi bỏ qua (báo cáo vẫn xuất, có tên tNetKit) – quy tắc chung tKit
+  if HasOpt('--clean') and (OptVal('--html') <> '') and not ProAllowed(pfCleanReport) then
+    WriteLn(ProLockedMsg(pfCleanReport));
   j := DefaultScanJob(OptVal('--scan'));
   j.Threads := StrToIntDef(OptVal('--threads'), Store.Settings.Threads);
   j.TimeoutMs := StrToIntDef(OptVal('--timeout'), Store.Settings.TimeoutMs);
@@ -718,7 +722,8 @@ begin
       ExportJson(f, j.Target, r.When, r.Devs);
     f := OptVal('--html');
     if f <> '' then
-      ExportReportHtml(f, j.Target, r.When, r.Devs, r.Diff);
+      ExportReportHtml(f, j.Target, r.When, r.Devs, r.Diff, ProClean(HasOpt('--clean')), Store.Settings.ReportOrg,
+        Store.Settings.ReportAuthor);
     f := OptVal('--topology');
     if f <> '' then
       ExportTopology(f, r.Devs, j.Target, r.When);

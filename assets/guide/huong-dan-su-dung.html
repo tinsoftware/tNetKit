@@ -202,7 +202,7 @@ footer{margin-top:48px;padding-top:14px;border-top:1px solid var(--line);color:v
 <h2 id="10-báo-cáo">10. Báo cáo</h2>
 <p><strong>Xuất báo cáo</strong> (thanh quét) mở hộp thoại có <strong>xem trước</strong>: bên trái chọn định dạng &amp; nội dung, bên phải xem từng trang A4 đúng như khi in (đổi tuỳ chọn là bản xem trước cập nhật ngay; ô <strong>Vừa khung / 50–150%</strong> để phóng to).</p>
 <ul>
-<li><strong>Báo cáo HTML (in / lưu PDF)</strong> – trang có thanh tiêu đề (tiêu đề, <strong>Đơn vị</strong>, <strong>Người lập</strong>, dải quét, thời gian) và các phần chọn được: <strong>Tổng quan</strong> (số thiết bị, thay đổi, thiết bị mở giao thức cũ, phát hiện mức cao), <strong>Thay đổi so với lần trước</strong>, <strong>Danh sách thiết bị</strong> (kèm/bỏ <strong>cột MAC &amp; nhà sản xuất</strong>), <strong>Kiểm tra an toàn</strong> (điểm, xếp loại, phát hiện – chạy ở thẻ An toàn trước), <strong>Sơ đồ mạng</strong> (sơ đồ đã vẽ ở mục 17, chưa vẽ thì tự dựng). Mở bằng trình duyệt, <strong>Ctrl+P</strong> để in hoặc lưu PDF.</li>
+<li><strong>Báo cáo HTML (in / lưu PDF)</strong> – trang có thanh tiêu đề (tiêu đề, <strong>Đơn vị</strong>, <strong>Người lập</strong>, dải quét, thời gian) và các phần chọn được: <strong>Tổng quan</strong> (số thiết bị, thay đổi, thiết bị mở giao thức cũ, phát hiện mức cao), <strong>Thay đổi so với lần trước</strong>, <strong>Danh sách thiết bị</strong> (kèm/bỏ <strong>cột MAC &amp; nhà sản xuất</strong>), <strong>Kiểm tra an toàn</strong> (điểm, xếp loại, phát hiện – chạy ở thẻ An toàn trước), <strong>Sơ đồ mạng</strong> (sơ đồ đã vẽ ở mục 17, chưa vẽ thì tự dựng). Mở bằng trình duyệt, <strong>Ctrl+P</strong> để in hoặc lưu PDF. <strong>Báo cáo sạch · PRO</strong>: bỏ tên, logo và chân trang <em>Tạo bởi tNetKit</em> – thanh tiêu đề chỉ ghi <strong>Đơn vị</strong> của bạn, chân trang ghi thời gian lập, người lập (dùng khi gửi báo cáo cho khách hàng / cấp trên dưới tên đơn vị mình). Áp dụng cho cả <em>Sơ đồ mạng (HTML)</em> và <strong>Báo cáo HTML</strong> ở thẻ Lịch sử; dòng lệnh <code>--html … --clean</code>.</li>
 <li><strong>Bảng CSV (Excel)</strong> – mở bằng Excel (đúng dấu tiếng Việt).</li>
 <li><strong>JSON</strong> – dữ liệu đầy đủ cho phần mềm khác.</li>
 <li><strong>Sơ đồ mạng (HTML)</strong> – chỉ có sơ đồ, mở bằng trình duyệt.</li>
@@ -372,6 +372,7 @@ footer{margin-top:48px;padding-top:14px;border-top:1px solid var(--line);color:v
 <tr><td>Máy nhận kiểm kê trên 10 máy trạm</td><td>Máy đã có vẫn cập nhật; máy mới bị từ chối (agent báo <em>cần kích hoạt Pro trên máy nhận</em>)</td></tr>
 <tr><td>Nhiều chi nhánh (chuyển tiếp lên máy nhận trung tâm)</td><td>Không chuyển tiếp; báo cáo vẫn lưu ở chi nhánh</td></tr>
 <tr><td>Bảng điều khiển web cho máy khác trong mạng (<code>--serve --bind</code>)</td><td>Chỉ xem trên chính máy này</td></tr>
+<tr><td>Báo cáo sạch (không ghi tên, logo tNetKit – mục 10, <code>--clean</code>)</td><td>Báo cáo vẫn xuất đầy đủ, có tên tNetKit ở đầu và chân trang</td></tr>
 </tbody></table></div>
 <p><strong>Kích hoạt:</strong> <strong>Giới thiệu › Kích hoạt Pro</strong> (hoặc Cài đặt › Chung › Bản quyền Pro):</p>
 <ul>

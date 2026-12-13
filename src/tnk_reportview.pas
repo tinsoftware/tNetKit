@@ -661,15 +661,25 @@ begin
           Cv.Pen.Color := Cv.Brush.Color;
           Cv.Rectangle(X0, Y0, MX(PW), MY(it.H));
           Cv.Brush.Style := bsClear;
-          SetF(UIFontHead, 10, True, HexToColor('#FDE047'));
-          Cv.TextOut(MX(MG), MY(5), 't');
-          xx := MX(MG) + Cv.TextWidth('t');
-          Cv.Font.Color := HexToColor('#3d9bff');
-          Cv.TextOut(xx, MY(5), AppNameRest);
+          if FDoc.Clean then
+          begin
+            // báo cáo sạch: đơn vị thay cho tên app
+            SetF(UIFontHead, 10, True, clWhite);
+            if FDoc.Org <> '' then
+              Cv.TextOut(MX(MG), MY(5), FDoc.Org);
+          end
+          else
+          begin
+            SetF(UIFontHead, 10, True, HexToColor('#FDE047'));
+            Cv.TextOut(MX(MG), MY(5), 't');
+            xx := MX(MG) + Cv.TextWidth('t');
+            Cv.Font.Color := HexToColor('#3d9bff');
+            Cv.TextOut(xx, MY(5), AppNameRest);
+          end;
           SetF(UIFontHead, 15, True, clWhite);
           Cv.TextOut(MX(MG), MY(11), FDoc.Title);
           meta := FDoc.Target + ' · ' + FormatDateTime('dd"/"mm"/"yyyy hh:nn', FDoc.When);
-          if FDoc.Org <> '' then
+          if (FDoc.Org <> '') and not FDoc.Clean then   // báo cáo sạch: đơn vị đã ở dòng đầu
             meta := FDoc.Org + ' · ' + meta;
           if FDoc.Author <> '' then
             meta := meta + ' · ' + _('Người lập') + ': ' + FDoc.Author;
@@ -799,8 +809,8 @@ begin
   end;
   // chân trang
   SetF(UIFontBody, 6.2, False, HexToColor('#94A3B8'));
-  if FHasDoc then
-    ft := AppName + ' · ' + FDoc.Title
+  if FHasDoc and FDoc.Clean then
+    ft := FDoc.Title
   else
     ft := AppName + ' · ' + FDoc.Title;
   Cv.TextOut(MX(MG), MY(PH - MG + 1), ft);

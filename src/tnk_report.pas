@@ -61,6 +61,7 @@ type
   TReportDoc = record
     Title, Org, Author, Target: string;
     When: TDateTime;
+    Clean: Boolean;              // báo cáo sạch (Pro): không ghi tên / logo / chân trang tNetKit
     Blocks: array of TRBlock;
     Footer: string;
   end;
@@ -68,6 +69,7 @@ type
   TReportOpts = record
     Title, Org, Author: string;  // tiêu đề · đơn vị · người lập
     Parts: Integer;              // RP_*
+    Clean: Boolean;              // báo cáo sạch – chỉ có tác dụng khi ProAllowed(pfCleanReport)
   end;
 
 function DefaultReportOpts: TReportOpts;
@@ -77,19 +79,20 @@ function BuildReport(const O: TReportOpts; const Target: string; When: TDateTime
 function ReportHtml(const D: TReportDoc): string;
 { dùng chung cho dòng lệnh / lịch sử (không có kiểm tra an toàn, sơ đồ tự động) }
 procedure ExportReportHtml(const FileName, Target: string; When: TDateTime; const Devs: TDeviceArray;
-  const Diff: TDiffArray);
+  const Diff: TDiffArray; Clean: Boolean = False; const Org: string = ''; const Author: string = '');
 function ReportPageCountHint(const D: TReportDoc): Integer;
 
 implementation
 
 uses
-  Math, StrUtils, tnk_brand, tnk_i18n, tnk_ports, tnk_netmap;
+  Math, StrUtils, tnk_brand, tnk_i18n, tnk_ports, tnk_netmap, tnk_pro;
 
 function DefaultReportOpts: TReportOpts;
 begin
   Result.Title := '';
   Result.Org := '';
   Result.Author := '';
+  Result.Clean := False;
   Result.Parts := RP_OVERVIEW or RP_CHANGES or RP_DEVICES or RP_MACVENDOR or RP_SECURITY or RP_MAP;
 end;
 
@@ -186,8 +189,14 @@ begin
   Result.Author := Trim(O.Author);
   Result.Target := Target;
   Result.When := When;
-  Result.Footer := _('Loại thiết bị và hệ điều hành là ước đoán từ dấu hiệu mạng.') + ' ' +
-    Format(_('Tạo bởi %s %s'), [AppName, AppVersion]) + ' · tinsoftware.net';  {noi18n}
+  // chặn ở lõi: hết dùng thử / chưa kích hoạt thì vẫn xuất báo cáo, nhưng có thương hiệu
+  Result.Clean := ProClean(O.Clean);
+  Result.Footer := _('Loại thiết bị và hệ điều hành là ước đoán từ dấu hiệu mạng.');
+  if Result.Clean then
+    Result.Footer := Result.Footer + ' ' + _('Lập lúc ') + FormatDateTime('dd"/"mm"/"yyyy hh:nn', Now) +
+      IfThen(Result.Author <> '', ' · ' + Result.Author) + IfThen(Result.Org <> '', ' · ' + Result.Org)
+  else
+    Result.Footer := Result.Footer + ' ' + Format(_('Tạo bởi %s %s'), [AppName, AppVersion]) + ' · tinsoftware.net';  {noi18n}
   alive := 0;
   risky := 0;
   for i := 0 to High(Devs) do
@@ -412,8 +421,10 @@ begin
   sb := TStringList.Create;
   try
     sb.Add('<!DOCTYPE html><html lang="' + CurLang + '"><head><meta charset="utf-8">');
+    if not D.Clean then
+      sb.Add('<meta name="generator" content="' + HE(AppName + ' ' + AppVersion + ' – tinsoftware') + '">');  {noi18n}
     sb.Add('<meta name="viewport" content="width=device-width,initial-scale=1">');
-    sb.Add('<title>' + HE(AppName + ' • ' + D.Title + ' – ' + D.Target) + '</title><style>');
+    sb.Add('<title>' + HE(IfThen(D.Clean, '', AppName + ' • ') + D.Title + ' – ' + D.Target) + '</title><style>');
     sb.Add('@page{size:A4;margin:12mm}*{-webkit-print-color-adjust:exact;print-color-adjust:exact}' +
       'body{font:13px "Exo 2",system-ui,sans-serif;color:#334155;margin:0;background:#F1F5F9}' +
       '.page{max-width:1080px;margin:0 auto;background:#fff;min-height:100vh}' +
@@ -438,12 +449,16 @@ begin
       'footer{color:#64748B;font-size:11px;padding:12px 28px;border-top:1px solid #E2E8F0}' +
       '@media print{body{background:#fff}.page{max-width:none}}</style></head><body><div class="page">');  {noi18n}
     meta := D.Target + ' · ' + FormatDateTime('dd"/"mm"/"yyyy hh:nn', D.When);
-    if D.Org <> '' then
+    if (D.Org <> '') and not D.Clean then   // báo cáo sạch: đơn vị đã ở dòng đầu
       meta := D.Org + ' · ' + meta;
     if D.Author <> '' then
       meta := meta + ' · ' + _('Người lập') + ': ' + D.Author;
-    sb.Add('<header><div class="app"><span class="t">t</span><span class="r">' + AppNameRest + '</span></div><h1>' +
-      HE(D.Title) + '</h1><small>' + HE(meta) + '</small></header><main>');
+    if D.Clean then   // báo cáo sạch: không dòng tên app, đơn vị (nếu có) đứng đầu
+      sb.Add('<header>' + IfThen(D.Org <> '', '<div class="app" style="color:#fff">' + HE(D.Org) + '</div>') + '<h1>' +
+        HE(D.Title) + '</h1><small>' + HE(meta) + '</small></header><main>')
+    else
+      sb.Add('<header><div class="app"><span class="t">t</span><span class="r">' + AppNameRest + '</span></div><h1>' +
+        HE(D.Title) + '</h1><small>' + HE(meta) + '</small></header><main>');
     for i := 0 to High(D.Blocks) do
     begin
       b := D.Blocks[i];
@@ -497,11 +512,14 @@ begin
 end;
 
 procedure ExportReportHtml(const FileName, Target: string; When: TDateTime; const Devs: TDeviceArray;
-  const Diff: TDiffArray);
+  const Diff: TDiffArray; Clean: Boolean; const Org: string; const Author: string);
 var
   o: TReportOpts;
 begin
   o := DefaultReportOpts;
+  o.Clean := Clean;
+  o.Org := Org;
+  o.Author := Author;
   o.Parts := o.Parts and not RP_SECURITY;
   WriteText(FileName, ReportHtml(BuildReport(o, Target, When, Devs, Diff, nil, '')));
 end;

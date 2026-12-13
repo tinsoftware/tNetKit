@@ -232,6 +232,9 @@ Bấm **LƯU CÀI ĐẶT** để áp dụng. Đổi ngôn ngữ / cỡ chữ: ap
   chọn được: **Tổng quan** (số thiết bị, thay đổi, thiết bị mở giao thức cũ, phát hiện mức cao), **Thay đổi so với lần trước**,
   **Danh sách thiết bị** (kèm/bỏ **cột MAC & nhà sản xuất**), **Kiểm tra an toàn** (điểm, xếp loại, phát hiện – chạy ở thẻ An toàn
   trước), **Sơ đồ mạng** (sơ đồ đã vẽ ở mục 17, chưa vẽ thì tự dựng). Mở bằng trình duyệt, **Ctrl+P** để in hoặc lưu PDF.
+  **Báo cáo sạch · PRO**: bỏ tên, logo và chân trang *Tạo bởi tNetKit* – thanh tiêu đề chỉ ghi **Đơn vị** của bạn, chân trang
+  ghi thời gian lập, người lập (dùng khi gửi báo cáo cho khách hàng / cấp trên dưới tên đơn vị mình). Áp dụng cho cả
+  *Sơ đồ mạng (HTML)* và **Báo cáo HTML** ở thẻ Lịch sử; dòng lệnh `--html … --clean`.
 - **Bảng CSV (Excel)** – mở bằng Excel (đúng dấu tiếng Việt).
 - **JSON** – dữ liệu đầy đủ cho phần mềm khác.
 - **Sơ đồ mạng (HTML)** – chỉ có sơ đồ, mở bằng trình duyệt.
@@ -566,6 +569,7 @@ trạm, giám sát kết nối tới 5 mục, bộ cài agent (MSI / GPO).
 | Máy nhận kiểm kê trên 10 máy trạm | Máy đã có vẫn cập nhật; máy mới bị từ chối (agent báo *cần kích hoạt Pro trên máy nhận*) |
 | Nhiều chi nhánh (chuyển tiếp lên máy nhận trung tâm) | Không chuyển tiếp; báo cáo vẫn lưu ở chi nhánh |
 | Bảng điều khiển web cho máy khác trong mạng (`--serve --bind`) | Chỉ xem trên chính máy này |
+| Báo cáo sạch (không ghi tên, logo tNetKit – mục 10, `--clean`) | Báo cáo vẫn xuất đầy đủ, có tên tNetKit ở đầu và chân trang |
 
 **Kích hoạt:** **Giới thiệu › Kích hoạt Pro** (hoặc Cài đặt › Chung › Bản quyền Pro):
 
