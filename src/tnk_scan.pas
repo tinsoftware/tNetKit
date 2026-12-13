@@ -48,6 +48,22 @@ type
   end;
   TDeviceArray = array of TDevice;
 
+  TRouteHop = record
+    Ip: TIPv4;               // 0 = hop không trả lời
+    Ms: Integer;
+  end;
+  TRouteHops = array of TRouteHop;
+  { đường đi tầng mạng (L3) tới Internet hoặc tới một mạng trong dải quét – dò bằng traceroute lúc quét,
+    để sơ đồ vẽ đúng router ra Internet, cổng VPN và router của từng mạng (JSON "routes" trong lịch sử quét) }
+  TScanRoute = record
+    Dest: string;            // 'internet' hoặc mạng đích như trong dải quét ("192.168.5.0/24")
+    Gw: TIPv4;               // router ngay trước mạng đích: gateway của card (mạng gắn trực tiếp) hoặc hop cuối
+    Attached: Boolean;       // mạng gắn trực tiếp vào một card của máy này (không qua router)
+    Vpn: Boolean;            // đi qua card VPN / đường hầm của máy này
+    Hops: TRouteHops;        // router trên đường đi, theo thứ tự (không gồm máy đích)
+  end;
+  TScanRoutes = array of TScanRoute;
+
   TScanOptions = record
     Targets: string;
     Threads: Integer;        // luồng làm việc (mặc định 64)
@@ -59,6 +75,7 @@ type
     Shares: Boolean;         // liệt kê thư mục chia sẻ SMB (cổng 445 mở) – chỉ đọc danh sách
     KeepDead: Boolean;       // giữ cả địa chỉ không trả lời trong kết quả
     Mdns: Boolean;           // máy chưa có tên: hỏi tên .local qua mDNS (Apple, máy in, Linux, IoT – cùng mạng)
+    Routes: Boolean;         // dò đường (traceroute) tới Internet & từng mạng ở xa – vẽ sơ đồ đúng router / VPN
   end;
 
   TScanner = class;
@@ -83,6 +100,9 @@ type
     FCancel: Boolean;
     FLock: TRTLCriticalSection;
     FSelfIps, FGateways, FDnsIps: array of TIPv4;
+    FIfaces: TNetIfaceArray;
+    FRoutes: TScanRoutes;
+    FTracing: Boolean;
     FLocalNets: array of record Net, Mask: TIPv4; end;
     FStarted, FFinishedAt: TDateTime;
     FError: string;
@@ -90,6 +110,7 @@ type
     function IsLocal(Ip: TIPv4): Boolean;
     procedure ScanOne(I: Integer);
     procedure GuessKind(D: TDevice);
+    procedure TraceRoutes;
   protected
     procedure Execute; override;
   public
@@ -106,6 +127,10 @@ type
     function Cancelled: Boolean;
     { bản sao các máy đã xong (đang bật, hoặc mọi địa chỉ nếu KeepDead) – người gọi giải phóng }
     function Snapshot: TDeviceArray;
+    { đường đi đã dò (Opt.Routes) – đọc sau khi Finished }
+    function Routes: TScanRoutes;
+    { đang dò đường (sau khi đã quét xong mọi địa chỉ) }
+    property Tracing: Boolean read FTracing;
     property Options: TScanOptions read FOpt;
     property Started: TDateTime read FStarted;
     property FinishedAt: TDateTime read FFinishedAt;
@@ -116,6 +141,14 @@ function DefaultScanOptions: TScanOptions;
 { máy chủ DNS máy này đang dùng (IPv4; bản mẫu TNK_DEMO: 192.168.1.1 + 8.8.8.8) }
 function CurrentDnsServers: TStringArray;
 function KindName(K: TDevKind): string;
+{ dò đường tới Dest bằng traceroute không cần quyền quản trị (tnk_trace.TraceHop): tối đa MaxHops hop,
+  StopPublic = dừng ở hop đầu tiên có địa chỉ công cộng (không gồm hop đó); nil nếu hệ thống không cho gửi ICMP }
+function TracePath(Dest: TIPv4; MaxHops, TimeoutMs: Integer; StopPublic: Boolean; Cancel: PBoolean;
+  out Reached: Boolean): TRouteHops;
+{ IP riêng (RFC 1918) hoặc CGNAT 100.64.0.0/10 – còn trong mạng nội bộ / nhà mạng }
+function IsInnerIp(A: TIPv4): Boolean;
+{ đường đi mẫu (TNK_DEMO): 192.168.1.1 ra Internet, mạng chi nhánh 10.20.0.0/24 qua VPN }
+function DemoRoutes: TScanRoutes;
 function KindIcon(K: TDevKind): string;
 procedure FreeDevices(var A: TDeviceArray);
 { quét cổng một máy (dùng ở thẻ Công cụ / dòng lệnh --ports) }
@@ -125,7 +158,103 @@ function ScanHostPorts(Ip: TIPv4; const Ports: TPortArray; TimeoutMs: Integer; B
 implementation
 
 uses
-  Math, StrUtils, tnk_oui, tnk_i18n, tnk_discover, tnk_dns, tnk_sys;
+  Math, StrUtils, tnk_oui, tnk_i18n, tnk_discover, tnk_dns, tnk_sys, tnk_trace;
+
+const
+  ROUTE_PROBE_MS = 800;   // chờ mỗi hop khi dò đường lúc quét
+  ROUTE_SILENT = 3;       // số hop liên tiếp không trả lời thì dừng
+
+function IsInnerIp(A: TIPv4): Boolean;
+begin
+  Result := IsPrivateIp(A) or ((A and $FFC00000) = $64400000);
+end;
+
+function TracePath(Dest: TIPv4; MaxHops, TimeoutMs: Integer; StopPublic: Boolean; Cancel: PBoolean;
+  out Reached: Boolean): TRouteHops;
+var
+  ttl, silent, ms, ms2, n, k: Integer;
+  hop, hop2: TIPv4;
+  got: Boolean;
+begin
+  Result := nil;
+  Reached := False;
+  silent := 0;
+  n := 0;
+  for ttl := 1 to MaxHops do
+  begin
+    if (Cancel <> nil) and Cancel^ then
+      Break;
+    if not TraceHop(Dest, ttl, TimeoutMs, hop, ms, got) then
+    begin
+      if ttl = 1 then
+        Exit(nil);   // hệ thống không cho gửi ICMP theo cách này
+      Break;
+    end;
+    if got or (hop = Dest) then
+    begin
+      Reached := True;
+      Break;
+    end;
+    if hop = 0 then
+    begin
+      { thử lại một lần – router hay giới hạn tốc độ trả lời ICMP }
+      if TraceHop(Dest, ttl, TimeoutMs, hop2, ms2, got) and (hop2 <> 0) then
+      begin
+        if got or (hop2 = Dest) then
+        begin
+          Reached := True;
+          Break;
+        end;
+        hop := hop2;
+        ms := ms2;
+      end;
+    end
+    else if TraceHop(Dest, ttl, TimeoutMs, hop2, ms2, got) and (hop2 = hop) and (ms2 >= 0) and (ms2 < ms) then
+      ms := ms2;   // lấy thời gian nhỏ nhất của 2 lần thử – đỡ nhiễu khi so độ trễ giữa các hop
+    if hop = 0 then
+    begin
+      Inc(silent);
+      if silent >= ROUTE_SILENT then
+        Break;
+    end
+    else
+    begin
+      silent := 0;
+      if StopPublic and not IsInnerIp(hop) then
+        Break;
+    end;
+    SetLength(Result, n + 1);
+    Result[n].Ip := hop;
+    Result[n].Ms := IfThen(hop = 0, -1, ms);
+    Inc(n);
+  end;
+  { bỏ các hop im lặng ở cuối }
+  k := n;
+  while (k > 0) and (Result[k - 1].Ip = 0) do
+    Dec(k);
+  SetLength(Result, k);
+end;
+
+function DemoRoutes: TScanRoutes;
+
+  function Hop(const Ip: string; Ms: Integer): TRouteHop;
+  begin
+    StrToIp(Ip, Result.Ip);
+    Result.Ms := Ms;
+  end;
+
+begin
+  SetLength(Result, 3);
+  Result[0].Dest := 'internet';   {noi18n}
+  Result[0].Hops := [Hop('192.168.1.1', 1)];   {noi18n}
+  StrToIp('192.168.1.1', Result[0].Gw);   {noi18n}
+  Result[1].Dest := '192.168.1.0/24';   {noi18n}
+  Result[1].Attached := True;
+  Result[1].Gw := Result[0].Gw;
+  Result[2].Dest := '10.20.0.0/24';   {noi18n}
+  Result[2].Hops := [Hop('192.168.1.1', 1), Hop('10.20.0.1', 28)];   {noi18n}
+  StrToIp('10.20.0.1', Result[2].Gw);   {noi18n}
+end;
 
 function CurrentDnsServers: TStringArray;
 begin
@@ -338,6 +467,7 @@ begin
     FError := err;
   SetLength(FDevs, Length(FTargets));
   ifs := ListIfaces;
+  FIfaces := ifs;
   SetLength(FSelfIps, Length(ifs));
   SetLength(FLocalNets, Length(ifs));
   for i := 0 to High(ifs) do
@@ -458,9 +588,107 @@ begin
     end;
   end;
   {$ENDIF}
+  if FOpt.Routes and not FCancel then
+  begin
+    FTracing := True;
+    TraceRoutes;
+    FTracing := False;
+  end;
   FFinishedAt := Now;
   FFinished := True;
   InterLockedIncrement(FVersion);
+end;
+
+procedure TScanner.TraceRoutes;
+var
+  nets: TTargetNets;
+  i, k, best, n: Integer;
+  r: TScanRoute;
+  reached: Boolean;
+  inet: TIPv4;
+  tunGws: array of TIPv4;
+
+  function IsTunGw(A: TIPv4): Boolean;
+  var
+    j: Integer;
+  begin
+    Result := False;
+    for j := 0 to High(tunGws) do
+      if tunGws[j] = A then
+        Exit(True);
+  end;
+
+  procedure Add(const R: TScanRoute);
+  begin
+    SetLength(FRoutes, n + 1);
+    FRoutes[n] := R;
+    Inc(n);
+  end;
+
+begin
+  n := 0;
+  tunGws := nil;
+  for k := 0 to High(FIfaces) do
+    if (FIfaces[k].Gateway <> 0) and IfaceIsTunnel(FIfaces[k]) then
+    begin
+      SetLength(tunGws, Length(tunGws) + 1);
+      tunGws[High(tunGws)] := FIfaces[k].Gateway;
+    end;
+  { 1. Internet: tới hop công cộng đầu tiên – các hop nội bộ trước đó là router của mình / nhà mạng }
+  StrToIp('1.1.1.1', inet);   {noi18n}
+  r := Default(TScanRoute);
+  r.Dest := 'internet';   {noi18n}
+  r.Hops := TracePath(inet, 8, ROUTE_PROBE_MS, True, @FCancel, reached);
+  if Length(r.Hops) > 0 then
+  begin
+    r.Gw := r.Hops[High(r.Hops)].Ip;
+    r.Vpn := IsTunGw(r.Hops[0].Ip);
+    Add(r);
+  end;
+  { 2. từng mạng trong dải quét }
+  nets := TargetNets(FOpt.Targets);
+  for i := 0 to High(nets) do
+  begin
+    if FCancel then
+      Break;
+    r := Default(TScanRoute);
+    r.Dest := nets[i].Name;
+    for k := 0 to High(FIfaces) do
+      if (FIfaces[k].Mask <> 0) and ((FIfaces[k].Ip and FIfaces[k].Mask) = (nets[i].Lo and FIfaces[k].Mask)) and
+        ((FIfaces[k].Ip and FIfaces[k].Mask) = (nets[i].Hi and FIfaces[k].Mask)) then
+      begin
+        r.Attached := True;
+        r.Gw := FIfaces[k].Gateway;
+        r.Vpn := IfaceIsTunnel(FIfaces[k]);
+        Break;
+      end;
+    if not r.Attached then
+    begin
+      { mạng ở xa: dò tới máy đang bật trả lời nhanh nhất trong mạng đó }
+      best := -1;
+      for k := 0 to High(FDevs) do
+        if (FDevs[k] <> nil) and FDevs[k].Alive and not FDevs[k].IsSelf and (FDevs[k].Ip >= nets[i].Lo) and
+          (FDevs[k].Ip <= nets[i].Hi) and ((best < 0) or (FDevs[k].RttMs >= 0) and
+          ((FDevs[best].RttMs < 0) or (FDevs[k].RttMs < FDevs[best].RttMs))) then
+          best := k;
+      if best < 0 then
+        Continue;
+      r.Hops := TracePath(FDevs[best].Ip, 12, ROUTE_PROBE_MS, False, @FCancel, reached);
+      if Length(r.Hops) = 0 then
+        Continue;
+      r.Gw := r.Hops[High(r.Hops)].Ip;
+      r.Vpn := IsTunGw(r.Hops[0].Ip);
+    end;
+    Add(r);
+  end;
+end;
+
+function TScanner.Routes: TScanRoutes;
+begin
+  if FFinished then
+    Result := Copy(FRoutes)
+  else
+    Result := nil;
 end;
 
 procedure TScanner.ScanOne(I: Integer);

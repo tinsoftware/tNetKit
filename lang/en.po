@@ -302,362 +302,366 @@ msgid "bỏ tra tên / đọc dòng chào dịch vụ"
 msgstr "skip name lookup / read service banners"
 
 #: src/tnk_cli.pas:92
+msgid "không dò đường (traceroute) tới Internet & mạng ở xa"
+msgstr "do not trace routes (traceroute) to the Internet & remote networks"
+
+#: src/tnk_cli.pas:93
 msgid "xuất kết quả"
 msgstr "export results"
 
-#: src/tnk_cli.pas:93
+#: src/tnk_cli.pas:94
 msgid "không lưu lịch sử & kho thiết bị"
 msgstr "do not save history & inventory"
 
-#: src/tnk_cli.pas:94
+#: src/tnk_cli.pas:95
 msgid "cho quét IP công cộng (chỉ khi đã được phép)"
 msgstr "allow public IPs (only with permission)"
 
-#: src/tnk_cli.pas:95
+#: src/tnk_cli.pas:96
 msgid "ngôn ngữ"
 msgstr "language"
 
-#: src/tnk_cli.pas:114 src/tnk_devinfo.pas:226 src/tnk_dialogs.pas:586 src/tnk_doctor.pas:105
+#: src/tnk_cli.pas:115 src/tnk_devinfo.pas:226 src/tnk_dialogs.pas:586 src/tnk_doctor.pas:105
 msgid "Địa chỉ IP"
 msgstr "IP address"
 
-#: src/tnk_cli.pas:114 src/tnk_devinfo.pas:239 src/tnk_dialogs.pas:457 src/tnk_dialogs.pas:567
+#: src/tnk_cli.pas:115 src/tnk_devinfo.pas:239 src/tnk_dialogs.pas:457 src/tnk_dialogs.pas:567
 msgid "Tên"
 msgstr "Name"
 
-#: src/tnk_cli.pas:114 src/tnk_devinfo.pas:229 src/tnk_main.pas:868 src/tnk_main.pas:888
+#: src/tnk_cli.pas:115 src/tnk_devinfo.pas:229 src/tnk_main.pas:870 src/tnk_main.pas:890
 msgid "Nhà sản xuất"
 msgstr "Vendor"
 
-#: src/tnk_cli.pas:115 src/tnk_main.pas:869 src/tnk_panels.pas:605 src/tnk_report.pas:245
+#: src/tnk_cli.pas:116 src/tnk_main.pas:871 src/tnk_panels.pas:605 src/tnk_report.pas:245
 msgid "Độ trễ"
 msgstr "Latency"
 
-#: src/tnk_cli.pas:115 src/tnk_main.pas:869 src/tnk_mcp.pas:104 src/tnk_model.pas:1225
+#: src/tnk_cli.pas:116 src/tnk_main.pas:871 src/tnk_mcp.pas:104 src/tnk_model.pas:1324
 msgid "Cổng mở"
 msgstr "Open ports"
 
-#: src/tnk_cli.pas:126
+#: src/tnk_cli.pas:127
 msgid "(máy này)"
 msgstr "(this computer)"
 
-#: src/tnk_cli.pas:140 src/tnk_main.pas:3007 src/tnk_mcp.pas:137
+#: src/tnk_cli.pas:141 src/tnk_main.pas:3012 src/tnk_mcp.pas:137
 msgid "Không tìm thấy card mạng có địa chỉ IPv4."
 msgstr "No network adapter with an IPv4 address found."
 
-#: src/tnk_cli.pas:146
+#: src/tnk_cli.pas:147
 msgid "card ảo / VPN – không quét mặc định"
 msgstr "virtual / VPN adapter – not scanned by default"
 
-#: src/tnk_cli.pas:147 src/tnk_mcp.pas:133
+#: src/tnk_cli.pas:148 src/tnk_mcp.pas:133
 msgid "dải quét"
 msgstr "scan range"
 
-#: src/tnk_cli.pas:155
+#: src/tnk_cli.pas:156
 msgid "Mạng của máy này"
 msgstr "This computer's networks"
 
-#: src/tnk_cli.pas:156
+#: src/tnk_cli.pas:157
 msgid "Mạng /24 của từng card"
 msgstr "/24 network of each adapter"
 
-#: src/tnk_cli.pas:157 src/tnk_devinfo.pas:224 src/tnk_netmap.pas:590 src/tnk_netmap.pas:632
+#: src/tnk_cli.pas:158 src/tnk_devinfo.pas:224 src/tnk_netmap.pas:728 src/tnk_netmap.pas:864
 msgid "Máy chủ DNS đang dùng"
 msgstr "DNS server in use"
 
-#: src/tnk_cli.pas:190
+#: src/tnk_cli.pas:191
 msgid "%d cảnh báo:"
 msgstr "%d alerts:"
 
-#: src/tnk_cli.pas:203
+#: src/tnk_cli.pas:204
 msgid "Kênh: telegram | email | webhook"
 msgstr "Channel: telegram | email | webhook"
 
-#: src/tnk_cli.pas:208
+#: src/tnk_cli.pas:209
 msgid "Đã gửi thử."
 msgstr "Test message sent."
 
-#: src/tnk_cli.pas:213 src/tnk_cli.pas:702 src/tnk_main.pas:4461
+#: src/tnk_cli.pas:214 src/tnk_cli.pas:705 src/tnk_main.pas:4482
 msgid "Gửi không được: "
 msgstr "Could not send: "
 
-#: src/tnk_cli.pas:228 src/tnk_mcp.pas:388 src/tnk_serve.pas:307
+#: src/tnk_cli.pas:229 src/tnk_mcp.pas:388 src/tnk_serve.pas:307
 msgid "Chưa có cảnh báo nào."
 msgstr "No alerts yet."
 
-#: src/tnk_cli.pas:244 src/tnk_cli.pas:882 src/tnk_clitools.pas:153 src/tnk_clitools.pas:303
+#: src/tnk_cli.pas:245 src/tnk_cli.pas:885 src/tnk_clitools.pas:153 src/tnk_clitools.pas:303
 msgid "Chưa có lần quét nào được lưu."
 msgstr "No saved scans yet."
 
-#: src/tnk_cli.pas:249
+#: src/tnk_cli.pas:250
 msgid "Đã lưu sơ đồ mạng: %s"
 msgstr "Network map saved: %s"
 
-#: src/tnk_cli.pas:259
+#: src/tnk_cli.pas:260
 msgid "Đã xuất %d thiết bị: %s"
 msgstr "Exported %d devices: %s"
 
-#: src/tnk_cli.pas:273 src/tnk_main.pas:3223
+#: src/tnk_cli.pas:274 src/tnk_main.pas:3228
 msgid "Đã nhập: %d thêm mới, %d cập nhật."
 msgstr "Imported: %d added, %d updated."
 
-#: src/tnk_cli.pas:292 src/tnk_cli.pas:367 src/tnk_mcp.pas:404 src/tnk_mcp.pas:431
+#: src/tnk_cli.pas:293 src/tnk_cli.pas:368 src/tnk_mcp.pas:404 src/tnk_mcp.pas:431
 msgid "Chưa có mục giám sát nào."
 msgstr "No monitors yet."
 
-#: src/tnk_cli.pas:316 src/tnk_panels.pas:682
+#: src/tnk_cli.pas:317 src/tnk_panels.pas:682
 msgid "Mục tiêu: tên máy / IP (ping), máy:cổng (TCP) hoặc http(s)://…"
 msgstr "Target: host name / IP (ping), host:port (TCP) or http(s)://…"
 
-#: src/tnk_cli.pas:335
+#: src/tnk_cli.pas:336
 msgid "Đã thêm mục giám sát %s."
 msgstr "Monitor %s added."
 
-#: src/tnk_cli.pas:341
+#: src/tnk_cli.pas:342
 msgid "Không có mục giám sát này."
 msgstr "No such monitor."
 
-#: src/tnk_cli.pas:346
+#: src/tnk_cli.pas:347
 msgid "Đã xóa."
 msgstr "Deleted."
 
-#: src/tnk_cli.pas:386 src/tnk_panels.pas:814
+#: src/tnk_cli.pas:387 src/tnk_panels.pas:814
 msgid "%s đã hoạt động lại"
 msgstr "%s is up again"
 
-#: src/tnk_cli.pas:388 src/tnk_panels.pas:816
+#: src/tnk_cli.pas:389 src/tnk_panels.pas:816
 msgid "%s mất kết nối"
 msgstr "%s is down"
 
-#: src/tnk_cli.pas:420
+#: src/tnk_cli.pas:421
 msgid "Không mở được cổng web: "
 msgstr "Could not open web port: "
 
-#: src/tnk_cli.pas:425
+#: src/tnk_cli.pas:426
 msgid "Bảng điều khiển (chỉ xem): http://127.0.0.1:%d/"
 msgstr "Dashboard (read-only): http://127.0.0.1:%d/"
 
-#: src/tnk_cli.pas:428
+#: src/tnk_cli.pas:429
 msgid "Bảng điều khiển (chỉ xem): http://%s:%d/?token=%s"
 msgstr "Dashboard (read-only): http://%s:%d/?token=%s"
 
-#: src/tnk_cli.pas:429
+#: src/tnk_cli.pas:430
 msgid "Chỉ mở cổng này trong mạng nội bộ – không đưa ra Internet."
 msgstr "Only open this port on the local network – never expose it to the Internet."
 
-#: src/tnk_cli.pas:442
+#: src/tnk_cli.pas:443
 msgid "Tổ chức:"
 msgstr "Organization:"
 
-#: src/tnk_cli.pas:442 src/tnk_license.pas:773 src/tnk_netinfo.pas:872
+#: src/tnk_cli.pas:443 src/tnk_license.pas:773 src/tnk_netinfo.pas:872
 msgid "%d máy"
 msgstr "%d computers"
 
-#: src/tnk_cli.pas:443
+#: src/tnk_cli.pas:444
 msgid "số mã"
 msgstr "key no."
 
-#: src/tnk_cli.pas:445
+#: src/tnk_cli.pas:446
 msgid "Hết hạn:"
 msgstr "Expires:"
 
-#: src/tnk_cli.pas:447
+#: src/tnk_cli.pas:448
 msgid "Cập nhật tới:"
 msgstr "Updates until:"
 
-#: src/tnk_cli.pas:448
+#: src/tnk_cli.pas:449
 msgid "Kích hoạt online, gắn máy này"
 msgstr "Activated online, bound to this computer"
 
-#: src/tnk_cli.pas:448
+#: src/tnk_cli.pas:449
 msgid "Mã offline (không gắn máy)"
 msgstr "Offline code (not bound to a computer)"
 
-#: src/tnk_cli.pas:450
+#: src/tnk_cli.pas:451
 msgid "Mã máy:"
 msgstr "Machine ID:"
 
-#: src/tnk_cli.pas:451
+#: src/tnk_cli.pas:452
 msgid "Tính năng PRO:"
 msgstr "PRO features:"
 
-#: src/tnk_cli.pas:468
+#: src/tnk_cli.pas:469
 msgid "Cách dùng: --activate <mã ngắn TNK-XXXX-XXXX-XXXX-XXXX | mã dài TNK1-… | file.lic>"
 msgstr "Usage: --activate <short key TNK-XXXX-XXXX-XXXX-XXXX | long code TNK1-… | file.lic>"
 
-#: src/tnk_cli.pas:477
+#: src/tnk_cli.pas:478
 msgid "Lỗi:"
 msgstr "Error:"
 
-#: src/tnk_cli.pas:481 src/tnk_proform.pas:244 src/tnk_proform.pas:265
+#: src/tnk_cli.pas:482 src/tnk_proform.pas:244 src/tnk_proform.pas:265
 msgid "Đã kích hoạt Pro cho %s. Cảm ơn bạn đã ủng hộ tinsoftware!"
 msgstr "Pro activated for %s. Thank you for supporting tinsoftware!"
 
-#: src/tnk_cli.pas:527
+#: src/tnk_cli.pas:528
 msgid "Bỏ --bind để xem trên chính máy này (http://127.0.0.1) – miễn phí."
 msgstr "Drop --bind to view on this computer only (http://127.0.0.1) – free."
 
-#: src/tnk_cli.pas:540
+#: src/tnk_cli.pas:541
 msgid "Chạy tiếp phần miễn phí (giám sát, nhận nhật ký, máy nhận kiểm kê) – không quét định kỳ."
 msgstr "Continuing with the free part (monitoring, log receiver, inventory collector) – no scheduled scans."
 
-#: src/tnk_cli.pas:557
+#: src/tnk_cli.pas:558
 msgid "Đang chạy nền: giám sát %d mục"
 msgstr "Running as background agent: monitoring %d targets"
 
-#: src/tnk_cli.pas:558
+#: src/tnk_cli.pas:559
 msgid ", quét %s mỗi %d phút"
 msgstr ", scanning %s every %d minutes"
 
-#: src/tnk_cli.pas:558 src/tnk_cli.pas:586 src/tnk_invcli.pas:285 src/tnk_logcli.pas:145
+#: src/tnk_cli.pas:559 src/tnk_cli.pas:587 src/tnk_invcli.pas:285 src/tnk_logcli.pas:145
 msgid "Ctrl+C để dừng."
 msgstr "Press Ctrl+C to stop."
 
-#: src/tnk_cli.pas:566 src/tnk_logcli.pas:144 src/tnk_logview.pas:543
+#: src/tnk_cli.pas:567 src/tnk_logcli.pas:144 src/tnk_logview.pas:543
 msgid "Đang nhận nhật ký thiết bị: "
 msgstr "Receiving device logs: "
 
-#: src/tnk_cli.pas:578 src/tnk_invcli.pas:284
+#: src/tnk_cli.pas:579 src/tnk_invcli.pas:284
 msgid "Máy nhận kiểm kê đang nghe: "
 msgstr "Inventory collector listening: "
 
-#: src/tnk_cli.pas:611 src/tnk_main.pas:4229 src/tnk_main.pas:4761 src/tnk_panels.pas:819
+#: src/tnk_cli.pas:612 src/tnk_main.pas:4242 src/tnk_main.pas:4786 src/tnk_panels.pas:819
 msgid "Giám sát"
 msgstr "Monitoring"
 
-#: src/tnk_cli.pas:623
+#: src/tnk_cli.pas:624
 msgid "Lần quét %s: %d thiết bị đang bật."
 msgstr "Scan %s: %d devices online."
 
-#: src/tnk_cli.pas:654 src/tnk_discover.pas:1060 src/tnk_discover.pas:1130 src/tnk_trace.pas:735
+#: src/tnk_cli.pas:655 src/tnk_discover.pas:1060 src/tnk_discover.pas:1130 src/tnk_trace.pas:735
 msgid "Đã dừng."
 msgstr "Stopped."
 
-#: src/tnk_cli.pas:683 src/tnk_cli.pas:744
+#: src/tnk_cli.pas:686 src/tnk_cli.pas:747
 msgid "Nếu đã được phép, thêm --allow-public."
 msgstr "If you have permission, add --allow-public."
 
-#: src/tnk_cli.pas:689 src/tnk_mcp.pas:283
+#: src/tnk_cli.pas:692 src/tnk_mcp.pas:283
 msgid "%d thiết bị đang bật."
 msgstr "%d devices online."
 
-#: src/tnk_cli.pas:695 src/tnk_mcp.pas:284
+#: src/tnk_cli.pas:698 src/tnk_mcp.pas:284
 msgid "%d thiết bị lần đầu thấy (đã thêm vào kho thiết bị)."
 msgstr "%d devices seen for the first time (added to the inventory)."
 
-#: src/tnk_cli.pas:700
+#: src/tnk_cli.pas:703
 msgid "Đã gửi cảnh báo."
 msgstr "Alert sent."
 
-#: src/tnk_cli.pas:733 src/tnk_cli.pas:766 src/tnk_logcli.pas:223 src/tnk_main.pas:441
+#: src/tnk_cli.pas:736 src/tnk_cli.pas:769 src/tnk_logcli.pas:223 src/tnk_main.pas:443
 msgid "Không tìm thấy máy: "
 msgstr "Host not found: "
 
-#: src/tnk_cli.pas:738 src/tnk_jobs.pas:119 src/tnk_main.pas:1669 src/tnk_main.pas:3282
+#: src/tnk_cli.pas:741 src/tnk_jobs.pas:121 src/tnk_main.pas:1673 src/tnk_main.pas:3287
 msgid "Không hiểu dải / cổng: "
 msgstr "Cannot parse range / ports: "
 
-#: src/tnk_cli.pas:743 src/tnk_clitools.pas:282 src/tnk_jobs.pas:131 src/tnk_main.pas:1676
+#: src/tnk_cli.pas:746 src/tnk_clitools.pas:282 src/tnk_jobs.pas:133 src/tnk_main.pas:1680
 msgid "%s là địa chỉ công cộng (ngoài mạng nội bộ)."
 msgstr "%s is a public address (outside the private network)."
 
-#: src/tnk_cli.pas:748 src/tnk_main.pas:485
+#: src/tnk_cli.pas:751 src/tnk_main.pas:487
 msgid "Quét %d cổng TCP trên %s…"
 msgstr "Scanning %d TCP ports on %s…"
 
-#: src/tnk_cli.pas:754 src/tnk_main.pas:491
+#: src/tnk_cli.pas:757 src/tnk_main.pas:493
 msgid "%d cổng mở · %.1f giây"
 msgstr "%d open ports · %.1f s"
 
-#: src/tnk_cli.pas:777 src/tnk_main.pas:469 src/tnk_mcp.pas:351
+#: src/tnk_cli.pas:780 src/tnk_main.pas:471 src/tnk_mcp.pas:351
 msgid "Trả lời từ %s: %d ms, TTL=%d"
 msgstr "Reply from %s: %d ms, TTL=%d"
 
-#: src/tnk_cli.pas:780 src/tnk_main.pas:474 src/tnk_mcp.pas:354
+#: src/tnk_cli.pas:783 src/tnk_main.pas:476 src/tnk_mcp.pas:354
 msgid "Hết thời gian chờ."
 msgstr "Request timed out."
 
-#: src/tnk_cli.pas:787 src/tnk_main.pas:471
+#: src/tnk_cli.pas:790 src/tnk_main.pas:473
 msgid "TCP trả lời từ %s: %d ms"
 msgstr "TCP reply from %s: %d ms"
 
-#: src/tnk_cli.pas:790
+#: src/tnk_cli.pas:793
 msgid "Không trả lời (TCP)."
 msgstr "No reply (TCP)."
 
-#: src/tnk_cli.pas:795
+#: src/tnk_cli.pas:798
 msgid "%d / %d lần có trả lời."
 msgstr "%d / %d replies."
 
-#: src/tnk_cli.pas:806 src/tnk_main.pas:3321
+#: src/tnk_cli.pas:809 src/tnk_main.pas:3326
 msgid "Không hiểu địa chỉ / mặt nạ: "
 msgstr "Cannot parse address / mask: "
 
-#: src/tnk_cli.pas:809 src/tnk_main.pas:3324 src/tnk_netinfo.pas:575 src/tnk_trace.pas:870
+#: src/tnk_cli.pas:812 src/tnk_main.pas:3329 src/tnk_netinfo.pas:575 src/tnk_trace.pas:870
 msgid "Địa chỉ"
 msgstr "Address"
 
-#: src/tnk_cli.pas:810 src/tnk_main.pas:3325 src/tnk_netinfo.pas:444
+#: src/tnk_cli.pas:813 src/tnk_main.pas:3330 src/tnk_netinfo.pas:444
 msgid "Mặt nạ mạng"
 msgstr "Netmask"
 
-#: src/tnk_cli.pas:812 src/tnk_main.pas:3327
+#: src/tnk_cli.pas:815 src/tnk_main.pas:3332
 msgid "Địa chỉ mạng"
 msgstr "Network"
 
-#: src/tnk_cli.pas:814 src/tnk_main.pas:3329
+#: src/tnk_cli.pas:817 src/tnk_main.pas:3334
 msgid "Dải máy"
 msgstr "Host range"
 
-#: src/tnk_cli.pas:815 src/tnk_main.pas:3330
+#: src/tnk_cli.pas:818 src/tnk_main.pas:3335
 msgid "Số máy"
 msgstr "Hosts"
 
-#: src/tnk_cli.pas:816 src/tnk_main.pas:3331
+#: src/tnk_cli.pas:819 src/tnk_main.pas:3336
 msgid "Lớp"
 msgstr "Class"
 
-#: src/tnk_cli.pas:816 src/tnk_main.pas:3331
+#: src/tnk_cli.pas:819 src/tnk_main.pas:3336
 msgid "dải nội bộ"
 msgstr "private range"
 
-#: src/tnk_cli.pas:828 src/tnk_main.pas:2859 src/tnk_main.pas:3350
+#: src/tnk_cli.pas:831 src/tnk_main.pas:2864 src/tnk_main.pas:3355
 msgid "Đã gửi gói Wake-on-LAN tới %s."
 msgstr "Wake-on-LAN packet sent to %s."
 
-#: src/tnk_cli.pas:834 src/tnk_main.pas:3354
+#: src/tnk_cli.pas:837 src/tnk_main.pas:3359
 msgid "MAC không hợp lệ hoặc không gửi được."
 msgstr "Invalid MAC or the packet could not be sent."
 
-#: src/tnk_cli.pas:854
+#: src/tnk_cli.pas:857
 msgid "Không thấy địa chỉ MAC nào (VD AA:BB:CC:DD:EE:FF, aa-bb-cc-dd-ee-ff, aabb.ccdd.eeff hoặc tiền tố AA:BB:CC)."
 msgstr "No MAC address found (e.g. AA:BB:CC:DD:EE:FF, aa-bb-cc-dd-ee-ff, aabb.ccdd.eeff or prefix AA:BB:CC)."
 
-#: src/tnk_cli.pas:880 src/tnk_mapview.pas:1439 src/tnk_mcp.pas:208
+#: src/tnk_cli.pas:883 src/tnk_mapview.pas:1489 src/tnk_mcp.pas:208
 msgid "%d thiết bị"
 msgstr "%d devices"
 
-#: src/tnk_cli.pas:898
+#: src/tnk_cli.pas:901
 msgid "Cần ít nhất 2 lần quét để so sánh."
 msgstr "At least 2 scans are needed to compare."
 
-#: src/tnk_cli.pas:909 src/tnk_main.pas:3424 src/tnk_mcp.pas:251
+#: src/tnk_cli.pas:912 src/tnk_main.pas:3429 src/tnk_mcp.pas:251
 msgid "Không có thay đổi."
 msgstr "No changes."
 
-#: src/tnk_cli.pas:928 src/tnk_mcp.pas:172
+#: src/tnk_cli.pas:931 src/tnk_mcp.pas:172
 msgid "%d thiết bị trong kho."
 msgstr "%d devices in the inventory."
 
-#: src/tnk_cli.pas:964 src/tnk_host.pas:224 src/tnk_mcp.pas:377
+#: src/tnk_cli.pas:967 src/tnk_host.pas:224 src/tnk_mcp.pas:377
 msgid "Không rõ"
 msgstr "Unknown"
 
-#: src/tnk_cli.pas:1013 src/tnk_main.pas:3840
+#: src/tnk_cli.pas:1016 src/tnk_main.pas:3848
 msgid "Có bản mới %s."
 msgstr "Version %s is available."
 
-#: src/tnk_cli.pas:1015
+#: src/tnk_cli.pas:1018
 msgid "Đang dùng bản mới nhất."
 msgstr "You have the latest version."
 
@@ -737,11 +741,11 @@ msgstr "Select a device in the table to see its details."
 msgid "Thông tin chung"
 msgstr "General"
 
-#: src/tnk_devinfo.pas:208 src/tnk_main.pas:2316 src/tnk_main.pas:2352 src/tnk_main.pas:3101
+#: src/tnk_devinfo.pas:208 src/tnk_main.pas:2321 src/tnk_main.pas:2357 src/tnk_main.pas:3106
 msgid "Đang bật"
 msgstr "Online"
 
-#: src/tnk_devinfo.pas:208 src/tnk_main.pas:2318
+#: src/tnk_devinfo.pas:208 src/tnk_main.pas:2323
 msgid "Không trả lời"
 msgstr "No response"
 
@@ -749,19 +753,19 @@ msgstr "No response"
 msgid "Trạng thái"
 msgstr "Status"
 
-#: src/tnk_devinfo.pas:216 src/tnk_model.pas:1225
+#: src/tnk_devinfo.pas:216 src/tnk_model.pas:1324
 msgid "Hệ điều hành (ước đoán)"
 msgstr "OS (guess)"
 
-#: src/tnk_devinfo.pas:217 src/tnk_main.pas:869 src/tnk_model.pas:1225 src/tnk_report.pas:245
+#: src/tnk_devinfo.pas:217 src/tnk_main.pas:871 src/tnk_model.pas:1324 src/tnk_report.pas:245
 msgid "Loại thiết bị"
 msgstr "Device type"
 
-#: src/tnk_devinfo.pas:220 src/tnk_main.pas:1965 src/tnk_mcp.pas:115
+#: src/tnk_devinfo.pas:220 src/tnk_main.pas:1970 src/tnk_mcp.pas:115
 msgid "máy này"
 msgstr "this computer"
 
-#: src/tnk_devinfo.pas:222 src/tnk_main.pas:1967
+#: src/tnk_devinfo.pas:222 src/tnk_main.pas:1972
 msgid "Cổng mặc định (gateway)"
 msgstr "Default gateway"
 
@@ -769,7 +773,7 @@ msgstr "Default gateway"
 msgid "Vai trò"
 msgstr "Role"
 
-#: src/tnk_devinfo.pas:227 src/tnk_main.pas:869
+#: src/tnk_devinfo.pas:227 src/tnk_main.pas:871
 msgid "Mạng"
 msgstr "Network"
 
@@ -777,7 +781,7 @@ msgstr "Network"
 msgid "Tên máy (DNS)"
 msgstr "Host name (DNS)"
 
-#: src/tnk_devinfo.pas:234 src/tnk_main.pas:868
+#: src/tnk_devinfo.pas:234 src/tnk_main.pas:870
 msgid "Nhóm NetBIOS"
 msgstr "NetBIOS group"
 
@@ -785,19 +789,19 @@ msgstr "NetBIOS group"
 msgid "Người dùng (NetBIOS)"
 msgstr "User (NetBIOS)"
 
-#: src/tnk_devinfo.pas:238 src/tnk_main.pas:946
+#: src/tnk_devinfo.pas:238 src/tnk_main.pas:948
 msgid "Kho thiết bị"
 msgstr "Inventory"
 
-#: src/tnk_devinfo.pas:240 src/tnk_dialogs.pas:465 src/tnk_main.pas:888 src/tnk_main.pas:966
+#: src/tnk_devinfo.pas:240 src/tnk_dialogs.pas:465 src/tnk_main.pas:890 src/tnk_main.pas:968
 msgid "Nhóm"
 msgstr "Group"
 
-#: src/tnk_devinfo.pas:241 src/tnk_dialogs.pas:474 src/tnk_dialogs.pas:593 src/tnk_main.pas:869
+#: src/tnk_devinfo.pas:241 src/tnk_dialogs.pas:474 src/tnk_dialogs.pas:593 src/tnk_main.pas:871
 msgid "Ghi chú"
 msgstr "Note"
 
-#: src/tnk_devinfo.pas:242 src/tnk_main.pas:822 src/tnk_main.pas:2341
+#: src/tnk_devinfo.pas:242 src/tnk_main.pas:824 src/tnk_main.pas:2346
 msgid "Yêu thích"
 msgstr "Favorites"
 
@@ -813,11 +817,11 @@ msgstr "Approved"
 msgid "Chưa – thiết bị lạ"
 msgstr "No – unknown device"
 
-#: src/tnk_devinfo.pas:245 src/tnk_main.pas:967
+#: src/tnk_devinfo.pas:245 src/tnk_main.pas:969
 msgid "Lần đầu thấy"
 msgstr "First seen"
 
-#: src/tnk_devinfo.pas:247 src/tnk_main.pas:889 src/tnk_main.pas:967 src/tnk_mcp.pas:152
+#: src/tnk_devinfo.pas:247 src/tnk_main.pas:891 src/tnk_main.pas:969 src/tnk_mcp.pas:152
 msgid "Lần cuối thấy"
 msgstr "Last seen"
 
@@ -845,7 +849,7 @@ msgstr "About "
 msgid "Kiểm tra bản mới"
 msgstr "Check for updates"
 
-#: src/tnk_dialogs.pas:251 src/tnk_main.pas:1319 src/tnk_proform.pas:91 src/tnk_proform.pas:104
+#: src/tnk_dialogs.pas:251 src/tnk_main.pas:1321 src/tnk_proform.pas:91 src/tnk_proform.pas:104
 msgid "Kích hoạt Pro"
 msgstr "Activate Pro"
 
@@ -885,7 +889,7 @@ msgstr "Data stored in: "
 msgid "  (portable – cạnh file exe)"
 msgstr "  (portable – next to the exe)"
 
-#: src/tnk_dialogs.pas:285 src/tnk_main.pas:1336
+#: src/tnk_dialogs.pas:285 src/tnk_main.pas:1339
 msgid "Phạm vi được phép quét"
 msgstr "Authorised scan scope"
 
@@ -989,7 +993,7 @@ msgstr "No release notes for this version."
 msgid "Đã tải và kiểm tra xong tNetKit %s. App sẽ khởi động lại sau %d giây để cài bản mới."
 msgstr "tNetKit %s has been downloaded and verified. The app will restart in %d seconds to install it."
 
-#: src/tnk_dialogs.pas:809 src/tnk_dialogs.pas:824 src/tnk_main.pas:1308
+#: src/tnk_dialogs.pas:809 src/tnk_dialogs.pas:824 src/tnk_main.pas:1310
 msgid "Cập nhật tNetKit"
 msgstr "tNetKit updates"
 
@@ -1277,7 +1281,7 @@ msgstr "Computer settings"
 msgid "Hồ sơ mạng · tường lửa · proxy · VPN"
 msgstr "Network profile · firewall · proxy · VPN"
 
-#: src/tnk_doctor.pas:221 src/tnk_main.pas:1973
+#: src/tnk_doctor.pas:221 src/tnk_main.pas:1978
 msgid "không trả lời"
 msgstr "no reply"
 
@@ -1785,7 +1789,7 @@ msgstr "Step"
 msgid "Kết quả"
 msgstr "Result"
 
-#: src/tnk_doctor.pas:1154 src/tnk_main.pas:830 src/tnk_main.pas:1129 src/tnk_report.pas:233
+#: src/tnk_doctor.pas:1154 src/tnk_main.pas:832 src/tnk_main.pas:1131 src/tnk_report.pas:233
 msgid "Chi tiết"
 msgstr "Details"
 
@@ -1857,7 +1861,7 @@ msgstr "Summary copied – paste it into an AI assistant (Claude, ChatGPT…) to
 msgid "so-do"
 msgstr "network-map"
 
-#: src/tnk_exportform.pas:184 src/tnk_invview.pas:835 src/tnk_logview.pas:695 src/tnk_main.pas:3199
+#: src/tnk_exportform.pas:184 src/tnk_invview.pas:835 src/tnk_logview.pas:695 src/tnk_main.pas:3204
 msgid "Đã xuất: "
 msgstr "Exported: "
 
@@ -1905,7 +1909,7 @@ msgstr "Contents"
 msgid "Tổng quan (số liệu chính)"
 msgstr "Overview (key figures)"
 
-#: src/tnk_exportform.pas:378 src/tnk_main.pas:1129 src/tnk_report.pas:211
+#: src/tnk_exportform.pas:378 src/tnk_main.pas:1131 src/tnk_report.pas:211
 msgid "Thay đổi so với lần trước"
 msgstr "Changes since previous scan"
 
@@ -1921,7 +1925,7 @@ msgstr "MAC & vendor columns"
 msgid "Kiểm tra an toàn"
 msgstr "Security check"
 
-#: src/tnk_exportform.pas:382 src/tnk_main.pas:4218 src/tnk_main.pas:4761 src/tnk_mapview.pas:1401
+#: src/tnk_exportform.pas:382 src/tnk_main.pas:4230 src/tnk_main.pas:4786 src/tnk_mapview.pas:1451
 msgid "Sơ đồ mạng"
 msgstr "Network map"
 
@@ -1985,7 +1989,7 @@ msgstr "Virtual adapter"
 msgid "Di động (4G / 5G)"
 msgstr "Cellular (4G / 5G)"
 
-#: src/tnk_host.pas:207 src/tnk_main.pas:1912 src/tnk_main.pas:2034
+#: src/tnk_host.pas:207 src/tnk_main.pas:1917 src/tnk_main.pas:2039
 msgid "Khác"
 msgstr "Other"
 
@@ -2149,7 +2153,7 @@ msgstr "See details in Device Manager; try Rescan hardware or reinstall the driv
 msgid "Mở (không mật khẩu)"
 msgstr "Open (no password)"
 
-#: src/tnk_host.pas:892 src/tnk_main.pas:1402
+#: src/tnk_host.pas:892 src/tnk_main.pas:1405
 msgid "Không mã hóa"
 msgstr "No encryption"
 
@@ -2217,7 +2221,7 @@ msgstr "reaching the Internet"
 msgid "Phần cứng"
 msgstr "Hardware"
 
-#: src/tnk_hostcli.pas:108 src/tnk_hostview.pas:1044 src/tnk_main.pas:1324
+#: src/tnk_hostcli.pas:108 src/tnk_hostview.pas:1044 src/tnk_main.pas:1326
 msgid "Tốc độ"
 msgstr "Speed"
 
@@ -2613,7 +2617,7 @@ msgstr "Select a shared folder in the list first."
 msgid "Lưu cấu hình hiện tại…"
 msgstr "Save current settings…"
 
-#: src/tnk_hostview.pas:1152 src/tnk_main.pas:1107 src/tnk_mapview.pas:505 src/tnk_panels.pas:598
+#: src/tnk_hostview.pas:1152 src/tnk_main.pas:1109 src/tnk_mapview.pas:512 src/tnk_panels.pas:598
 msgid "Xóa"
 msgstr "Delete"
 
@@ -2685,7 +2689,7 @@ msgstr "Status"
 msgid "Đang đọc thông tin mạng của máy…"
 msgstr "Reading this computer's network information…"
 
-#: src/tnk_hostview.pas:1271 src/tnk_main.pas:1701 src/tnk_main.pas:3261 src/tnk_main.pas:3297
+#: src/tnk_hostview.pas:1271 src/tnk_main.pas:1705 src/tnk_main.pas:3266 src/tnk_main.pas:3302
 msgid "Dừng"
 msgstr "Stop"
 
@@ -2713,7 +2717,7 @@ msgstr "Run DIAGNOSE NETWORK first, then export the report."
 msgid "Đã sao chép kết quả chẩn đoán."
 msgstr "Diagnosis result copied."
 
-#: src/tnk_hostview.pas:1574 src/tnk_main.pas:4271 src/tnk_netinfo.pas:458
+#: src/tnk_hostview.pas:1574 src/tnk_main.pas:4284 src/tnk_netinfo.pas:458
 msgid "Máy này"
 msgstr "This computer"
 
@@ -2749,7 +2753,7 @@ msgstr "Channel · band"
 msgid "Chuẩn"
 msgstr "Standard"
 
-#: src/tnk_hostview.pas:1922 src/tnk_main.pas:1402
+#: src/tnk_hostview.pas:1922 src/tnk_main.pas:1405
 msgid "Bảo mật"
 msgstr "Security"
 
@@ -2797,7 +2801,7 @@ msgstr "Open (UDP)"
 msgid "Trong máy"
 msgstr "On this computer"
 
-#: src/tnk_hostview.pas:2166 src/tnk_maplib.pas:416
+#: src/tnk_hostview.pas:2166 src/tnk_maplib.pas:416 src/tnk_netmap.pas:798
 msgid "Mạng nội bộ"
 msgstr "Internal network"
 
@@ -3173,7 +3177,7 @@ msgstr "PROTECTION"
 msgid "Diệt virus"
 msgstr "Antivirus"
 
-#: src/tnk_inv.pas:1668 src/tnk_inv.pas:1671 src/tnk_jobs.pas:148 src/tnk_main.pas:4014
+#: src/tnk_inv.pas:1668 src/tnk_inv.pas:1671 src/tnk_jobs.pas:150 src/tnk_main.pas:4022
 msgid "đang bật"
 msgstr "online"
 
@@ -3365,7 +3369,7 @@ msgstr "Opened tFolderAudit: "
 msgid "Miền"
 msgstr "Domain"
 
-#: src/tnk_invsrv.pas:262 src/tnk_invview.pas:668 src/tnk_main.pas:869 src/tnk_serve.pas:211
+#: src/tnk_invsrv.pas:262 src/tnk_invview.pas:668 src/tnk_main.pas:871 src/tnk_serve.pas:211
 msgid "Người dùng"
 msgstr "User"
 
@@ -3497,7 +3501,7 @@ msgstr "Agents use this token to encrypt (AES) and sign (HMAC) reports. Without 
 msgid "Hiện / ẩn"
 msgstr "Show / hide"
 
-#: src/tnk_invview.pas:384 src/tnk_main.pas:1484
+#: src/tnk_invview.pas:384 src/tnk_main.pas:1487
 msgid "Tạo mã mới"
 msgstr "New token"
 
@@ -3833,11 +3837,11 @@ msgstr "Firewall port opened for the inventory collector."
 msgid "Không mở được cổng tường lửa: "
 msgstr "Could not open firewall ports: "
 
-#: src/tnk_jobs.pas:117 src/tnk_jobs.pas:125 src/tnk_main.pas:1667
+#: src/tnk_jobs.pas:119 src/tnk_jobs.pas:127 src/tnk_main.pas:1671
 msgid "Dải quá lớn – tối đa %d địa chỉ mỗi lần quét."
 msgstr "Range too large – at most %d addresses per scan."
 
-#: src/tnk_jobs.pas:136 src/tnk_main.pas:1708
+#: src/tnk_jobs.pas:138 src/tnk_main.pas:1712
 msgid "Đang quét %d địa chỉ (%s)…"
 msgstr "Scanning %d addresses (%s)…"
 
@@ -4181,7 +4185,7 @@ msgstr "Line %d: privacy needs authentication and a privacy password of at least
 msgid "(inform v3: chưa gửi xác nhận)"
 msgstr "(v3 inform: not acknowledged)"
 
-#: src/tnk_logrecv.pas:1595 src/tnk_main.pas:4233 src/tnk_watch.pas:152
+#: src/tnk_logrecv.pas:1595 src/tnk_main.pas:4246 src/tnk_watch.pas:152
 msgid "Nhật ký thiết bị"
 msgstr "Device logs"
 
@@ -4301,7 +4305,7 @@ msgstr "Mute – no alert (still stored):"
 msgid "Cho phép thiết bị gửi tới cổng nhận (xin quyền quản trị một lần, chỉ mạng Domain / Riêng tư)."
 msgstr "Let devices reach the listening ports (asks for admin rights once, Domain / Private networks only)."
 
-#: src/tnk_logview.pas:370 src/tnk_main.pas:1393 src/tnk_main.pas:1412 src/tnk_main.pas:1424
+#: src/tnk_logview.pas:370 src/tnk_main.pas:1396 src/tnk_main.pas:1415 src/tnk_main.pas:1427
 msgid "Gửi thử"
 msgstr "Send test"
 
@@ -4353,11 +4357,11 @@ msgstr "Syslog / SNMP trap receiver: point routers, switches, firewalls, NAS, UP
 msgid "tNetKit phân loại sự kiện (cổng down, khởi động lại, đăng nhập sai, vòng lặp, nguồn / quạt, DHCP cạn…), gợi ý cách xử lý và gửi cảnh báo."
 msgstr "tNetKit classifies events (link down, restart, failed login, loop, power / fan, DHCP exhausted…), suggests fixes and sends alerts."
 
-#: src/tnk_logview.pas:463 src/tnk_main.pas:1126
+#: src/tnk_logview.pas:463 src/tnk_main.pas:1128
 msgid "Thời gian"
 msgstr "Time"
 
-#: src/tnk_logview.pas:463 src/tnk_main.pas:1126 src/tnk_netinfo.pas:858
+#: src/tnk_logview.pas:463 src/tnk_main.pas:1128 src/tnk_netinfo.pas:858
 msgid "Thiết bị"
 msgstr "Devices"
 
@@ -4421,1121 +4425,1125 @@ msgstr "Firewall ports for device logs opened."
 msgid "Nhật ký thiết bị: %s – %s"
 msgstr "Device logs: %s – %s"
 
-#: src/tnk_main.pas:446
+#: src/tnk_main.pas:448
 msgid "Ping %s [%s]"
 msgstr "Ping %s [%s]"
 
-#: src/tnk_main.pas:479 src/tnk_mcp.pas:356
+#: src/tnk_main.pas:481 src/tnk_mcp.pas:356
 msgid "Đã gửi %d · nhận %d · mất %d%%"
 msgstr "Sent %d · received %d · lost %d%%"
 
-#: src/tnk_main.pas:481
+#: src/tnk_main.pas:483
 msgid "Độ trễ thấp nhất %d ms · cao nhất %d ms · trung bình %d ms"
 msgstr "Latency min %d ms · max %d ms · avg %d ms"
 
-#: src/tnk_main.pas:643 src/tnk_main.pas:1304
+#: src/tnk_main.pas:645 src/tnk_main.pas:1306
 msgid "Cỡ chữ & giao diện"
 msgstr "Text & UI size"
 
-#: src/tnk_main.pas:647
+#: src/tnk_main.pas:649
 msgid "Hướng dẫn sử dụng tNetKit (F1 – mở đúng mục của thẻ đang xem)"
 msgstr "tNetKit user guide (F1 – opens the section for the current tab)"
 
-#: src/tnk_main.pas:651
+#: src/tnk_main.pas:653
 msgid "Giới thiệu, kiểm tra bản mới, phím tắt"
 msgstr "About, check for updates, shortcuts"
 
-#: src/tnk_main.pas:655
+#: src/tnk_main.pas:657
 msgid "Cài đặt (Ctrl+,)"
 msgstr "Settings (Ctrl+,)"
 
-#: src/tnk_main.pas:664 src/tnk_main.pas:1302
+#: src/tnk_main.pas:666 src/tnk_main.pas:1304
 msgid "Theo hệ thống"
 msgstr "System default"
 
-#: src/tnk_main.pas:675
+#: src/tnk_main.pas:677
 msgid "mặc định"
 msgstr "default"
 
-#: src/tnk_main.pas:692 src/tnk_main.pas:1126 src/tnk_main.pas:1433
+#: src/tnk_main.pas:694 src/tnk_main.pas:1128 src/tnk_main.pas:1436
 msgid "Dải quét"
 msgstr "Range"
 
-#: src/tnk_main.pas:698
+#: src/tnk_main.pas:700
 msgid "Dải mạng cần quét: 192.168.1.0/24 · 192.168.1.10-50 · 10.0.0.5 · nhiều dải cách nhau dấu phẩy"
 msgstr "Range to scan: 192.168.1.0/24 · 192.168.1.10-50 · 10.0.0.5 · several ranges separated by commas"
 
-#: src/tnk_main.pas:699
+#: src/tnk_main.pas:701
 msgid "@local = mọi mạng của máy này, tự theo mạng đang dùng (hợp cho lịch quét)"
 msgstr "@local = all networks of this computer, following the current network (good for scheduled scans)"
 
-#: src/tnk_main.pas:703
+#: src/tnk_main.pas:705
 msgid "Mạng của máy này: chọn một hoặc tất cả mạng các card đang dùng để quét cùng lúc"
 msgstr "This computer's networks: pick one or all networks of the active adapters to scan at once"
 
-#: src/tnk_main.pas:706
+#: src/tnk_main.pas:708
 msgid "Đổi từng dải về mạng /24 chứa nó (mặt nạ 255.255.255.0, 254 địa chỉ – xưa gọi là \"lớp C\"). Ô trống: /24 của từng card mạng"
 msgstr "Turn each range into the /24 network containing it (mask 255.255.255.0, 254 addresses – formerly called \"class C\"). Empty box: the /24 of each adapter"
 
-#: src/tnk_main.pas:710 src/tnk_main.pas:1401 src/tnk_panels.pas:881 src/tnk_report.pas:339
+#: src/tnk_main.pas:712 src/tnk_main.pas:1404 src/tnk_panels.pas:881 src/tnk_report.pas:339
 msgid "Cổng"
 msgstr "Ports"
 
-#: src/tnk_main.pas:715
+#: src/tnk_main.pas:717
 msgid "Không quét cổng"
 msgstr "No port scan"
 
-#: src/tnk_main.pas:716
+#: src/tnk_main.pas:718
 msgid "Cổng nhanh (16)"
 msgstr "Quick ports (16)"
 
-#: src/tnk_main.pas:717
+#: src/tnk_main.pas:719
 msgid "Cổng phổ biến (64)"
 msgstr "Common ports (64)"
 
-#: src/tnk_main.pas:718
+#: src/tnk_main.pas:720
 msgid "Tất cả 1–65535"
 msgstr "All 1–65535"
 
-#: src/tnk_main.pas:719
+#: src/tnk_main.pas:721
 msgid "Quét cổng TCP trên mỗi thiết bị tìm thấy (càng nhiều cổng càng lâu)"
 msgstr "Scan TCP ports on every device found (more ports take longer)"
 
-#: src/tnk_main.pas:721 src/tnk_main.pas:1043 src/tnk_main.pas:1323 src/tnk_main.pas:1740
+#: src/tnk_main.pas:723 src/tnk_main.pas:1045 src/tnk_main.pas:1325 src/tnk_main.pas:1745
 msgid "Quét"
 msgstr "Scan"
 
-#: src/tnk_main.pas:723
+#: src/tnk_main.pas:725
 msgid "Quét dải mạng (F5) – bấm lần nữa để dừng (Esc)"
 msgstr "Scan the range (F5) – press again to stop (Esc)"
 
-#: src/tnk_main.pas:726
+#: src/tnk_main.pas:728
 msgid "Xuất kết quả quét: báo cáo HTML (in / gửi quản lý), CSV (Excel), JSON"
 msgstr "Export results: HTML report (print / send), CSV (Excel), JSON"
 
-#: src/tnk_main.pas:730
+#: src/tnk_main.pas:732
 msgid "Card mạng của máy này"
 msgstr "This computer's network adapters"
 
-#: src/tnk_main.pas:756
+#: src/tnk_main.pas:758
 msgid "Hiện ô giới thiệu app tinsoftware"
 msgstr "Show tinsoftware app spotlight"
 
-#: src/tnk_main.pas:788
+#: src/tnk_main.pas:790
 msgid "Sẵn sàng. Chọn dải mạng rồi bấm QUÉT (F5)."
 msgstr "Ready. Pick a range and press SCAN (F5)."
 
-#: src/tnk_main.pas:818
+#: src/tnk_main.pas:820
 msgid "Quét mạng"
 msgstr "Scan"
 
-#: src/tnk_main.pas:821
+#: src/tnk_main.pas:823
 msgid "Kết quả quét"
 msgstr "Scan results"
 
-#: src/tnk_main.pas:823
+#: src/tnk_main.pas:825
 msgid "Thiết bị bạn đánh dấu Yêu thích (chuột phải › Thêm vào Yêu thích): truy cập nhanh, kiểm tra lại khi cần."
 msgstr "Devices you marked as Favorites (right-click › Add to Favorites): quick access, re-check when needed."
 
-#: src/tnk_main.pas:826 src/tnk_netinfo.pas:939 src/tnk_netview.pas:129 src/tnk_netview.pas:295
+#: src/tnk_main.pas:828 src/tnk_netinfo.pas:939 src/tnk_netview.pas:129 src/tnk_netview.pas:295
 msgid "Tổng quan mạng"
 msgstr "Network summary"
 
-#: src/tnk_main.pas:828
+#: src/tnk_main.pas:830
 msgid "Subnet, router, DHCP, DNS, NAT / CGNAT, tường lửa, VPN, IPv6, dịch vụ – tự hiện sau khi quét."
 msgstr "Subnet, router, DHCP, DNS, NAT / CGNAT, firewall, VPN, IPv6, services – shown automatically after a scan."
 
-#: src/tnk_main.pas:832
+#: src/tnk_main.pas:834
 msgid "Khung chi tiết thiết bị đang chọn: trạng thái, hệ điều hành, NetBIOS, kho thiết bị, dịch vụ & thư mục chia sẻ"
 msgstr "Details pane for the selected device: status, operating system, NetBIOS, inventory, services & shared folders"
 
-#: src/tnk_main.pas:837
+#: src/tnk_main.pas:839
 msgid "Lọc theo IP, tên, MAC, nhà sản xuất, cổng… (Ctrl+F)"
 msgstr "Filter by IP, name, MAC, vendor, port… (Ctrl+F)"
 
-#: src/tnk_main.pas:840
+#: src/tnk_main.pas:842
 msgid "Mở rộng tất cả: hiện dịch vụ & thư mục chia sẻ dưới mỗi thiết bị (Ctrl + +)"
 msgstr "Expand all: show services & shared folders under each device (Ctrl + +)"
 
-#: src/tnk_main.pas:842
+#: src/tnk_main.pas:844
 msgid "Thu gọn tất cả (Ctrl + −)"
 msgstr "Collapse all (Ctrl + −)"
 
-#: src/tnk_main.pas:882
+#: src/tnk_main.pas:884
 msgid "Kiểm tra lại"
 msgstr "Re-check"
 
-#: src/tnk_main.pas:884
+#: src/tnk_main.pas:886
 msgid "Quét lại các thiết bị Yêu thích (theo IP gần nhất) – không làm mất kết quả quét đang có"
 msgstr "Rescan the Favorite devices (by last IP) – keeps the current scan results"
 
-#: src/tnk_main.pas:888 src/tnk_main.pas:966
+#: src/tnk_main.pas:890 src/tnk_main.pas:968
 msgid "IP gần nhất"
 msgstr "Last IP"
 
-#: src/tnk_main.pas:898 src/tnk_mapview.pas:551
+#: src/tnk_main.pas:900 src/tnk_mapview.pas:558
 msgid "Mở trang quản trị (web)"
 msgstr "Open web admin page"
 
-#: src/tnk_main.pas:899
+#: src/tnk_main.pas:901
 msgid "Remote Desktop (RDP)"
 msgstr "Remote Desktop (RDP)"
 
-#: src/tnk_main.pas:900
+#: src/tnk_main.pas:902
 msgid "SSH"
 msgstr "SSH"
 
-#: src/tnk_main.pas:901
+#: src/tnk_main.pas:903
 msgid "Mở thư mục chia sẻ (SMB)"
 msgstr "Open shared folders (SMB)"
 
-#: src/tnk_main.pas:903
+#: src/tnk_main.pas:905
 msgid "Mở thư mục chia sẻ bằng tFolderAudit"
 msgstr "Open shared folder in tFolderAudit"
 
-#: src/tnk_main.pas:907
+#: src/tnk_main.pas:909
 msgid "Quét lại thiết bị này"
 msgstr "Rescan this device"
 
-#: src/tnk_main.pas:909
+#: src/tnk_main.pas:911
 msgid "Quét cổng phổ biến…"
 msgstr "Scan common ports…"
 
-#: src/tnk_main.pas:910
+#: src/tnk_main.pas:912
 msgid "Ping liên tục…"
 msgstr "Continuous ping…"
 
-#: src/tnk_main.pas:911 src/tnk_panels.pas:306
+#: src/tnk_main.pas:913 src/tnk_panels.pas:306
 msgid "Dò đường (traceroute)"
 msgstr "Trace route (traceroute)"
 
-#: src/tnk_main.pas:912
+#: src/tnk_main.pas:914
 msgid "Kiểm tra SSL/TLS"
 msgstr "Check SSL/TLS"
 
-#: src/tnk_main.pas:913
+#: src/tnk_main.pas:915
 msgid "Tra MAC & nhà sản xuất"
 msgstr "MAC & vendor lookup"
 
-#: src/tnk_main.pas:915
+#: src/tnk_main.pas:917
 msgid "Bật máy từ xa (Wake-on-LAN)"
 msgstr "Wake up (Wake-on-LAN)"
 
-#: src/tnk_main.pas:917
+#: src/tnk_main.pas:919
 msgid "Thêm vào giám sát"
 msgstr "Add to monitoring"
 
-#: src/tnk_main.pas:920 src/tnk_main.pas:2593
+#: src/tnk_main.pas:922 src/tnk_main.pas:2598
 msgid "Thêm vào Yêu thích"
 msgstr "Add to Favorites"
 
-#: src/tnk_main.pas:922
+#: src/tnk_main.pas:924
 msgid "Đặt tên & ghi chú… (F2)"
 msgstr "Name & note… (F2)"
 
-#: src/tnk_main.pas:923
+#: src/tnk_main.pas:925
 msgid "Mở rộng / thu gọn (→ ←)"
 msgstr "Expand / collapse (→ ←)"
 
-#: src/tnk_main.pas:927
+#: src/tnk_main.pas:929
 msgid "Sao chép IP"
 msgstr "Copy IP"
 
-#: src/tnk_main.pas:928
+#: src/tnk_main.pas:930
 msgid "Sao chép MAC"
 msgstr "Copy MAC"
 
-#: src/tnk_main.pas:930
+#: src/tnk_main.pas:932
 msgid "Sao chép tên"
 msgstr "Copy name"
 
-#: src/tnk_main.pas:931
+#: src/tnk_main.pas:933
 msgid "Sao chép cả dòng"
 msgstr "Copy row"
 
-#: src/tnk_main.pas:932
+#: src/tnk_main.pas:934
 msgid "Sao chép cả bảng (dán vào Excel)"
 msgstr "Copy the whole table (paste into Excel)"
 
-#: src/tnk_main.pas:949
+#: src/tnk_main.pas:951
 msgid "@trang|Thiết bị mạng"
 msgstr "Network devices"
 
-#: src/tnk_main.pas:950 src/tnk_serve.pas:201 src/tnk_serve.pas:201 src/tnk_serve.pas:322
+#: src/tnk_main.pas:952 src/tnk_serve.pas:201 src/tnk_serve.pas:201 src/tnk_serve.pas:322
 msgid "Máy trạm (agent)"
 msgstr "Endpoints (agent)"
 
-#: src/tnk_main.pas:951
+#: src/tnk_main.pas:953
 msgid "Mọi thiết bị tìm thấy khi quét: đặt tên, nhóm, ghi chú, duyệt thiết bị lạ."
 msgstr "Every device found by scans: name, group, notes, approve unknown devices."
 
-#: src/tnk_main.pas:952
+#: src/tnk_main.pas:954
 msgid "Kiểm kê máy Windows / Linux trong miền do agent gửi về: phần cứng, phần mềm, bản vá, diệt virus, quản trị viên."
 msgstr "Inventory of Windows / Linux computers sent by the agent: hardware, software, updates, antivirus, administrators."
 
-#: src/tnk_main.pas:957
+#: src/tnk_main.pas:959
 msgid "Lọc thiết bị…"
 msgstr "Filter devices…"
 
-#: src/tnk_main.pas:960
+#: src/tnk_main.pas:962
 msgid "Đặt tên & ghi chú"
 msgstr "Name & note"
 
-#: src/tnk_main.pas:961
+#: src/tnk_main.pas:963
 msgid "Xóa khỏi kho"
 msgstr "Remove"
 
-#: src/tnk_main.pas:962
+#: src/tnk_main.pas:964
 msgid "Xuất CSV"
 msgstr "Export CSV"
 
-#: src/tnk_main.pas:963
+#: src/tnk_main.pas:965
 msgid "Nhập CSV"
 msgstr "Import CSV"
 
-#: src/tnk_main.pas:1019
+#: src/tnk_main.pas:1021
 msgid "Công cụ"
 msgstr "Tools"
 
-#: src/tnk_main.pas:1023 src/tnk_main.pas:1026 src/tnk_main.pas:3239
+#: src/tnk_main.pas:1025 src/tnk_main.pas:1028 src/tnk_main.pas:3244
 msgid "Ping"
 msgstr "Ping"
 
-#: src/tnk_main.pas:1025
+#: src/tnk_main.pas:1027
 msgid "Máy hoặc địa chỉ IP, VD 192.168.1.1, google.com"
 msgstr "Host or IP, e.g. 192.168.1.1, google.com"
 
-#: src/tnk_main.pas:1033
+#: src/tnk_main.pas:1035
 msgid "Quét cổng"
 msgstr "Port scan"
 
-#: src/tnk_main.pas:1035
+#: src/tnk_main.pas:1037
 msgid "Máy cần quét cổng"
 msgstr "Host to scan"
 
-#: src/tnk_main.pas:1036
+#: src/tnk_main.pas:1038
 msgid "Cổng: common · quick · all · 22,80,443,8000-8100"
 msgstr "Ports: common · quick · all · 22,80,443,8000-8100"
 
-#: src/tnk_main.pas:1040
+#: src/tnk_main.pas:1042
 msgid "Đọc banner"
 msgstr "Read banners"
 
-#: src/tnk_main.pas:1050
+#: src/tnk_main.pas:1052
 msgid "Máy tính subnet"
 msgstr "Subnet calculator"
 
-#: src/tnk_main.pas:1052
+#: src/tnk_main.pas:1054
 msgid "VD 192.168.1.10/24 hoặc 10.0.0.1 255.255.0.0"
 msgstr "e.g. 192.168.1.10/24 or 10.0.0.1 255.255.0.0"
 
-#: src/tnk_main.pas:1054
+#: src/tnk_main.pas:1056
 msgid "Tính"
 msgstr "Calculate"
 
-#: src/tnk_main.pas:1060
+#: src/tnk_main.pas:1062
 msgid "Wake-on-LAN"
 msgstr "Wake-on-LAN"
 
-#: src/tnk_main.pas:1063
+#: src/tnk_main.pas:1065
 msgid "Broadcast (mặc định 255.255.255.255)"
 msgstr "Broadcast (default 255.255.255.255)"
 
-#: src/tnk_main.pas:1064 src/tnk_trace.pas:870
+#: src/tnk_main.pas:1066 src/tnk_trace.pas:870
 msgid "Gửi"
 msgstr "Send"
 
-#: src/tnk_main.pas:1068
+#: src/tnk_main.pas:1070
 msgid "Máy cần bật phải cắm dây mạng và bật Wake-on-LAN trong BIOS / card mạng."
 msgstr "The target must be wired and have Wake-on-LAN enabled in BIOS / the network adapter."
 
-#: src/tnk_main.pas:1069
+#: src/tnk_main.pas:1071
 msgid "Máy khác mạng (sau router): điền địa chỉ broadcast của mạng đó, VD 192.168.2.255."
 msgstr "For another subnet (behind a router), enter that network's broadcast address, e.g. 192.168.2.255."
 
-#: src/tnk_main.pas:1072
+#: src/tnk_main.pas:1074
 msgid "Tra MAC"
 msgstr "MAC lookup"
 
-#: src/tnk_main.pas:1075
+#: src/tnk_main.pas:1077
 msgid "MAC, tiền tố OUI hoặc tên hãng – VD B8:27:EB:12:34:56, b827.eb12.3456, hikvision"
 msgstr "MAC, OUI prefix or vendor name – e.g. B8:27:EB:12:34:56, b827.eb12.3456, hikvision"
 
-#: src/tnk_main.pas:1077 src/tnk_panels.pas:320 src/tnk_panels.pas:342
+#: src/tnk_main.pas:1079 src/tnk_panels.pas:320 src/tnk_panels.pas:342
 msgid "Tra"
 msgstr "Look up"
 
-#: src/tnk_main.pas:1081
+#: src/tnk_main.pas:1083
 msgid "Dán & tra"
 msgstr "Paste & look up"
 
-#: src/tnk_main.pas:1083
+#: src/tnk_main.pas:1085
 msgid "Dán cả bảng \"arp -a\", \"ip neigh\" hoặc bảng MAC của switch – tra mọi MAC trong đó."
 msgstr "Paste a whole \"arp -a\", \"ip neigh\" or switch MAC table – every MAC in it is looked up."
 
-#: src/tnk_main.pas:1089
+#: src/tnk_main.pas:1091
 msgid "Tra nhà sản xuất theo MAC bằng bảng OUI của IEEE nhúng sẵn trong app – không cần Internet, không gửi đi đâu."
 msgstr "Looks up the vendor of a MAC using the IEEE OUI table built into the app – no Internet needed, nothing is sent anywhere."
 
-#: src/tnk_main.pas:1090
+#: src/tnk_main.pas:1092
 msgid "Nhận nhiều dạng viết (AA:BB:CC:DD:EE:FF, aa-bb-…, aabb.ccdd.eeff, tiền tố AA:BB:CC), cho biết MAC ngẫu nhiên / máy ảo / multicast,"
 msgstr "Accepts many formats (AA:BB:CC:DD:EE:FF, aa-bb-…, aabb.ccdd.eeff, prefix AA:BB:CC), flags random / virtual machine / multicast MACs,"
 
-#: src/tnk_main.pas:1091
+#: src/tnk_main.pas:1093
 msgid "và MAC đó có trong lần quét hoặc Kho thiết bị không. Gõ tên hãng (VD hikvision) để tìm mọi thiết bị của hãng đó."
 msgstr "and shows whether the MAC is in the last scan or the device inventory. Type a vendor name (e.g. hikvision) to find all its devices."
 
-#: src/tnk_main.pas:1103
+#: src/tnk_main.pas:1105
 msgid "Lịch sử"
 msgstr "History"
 
-#: src/tnk_main.pas:1105
+#: src/tnk_main.pas:1107
 msgid "Mở kết quả"
 msgstr "Open result"
 
-#: src/tnk_main.pas:1106 src/tnk_panels.pas:846
+#: src/tnk_main.pas:1108 src/tnk_panels.pas:846
 msgid "Báo cáo HTML"
 msgstr "HTML report"
 
-#: src/tnk_main.pas:1108
+#: src/tnk_main.pas:1110
 msgid "Thư mục lịch sử"
 msgstr "History folder"
 
-#: src/tnk_main.pas:1289
+#: src/tnk_main.pas:1291
 msgid "Cài đặt"
 msgstr "Settings"
 
-#: src/tnk_main.pas:1291
+#: src/tnk_main.pas:1293
 msgid "Lưu cài đặt"
 msgstr "Save settings"
 
-#: src/tnk_main.pas:1300
+#: src/tnk_main.pas:1302
 msgid "Chung"
 msgstr "General"
 
-#: src/tnk_main.pas:1301
+#: src/tnk_main.pas:1303
 msgid "Giao diện"
 msgstr "Appearance"
 
-#: src/tnk_main.pas:1302
+#: src/tnk_main.pas:1304
 msgid "Ngôn ngữ"
 msgstr "Language"
 
-#: src/tnk_main.pas:1303
+#: src/tnk_main.pas:1305
 msgid "Đổi nhanh bằng nút trên thanh đầu. App tự mở lại để áp dụng."
 msgstr "Quick switch in the top bar. The app restarts to apply."
 
-#: src/tnk_main.pas:1307
+#: src/tnk_main.pas:1309
 msgid "Hiện ô giới thiệu app tinsoftware ở thanh trạng thái"
 msgstr "Show tinsoftware app suggestions in the status bar"
 
-#: src/tnk_main.pas:1309
+#: src/tnk_main.pas:1311
 msgid "Tự kiểm tra bản mới khi mở app"
 msgstr "Check for updates at startup"
 
-#: src/tnk_main.pas:1309
+#: src/tnk_main.pas:1311
 msgid "Cách lần kiểm tra trước ít nhất 6 giờ."
 msgstr "At most once every 6 hours."
 
-#: src/tnk_main.pas:1310
+#: src/tnk_main.pas:1312
 msgid "Tự tải & cài bản mới"
 msgstr "Download & install updates automatically"
 
-#: src/tnk_main.pas:1311
+#: src/tnk_main.pas:1313
 msgid "Tải ở nền; khi không quét sẽ đếm ngược 10 giây rồi tNetKit tự mở lại bản mới (bấm Để sau thì cài khi thoát app)."
 msgstr "Downloads in the background; when no scan is running, a 10-second countdown restarts tNetKit on the new version (Later installs it when you quit)."
 
-#: src/tnk_main.pas:1312
+#: src/tnk_main.pas:1314
 msgid "Đang dùng bản %s. Bản mới lấy từ trang phát hành chính thức (GitHub Releases), kiểm tra mã SHA-256 trước khi cài."
 msgstr "Current version %s. Updates come from the official release page (GitHub Releases) and are verified with SHA-256 before installing."
 
-#: src/tnk_main.pas:1313
+#: src/tnk_main.pas:1315
 msgid "Kiểm tra cập nhật"
 msgstr "Check for updates"
 
-#: src/tnk_main.pas:1314
+#: src/tnk_main.pas:1316
 msgid "Dọn dẹp bản cũ"
 msgstr "Clean up old versions"
 
-#: src/tnk_main.pas:1316
+#: src/tnk_main.pas:1318
 msgid "Proxy (khi kiểm tra bản mới)"
 msgstr "Proxy (for update checks)"
 
-#: src/tnk_main.pas:1316
+#: src/tnk_main.pas:1318
 msgid "VD http://proxy.congty.vn:3128 – để trống nếu không dùng."
 msgstr "e.g. http://proxy.company.com:3128 – leave empty if not used."
 
-#: src/tnk_main.pas:1317
+#: src/tnk_main.pas:1319
 msgid "Bản quyền Pro"
 msgstr "Pro license"
 
-#: src/tnk_main.pas:1318
+#: src/tnk_main.pas:1320
 msgid "Quét, kho thiết bị, sơ đồ, công cụ chẩn đoán luôn miễn phí. Pro: gửi cảnh báo, quét định kỳ, giám sát nhiều mục, nhiều máy trạm / chi nhánh, bảng điều khiển web trong mạng."
 msgstr "Scanning, device inventory, maps and diagnostic tools are always free. Pro: alert delivery, scheduled scans, more monitors, more endpoints / sites, web dashboard on the LAN."
 
-#: src/tnk_main.pas:1325
+#: src/tnk_main.pas:1327
 msgid "Số luồng quét"
 msgstr "Scan threads"
 
-#: src/tnk_main.pas:1325
+#: src/tnk_main.pas:1327
 msgid "Nhiều luồng quét nhanh hơn; mạng yếu / Wi-Fi nên để 32–64."
 msgstr "More threads scan faster; on weak networks / Wi-Fi use 32–64."
 
-#: src/tnk_main.pas:1326
+#: src/tnk_main.pas:1328
 msgid "Thời gian chờ (ms)"
 msgstr "Timeout (ms)"
 
-#: src/tnk_main.pas:1327
+#: src/tnk_main.pas:1329
 msgid "Chờ trả lời mỗi lần thăm dò. Mạng nội bộ 500–800 ms; qua VPN / chi nhánh xa 1500–3000 ms."
 msgstr "Wait per probe. LAN 500–800 ms; over VPN / remote branches 1500–3000 ms."
 
-#: src/tnk_main.pas:1329
+#: src/tnk_main.pas:1331
 msgid "Thông tin thu thập"
 msgstr "Information gathered"
 
-#: src/tnk_main.pas:1330
+#: src/tnk_main.pas:1332
 msgid "Tra tên DNS ngược (PTR)"
 msgstr "Reverse DNS names (PTR)"
 
-#: src/tnk_main.pas:1331
+#: src/tnk_main.pas:1333
 msgid "Hỏi tên NetBIOS & thư mục chia sẻ SMB (máy Windows, NAS Samba)"
 msgstr "Query NetBIOS names & SMB shared folders (Windows PCs, Samba NAS)"
 
-#: src/tnk_main.pas:1332
+#: src/tnk_main.pas:1334
 msgid "Đọc dòng chào dịch vụ trên cổng mở (banner – phiên bản SSH, máy chủ web…)"
 msgstr "Read service banners on open ports (SSH version, web server…)"
 
-#: src/tnk_main.pas:1333
+#: src/tnk_main.pas:1335
+msgid "Dò đường (traceroute) tới Internet & từng mạng ở xa – sơ đồ vẽ đúng router biên, cổng VPN, mạng con"
+msgstr "Trace routes (traceroute) to the Internet & each remote network – the map shows the right edge router, VPN gateway and subnets"
+
+#: src/tnk_main.pas:1336
 msgid "Lưu lịch sử quét & so sánh với lần trước"
 msgstr "Save scan history & compare with the previous scan"
 
-#: src/tnk_main.pas:1335
+#: src/tnk_main.pas:1338
 msgid "Phạm vi & nhật ký"
 msgstr "Scope & audit"
 
-#: src/tnk_main.pas:1349
+#: src/tnk_main.pas:1352
 msgid "Cho quét địa chỉ IP công cộng (ngoài mạng nội bộ)"
 msgstr "Allow public IP addresses (outside the private network)"
 
-#: src/tnk_main.pas:1350
+#: src/tnk_main.pas:1353
 msgid "Mặc định chỉ quét dải nội bộ 10.x, 172.16–31.x, 192.168.x, 100.64/10. Chỉ bật khi đã có văn bản cho phép."
 msgstr "By default only private ranges 10.x, 172.16–31.x, 192.168.x, 100.64/10 are scanned. Enable only with written permission."
 
-#: src/tnk_main.pas:1351
+#: src/tnk_main.pas:1354
 msgid "Dải công cộng được phép thêm"
 msgstr "Extra allowed public ranges"
 
-#: src/tnk_main.pas:1352
+#: src/tnk_main.pas:1355
 msgid "Khi chưa bật ô trên: các dải công cộng được phép (VD IP tĩnh của công ty 203.0.113.0/29), cách nhau dấu phẩy."
 msgstr "When the box above is off: public ranges you may scan (e.g. company static IPs 203.0.113.0/29), comma separated."
 
-#: src/tnk_main.pas:1353
+#: src/tnk_main.pas:1356
 msgid "Nhật ký kiểm toán"
 msgstr "Audit log"
 
-#: src/tnk_main.pas:1354
+#: src/tnk_main.pas:1357
 msgid "Mọi lần quét, quét cổng, Wake-on-LAN đều được ghi (thời gian, tài khoản, dải)."
 msgstr "Every scan, port scan and Wake-on-LAN is recorded (time, account, range)."
 
-#: src/tnk_main.pas:1359
+#: src/tnk_main.pas:1362
 msgid "Mở nhật ký"
 msgstr "Open log"
 
-#: src/tnk_main.pas:1365
+#: src/tnk_main.pas:1368
 msgid "Thư mục dữ liệu"
 msgstr "Data folder"
 
-#: src/tnk_main.pas:1377
+#: src/tnk_main.pas:1380
 msgid "Cảnh báo & lịch quét"
 msgstr "Alerts & scheduled scans"
 
-#: src/tnk_main.pas:1378
+#: src/tnk_main.pas:1381
 msgid "Gửi cảnh báo khi"
 msgstr "Send alerts when"
 
-#: src/tnk_main.pas:1379
+#: src/tnk_main.pas:1382
 msgid "Nhật ký cảnh báo trong app luôn miễn phí; gửi ra Telegram / email / webhook là tính năng PRO."
 msgstr "The in-app alert log is always free; sending to Telegram / email / webhook is a PRO feature."
 
-#: src/tnk_main.pas:1380
+#: src/tnk_main.pas:1383
 msgid "Bật cảnh báo"
 msgstr "Enable alerts"
 
-#: src/tnk_main.pas:1380
+#: src/tnk_main.pas:1383
 msgid "Ghi vào nhật ký cảnh báo và gửi qua các kênh bên dưới (nếu đã điền)."
 msgstr "Write to the alert log and send via the channels below (if filled in)."
 
-#: src/tnk_main.pas:1381
+#: src/tnk_main.pas:1384
 msgid "Thiết bị lạ (lần đầu thấy, chưa duyệt)"
 msgstr "Unknown device (first seen, not approved)"
 
-#: src/tnk_main.pas:1382
+#: src/tnk_main.pas:1385
 msgid "MAC router thay đổi / nghi giả mạo ARP / một MAC nhiều IP"
 msgstr "Router MAC changed / suspected ARP spoofing / one MAC with many IPs"
 
-#: src/tnk_main.pas:1383
+#: src/tnk_main.pas:1386
 msgid "Thiết bị đổi cổng mở"
 msgstr "Device's open ports changed"
 
-#: src/tnk_main.pas:1384
+#: src/tnk_main.pas:1387
 msgid "Thiết bị đã duyệt không còn thấy"
 msgstr "Approved device no longer seen"
 
-#: src/tnk_main.pas:1386
+#: src/tnk_main.pas:1389
 msgid "Mã bot (bot token)"
 msgstr "Bot token"
 
-#: src/tnk_main.pas:1386
+#: src/tnk_main.pas:1389
 msgid "Tạo bot với @BotFather, nhắn cho bot một tin rồi lấy chat id (VD qua @userinfobot)."
 msgstr "Create a bot with @BotFather, send it a message, then get the chat id (e.g. via @userinfobot)."
 
-#: src/tnk_main.pas:1399
+#: src/tnk_main.pas:1402
 msgid "Email (SMTP)"
 msgstr "Email (SMTP)"
 
-#: src/tnk_main.pas:1400
+#: src/tnk_main.pas:1403
 msgid "Máy chủ SMTP"
 msgstr "SMTP server"
 
-#: src/tnk_main.pas:1400
+#: src/tnk_main.pas:1403
 msgid "VD smtp.gmail.com (dùng mật khẩu ứng dụng) hoặc máy chủ thư nội bộ."
 msgstr "E.g. smtp.gmail.com (use an app password) or an internal mail server."
 
-#: src/tnk_main.pas:1403
+#: src/tnk_main.pas:1406
 msgid "Tài khoản"
 msgstr "Account"
 
-#: src/tnk_main.pas:1404
+#: src/tnk_main.pas:1407
 msgid "Mật khẩu"
 msgstr "Password"
 
-#: src/tnk_main.pas:1404
+#: src/tnk_main.pas:1407
 msgid "Lưu mã hóa theo tài khoản Windows (DPAPI)."
 msgstr "Stored encrypted with your Windows account (DPAPI)."
 
-#: src/tnk_main.pas:1406
+#: src/tnk_main.pas:1409
 msgid "Người gửi"
 msgstr "Sender"
 
-#: src/tnk_main.pas:1407
+#: src/tnk_main.pas:1410
 msgid "Người nhận"
 msgstr "Recipients"
 
-#: src/tnk_main.pas:1407
+#: src/tnk_main.pas:1410
 msgid "Nhiều địa chỉ cách nhau dấu phẩy."
 msgstr "Separate multiple addresses with commas."
 
-#: src/tnk_main.pas:1419
+#: src/tnk_main.pas:1422
 msgid "POST JSON {text, content, alerts} – dùng được với Slack, Discord, Microsoft Teams, Zalo OA qua máy chủ trung gian, n8n…"
 msgstr "POST JSON {text, content, alerts} – works with Slack, Discord, Microsoft Teams, Zalo OA via a relay server, n8n…"
 
-#: src/tnk_main.pas:1430 src/tnk_main.pas:4400
+#: src/tnk_main.pas:1433 src/tnk_main.pas:4421
 msgid "Quét định kỳ"
 msgstr "Scheduled scans"
 
-#: src/tnk_main.pas:1431
+#: src/tnk_main.pas:1434
 msgid "Tự quét định kỳ khi app đang mở"
 msgstr "Scan periodically while the app is open"
 
-#: src/tnk_main.pas:1432
+#: src/tnk_main.pas:1435
 msgid "Máy chủ / máy luôn bật: dùng dòng lệnh tNetKit-cli --agent (chạy nền, không cần mở cửa sổ) – xem Hướng dẫn dòng lệnh."
 msgstr "Servers / always-on machines: use the command line tNetKit-cli --agent (background agent, no window needed) – see Command-line guide."
 
-#: src/tnk_main.pas:1433
+#: src/tnk_main.pas:1436
 msgid "Trống = dải đang chọn trên thanh quét."
 msgstr "Empty = range currently selected in the scan bar."
 
-#: src/tnk_main.pas:1434
+#: src/tnk_main.pas:1437
 msgid "Mỗi (phút)"
 msgstr "Every (minutes)"
 
-#: src/tnk_main.pas:1435
+#: src/tnk_main.pas:1438
 msgid "Bấm đóng cửa sổ = thu nhỏ xuống khay (lịch quét & giám sát chạy tiếp)"
 msgstr "Closing the window minimises to the tray (scheduled scans & monitoring keep running)"
 
-#: src/tnk_main.pas:1437
+#: src/tnk_main.pas:1440
 msgid "Trợ lý AI & máy chủ"
 msgstr "AI assistant & server"
 
-#: src/tnk_main.pas:1438
+#: src/tnk_main.pas:1441
 msgid "Trợ lý AI qua MCP"
 msgstr "AI assistant via MCP"
 
-#: src/tnk_main.pas:1446
+#: src/tnk_main.pas:1449
 msgid "tNetKit có máy chủ MCP (Model Context Protocol): Claude Desktop, VS Code, Cursor… đọc kho thiết bị, lịch sử, cảnh báo và chạy công cụ ngay trong cuộc trò chuyện."
 msgstr "tNetKit includes an MCP server (Model Context Protocol): Claude Desktop, VS Code, Cursor… can read the inventory, history and alerts and run tools right in the chat."
 
-#: src/tnk_main.pas:1447
+#: src/tnk_main.pas:1450
 msgid "Dữ liệu chỉ đi tới trợ lý AI bạn dùng, không qua tinsoftware."
 msgstr "Data only goes to the AI assistant you use, never through tinsoftware."
 
-#: src/tnk_main.pas:1452
+#: src/tnk_main.pas:1455
 msgid "Cấu hình mẫu (claude_desktop_config.json)"
 msgstr "Sample config (claude_desktop_config.json)"
 
-#: src/tnk_main.pas:1464
+#: src/tnk_main.pas:1467
 msgid "Sao chép cấu hình"
 msgstr "Copy config"
 
-#: src/tnk_main.pas:1469
+#: src/tnk_main.pas:1472
 msgid "Cho trợ lý AI quét mạng (vẫn chỉ trong phạm vi được phép, ghi nhật ký)"
 msgstr "Allow the AI assistant to scan (still only within the allowed scope, audit-logged)"
 
-#: src/tnk_main.pas:1470
+#: src/tnk_main.pas:1473
 msgid "Tắt = trợ lý chỉ đọc kết quả có sẵn và dùng công cụ chẩn đoán."
 msgstr "Off = the assistant only reads existing results and uses diagnostic tools."
 
-#: src/tnk_main.pas:1471
+#: src/tnk_main.pas:1474
 msgid "Bảng điều khiển web (chỉ xem)"
 msgstr "Web dashboard (read-only)"
 
-#: src/tnk_main.pas:1472
+#: src/tnk_main.pas:1475
 msgid "Cổng web"
 msgstr "Web port"
 
-#: src/tnk_main.pas:1473
+#: src/tnk_main.pas:1476
 msgid "Chạy trên máy chủ: tNetKit-cli --agent --serve --bind 0.0.0.0 – xem kho thiết bị, cảnh báo, giám sát từ trình duyệt trong mạng nội bộ."
 msgstr "Run on a server: tNetKit-cli --agent --serve --bind 0.0.0.0 – view inventory, alerts and monitoring from a browser on the local network."
 
-#: src/tnk_main.pas:1474
+#: src/tnk_main.pas:1477
 msgid "Mã truy cập"
 msgstr "Access token"
 
-#: src/tnk_main.pas:1489 src/tnk_panels.pas:348
+#: src/tnk_main.pas:1492 src/tnk_panels.pas:348
 msgid "Nhận diện thiết bị"
 msgstr "Device identification"
 
-#: src/tnk_main.pas:1490
+#: src/tnk_main.pas:1493
 msgid "Hỏi tên mDNS (.local) cho thiết bị chưa có tên khi quét"
 msgstr "Query mDNS names (.local) for unnamed devices while scanning"
 
-#: src/tnk_main.pas:1491
+#: src/tnk_main.pas:1494
 msgid "SNMP community (chỉ đọc)"
 msgstr "SNMP community (read-only)"
 
-#: src/tnk_main.pas:1491
+#: src/tnk_main.pas:1494
 msgid "Dùng ở Công cụ › Nhận diện thiết bị. Không thử đoán community."
 msgstr "Used in Tools › Device identification. Communities are never guessed."
 
-#: src/tnk_main.pas:1670
+#: src/tnk_main.pas:1674
 msgid "Ví dụ: 192.168.1.0/24 · 192.168.1.10-50 · 10.0.0.5, 10.0.0.9"
 msgstr "Examples: 192.168.1.0/24 · 192.168.1.10-50 · 10.0.0.5, 10.0.0.9"
 
-#: src/tnk_main.pas:1678
+#: src/tnk_main.pas:1682
 msgid "Nếu đã được phép: Cài đặt › Phạm vi & nhật ký."
 msgstr "If you have permission: Settings › Scope & audit."
 
-#: src/tnk_main.pas:1682
+#: src/tnk_main.pas:1686
 msgid "Quét toàn bộ 65.535 cổng trên %d địa chỉ sẽ rất lâu. Tiếp tục?"
 msgstr "Scanning all 65,535 ports on %d addresses will take very long. Continue?"
 
-#: src/tnk_main.pas:1706
+#: src/tnk_main.pas:1710
 msgid "0 / %d"
 msgstr "0 / %d"
 
-#: src/tnk_main.pas:1717
+#: src/tnk_main.pas:1721
 msgid "Đang dừng…"
 msgstr "Stopping…"
 
-#: src/tnk_main.pas:1786 src/tnk_main.pas:4630
+#: src/tnk_main.pas:1791 src/tnk_main.pas:4655
 msgid "%d thay đổi so với lần quét trước (xem thẻ Lịch sử)"
 msgstr "%d changes since the previous scan (see History)"
 
-#: src/tnk_main.pas:1790
+#: src/tnk_main.pas:1795
 msgid "Đã dừng · %d thiết bị đang bật."
 msgstr "Stopped · %d devices online."
 
-#: src/tnk_main.pas:1792 src/tnk_main.pas:4672
+#: src/tnk_main.pas:1797 src/tnk_main.pas:4697
 msgid "Xong · %d thiết bị đang bật · %d lần đầu thấy · %s"
 msgstr "Done · %d devices online · %d new · %s"
 
-#: src/tnk_main.pas:2035 src/tnk_main.pas:2049
+#: src/tnk_main.pas:2040 src/tnk_main.pas:2054
 msgid "%d thiết bị đang bật"
 msgstr "%d devices online"
 
-#: src/tnk_main.pas:2045
+#: src/tnk_main.pas:2050
 msgid "%d / %d thiết bị"
 msgstr "%d / %d devices"
 
-#: src/tnk_main.pas:2047
+#: src/tnk_main.pas:2052
 msgid "%d thiết bị đang bật · %d mạng"
 msgstr "%d devices online · %d networks"
 
-#: src/tnk_main.pas:2314
+#: src/tnk_main.pas:2319
 msgid "chưa kiểm tra"
 msgstr "not checked"
 
-#: src/tnk_main.pas:2338
+#: src/tnk_main.pas:2343
 msgid "Chưa có thiết bị Yêu thích – chuột phải một thiết bị ở Kết quả quét › Thêm vào Yêu thích."
 msgstr "No Favorites yet – right-click a device in Scan results › Add to Favorites."
 
-#: src/tnk_main.pas:2340
+#: src/tnk_main.pas:2345
 msgid "%d thiết bị Yêu thích"
 msgstr "%d Favorite devices"
 
-#: src/tnk_main.pas:2380
+#: src/tnk_main.pas:2385
 msgid "Đã thêm %s vào Yêu thích."
 msgstr "Added %s to Favorites."
 
-#: src/tnk_main.pas:2382
+#: src/tnk_main.pas:2387
 msgid "Đã bỏ %s khỏi Yêu thích."
 msgstr "Removed %s from Favorites."
 
-#: src/tnk_main.pas:2408
+#: src/tnk_main.pas:2413
 msgid "Đang quét lại %s…"
 msgstr "Rescanning %s…"
 
-#: src/tnk_main.pas:2469
+#: src/tnk_main.pas:2474
 msgid "Quét lại xong: %d / %d địa chỉ đang bật."
 msgstr "Rescan done: %d / %d addresses online."
 
-#: src/tnk_main.pas:2491
+#: src/tnk_main.pas:2496
 msgid "Đang quét – thử lại khi quét xong."
 msgstr "A scan is running – try again when it finishes."
 
-#: src/tnk_main.pas:2548
+#: src/tnk_main.pas:2553
 msgid "Đã sao chép %d dòng – dán vào Excel / Google Sheets."
 msgstr "Copied %d rows – paste into Excel / Google Sheets."
 
-#: src/tnk_main.pas:2591
+#: src/tnk_main.pas:2596
 msgid "Bỏ khỏi Yêu thích"
 msgstr "Remove from Favorites"
 
-#: src/tnk_main.pas:2611
+#: src/tnk_main.pas:2616
 msgid "Không mở được %s: %s"
 msgstr "Cannot open %s: %s"
 
-#: src/tnk_main.pas:2659
+#: src/tnk_main.pas:2664
 msgid "Chưa có trình Remote Desktop (cài xfreerdp hoặc Remmina)."
 msgstr "No Remote Desktop client found (install xfreerdp or Remmina)."
 
-#: src/tnk_main.pas:2783
+#: src/tnk_main.pas:2788
 msgid "%d địa chỉ"
 msgstr "%d addresses"
 
-#: src/tnk_main.pas:2793
+#: src/tnk_main.pas:2798
 msgid "Chưa thấy trong lần quét hay Kho thiết bị."
 msgstr "Not seen in the last scan or the device inventory."
 
-#: src/tnk_main.pas:2800
+#: src/tnk_main.pas:2805
 msgid "Thiết bị của hãng \"%s\":"
 msgstr "Devices from vendor \"%s\":"
 
-#: src/tnk_main.pas:2804
+#: src/tnk_main.pas:2809
 msgid "Đang bật: "
 msgstr "Online: "
 
-#: src/tnk_main.pas:2818
+#: src/tnk_main.pas:2823
 msgid "Trong kho: "
 msgstr "In inventory: "
 
-#: src/tnk_main.pas:2826
+#: src/tnk_main.pas:2831
 msgid "Không có thiết bị nào. Nhập MAC (VD AA:BB:CC:DD:EE:FF) hoặc một phần tên hãng."
 msgstr "No devices. Enter a MAC (e.g. AA:BB:CC:DD:EE:FF) or part of a vendor name."
 
-#: src/tnk_main.pas:2885
+#: src/tnk_main.pas:2890
 msgid "Không có MAC (khác mạng LAN) – nhận theo địa chỉ IP"
 msgstr "No MAC (different LAN) – identified by IP address"
 
-#: src/tnk_main.pas:2961
+#: src/tnk_main.pas:2966
 msgid "Chưa có kết quả quét để xuất."
 msgstr "No scan results to export yet."
 
-#: src/tnk_main.pas:3009
+#: src/tnk_main.pas:3014
 msgid "Tất cả mạng của máy này (%d): %s"
 msgstr "All networks of this computer (%d): %s"
 
-#: src/tnk_main.pas:3012
+#: src/tnk_main.pas:3017
 msgid "Thêm cả card ảo / VPN (%d): %s"
 msgstr "Include virtual / VPN adapters (%d): %s"
 
-#: src/tnk_main.pas:3013
+#: src/tnk_main.pas:3018
 msgid "@local – tự theo mạng đang dùng (lịch quét, đổi Wi-Fi / DHCP)"
 msgstr "@local – follows the current network (scheduled scans, Wi-Fi / DHCP changes)"
 
-#: src/tnk_main.pas:3026
+#: src/tnk_main.pas:3031
 msgid "card ảo / VPN"
 msgstr "virtual / VPN adapter"
 
-#: src/tnk_main.pas:3041 src/tnk_main.pas:3047
+#: src/tnk_main.pas:3046 src/tnk_main.pas:3052
 msgid "Dải quét: %s – bấm QUÉT để bắt đầu"
 msgstr "Scan range: %s – press SCAN to start"
 
-#: src/tnk_main.pas:3103
+#: src/tnk_main.pas:3108
 msgid "Chưa duyệt"
 msgstr "Not approved"
 
-#: src/tnk_main.pas:3111
+#: src/tnk_main.pas:3116
 msgid "%d thiết bị trong kho"
 msgstr "%d devices in inventory"
 
-#: src/tnk_main.pas:3112
+#: src/tnk_main.pas:3117
 msgid "%d đang bật"
 msgstr "%d online"
 
-#: src/tnk_main.pas:3177
+#: src/tnk_main.pas:3182
 msgid "Xóa \"%s\" khỏi kho thiết bị? Tên và ghi chú đã đặt sẽ mất."
 msgstr "Remove \"%s\" from the inventory? Its name and note will be lost."
 
-#: src/tnk_main.pas:3194
+#: src/tnk_main.pas:3199
 msgid "kho-thiet-bi"
 msgstr "inventory"
 
-#: src/tnk_main.pas:3333
+#: src/tnk_main.pas:3338
 msgid "Dùng làm dải quét:"
 msgstr "Use as scan range:"
 
-#: src/tnk_main.pas:3344
+#: src/tnk_main.pas:3349
 msgid "Địa chỉ broadcast không hợp lệ."
 msgstr "Invalid broadcast address."
 
-#: src/tnk_main.pas:3380
+#: src/tnk_main.pas:3385
 msgid "%d lần quét đã lưu"
 msgstr "%d saved scans"
 
-#: src/tnk_main.pas:3409
+#: src/tnk_main.pas:3414
 msgid "Lần quét đầu tiên của dải này"
 msgstr "First scan of this range"
 
-#: src/tnk_main.pas:3452
+#: src/tnk_main.pas:3458
 msgid "Kết quả quét lúc %s (%s)"
 msgstr "Scan result of %s (%s)"
 
-#: src/tnk_main.pas:3495
+#: src/tnk_main.pas:3501
 msgid "Xóa lần quét này khỏi lịch sử?"
 msgstr "Delete this scan from history?"
 
-#: src/tnk_main.pas:3545
+#: src/tnk_main.pas:3552
 msgid "Tùy chọn: "
 msgstr "Custom: "
 
-#: src/tnk_main.pas:3594
+#: src/tnk_main.pas:3601
 msgid "Xác nhận bạn đã được phép quét các địa chỉ công cộng?"
 msgstr "Do you confirm you are authorised to scan public addresses?"
 
-#: src/tnk_main.pas:3662
+#: src/tnk_main.pas:3670
 msgid "Đã lưu cài đặt."
 msgstr "Settings saved."
 
-#: src/tnk_main.pas:3672
+#: src/tnk_main.pas:3680
 msgid "Chưa có mục nào trong nhật ký."
 msgstr "The log is empty."
 
-#: src/tnk_main.pas:3745
+#: src/tnk_main.pas:3753
 msgid "Đã lưu. Mở lại tNetKit ngay để áp dụng?"
 msgstr "Saved. Restart tNetKit now to apply?"
 
-#: src/tnk_main.pas:3747
+#: src/tnk_main.pas:3755
 msgid "Lần quét đang chạy sẽ dừng."
 msgstr "The running scan will stop."
 
-#: src/tnk_main.pas:3779
+#: src/tnk_main.pas:3787
 msgid "Đang kiểm tra bản mới…"
 msgstr "Checking for updates…"
 
-#: src/tnk_main.pas:3801 src/tnk_main.pas:3882
+#: src/tnk_main.pas:3809 src/tnk_main.pas:3890
 msgid "Đang tải bản mới… %d%%"
 msgstr "Downloading update… %d%%"
 
-#: src/tnk_main.pas:3816 src/tnk_main.pas:3858
+#: src/tnk_main.pas:3824 src/tnk_main.pas:3866
 msgid "Có bản mới %s"
 msgstr "Update %s available"
 
-#: src/tnk_main.pas:3817 src/tnk_main.pas:3818
+#: src/tnk_main.pas:3825 src/tnk_main.pas:3826
 msgid "Không tải được bản mới: "
 msgstr "Could not download the update: "
 
-#: src/tnk_main.pas:3819
+#: src/tnk_main.pas:3827
 msgid "Mở trang tải về để tải tay?"
 msgstr "Open the download page to download it manually?"
 
-#: src/tnk_main.pas:3825
+#: src/tnk_main.pas:3833
 msgid "Cài bản %s"
 msgstr "Install %s"
 
-#: src/tnk_main.pas:3826
+#: src/tnk_main.pas:3834
 msgid "Đã tải bản mới %s – sẽ khởi động lại để cài khi không quét."
 msgstr "Update %s downloaded – tNetKit will restart to install it when no scan is running."
 
-#: src/tnk_main.pas:3838 src/tnk_main.pas:3846
+#: src/tnk_main.pas:3846 src/tnk_main.pas:3854
 msgid "Không kiểm tra được bản mới: "
 msgstr "Could not check for updates: "
 
-#: src/tnk_main.pas:3842 src/tnk_main.pas:3852
+#: src/tnk_main.pas:3850 src/tnk_main.pas:3860
 msgid "Bạn đang dùng bản mới nhất (%s)."
 msgstr "You are on the latest version (%s)."
 
-#: src/tnk_main.pas:3866
+#: src/tnk_main.pas:3874
 msgid "Có bản mới tNetKit %s – bấm nút trên thanh đầu để cập nhật."
 msgstr "tNetKit %s is available – click the button in the top bar to update."
 
-#: src/tnk_main.pas:3893
+#: src/tnk_main.pas:3901
 msgid "Bản %s sẽ được cài khi bạn thoát tNetKit."
 msgstr "Version %s will be installed when you quit tNetKit."
 
-#: src/tnk_main.pas:3956
+#: src/tnk_main.pas:3964
 msgid "Không có bản cũ / file tạm của lần cập nhật trước."
 msgstr "No old versions or temporary files from previous updates."
 
-#: src/tnk_main.pas:3958
+#: src/tnk_main.pas:3966
 msgid "Bản cũ & file tạm của lần cập nhật trước: %d mục · %s (tự dọn khi mở app)."
 msgstr "Old versions & temporary files from previous updates: %d items · %s (cleaned up automatically on start)."
 
-#: src/tnk_main.pas:3972
+#: src/tnk_main.pas:3980
 msgid "Đã dọn %s."
 msgstr "Freed %s."
 
-#: src/tnk_main.pas:4063
+#: src/tnk_main.pas:4022
+msgid "Đang dò đường tới Internet & các mạng…"
+msgstr "Tracing routes to the Internet & networks…"
+
+#: src/tnk_main.pas:4075
 msgid "Gửi cảnh báo không được: "
 msgstr "Could not send alert: "
 
-#: src/tnk_main.pas:4146
+#: src/tnk_main.pas:4158
 msgid "tNetKit vẫn chạy dưới khay (lịch quét, giám sát). Chuột phải biểu tượng › Thoát để đóng hẳn."
 msgstr "tNetKit is still running in the tray (scheduled scans, monitoring). Right-click the icon › Exit to quit completely."
 
-#: src/tnk_main.pas:4202
+#: src/tnk_main.pas:4214
 msgid "Không cài được bản mới: "
 msgstr "Could not install the update: "
 
-#: src/tnk_main.pas:4203
+#: src/tnk_main.pas:4215
 msgid "tNetKit sẽ mở lại bản đang dùng. Bạn có thể tải bản mới từ trang phát hành."
 msgstr "tNetKit will reopen the current version. You can download the new version from the release page."
 
-#: src/tnk_main.pas:4232
+#: src/tnk_main.pas:4245
 msgid "Giám sát kết nối"
 msgstr "Connection monitoring"
 
-#: src/tnk_main.pas:4234
+#: src/tnk_main.pas:4247
 msgid "Ping / cổng TCP / trang web theo chu kỳ, báo khi mất kết nối."
 msgstr "Periodic ping / TCP port / website checks, alert on loss of connectivity."
 
-#: src/tnk_main.pas:4235
+#: src/tnk_main.pas:4248
 msgid "Nhận syslog & SNMP trap từ router, switch, tường lửa, NAS, UPS… – phân loại, gợi ý xử lý, cảnh báo."
 msgstr "Receive syslog & SNMP traps from routers, switches, firewalls, NAS, UPS… – classify, suggest fixes, alert."
 
-#: src/tnk_main.pas:4280 src/tnk_watch.pas:150
+#: src/tnk_main.pas:4293 src/tnk_watch.pas:150
 msgid "An toàn"
 msgstr "Security"
 
-#: src/tnk_main.pas:4329
+#: src/tnk_main.pas:4350
 msgid "… và %d cảnh báo khác"
 msgstr "… and %d more alerts"
 
-#: src/tnk_main.pas:4330
+#: src/tnk_main.pas:4351
 msgid "%d cảnh báo: %s"
 msgstr "%d alerts: %s"
 
-#: src/tnk_main.pas:4361
+#: src/tnk_main.pas:4382
 msgid "Mở tNetKit"
 msgstr "Open tNetKit"
 
-#: src/tnk_main.pas:4362
+#: src/tnk_main.pas:4383
 msgid "Thoát"
 msgstr "Exit"
 
-#: src/tnk_main.pas:4395
+#: src/tnk_main.pas:4416
 msgid "Quét định kỳ %s lúc %s: %d thiết bị đang bật, %d cảnh báo."
 msgstr "Scheduled scan %s at %s: %d devices online, %d alerts."
 
-#: src/tnk_main.pas:4407
+#: src/tnk_main.pas:4428
 msgid "Quét định kỳ: "
 msgstr "Scheduled scan: "
 
-#: src/tnk_main.pas:4459
+#: src/tnk_main.pas:4480
 msgid "Đã gửi thử – kiểm tra tin nhắn / hộp thư."
 msgstr "Test sent – check your messages / inbox."
 
-#: src/tnk_main.pas:4470
+#: src/tnk_main.pas:4491
 msgid "Đã sao chép cấu hình MCP."
 msgstr "MCP config copied."
 
-#: src/tnk_main.pas:4599 src/tnk_main.pas:4637
+#: src/tnk_main.pas:4624 src/tnk_main.pas:4662
 msgid "Router tầng 1"
 msgstr "1st floor router"
 
-#: src/tnk_main.pas:4599 src/tnk_main.pas:4600
+#: src/tnk_main.pas:4624 src/tnk_main.pas:4625
 msgid "Hạ tầng"
 msgstr "Infrastructure"
 
-#: src/tnk_main.pas:4600 src/tnk_main.pas:4639 src/tnk_maplib.pas:379
+#: src/tnk_main.pas:4625 src/tnk_main.pas:4664 src/tnk_maplib.pas:379
 msgid "NAS lưu trữ"
 msgstr "Storage NAS"
 
-#: src/tnk_main.pas:4600
+#: src/tnk_main.pas:4625
 msgid "Sao lưu hằng đêm 23:00"
 msgstr "Nightly backup 23:00"
 
-#: src/tnk_main.pas:4601
+#: src/tnk_main.pas:4626
 msgid "Máy in phòng kế toán"
 msgstr "Accounting printer"
 
-#: src/tnk_main.pas:4601
+#: src/tnk_main.pas:4626
 msgid "Văn phòng"
 msgstr "Office"
 
-#: src/tnk_main.pas:4602 src/tnk_main.pas:4640
+#: src/tnk_main.pas:4627 src/tnk_main.pas:4665
 msgid "Camera cổng chính"
 msgstr "Main gate camera"
 
-#: src/tnk_main.pas:4602
+#: src/tnk_main.pas:4627
 msgid "Camera"
 msgstr "Camera"
 
-#: src/tnk_main.pas:4651 src/tnk_monitor.pas:312 src/tnk_monitor.pas:370
+#: src/tnk_main.pas:4676 src/tnk_monitor.pas:312 src/tnk_monitor.pas:370
 msgid "Cổng không mở"
 msgstr "Port not open"
 
-#: src/tnk_main.pas:4662
+#: src/tnk_main.pas:4687
 msgid "Telnet đang mở"
 msgstr "Telnet is open"
 
-#: src/tnk_main.pas:4662
+#: src/tnk_main.pas:4687
 msgid "Tắt Telnet, dùng SSH."
 msgstr "Disable Telnet, use SSH."
 
-#: src/tnk_main.pas:4663
+#: src/tnk_main.pas:4688
 msgid "FTP không mã hóa"
 msgstr "Unencrypted FTP"
 
-#: src/tnk_main.pas:4663
+#: src/tnk_main.pas:4688
 msgid "Dùng SFTP / FTPS."
 msgstr "Use SFTP / FTPS."
 
-#: src/tnk_main.pas:4664
+#: src/tnk_main.pas:4689
 msgid "Chứng chỉ tự ký"
 msgstr "Self-signed certificate"
 
-#: src/tnk_main.pas:4664
+#: src/tnk_main.pas:4689
 msgid "Cài chứng chỉ do CA nội bộ cấp."
 msgstr "Install a certificate issued by an internal CA."
 
-#: src/tnk_main.pas:4665
+#: src/tnk_main.pas:4690
 msgid "Phiên bản SSH cũ"
 msgstr "Old SSH version"
 
-#: src/tnk_main.pas:4665
+#: src/tnk_main.pas:4690
 msgid "Cập nhật OpenSSH."
 msgstr "Update OpenSSH."
 
-#: src/tnk_main.pas:4666
+#: src/tnk_main.pas:4691
 msgid "UPnP bật trên router"
 msgstr "UPnP enabled on router"
 
-#: src/tnk_main.pas:4666 src/tnk_secaudit.pas:728
+#: src/tnk_main.pas:4691 src/tnk_secaudit.pas:728
 msgid "Tắt UPnP nếu không cần."
 msgstr "Disable UPnP if not needed."
 
-#: src/tnk_main.pas:4803 src/tnk_maplib.pas:432
+#: src/tnk_main.pas:4826 src/tnk_maplib.pas:432
 msgid "Switch tầng 1"
 msgstr "1st floor switch"
 
-#: src/tnk_main.pas:4804 src/tnk_maplib.pas:374
+#: src/tnk_main.pas:4827 src/tnk_maplib.pas:374
 msgid "Wi-Fi văn phòng"
 msgstr "Office Wi-Fi"
-
-#: src/tnk_main.pas:4820
-msgid "Chi nhánh (VPN)"
-msgstr "Branch office (VPN)"
 
 #: src/tnk_maplib.pas:257
 msgid "Gia đình / phòng nhỏ"
@@ -5645,7 +5653,7 @@ msgstr "Installed by the ISP – both router and Wi-Fi"
 msgid "Máy tính bàn"
 msgstr "Desktop PC"
 
-#: src/tnk_maplib.pas:358 src/tnk_maplib.pas:377 src/tnk_maplib.pas:547 src/tnk_netmap.pas:142
+#: src/tnk_maplib.pas:358 src/tnk_maplib.pas:377 src/tnk_maplib.pas:547 src/tnk_netmap.pas:150
 msgid "Máy in"
 msgstr "Printer"
 
@@ -5685,7 +5693,7 @@ msgstr "Shared folders, backups"
 msgid "Switch văn phòng"
 msgstr "Office switch"
 
-#: src/tnk_maplib.pas:394 src/tnk_maplib.pas:468 src/tnk_maplib.pas:524 src/tnk_netmap.pas:204
+#: src/tnk_maplib.pas:394 src/tnk_maplib.pas:468 src/tnk_maplib.pas:524 src/tnk_netmap.pas:215
 msgid "Wi-Fi"
 msgstr "Wi-Fi"
 
@@ -5817,7 +5825,7 @@ msgstr "Load-balancing router"
 msgid "Tự chuyển sang đường còn lại khi một đường mất"
 msgstr "Fails over to the other link when one goes down"
 
-#: src/tnk_maplib.pas:471 src/tnk_netmap.pas:140 src/tnk_scan.pas:154
+#: src/tnk_maplib.pas:471 src/tnk_netmap.pas:148 src/tnk_scan.pas:283
 msgid "Máy chủ"
 msgstr "Server"
 
@@ -6041,219 +6049,239 @@ msgstr "Area B PCs"
 msgid "Camera khu B"
 msgstr "Area B camera"
 
-#: src/tnk_mapview.pas:452
+#: src/tnk_mapview.pas:457
 msgid "Sơ đồ đã lưu"
 msgstr "Saved diagrams"
 
-#: src/tnk_mapview.pas:463
+#: src/tnk_mapview.pas:468
 msgid "Mới"
 msgstr "New"
 
-#: src/tnk_mapview.pas:467
+#: src/tnk_mapview.pas:472
 msgid "Sơ đồ mới: trống, từ lần quét hoặc từ mẫu"
 msgstr "New diagram: blank, from the scan or from a template"
 
-#: src/tnk_mapview.pas:481
+#: src/tnk_mapview.pas:486
 msgid "Đổi tên…"
 msgstr "Rename…"
 
-#: src/tnk_mapview.pas:481
+#: src/tnk_mapview.pas:486
 msgid "Nhân bản"
 msgstr "Duplicate"
 
-#: src/tnk_mapview.pas:481
+#: src/tnk_mapview.pas:486
 msgid "Mở thư mục sơ đồ"
 msgstr "Open diagrams folder"
 
-#: src/tnk_mapview.pas:481
+#: src/tnk_mapview.pas:486
 msgid "Xóa sơ đồ"
 msgstr "Delete diagram"
 
-#: src/tnk_mapview.pas:502
+#: src/tnk_mapview.pas:507
 msgid "Cập nhật từ lần quét"
 msgstr "Update from last scan"
 
-#: src/tnk_mapview.pas:503
+#: src/tnk_mapview.pas:508
+msgid "Vẽ lại theo cấu trúc mạng (Internet → router → VPN → mạng con → thiết bị)"
+msgstr "Redraw by network structure (Internet → router → VPN → subnet → device)"
+
+#: src/tnk_mapview.pas:510
 msgid "Thêm thiết bị"
 msgstr "Add device"
 
-#: src/tnk_mapview.pas:504
+#: src/tnk_mapview.pas:511
 msgid "Nối dây"
 msgstr "Connect"
 
-#: src/tnk_mapview.pas:506
+#: src/tnk_mapview.pas:513
 msgid "Tự sắp xếp"
 msgstr "Auto layout"
 
-#: src/tnk_mapview.pas:507
+#: src/tnk_mapview.pas:514
 msgid "Thu nhỏ"
 msgstr "Zoom out"
 
-#: src/tnk_mapview.pas:508
+#: src/tnk_mapview.pas:515
 msgid "Phóng to"
 msgstr "Zoom in"
 
-#: src/tnk_mapview.pas:509 src/tnk_mapview.pas:566 src/tnk_reportview.pas:157
+#: src/tnk_mapview.pas:516 src/tnk_mapview.pas:573 src/tnk_reportview.pas:157
 msgid "Vừa khung"
 msgstr "Fit to window"
 
-#: src/tnk_mapview.pas:510
+#: src/tnk_mapview.pas:517
 msgid "Xuất"
 msgstr "Export"
 
-#: src/tnk_mapview.pas:511
+#: src/tnk_mapview.pas:518
 msgid "Nhập JSON"
 msgstr "Import JSON"
 
-#: src/tnk_mapview.pas:521
+#: src/tnk_mapview.pas:528
 msgid "Tự cập nhật khi quét"
 msgstr "Auto-update on scan"
 
-#: src/tnk_mapview.pas:522
+#: src/tnk_mapview.pas:529
 msgid "Mỗi lần quét xong, thêm thiết bị mới vào sơ đồ đang mở"
 msgstr "After each scan, add new devices to the open diagram"
 
-#: src/tnk_mapview.pas:549
+#: src/tnk_mapview.pas:556
 msgid "Ảnh PNG…"
 msgstr "PNG image…"
 
-#: src/tnk_mapview.pas:549
+#: src/tnk_mapview.pas:556
 msgid "Ảnh SVG…"
 msgstr "SVG image…"
 
-#: src/tnk_mapview.pas:549
+#: src/tnk_mapview.pas:556
 msgid "Trang HTML (in / PDF)…"
 msgstr "HTML page (print / PDF)…"
 
-#: src/tnk_mapview.pas:549
+#: src/tnk_mapview.pas:556
 msgid "Tệp JSON (mở bằng bản web)…"
 msgstr "JSON file (opens in the web version)…"
 
-#: src/tnk_mapview.pas:550
+#: src/tnk_mapview.pas:557
 msgid "Sao chép JSON"
 msgstr "Copy JSON"
 
-#: src/tnk_mapview.pas:551
+#: src/tnk_mapview.pas:558
 msgid "Sửa… (nhấp đúp)"
 msgstr "Edit… (double-click)"
 
-#: src/tnk_mapview.pas:551
+#: src/tnk_mapview.pas:558
 msgid "Nối dây từ thiết bị này"
 msgstr "Connect from this device"
 
-#: src/tnk_mapview.pas:552
+#: src/tnk_mapview.pas:559
 msgid "Xóa (Delete)"
 msgstr "Delete (Del)"
 
-#: src/tnk_mapview.pas:558
+#: src/tnk_mapview.pas:565
 msgid "Xóa dây"
 msgstr "Delete connection"
 
-#: src/tnk_mapview.pas:562
+#: src/tnk_mapview.pas:569
 msgid "Thêm thiết bị ở đây…"
 msgstr "Add device here…"
 
-#: src/tnk_mapview.pas:598
+#: src/tnk_mapview.pas:605
 msgid "Nối dây: bấm thiết bị thứ nhất rồi thiết bị thứ hai. Esc để thôi."
 msgstr "Connect: click the first device, then the second. Esc to stop."
 
-#: src/tnk_mapview.pas:600
+#: src/tnk_mapview.pas:607
 msgid "Nối dây: bấm thiết bị thứ hai. Esc để thôi."
 msgstr "Connect: click the second device. Esc to stop."
 
-#: src/tnk_mapview.pas:608
+#: src/tnk_mapview.pas:615
 msgid "Sơ đồ trống: bấm Cập nhật từ lần quét để tự dựng, hoặc Thêm thiết bị để tự vẽ."
 msgstr "Empty map: click Update from last scan to build it automatically, or Add device to draw your own."
 
-#: src/tnk_mapview.pas:610
+#: src/tnk_mapview.pas:617
 msgid "%d thiết bị · %d dây · kéo để di chuyển (Shift: bỏ bắt lưới) · lăn chuột để phóng to · nhấp đúp nền để thêm · chuột phải để sửa / nối / xóa"
 msgstr "%d devices · %d connections · drag to move (Shift: no grid snap) · scroll to zoom · double-click the background to add · right-click to edit / connect / delete"
 
-#: src/tnk_mapview.pas:662
+#: src/tnk_mapview.pas:669
 msgid "Không lưu được sơ đồ mạng"
 msgstr "Could not save the network map"
 
-#: src/tnk_mapview.pas:783
+#: src/tnk_mapview.pas:790 src/tnk_mapview.pas:959
 msgid "Chưa có kết quả quét. Quét mạng ở thẻ Quét mạng trước."
 msgstr "No scan results yet. Scan the network in the Scan tab first."
 
-#: src/tnk_mapview.pas:794
+#: src/tnk_mapview.pas:801
 msgid "Sơ đồ mạng: %d thiết bị mới, %d thiết bị tổng"
 msgstr "Network map: %d new devices, %d in total"
 
-#: src/tnk_mapview.pas:986
+#: src/tnk_mapview.pas:963
+msgid "Vẽ lại sơ đồ theo cấu trúc mạng"
+msgstr "Redraw the map by network structure"
+
+#: src/tnk_mapview.pas:965
+msgid "Nối lại dây theo đường đi đã dò lúc quét: Internet → router biên → router / cổng VPN → mạng con → thiết bị."
+msgstr "Reconnect links from the routes traced during the scan: Internet → edge router → router / VPN gateway → subnet → device."
+
+#: src/tnk_mapview.pas:966
+msgid "Lần quét này chưa dò đường (traceroute) – chỉ nối được Internet → gateway → thiết bị. Bật \"Dò đường\" ở Cài đặt › Quét rồi quét lại để có router / VPN / mạng con."
+msgstr "This scan has no traced routes – only Internet → gateway → device can be drawn. Turn on \"Trace routes\" in Settings › Scan and scan again to get routers / VPN / subnets."
+
+#: src/tnk_mapview.pas:968
+msgid "Dây giữa các thiết bị quét được sẽ vẽ lại và xếp lại vị trí; tên, ghi chú và nút / dây bạn tự thêm vẫn giữ. Hoàn tác bằng Ctrl+Z."
+msgstr "Links between scanned devices are redrawn and positions re-laid out; names, notes and nodes / links you added yourself are kept. Undo with Ctrl+Z."
+
+#: src/tnk_mapview.pas:1036
 msgid "Sơ đồ đang trống."
 msgstr "The map is empty."
 
-#: src/tnk_mapview.pas:994
+#: src/tnk_mapview.pas:1044
 msgid "Đã sao chép JSON sơ đồ mạng"
 msgstr "Network map JSON copied"
 
-#: src/tnk_mapview.pas:1018
+#: src/tnk_mapview.pas:1068
 msgid "Đã xuất"
 msgstr "Exported"
 
-#: src/tnk_mapview.pas:1023
+#: src/tnk_mapview.pas:1073
 msgid "Không ghi được tệp"
 msgstr "Could not write the file"
 
-#: src/tnk_mapview.pas:1246 src/tnk_mapview.pas:1261
+#: src/tnk_mapview.pas:1296 src/tnk_mapview.pas:1311
 msgid "Sơ đồ mới"
 msgstr "New map"
 
-#: src/tnk_mapview.pas:1276
+#: src/tnk_mapview.pas:1326
 msgid "Tạo sơ đồ"
 msgstr "Create diagram"
 
-#: src/tnk_mapview.pas:1294 src/tnk_mapview.pas:1592
+#: src/tnk_mapview.pas:1344 src/tnk_mapview.pas:1642
 msgid "Tên sơ đồ"
 msgstr "Diagram name"
 
-#: src/tnk_mapview.pas:1309
+#: src/tnk_mapview.pas:1359
 msgid "Sơ đồ trống"
 msgstr "Blank diagram"
 
-#: src/tnk_mapview.pas:1309
+#: src/tnk_mapview.pas:1359
 msgid "Tự vẽ từ đầu: thêm thiết bị, kéo thả, nối dây."
 msgstr "Draw from scratch: add devices, drag, connect."
 
-#: src/tnk_mapview.pas:1311
+#: src/tnk_mapview.pas:1361
 msgid "Từ lần quét gần nhất"
 msgstr "From the latest scan"
 
-#: src/tnk_mapview.pas:1311
+#: src/tnk_mapview.pas:1361
 msgid "Tự dựng Internet → router → thiết bị theo kết quả quét, rồi chỉnh tiếp."
 msgstr "Builds Internet → router → devices from the scan results; refine it afterwards."
 
-#: src/tnk_mapview.pas:1475
+#: src/tnk_mapview.pas:1525
 msgid "Đã mở sơ đồ: %s"
 msgstr "Opened diagram: %s"
 
-#: src/tnk_mapview.pas:1541
+#: src/tnk_mapview.pas:1591
 msgid "Đã tạo sơ đồ: %s"
 msgstr "Created diagram: %s"
 
-#: src/tnk_mapview.pas:1592
+#: src/tnk_mapview.pas:1642
 msgid "Đổi tên sơ đồ"
 msgstr "Rename diagram"
 
-#: src/tnk_mapview.pas:1608
+#: src/tnk_mapview.pas:1658
 msgid "bản sao"
 msgstr "copy"
 
-#: src/tnk_mapview.pas:1626
+#: src/tnk_mapview.pas:1676
 msgid "Xóa sơ đồ \"%s\"? Không hoàn tác được."
 msgstr "Delete diagram \"%s\"? This cannot be undone."
 
-#: src/tnk_mapview.pas:1675
+#: src/tnk_mapview.pas:1725
 msgid "Văn phòng chính"
 msgstr "Main office"
 
-#: src/tnk_mapview.pas:1918 src/tnk_netmap.pas:969
+#: src/tnk_mapview.pas:1968 src/tnk_netmap.pas:1203
 msgid "không thấy"
 msgstr "not seen"
 
-#: src/tnk_mapview.pas:1935
+#: src/tnk_mapview.pas:1985
 msgid "Sơ đồ trống – bấm Cập nhật từ lần quét để tự dựng, hoặc nhấp đúp vào đây để thêm thiết bị."
 msgstr "Empty map – click Update from last scan to build it, or double-click here to add a device."
 
@@ -6305,63 +6333,63 @@ msgstr "up %.1f%%"
 msgid "(Trạng thái trực tiếp xem trong tNetKit › Giám sát; công cụ check_monitors kiểm tra ngay.)"
 msgstr "(See live status in tNetKit › Monitoring; the check_monitors tool checks now.)"
 
-#: src/tnk_model.pas:694
+#: src/tnk_model.pas:705
 msgid "Đang bật (lần quét này): "
 msgstr "Online (this scan): "
 
-#: src/tnk_model.pas:706
+#: src/tnk_model.pas:717
 msgid "Trong kho thiết bị: "
 msgstr "In device inventory: "
 
-#: src/tnk_model.pas:706
+#: src/tnk_model.pas:717
 msgid "(chưa đặt tên)"
 msgstr "(no name)"
 
-#: src/tnk_model.pas:708
+#: src/tnk_model.pas:719
 msgid "thấy lần cuối %s"
 msgstr "last seen %s"
 
-#: src/tnk_model.pas:709 src/tnk_model.pas:1213
+#: src/tnk_model.pas:720 src/tnk_model.pas:1312
 msgid "chưa duyệt"
 msgstr "not approved"
 
-#: src/tnk_model.pas:1090
+#: src/tnk_model.pas:1189
 msgid "Thiết bị mới"
 msgstr "New device"
 
-#: src/tnk_model.pas:1091
+#: src/tnk_model.pas:1190
 msgid "Không còn thấy"
 msgstr "Not seen"
 
-#: src/tnk_model.pas:1092
+#: src/tnk_model.pas:1191
 msgid "Đổi địa chỉ IP"
 msgstr "IP changed"
 
-#: src/tnk_model.pas:1094
+#: src/tnk_model.pas:1193
 msgid "Đổi cổng mở"
 msgstr "Ports changed"
 
-#: src/tnk_model.pas:1209
+#: src/tnk_model.pas:1308
 msgid "chưa"
 msgstr "no"
 
-#: src/tnk_model.pas:1211
+#: src/tnk_model.pas:1310
 msgid "đã duyệt"
 msgstr "approved"
 
-#: src/tnk_model.pas:1225
+#: src/tnk_model.pas:1324
 msgid "Độ trễ (ms)"
 msgstr "Latency (ms)"
 
-#: src/tnk_model.pas:1226
+#: src/tnk_model.pas:1325
 msgid "Phát hiện bằng"
 msgstr "Found by"
 
-#: src/tnk_model.pas:1384
+#: src/tnk_model.pas:1483
 msgid "Tệp CSV trống hoặc không có dòng dữ liệu."
 msgstr "CSV file is empty or has no data rows."
 
-#: src/tnk_model.pas:1401
+#: src/tnk_model.pas:1500
 msgid "Không thấy cột \"mac\" hoặc \"ip\" ở dòng tiêu đề (xuất thử kho thiết bị để xem mẫu)."
 msgstr "No \"mac\" or \"ip\" column found in the header row (export the inventory to see a sample)."
 
@@ -6869,83 +6897,135 @@ msgstr "FTP sends passwords unencrypted – switch to SFTP / FTPS."
 msgid "Phát hiện & khuyến nghị"
 msgstr "Findings & recommendations"
 
-#: src/tnk_netmap.pas:136 src/tnk_scan.pas:152
+#: src/tnk_netmap.pas:144 src/tnk_scan.pas:281
 msgid "Router / cổng mạng"
 msgstr "Router / gateway"
 
-#: src/tnk_netmap.pas:137
+#: src/tnk_netmap.pas:145
 msgid "Switch"
 msgstr "Switch"
 
-#: src/tnk_netmap.pas:138
+#: src/tnk_netmap.pas:146
 msgid "Điểm phát Wi-Fi"
 msgstr "Wi-Fi access point"
 
-#: src/tnk_netmap.pas:141 src/tnk_scan.pas:153
+#: src/tnk_netmap.pas:149 src/tnk_scan.pas:282
 msgid "Máy tính"
 msgstr "Computer"
 
-#: src/tnk_netmap.pas:143 src/tnk_scan.pas:156
+#: src/tnk_netmap.pas:151 src/tnk_scan.pas:285
 msgid "Camera / đầu ghi"
 msgstr "Camera / NVR"
 
-#: src/tnk_netmap.pas:144 src/tnk_scan.pas:157
+#: src/tnk_netmap.pas:152 src/tnk_scan.pas:286
 msgid "NAS"
 msgstr "NAS"
 
-#: src/tnk_netmap.pas:145 src/tnk_scan.pas:158
+#: src/tnk_netmap.pas:153 src/tnk_scan.pas:287
 msgid "Điện thoại / máy tính bảng"
 msgstr "Phone / tablet"
 
-#: src/tnk_netmap.pas:146 src/tnk_scan.pas:159
+#: src/tnk_netmap.pas:154 src/tnk_scan.pas:288
 msgid "Thiết bị IoT"
 msgstr "IoT device"
 
-#: src/tnk_netmap.pas:147 src/tnk_scan.pas:160 src/tnk_scan.pas:577
+#: src/tnk_netmap.pas:155 src/tnk_scan.pas:289 src/tnk_scan.pas:805
 msgid "Thiết bị mạng"
 msgstr "Network device"
 
-#: src/tnk_netmap.pas:148 src/tnk_scan.pas:161
+#: src/tnk_netmap.pas:156 src/tnk_scan.pas:290
 msgid "Máy ảo"
 msgstr "Virtual machine"
 
-#: src/tnk_netmap.pas:149
+#: src/tnk_netmap.pas:157
 msgid "Đám mây / chi nhánh"
 msgstr "Cloud / branch office"
 
-#: src/tnk_netmap.pas:151
+#: src/tnk_netmap.pas:158
+msgid "Mạng con (subnet)"
+msgstr "Subnet"
+
+#: src/tnk_netmap.pas:160
 msgid "Chưa rõ"
 msgstr "Unknown"
 
-#: src/tnk_netmap.pas:205
+#: src/tnk_netmap.pas:216
 msgid "Internet (WAN)"
 msgstr "Internet (WAN)"
 
-#: src/tnk_netmap.pas:206
+#: src/tnk_netmap.pas:217
 msgid "VPN"
 msgstr "VPN"
 
-#: src/tnk_netmap.pas:208
+#: src/tnk_netmap.pas:219
 msgid "Dây mạng (LAN)"
 msgstr "Cable (LAN)"
 
-#: src/tnk_netmap.pas:432
+#: src/tnk_netmap.pas:443
 msgid "Tệp không phải JSON hợp lệ"
 msgstr "The file is not valid JSON"
 
-#: src/tnk_netmap.pas:439 src/tnk_netmap.pas:445
+#: src/tnk_netmap.pas:450 src/tnk_netmap.pas:456
 msgid "Tệp không phải sơ đồ mạng tNetKit"
 msgstr "The file is not a tNetKit network map"
 
-#: src/tnk_netmap.pas:509
+#: src/tnk_netmap.pas:520
 msgid "Không tìm thấy tệp"
 msgstr "File not found"
 
-#: src/tnk_netmap.pas:517
+#: src/tnk_netmap.pas:528
 msgid "Không đọc được tệp"
 msgstr "Could not read the file"
 
-#: src/tnk_netmap.pas:996
+#: src/tnk_netmap.pas:628 src/tnk_netmap.pas:784
+msgid "VPN (máy này)"
+msgstr "VPN (this computer)"
+
+#: src/tnk_netmap.pas:629 src/tnk_netmap.pas:785
+msgid "Cổng VPN – máy này kết nối VPN tới đây"
+msgstr "VPN gateway – this computer connects to it over VPN"
+
+#: src/tnk_netmap.pas:636
+msgid "VPN / WAN · +%d ms"
+msgstr "VPN / WAN · +%d ms"
+
+#: src/tnk_netmap.pas:637
+msgid "Cổng VPN / WAN (độ trễ tăng mạnh sau router này)"
+msgstr "VPN / WAN gateway (latency jumps after this router)"
+
+#: src/tnk_netmap.pas:763
+msgid "Router biên – ra Internet (NAT)"
+msgstr "Edge router – Internet egress (NAT)"
+
+#: src/tnk_netmap.pas:766
+msgid "Cổng mặc định (gateway) của máy này"
+msgstr "Default gateway of this computer"
+
+#: src/tnk_netmap.pas:796
+msgid "Mạng qua VPN"
+msgstr "Network over VPN"
+
+#: src/tnk_netmap.pas:800
+msgid "Mạng ở xa"
+msgstr "Remote network"
+
+#: src/tnk_netmap.pas:804
+msgid "Mạng máy này vào qua card VPN"
+msgstr "Network this computer reaches through its VPN adapter"
+
+#: src/tnk_netmap.pas:806
+msgid "Mạng gắn trực tiếp vào máy này"
+msgstr "Network directly attached to this computer"
+
+#: src/tnk_netmap.pas:808
+msgid "Mạng ở xa – đi qua router"
+msgstr "Remote network – reached through a router"
+
+#: src/tnk_netmap.pas:828
+msgid "Router trên đường đi (dò đường lúc quét)"
+msgstr "Router on the path (traced during the scan)"
+
+#: src/tnk_netmap.pas:1230
 msgid "Tạo bởi tNetKit"
 msgstr "Created with tNetKit"
 
@@ -8477,6 +8557,9 @@ msgstr "tNetKit is already running."
 
 #~ msgid "Bộ nhận syslog / SNMP trap: cấu hình router, switch, tường lửa, NAS, UPS, máy in… gửi nhật ký về IP máy này. tNetKit phân loại sự kiện (cổng down, khởi động lại, đăng nhập sai, vòng lặp, nguồn / quạt, DHCP cạn…), gợi ý cách xử lý và gửi cảnh báo."
 #~ msgstr "Syslog / SNMP trap receiver: point routers, switches, firewalls, NAS, UPS, printers… at this computer's IP. tNetKit classifies events (link down, restart, failed login, loop, power / fan, DHCP exhausted…), suggests fixes and sends alerts."
+
+#~ msgid "Chi nhánh (VPN)"
+#~ msgstr "Branch office (VPN)"
 
 #~ msgid "Có bản mới %s. Mở trang tải về?"
 #~ msgstr "Version %s is available. Open the download page?"

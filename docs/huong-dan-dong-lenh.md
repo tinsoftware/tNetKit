@@ -118,6 +118,7 @@ Khi khoá: `--scan --alert` / `--test-alert` không gửi ra ngoài, `--agent --
 | `--threads N` | Số luồng (1–256) |
 | `--timeout ms` | Thời gian chờ mỗi lần thăm dò |
 | `--no-dns`, `--no-netbios` | Bỏ tra tên |
+| `--no-trace` | Không dò đường (traceroute) tới Internet & mạng ở xa – lịch sử quét không có khoá `routes`, sơ đồ vẽ kiểu cũ |
 | `--banners` | Đọc banner dịch vụ |
 | `--csv f`, `--json f`, `--html f` | Xuất kết quả |
 | `--no-save` | Không lưu lịch sử / kho thiết bị |

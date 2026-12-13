@@ -59,6 +59,9 @@ function IfaceSubnet(const I: TNetIface): string;
 { card ảo / VPN không có gateway (VMware, VirtualBox, Hyper-V, Docker, WSL, TAP, WireGuard…) – mặc định không quét.
   Card ảo CÓ gateway (switch ngoài Hyper-V, cầu nối máy ảo) vẫn là mạng thật của máy }
 function IfaceIsVirtual(const I: TNetIface): Boolean;
+{ card VPN / đường hầm (kể cả khi có gateway): PPP, L2TP / PPTP / SSTP / IKEv2, OpenVPN, WireGuard, FortiClient,
+  AnyConnect, GlobalProtect, DrayTek Smart VPN… – gateway của card này là cổng VPN, không phải router ra Internet }
+function IfaceIsTunnel(const I: TNetIface): Boolean;
 { các mạng của máy này, không trùng: Mode 0 = theo mặt nạ thật của từng card (IfaceSubnet), 1 = /24 quanh địa chỉ
   của từng card; bỏ card ảo / VPN & 169.254.x trừ khi InclVirtual (không còn mạng nào thì lấy cả card ảo).
   Bản mẫu TNK_DEMO: 192.168.1.0/24 }
@@ -408,6 +411,27 @@ begin
   Result := (I.Ip shr 16) = $A9FE;   // 169.254.x.x – tự cấp, không có DHCP
   if Result or (I.Gateway <> 0) then
     Exit;
+  t := LowerCase(I.Desc + ' ' + I.Name);
+  nm := LowerCase(I.Name);
+  for k := 0 to High(KEYS) do
+    if Pos(KEYS[k], t) > 0 then
+      Exit(True);
+  for k := 0 to High(PRE) do
+    if StartsStr(PRE[k], nm) then
+      Exit(True);
+end;
+
+function IfaceIsTunnel(const I: TNetIface): Boolean;
+const
+  KEYS: array[0..24] of string = ('vpn', 'ppp', 'slip', 'wan miniport', 'l2tp', 'pptp', 'sstp', 'ikev2', 'ipsec',  {noi18n}
+    'openvpn', 'wireguard', 'wintun', 'tap-windows', 'forti', 'anyconnect', 'globalprotect', 'pangp', 'sonicwall',  {noi18n}
+    'netextender', 'pulse secure', 'softether', 'draytek', 'tailscale', 'zerotier', 'tunnel');  {noi18n}
+  PRE: array[0..6] of string = ('tun', 'tap', 'wg', 'ppp', 'utun', 'ipsec', 'zt');  {noi18n}
+var
+  t, nm: string;
+  k: Integer;
+begin
+  Result := False;
   t := LowerCase(I.Desc + ' ' + I.Name);
   nm := LowerCase(I.Name);
   for k := 0 to High(KEYS) do
