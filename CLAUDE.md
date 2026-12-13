@@ -41,12 +41,12 @@
 |---|---|---|
 | `tnk_brand` | tên, phiên bản, màu, logo SVG, `PrivacyNote`, `ScopeNote` | không |
 | `tnk_sys` | `DataDir` (`TNK_DATA`), `TLineProcess`, `FindTool`, khóa 1 phiên, `RelaunchSelf` | không |
-| `tnk_net` | IPv4: `ParseTargets` (CIDR / khoảng / tên máy, tối đa `MAX_SCAN_HOSTS`), `CalcSubnet`, `IsPrivateIp`, `ListIfaces` (Windows `GetAdaptersInfo`; Unix `getifaddrs` + `/proc/net/route`), `ResolveHost`, MAC | không |
-| `tnk_sock` | thăm dò mạng: `IcmpPing` (Windows `IcmpSendEcho`; Unix ICMP DGRAM – cần `ping_group_range`, không có thì -1), `TcpSweep` (connect không chặn, lô 32), `TcpBanner`, `NetBiosQuery` (UDP 137), `ArpLookup` (Windows `SendARP`) / `ReadArpTable` (`/proc/net/arp`, `arp -an`), `ReverseDns`, `SendWol`; máy nghe: `UdpBind`, `TcpListen`, `TcpAccept`, `SockRecvAvail` | không |
+| `tnk_net` | IPv4: `ParseTargets` (CIDR / khoảng / tên máy / `@local` · `@local24` qua `ExpandLocalTargets`, tối đa `MAX_SCAN_HOSTS`), `LocalSubnets` (mạng của máy này, bỏ card ảo / VPN không gateway – `IfaceIsVirtual`), `TargetNets` / `NetIndexOf` (nhóm kết quả theo mạng khi quét nhiều dải – cột Mạng, dòng tiêu đề nhóm `Data = nil`), `ToSlash24` (nút /24 – thuật ngữ đúng là "/24", không ghi "lớp C" trừ khi giải thích), `CalcSubnet`, `IsPrivateIp`, `ListIfaces` (Windows `GetAdaptersInfo`; Unix `getifaddrs` + `/proc/net/route`), `ResolveHost`, MAC | không |
+| `tnk_sock` | thăm dò mạng: `ListSmbShares` (Windows `NetShareEnum`, Unix `smbclient -L -N`; chỉ đọc danh sách, khi 445 mở – `TScanOptions.Shares` theo tuỳ chọn NetBIOS), `IcmpPing` (Windows `IcmpSendEcho`; Unix ICMP DGRAM – cần `ping_group_range`, không có thì -1), `TcpSweep` (connect không chặn, lô 32), `TcpBanner`, `NetBiosQuery` (UDP 137), `ArpLookup` (Windows `SendARP`) / `ReadArpTable` (`/proc/net/arp`, `arp -an`), `ReverseDns`, `SendWol`; máy nghe: `UdpBind`, `TcpListen`, `TcpAccept`, `SockRecvAvail` | không |
 | `tnk_oui` | `VendorOf(mac)` – tra nhị phân trên tài nguyên `OUI_DB` (zlib), "MAC ngẫu nhiên" khi bit quản lý cục bộ; `ExtractMacs` (tách MAC / tiền tố từ chữ bất kỳ, bảng `arp -a`), `MacInfoText` (dạng viết, OUI, LAA / multicast, dải đặc biệt VRRP / HSRP / máy ảo) | không |
 | `tnk_ports` | bảng 64 dịch vụ TCP (`SVCS`: tên, mô tả, mức rủi ro 0/1/2), bộ `quick` / `common` / `all`, `ParsePorts`, `BannerProbe` | không |
-| `tnk_scan` | `TScanner` (luồng điều phối + nhóm `TScanWorker`): ICMP → TCP cổng thăm dò → ARP → NetBIOS / DNS / nhà sản xuất / cổng → `GuessKind`; `Version`, `Snapshot` (bản sao) | không |
-| `tnk_model` | `TSettings`, `TKnown` (kho thiết bị, khóa = MAC hoặc `ip:x`), `TStore` (settings.json, inventory.json), lịch sử `history/scan-*.json`, `DiffScans`, `CheckScope`, `AuditLog`, xuất CSV / JSON / HTML | không |
+| `tnk_scan` | `TScanner` (luồng điều phối + nhóm `TScanWorker`): ICMP → TCP cổng thăm dò → ARP → NetBIOS / DNS / nhà sản xuất / cổng → `GuessKind`; `Version`, `Snapshot` (bản sao); `CurrentDnsServers` → `TDevice.IsDns` (JSON `dns`) → `TNetMap.MergeScan(Devs, Dns)` vẽ máy chủ DNS (sơ đồ từ lần quét cũ truyền nil) | không |
+| `tnk_model` | `TSettings`, `TKnown` (kho thiết bị, khóa = MAC hoặc `ip:x`; `Fav` = Yêu thích, `TStore.SetFav` – trang Yêu thích chỉ là lối tắt, cảnh báo vẫn ở Giám sát), `TStore` (settings.json, inventory.json), lịch sử `history/scan-*.json`, `DiffScans`, `CheckScope`, `AuditLog`, xuất CSV / JSON / HTML | không |
 | `tnk_cli` | bản dòng lệnh (`--scan`, `--ports`, `--ping`, `--subnet`, `--wol`, `--vendor`, `--history`, `--diff`, `--inventory`, `--alert`, `--monitor`, `--agent`, `--serve`, `--mcp`…) | không |
 | `tnk_clitools` | lệnh công cụ chẩn đoán (`--dns`, `--trace`, `--mtr`, `--tls`, `--http`, `--whois`, `--public-ip`, `--discover`, `--snmp`, `--audit`) + đăng ký 9 công cụ MCP | không |
 | `tnk_types` | `TEmitProc` dùng chung | không |
@@ -77,6 +77,7 @@
 | `tnk_mapview` | thẻ Sơ đồ mạng: `TMapCanvas` (kéo, nối dây, phóng to, hoàn tác) + `TMapPanel` (danh sách sơ đồ bên trái, thanh công cụ, xuất PNG / SVG / HTML / JSON, tự lưu) + hộp Sơ đồ mới `TNewMapForm` (trống · từ lần quét · mẫu) | có |
 | `tnk_hostview` | thẻ **Máy này** (`THostPanel`, 6 trang: Tổng quan & chẩn đoán · Card mạng · Luồng mạng (Sankey, dải = số kết nối) · Chia sẻ · Hồ sơ IP · Driver), hộp Đặt IP / DNS (`ShowIpDialog`), xác nhận thao tác (hiện lệnh), đếm ngược GIỮ THAY ĐỔI | có |
 | `tnk_netview` | khung **Tổng quan mạng** bên phải thẻ Quét mạng (`TNetSumPanel`, tự hiện sau khi quét xong) | có |
+| `tnk_devinfo` | khung **Chi tiết thiết bị** (`TDevInfoPanel`, dùng chung chỗ bên phải với Tổng quan mạng – hiện cái này ẩn cái kia) + `DevServiceRows` (dịch vụ / thư mục chia sẻ – nguồn chung cho dòng con mở rộng trong bảng kết quả và khung chi tiết; `Act`: `url:` · `rdp` · `ssh` · `smb:<tên>`) | có |
 | `tnk_logview` | trang **Nhật ký thiết bị** trong thẻ Giám sát (`TDevLogPanel`: BẬT NHẬN, lọc, chi tiết + cách xử lý, mở cổng tường lửa, gửi thử) + hộp cài đặt `EditLogConfig` | có |
 | `tnk_invview` | trang **Máy trạm (agent)** trong thẻ Kho thiết bị (`TEndpointPanel`: BẬT NHẬN, lọc chữ / chi nhánh / tình trạng, chi tiết + thay đổi, mở cổng tường lửa `ActInvPort`), hộp Cài đặt máy nhận, hộp Bộ cài agent | có |
 | `tnk_panels` | thẻ Giám sát, An toàn, 6 trang công cụ mới, `TBgTask` (luồng nền công cụ / gửi cảnh báo) | có |
@@ -92,7 +93,7 @@
 | `tnk_reportview` | `TReportPreview` – xem trước trang A4 (bố cục theo mm, phóng to, chế độ chữ cho CSV / JSON / tóm tắt AI) | có |
 | `tnk_exportform` | hộp Xuất báo cáo (`ShowExportDialog`: tuỳ chọn trái · xem trước phải, cùng cách tFolderAudit) | có |
 | `tnk_dialogs` | Giới thiệu (`ShowAbout`), Đặt tên & ghi chú thiết bị (`EditDeviceInfo`), sửa thiết bị trên sơ đồ (`EditMapNode`), Có bản mới (`ShowUpdateDialog`), đếm ngược khởi động lại (`ShowRestartCountdown`) | có |
-| `tnk_main` | cửa sổ chính: thanh quét, thẻ Quét mạng · Kho thiết bị (Thiết bị mạng · Máy trạm) · Sơ đồ mạng · Giám sát · An toàn · Máy này · Công cụ · Lịch sử · Cài đặt, khay hệ thống, lịch quét | có |
+| `tnk_main` | cửa sổ chính: thanh quét, thẻ Quét mạng (trang ngang Kết quả quét · Yêu thích; bảng sắp xếp theo cột, dòng con mở rộng `ImageIndex = -1` + `FRowAct`, quét lại vài địa chỉ ở nền `FRescan`) · Kho thiết bị (Thiết bị mạng · Máy trạm) · Sơ đồ mạng · Giám sát · An toàn · Máy này · Công cụ · Lịch sử · Cài đặt, khay hệ thống, lịch quét | có |
 
 - Luồng nền (**`TScanner`**, `TToolTask`, `TBgTask`, `TJobThread`, `TMonitorThread`, `TUpdTask`) **không gọi ngược** vào giao diện: đồng hồ 300 ms hỏi `Version` / `Finished` rồi vẽ lại.
 - `Store.Lock` khi sửa `Settings` / kho thiết bị từ nhiều nơi; không giữ khóa trong lúc chờ mạng.
@@ -149,7 +150,7 @@
 - Ảnh giao diện: `TNK_DATA=<thư mục tạm> TNK_DEMO=1 TNK_TAB=0..8 xvfb-run ./bin/tNetKit` (0 Quét mạng · 1 Kho thiết bị · 2 Sơ đồ mạng · 3 Giám sát ·
   4 An toàn · 5 Máy này · 6 Công cụ · 7 Lịch sử · 8 Cài đặt); `TNK_TOOL=0..10` (trang Công cụ: Ping · Quét cổng · Subnet · WoL · Tra MAC (`TNK_MAC=<chữ>` tự tra) ·
   Traceroute/MTR · DNS · SSL/TLS · HTTP · WHOIS · Nhận diện), `TNK_HOSTPAGE=0..5` (trang Máy này: Tổng quan & chẩn đoán · Card mạng ·
-  Luồng mạng · Chia sẻ · Hồ sơ IP · Driver), `TNK_SETPAGE=0..4` (Chung · Quét · Phạm vi · Cảnh báo & lịch quét · Trợ lý AI & máy chủ), `TNK_MONPAGE=0..1` (thẻ Giám sát: Giám sát kết nối · Nhật ký thiết bị), `TNK_DEVPAGE=0..1` (thẻ Kho thiết bị: Thiết bị mạng · Máy trạm (agent)), `TNK_DLG=about|edit|update|restart|export|newmap|hostip|logcfg|invcfg|invkit|pro` (`TNK_EXPORT=0..4` định dạng),
+  Luồng mạng · Chia sẻ · Hồ sơ IP · Driver), `TNK_SETPAGE=0..4` (Chung · Quét · Phạm vi · Cảnh báo & lịch quét · Trợ lý AI & máy chủ), `TNK_MONPAGE=0..1` (thẻ Giám sát: Giám sát kết nối · Nhật ký thiết bị), `TNK_DEVPAGE=0..1` (thẻ Kho thiết bị: Thiết bị mạng · Máy trạm (agent)), `TNK_SCANPAGE=0..1` (thẻ Quét mạng: Kết quả quét · Yêu thích), `TNK_SCANVIEW=details,expand` (khung chi tiết / mở rộng tất cả), `TNK_DLG=about|edit|update|restart|export|newmap|hostip|logcfg|invcfg|invkit|pro` (`TNK_EXPORT=0..4` định dạng),
   `TNK_SCAN=<dải>` (tự quét khi mở). `TNK_DATA` cũng tắt tự kiểm tra cập nhật.
 - `Application.Scaled := False` (tnk.lpr): kích thước đã nhân DPI qua `S()`.
 - Tự cập nhật: `UpdateRepo` (`tinsoftware/tNetKit-releases`) → `UpdateRepo2` (`tinsoftware/tNetKit`) → `UpdateJsonUrl` (tinsoftware.net).

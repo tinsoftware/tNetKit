@@ -10,8 +10,8 @@ Scheduler), hoặc ghép vào script. Dữ liệu (kho thiết bị, lịch sử
 
 | Lệnh | Việc làm |
 |---|---|
-| `--ifaces` | Liệt kê card mạng: IP, mặt nạ, gateway, MAC, dải quét gợi ý |
-| `--scan <dải>` | Quét dải: `192.168.1.0/24`, `192.168.1.10-50`, `10.0.0.5`, nhiều dải cách dấu phẩy |
+| `--ifaces` | Liệt kê card mạng: IP, mặt nạ, gateway, MAC, dải quét gợi ý (đánh dấu card ảo / VPN), mạng của máy này, máy chủ DNS đang dùng |
+| `--scan <dải>` | Quét dải: `192.168.1.0/24`, `192.168.1.10-50`, `10.0.0.5`, nhiều dải cách dấu phẩy; `@local` = mọi mạng của máy này, `@local24` = /24 của từng card |
 | `--ports <máy> [--port-list cổng]` | Quét cổng một máy (`common` mặc định, `quick`, `all`, `22,80,8000-8100`) |
 | `--ping <máy> [-n số]` | Ping (mặc định 4 lần) |
 | `--subnet <ip/prefix>` | Máy tính subnet |

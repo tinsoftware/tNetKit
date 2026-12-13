@@ -19,7 +19,10 @@ OL	1.	Pick or type a **Range**:
 LI2	`192.168.1.0/24` – a whole network (254 addresses).
 LI2	`192.168.1.10-50` or `192.168.1.10-192.168.1.50` – a span.
 LI2	`10.0.0.5` or `nas01.company.local` – one host.
-LI2	Several ranges separated by commas.
+LI2	Several ranges separated by commas: `192.168.1.0/24, 192.168.2.0/24` – scanned together in one pass.
+LI2	`@local` – all networks of this computer, following the current network (good for scheduled scans: still correct after a Wi-Fi / DHCP change); `@local24` – the /24 network of each adapter.
+P	**Scanning several networks at once:** the **This computer's networks** button (computer icon, next to the Range box) lists the networks of the active adapters: *All networks of this computer* (fills every network, comma-separated) · *Include virtual / VPN adapters* · *@local* · each adapter on its own. Virtual / VPN adapters without a gateway (VMware, VirtualBox, Hyper-V, Docker, WSL, WireGuard, TAP…) are **not** scanned by default: they are virtual networks inside the computer and rarely hold real devices. The **/24** button turns each range into the /24 network containing it (`10.0.19.7` → `10.0.19.0/24`); with an empty box it uses the /24 of each adapter. When two or more ranges are scanned the results are **grouped by network** (a heading row `10.0.19.0/24 · 12 devices online`) with an extra **Network** column; type a network in the filter box to see only that one.
+Q	i	💡 **Terminology:** "class C" comes from classful A / B / C addressing, retired in 1993 (CIDR). The correct term today is a **/24 network** (mask `255.255.255.0`, 254 usable addresses). For networks with a larger mask (e.g. /16 = 65,534 addresses) tNetKit narrows to the /24 around this computer for speed; to scan the whole network type the range, e.g. `10.0.0.0/16`.
 OL	2.	Pick **Ports**: *No port scan* (fastest) · *Quick ports (16)* · *Common ports (64)* · *All 1–65535* (very slow).
 OL	3.	Press **SCAN** (F5). Devices appear as they are found. Press **STOP** (Esc) to stop early.
 P	Up to 65,536 addresses per scan. A /24 usually finishes in 5–15 seconds.
@@ -31,13 +34,24 @@ TR	Column	Meaning
 TR	IP address	**Blue** = seen for the first time (not yet in the Inventory)
 TR	Name	Your own name (green) · *this computer* · *Default gateway*
 TR	Host name	DNS or NetBIOS name reported by the device
+TR	NetBIOS group	Workgroup or NetBIOS domain of Windows PCs / NAS
 TR	MAC	Only for devices on the same LAN. Devices behind a router have no MAC here
 TR	Vendor	Looked up from the first 6 hex digits of the MAC. **Random MAC** = phone / laptop using Wi-Fi privacy addresses
 TR	Device type	Guessed from open ports, vendor and TTL – may be wrong; fix it in the Inventory
 TR	Open ports	**Orange** = remote administration (RDP, SSH, SMB, VNC…) · **Red** = legacy cleartext (Telnet, FTP…)
+TR	User	User name announced over NetBIOS (only older Windows / special setups – usually empty on modern PCs)
+TR	Note	Your note from the Inventory (green)
 TR	Latency	Response time
+TR	Network	Only shown when scanning several ranges (section 3)
 /T
 Q	i	💡 **Red** ports should be closed or replaced by encrypted protocols (Telnet → SSH, FTP → SFTP). **Orange** ports should only be reachable from the admin network, never from the Internet.
+LI	**Sort:** click a column header (click again to reverse). With several ranges, sorting happens inside each network group.
+LI	**Expand:** the **Expand all** / **Collapse all** buttons on the bar (Ctrl + + / Ctrl + −), or select a device and press → / ←. Each device then lists its **services** on open ports (with the banner when *Read service banners* is on) and its **SMB shared folders**. Double-click (or Enter) a child row to open it: web page, Remote Desktop, SSH, FTP, shared folder; right-click a shared folder › *Open shared folder in tFolderAudit* to see its size / permissions.
+LI	**SMB shared folders** are only listed (like `net view`) with the signed-in user's rights, when port 445 is open; hidden `$` shares are skipped. On / off with *Query NetBIOS names & SMB shared folders* (Settings › Scan). Linux / macOS need `smbclient`.
+LI	**Details:** the **Details** button opens the right pane (it shares the place of the Network summary): status, guessed OS, role (gateway, DNS server), NetBIOS, Inventory data (name, group, note, first / last seen), services & shared folders (double-click to open). The copy button takes all details.
+LI	**Copy** (right-click): IP · MAC · name · row · **whole table** (paste straight into Excel / Google Sheets).
+LI	**Rescan this device** (right-click): rescans only that address in the background and updates only its row – the current results stay.
+LI	**Favorites:** right-click › *Add to Favorites*. The **Favorites** page (next to *Scan results*) lists these devices with their state in the latest scan, last IP, group and note; **Re-check** rescans only the Favorite devices. The Favorite mark is stored in the Inventory (not a separate list). For alerts when a device goes down, use the **Monitoring** tab (section 14).
 H2	5-device-inventory	5. Device inventory
 P	The tab has 2 pages (left column): **Network devices** (everything found by scans – described below) and **Endpoints (agent)** – inventory of Windows / Linux computers sent by the agent (section 20).
 P	The Inventory remembers **every device ever seen** (keyed by MAC; by IP for routed hosts): first seen, last seen, last IP and the **name, group and note** you give it.
@@ -112,7 +126,7 @@ P	**Alerts** (Settings › Alerts & scheduled scans) are sent by **Telegram** (b
 LI	**Unknown device** – a device not in the Inventory appears.
 LI	**Router MAC changed** – the default gateway changed MAC, or one MAC holds several IPs: replaced hardware or **ARP spoofing**.
 LI	**Open ports changed** · **Approved device no longer seen** · a monitor going **down** / back up.
-P	**Schedule:** enable *Scan periodically while the app is open*, pick a range and an interval (minutes) – the app scans while open and sends alerts. Enable **Closing the window minimises to the tray** so scheduled scans and monitors keep running after closing the window (to quit: right-click the tray icon › Quit). To run even when nobody is signed in, use the command-line `--agent` (section 16).
+P	**Schedule:** enable *Scan periodically while the app is open*, pick a range (type `@local` to always scan the computer's current network) and an interval (minutes) – the app scans while open and sends alerts. Enable **Closing the window minimises to the tray** so scheduled scans and monitors keep running after closing the window (to quit: right-click the tray icon › Quit). To run even when nobody is signed in, use the command-line `--agent` (section 16).
 P	Email passwords and Telegram bot tokens are encrypted in `settings.json` (Windows: DPAPI, per OS account).
 H2	15-security-check	15. Security check
 P	The **Security** tab reviews the latest scan for risky configurations – **read-only**: no logins, no password attempts, no exploits, nothing is changed on any device.
@@ -128,7 +142,7 @@ LI	**Web dashboard** (read-only): `tNetKit-cli --serve` serves `http://127.0.0.1
 LI	**Background on a server:** `tNetKit-cli --agent --target 192.168.1.0/24 --every 60` = scheduled scans + monitors + alerts, run as a service (Task Scheduler / systemd). Add `--serve` for the dashboard. See [huong-dan-dong-lenh.md](huong-dan-dong-lenh.md).
 H2	17-network-map	17. Network map
 P	The **Network map** tab draws your network as connected devices – **built automatically from a scan**, then **edited by hand** to match reality (switches, Wi-Fi, branches, virtual machines…).
-LI	**Update from last scan:** adds the devices of the latest scan. New devices are connected to the router (phones over Wi-Fi) and placed automatically; existing devices keep their position and your connections. Tick **Auto-update on scan** to update the map after every scan (scheduled scans too). Devices not seen in the latest scan have a pink background and a grey dot.
+LI	**Update from last scan:** adds the devices of the latest scan. New devices are connected to the router (phones over Wi-Fi) and placed automatically; existing devices keep their position and your connections. Tick **Auto-update on scan** to update the map after every scan (scheduled scans too). Devices not seen in the latest scan have a pink background and a grey dot. The **DNS servers** this computer uses are drawn too: when found by the scan they get the note *DNS server in use* (router, Pi-hole, domain controller…; an unknown device becomes a *Server*); public DNS (8.8.8.8, 1.1.1.1…) becomes a **DNS · provider** node connected to the Internet; an internal DNS on another network becomes a **DNS** node connected to the router.
 LI	**Add device:** pick a type (router, switch, Wi-Fi, firewall, server, PC, printer, camera, NAS, phone, IoT, VM, cloud / branch, Internet…). Double-clicking an empty area also adds a device there.
 LI	**Connect:** press **Connect** (or **Ctrl+L**), click the first device then the second; **Esc** to stop. Right-click a connection to change it to **Cable (LAN)** · **Wi-Fi** (dashed) · **Internet (WAN)** · **VPN**, or **Delete connection**.
 LI	**Edit a device:** double-click (or right-click › Edit…) to set name, type, IP address, note. Names you set in the inventory are shown in green.

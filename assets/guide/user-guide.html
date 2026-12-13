@@ -101,8 +101,13 @@ footer{margin-top:48px;padding-top:14px;border-top:1px solid var(--line);color:v
 <li><code>192.168.1.0/24</code> – a whole network (254 addresses).</li>
 <li><code>192.168.1.10-50</code> or <code>192.168.1.10-192.168.1.50</code> – a span.</li>
 <li><code>10.0.0.5</code> or <code>nas01.company.local</code> – one host.</li>
-<li>Several ranges separated by commas.</li>
+<li>Several ranges separated by commas: <code>192.168.1.0/24, 192.168.2.0/24</code> – scanned together in one pass.</li>
+<li><code>@local</code> – all networks of this computer, following the current network (good for scheduled scans: still correct after a Wi-Fi / DHCP change); <code>@local24</code> – the /24 network of each adapter.</li>
 </ul></li>
+</ol>
+<p><strong>Scanning several networks at once:</strong> the <strong>This computer's networks</strong> button (computer icon, next to the Range box) lists the networks of the active adapters: <em>All networks of this computer</em> (fills every network, comma-separated) · <em>Include virtual / VPN adapters</em> · <em>@local</em> · each adapter on its own. Virtual / VPN adapters without a gateway (VMware, VirtualBox, Hyper-V, Docker, WSL, WireGuard, TAP…) are <strong>not</strong> scanned by default: they are virtual networks inside the computer and rarely hold real devices. The <strong>/24</strong> button turns each range into the /24 network containing it (<code>10.0.19.7</code> → <code>10.0.19.0/24</code>); with an empty box it uses the /24 of each adapter. When two or more ranges are scanned the results are <strong>grouped by network</strong> (a heading row <code>10.0.19.0/24 · 12 devices online</code>) with an extra <strong>Network</strong> column; type a network in the filter box to see only that one.</p>
+<blockquote><p>💡 <strong>Terminology:</strong> "class C" comes from classful A / B / C addressing, retired in 1993 (CIDR). The correct term today is a <strong>/24 network</strong> (mask <code>255.255.255.0</code>, 254 usable addresses). For networks with a larger mask (e.g. /16 = 65,534 addresses) tNetKit narrows to the /24 around this computer for speed; to scan the whole network type the range, e.g. <code>10.0.0.0/16</code>.</p></blockquote>
+<ol>
 <li>Pick <strong>Ports</strong>: <em>No port scan</em> (fastest) · <em>Quick ports (16)</em> · <em>Common ports (64)</em> · <em>All 1–65535</em> (very slow).</li>
 <li>Press <strong>SCAN</strong> (F5). Devices appear as they are found. Press <strong>STOP</strong> (Esc) to stop early.</li>
 </ol>
@@ -115,13 +120,26 @@ footer{margin-top:48px;padding-top:14px;border-top:1px solid var(--line);color:v
 <tr><td>IP address</td><td><strong>Blue</strong> = seen for the first time (not yet in the Inventory)</td></tr>
 <tr><td>Name</td><td>Your own name (green) · <em>this computer</em> · <em>Default gateway</em></td></tr>
 <tr><td>Host name</td><td>DNS or NetBIOS name reported by the device</td></tr>
+<tr><td>NetBIOS group</td><td>Workgroup or NetBIOS domain of Windows PCs / NAS</td></tr>
 <tr><td>MAC</td><td>Only for devices on the same LAN. Devices behind a router have no MAC here</td></tr>
 <tr><td>Vendor</td><td>Looked up from the first 6 hex digits of the MAC. <strong>Random MAC</strong> = phone / laptop using Wi-Fi privacy addresses</td></tr>
 <tr><td>Device type</td><td>Guessed from open ports, vendor and TTL – may be wrong; fix it in the Inventory</td></tr>
 <tr><td>Open ports</td><td><strong>Orange</strong> = remote administration (RDP, SSH, SMB, VNC…) · <strong>Red</strong> = legacy cleartext (Telnet, FTP…)</td></tr>
+<tr><td>User</td><td>User name announced over NetBIOS (only older Windows / special setups – usually empty on modern PCs)</td></tr>
+<tr><td>Note</td><td>Your note from the Inventory (green)</td></tr>
 <tr><td>Latency</td><td>Response time</td></tr>
+<tr><td>Network</td><td>Only shown when scanning several ranges (section 3)</td></tr>
 </tbody></table></div>
 <blockquote><p>💡 <strong>Red</strong> ports should be closed or replaced by encrypted protocols (Telnet → SSH, FTP → SFTP). <strong>Orange</strong> ports should only be reachable from the admin network, never from the Internet.</p></blockquote>
+<ul>
+<li><strong>Sort:</strong> click a column header (click again to reverse). With several ranges, sorting happens inside each network group.</li>
+<li><strong>Expand:</strong> the <strong>Expand all</strong> / <strong>Collapse all</strong> buttons on the bar (Ctrl + + / Ctrl + −), or select a device and press → / ←. Each device then lists its <strong>services</strong> on open ports (with the banner when <em>Read service banners</em> is on) and its <strong>SMB shared folders</strong>. Double-click (or Enter) a child row to open it: web page, Remote Desktop, SSH, FTP, shared folder; right-click a shared folder › <em>Open shared folder in tFolderAudit</em> to see its size / permissions.</li>
+<li><strong>SMB shared folders</strong> are only listed (like <code>net view</code>) with the signed-in user's rights, when port 445 is open; hidden <code>$</code> shares are skipped. On / off with <em>Query NetBIOS names &amp; SMB shared folders</em> (Settings › Scan). Linux / macOS need <code>smbclient</code>.</li>
+<li><strong>Details:</strong> the <strong>Details</strong> button opens the right pane (it shares the place of the Network summary): status, guessed OS, role (gateway, DNS server), NetBIOS, Inventory data (name, group, note, first / last seen), services &amp; shared folders (double-click to open). The copy button takes all details.</li>
+<li><strong>Copy</strong> (right-click): IP · MAC · name · row · <strong>whole table</strong> (paste straight into Excel / Google Sheets).</li>
+<li><strong>Rescan this device</strong> (right-click): rescans only that address in the background and updates only its row – the current results stay.</li>
+<li><strong>Favorites:</strong> right-click › <em>Add to Favorites</em>. The <strong>Favorites</strong> page (next to <em>Scan results</em>) lists these devices with their state in the latest scan, last IP, group and note; <strong>Re-check</strong> rescans only the Favorite devices. The Favorite mark is stored in the Inventory (not a separate list). For alerts when a device goes down, use the <strong>Monitoring</strong> tab (section 14).</li>
+</ul>
 <h2 id="5-device-inventory">5. Device inventory</h2>
 <p>The tab has 2 pages (left column): <strong>Network devices</strong> (everything found by scans – described below) and <strong>Endpoints (agent)</strong> – inventory of Windows / Linux computers sent by the agent (section 20).</p>
 <p>The Inventory remembers <strong>every device ever seen</strong> (keyed by MAC; by IP for routed hosts): first seen, last seen, last IP and the <strong>name, group and note</strong> you give it.</p>
@@ -216,7 +234,7 @@ footer{margin-top:48px;padding-top:14px;border-top:1px solid var(--line);color:v
 <li><strong>Router MAC changed</strong> – the default gateway changed MAC, or one MAC holds several IPs: replaced hardware or <strong>ARP spoofing</strong>.</li>
 <li><strong>Open ports changed</strong> · <strong>Approved device no longer seen</strong> · a monitor going <strong>down</strong> / back up.</li>
 </ul>
-<p><strong>Schedule:</strong> enable <em>Scan periodically while the app is open</em>, pick a range and an interval (minutes) – the app scans while open and sends alerts. Enable <strong>Closing the window minimises to the tray</strong> so scheduled scans and monitors keep running after closing the window (to quit: right-click the tray icon › Quit). To run even when nobody is signed in, use the command-line <code>--agent</code> (section 16).</p>
+<p><strong>Schedule:</strong> enable <em>Scan periodically while the app is open</em>, pick a range (type <code>@local</code> to always scan the computer's current network) and an interval (minutes) – the app scans while open and sends alerts. Enable <strong>Closing the window minimises to the tray</strong> so scheduled scans and monitors keep running after closing the window (to quit: right-click the tray icon › Quit). To run even when nobody is signed in, use the command-line <code>--agent</code> (section 16).</p>
 <p>Email passwords and Telegram bot tokens are encrypted in <code>settings.json</code> (Windows: DPAPI, per OS account).</p>
 <h2 id="15-security-check">15. Security check</h2>
 <p>The <strong>Security</strong> tab reviews the latest scan for risky configurations – <strong>read-only</strong>: no logins, no password attempts, no exploits, nothing is changed on any device.</p>
@@ -237,7 +255,7 @@ footer{margin-top:48px;padding-top:14px;border-top:1px solid var(--line);color:v
 <h2 id="17-network-map">17. Network map</h2>
 <p>The <strong>Network map</strong> tab draws your network as connected devices – <strong>built automatically from a scan</strong>, then <strong>edited by hand</strong> to match reality (switches, Wi-Fi, branches, virtual machines…).</p>
 <ul>
-<li><strong>Update from last scan:</strong> adds the devices of the latest scan. New devices are connected to the router (phones over Wi-Fi) and placed automatically; existing devices keep their position and your connections. Tick <strong>Auto-update on scan</strong> to update the map after every scan (scheduled scans too). Devices not seen in the latest scan have a pink background and a grey dot.</li>
+<li><strong>Update from last scan:</strong> adds the devices of the latest scan. New devices are connected to the router (phones over Wi-Fi) and placed automatically; existing devices keep their position and your connections. Tick <strong>Auto-update on scan</strong> to update the map after every scan (scheduled scans too). Devices not seen in the latest scan have a pink background and a grey dot. The <strong>DNS servers</strong> this computer uses are drawn too: when found by the scan they get the note <em>DNS server in use</em> (router, Pi-hole, domain controller…; an unknown device becomes a <em>Server</em>); public DNS (8.8.8.8, 1.1.1.1…) becomes a <strong>DNS · provider</strong> node connected to the Internet; an internal DNS on another network becomes a <strong>DNS</strong> node connected to the router.</li>
 <li><strong>Add device:</strong> pick a type (router, switch, Wi-Fi, firewall, server, PC, printer, camera, NAS, phone, IoT, VM, cloud / branch, Internet…). Double-clicking an empty area also adds a device there.</li>
 <li><strong>Connect:</strong> press <strong>Connect</strong> (or <strong>Ctrl+L</strong>), click the first device then the second; <strong>Esc</strong> to stop. Right-click a connection to change it to <strong>Cable (LAN)</strong> · <strong>Wi-Fi</strong> (dashed) · <strong>Internet (WAN)</strong> · <strong>VPN</strong>, or <strong>Delete connection</strong>.</li>
 <li><strong>Edit a device:</strong> double-click (or right-click › Edit…) to set name, type, IP address, note. Names you set in the inventory are shown in green.</li>

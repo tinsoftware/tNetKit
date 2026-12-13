@@ -86,6 +86,7 @@ type
     Mac, LastIp, LastName, LastVendor: string;
     Name, Note, Group: string;  // người dùng tự đặt – dữ liệu cá nhân (tô xanh lá)
     Approved: Boolean;          // đã duyệt (không phải "thiết bị lạ")
+    Fav: Boolean;               // Yêu thích – trang Quét mạng › Yêu thích (dữ liệu cá nhân)
     FirstSeen, LastSeen: TDateTime;
     Kind: Integer;
   end;
@@ -128,6 +129,8 @@ type
     { ghi nhận kết quả quét vào kho: thiết bị mới → thêm; đã có → cập nhật lần cuối thấy. Trả về số thiết bị mới. }
     function MergeScan(const Devs: TDeviceArray; When: TDateTime): Integer;
     procedure SetUserInfo(const Key, AName, ANote, AGroup: string; AApproved: Boolean);
+    { đánh dấu / bỏ Yêu thích (thiết bị chưa có trong kho thì thêm với IP / MAC / nhà sản xuất của lần quét) }
+    procedure SetFav(const Key, Ip, Mac, Vendor, Host: string; AFav: Boolean);
     procedure DeleteKnown(const Key: string);
   end;
 
@@ -479,6 +482,7 @@ begin
         k.Note := e.Get('note', '');
         k.Group := e.Get('group', '');
         k.Approved := e.Get('approved', False);
+        k.Fav := e.Get('fav', False);
         k.Kind := e.Get('kind', 0);
         k.FirstSeen := StrToDt(e.Get('first', ''));
         k.LastSeen := StrToDt(e.Get('last', ''));
@@ -625,6 +629,8 @@ begin
         e.Add('note', k.Note);
         e.Add('group', k.Group);
         e.Add('approved', k.Approved);
+        if k.Fav then
+          e.Add('fav', True);
         e.Add('kind', k.Kind);
         e.Add('first', DtToStr(k.FirstSeen));
         e.Add('last', DtToStr(k.LastSeen));
@@ -778,6 +784,31 @@ begin
   end;
 end;
 
+procedure TStore.SetFav(const Key, Ip, Mac, Vendor, Host: string; AFav: Boolean);
+var
+  k: TKnown;
+begin
+  Lock;
+  try
+    k := FindKnown(Key);
+    if k = nil then
+    begin
+      k := TKnown.Create;
+      k.Key := Key;
+      k.FirstSeen := Now;
+      k.LastSeen := Now;
+      k.LastIp := Ip;
+      k.Mac := Mac;
+      k.LastVendor := Vendor;
+      k.LastName := Host;
+      FKnown.AddObject(Key, k);
+    end;
+    k.Fav := AFav;
+  finally
+    Unlock;
+  end;
+end;
+
 procedure TStore.DeleteKnown(const Key: string);
 var
   i: Integer;
@@ -879,6 +910,17 @@ begin
   Result.Add('os', D.OsGuess);
   Result.Add('self', D.IsSelf);
   Result.Add('gateway', D.IsGateway);
+  if D.IsDns then
+    Result.Add('dns', True);
+  if D.NbUser <> '' then
+    Result.Add('nbuser', D.NbUser);
+  if Length(D.Shares) > 0 then
+  begin
+    p := TJSONArray.Create;
+    for i := 0 to High(D.Shares) do
+      p.Add(D.Shares[i]);
+    Result.Add('shares', p);
+  end;
   Result.Add('portsScanned', D.PortsScanned);
   p := TJSONArray.Create;
   for i := 0 to High(D.Ports) do
@@ -909,6 +951,15 @@ begin
   Result.OsGuess := O.Get('os', '');
   Result.IsSelf := O.Get('self', False);
   Result.IsGateway := O.Get('gateway', False);
+  Result.IsDns := O.Get('dns', False);
+  Result.NbUser := O.Get('nbuser', '');
+  if O.Find('shares') is TJSONArray then
+  begin
+    p := TJSONArray(O.Find('shares'));
+    SetLength(Result.Shares, p.Count);
+    for i := 0 to p.Count - 1 do
+      Result.Shares[i] := p.Strings[i];
+  end;
   Result.PortsScanned := O.Get('portsScanned', False);
   Result.Done := True;
   if O.Find('ports') is TJSONArray then

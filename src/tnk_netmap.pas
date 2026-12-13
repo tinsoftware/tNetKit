@@ -66,7 +66,9 @@ type
     procedure SaveToFile(const FileName: string);
     function LoadFromFile(const FileName: string; out Err: string): Boolean;
     { thêm / cập nhật từ lần quét; trả về số nút mới }
-    function MergeScan(const Devs: TDeviceArray): Integer;
+    { Dns: máy chủ DNS máy này đang dùng (CurrentDnsServers) – máy chủ ngoài mạng nội bộ thành nút "DNS · nhà cung cấp"
+      nối Internet, máy chủ nội bộ không nằm trong lần quét thành nút Máy chủ nối router; nil = bỏ qua (sơ đồ từ lần quét cũ) }
+    function MergeScan(const Devs: TDeviceArray; const Dns: TStringArray = nil): Integer;
     { xếp dạng cây; OnlyNew = chỉ đặt chỗ cho nút chưa có vị trí (X = -1) }
     procedure AutoLayout(OnlyNew: Boolean = False);
     procedure Bounds(out X1, Y1, X2, Y2: Double);
@@ -85,7 +87,7 @@ function LinkKindName(const K: string): string;
 implementation
 
 uses
-  Math, StrUtils, fpjson, jsonparser, tnk_sys, tnk_net, tnk_i18n, tnk_model, tnk_brand;
+  Math, StrUtils, fpjson, jsonparser, tnk_sys, tnk_net, tnk_i18n, tnk_model, tnk_brand, tnk_netinfo;
 
 function NormType(const T: string): string;
 var
@@ -536,13 +538,14 @@ begin
     Result := D.IpText;
 end;
 
-function TNetMap.MergeScan(const Devs: TDeviceArray): Integer;
+function TNetMap.MergeScan(const Devs: TDeviceArray; const Dns: TStringArray): Integer;
 var
   i, j: Integer;
   d: TDevice;
   nd, inet, gw: TMapNode;
-  key: string;
+  key, prov: string;
   seen: TStringList;
+  dip: TIPv4;
 begin
   Result := 0;
   seen := TStringList.Create;
@@ -583,6 +586,8 @@ begin
       if d.Vendor <> '' then
         nd.Vendor := d.Vendor;
       nd.State := 1;
+      if d.IsDns and (nd.Note = '') then
+        nd.Note := _('Máy chủ DNS đang dùng');
       seen.Add(nd.Id);
       if d.IsGateway and (gw = nil) then
       begin
@@ -605,6 +610,35 @@ begin
     end;
     if (inet <> nil) and (gw <> nil) and (Degree(inet.Id) = 0) then
       AddLink(inet.Id, gw.Id, 'wan');
+    { máy chủ DNS không có trong lần quét: ngoài Internet (8.8.8.8…) → nút đám mây nối Internet;
+      nội bộ mạng khác (máy chủ miền ở VLAN khác…) → nút máy chủ nối router }
+    for j := 0 to High(Dns) do
+    begin
+      if not StrToIp(Dns[j], dip) or ((dip shr 24) = 127) or (FindIp(Dns[j]) <> nil) then
+        Continue;
+      key := 'dns:' + Dns[j];   {noi18n}
+      nd := FindKey(key);
+      if nd = nil then
+      begin
+        if IsPrivateIp(dip) then
+          nd := AddNode('server', 'DNS', -1, -1)   {noi18n}
+        else
+        begin
+          prov := DnsProvider(Dns[j]);
+          nd := AddNode('cloud', 'DNS' + IfThen(prov <> '', ' · ' + prov), -1, -1);   {noi18n}
+        end;
+        nd.Key := key;
+        nd.Ip := Dns[j];
+        nd.Note := _('Máy chủ DNS đang dùng');
+        Inc(Result);
+      end;
+      nd.State := 1;
+      if Degree(nd.Id) = 0 then
+        if (nd.Typ = 'cloud') and (inet <> nil) then
+          AddLink(inet.Id, nd.Id, 'wan')
+        else if gw <> nil then
+          AddLink(gw.Id, nd.Id, 'lan');
+    end;
     { thiết bị chưa nối dây nào → nối vào router (người dùng kéo sang switch / Wi-Fi sau) }
     if gw <> nil then
       for j := 0 to seen.Count - 1 do

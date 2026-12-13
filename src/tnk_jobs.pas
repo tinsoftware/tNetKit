@@ -107,6 +107,7 @@ begin
     opt.PortSpec := '';
   opt.Resolve := Store.Settings.Resolve;
   opt.NetBios := Store.Settings.NetBios;
+  opt.Shares := Store.Settings.NetBios;
   opt.Mdns := Store.Settings.DeepIdentify;
   opt.Banners := J.Banners;
   if not TScanner.Validate(opt, n, err) then

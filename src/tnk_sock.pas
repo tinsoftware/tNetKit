@@ -47,6 +47,9 @@ function ArpLookup(Ip: TIPv4): string;
 procedure ReadArpTable(L: TStrings);
 { tên DNS ngược (PTR); '' nếu không có }
 function ReverseDns(Ip: TIPv4): string;
+{ thư mục chia sẻ SMB (ổ đĩa, bỏ chia sẻ ẩn có $) – chỉ đọc danh sách như lệnh "net view": Windows NetShareEnum
+  bằng quyền của người đang đăng nhập; Linux / macOS smbclient -L -N (nếu có). Chỉ hỏi khi cổng 445 mở }
+function ListSmbShares(Ip: TIPv4; TimeoutMs: Integer): TStringArray;
 { gửi magic packet Wake-on-LAN (UDP 9) tới Broadcast (mặc định 255.255.255.255) }
 function SendWol(const Mac: string; Broadcast: TIPv4 = $FFFFFFFF; Port: Word = 9): Boolean;
 
@@ -730,6 +733,89 @@ end;
 {$ENDIF}
 
 { ---------- DNS ngược ---------- }
+
+{$IFDEF WINDOWS}
+type
+  TShareInfo1 = record
+    shi1_netname: PWideChar;
+    shi1_type: DWORD;
+    shi1_remark: PWideChar;
+  end;
+  PShareInfo1 = ^TShareInfo1;
+
+function NetShareEnum(servername: PWideChar; level: DWORD; var bufptr: Pointer; prefmaxlen: DWORD;
+  var entriesread, totalentries: DWORD; resume_handle: PDWORD): DWORD; stdcall; external 'netapi32.dll';
+function NetApiBufferFree(Buffer: Pointer): DWORD; stdcall; external 'netapi32.dll';
+{$ENDIF}
+
+function ListSmbShares(Ip: TIPv4; TimeoutMs: Integer): TStringArray;
+var
+  ms: Integer;
+  nm: string;
+  {$IFDEF WINDOWS}
+  buf: Pointer;
+  rd, tot, i: DWORD;
+  p: PShareInfo1;
+  srv: UnicodeString;
+  {$ELSE}
+  exe, outp: string;
+  sl: TStringList;
+  i: Integer;
+  f: TStringArray;
+  {$ENDIF}
+begin
+  Result := nil;
+  if TcpProbe(Ip, 445, TimeoutMs, ms) <> psOpen then
+    Exit;
+  {$IFDEF WINDOWS}
+  srv := UnicodeString('\\' + IpToStr(Ip));
+  buf := nil;
+  rd := 0;
+  tot := 0;
+  if NetShareEnum(PWideChar(srv), 1, buf, DWORD(-1), rd, tot, nil) = 0 then
+  try
+    p := buf;
+    for i := 1 to rd do
+    begin
+      nm := UTF8Encode(UnicodeString(p^.shi1_netname));
+      if ((p^.shi1_type and $FF) = 0) and (nm <> '') and (nm[Length(nm)] <> '$') then
+      begin
+        SetLength(Result, Length(Result) + 1);
+        Result[High(Result)] := nm;
+      end;
+      Inc(p);
+    end;
+  finally
+    if buf <> nil then
+      NetApiBufferFree(buf);
+  end;
+  {$ELSE}
+  exe := FindTool('smbclient');
+  if exe = '' then
+    Exit;
+  if RunCapture(exe, ['-L', '//' + IpToStr(Ip), '-N', '-g'], outp, 8000) < 0 then
+    Exit;
+  sl := TStringList.Create;
+  try
+    sl.Text := outp;
+    for i := 0 to sl.Count - 1 do
+    begin
+      f := sl[i].Split(['|']);
+      if (Length(f) >= 2) and (f[0] = 'Disk') then
+      begin
+        nm := f[1];
+        if (nm <> '') and (nm[Length(nm)] <> '$') then
+        begin
+          SetLength(Result, Length(Result) + 1);
+          Result[High(Result)] := nm;
+        end;
+      end;
+    end;
+  finally
+    sl.Free;
+  end;
+  {$ENDIF}
+end;
 
 {$IFDEF WINDOWS}
 function getnameinfo(sa: PSockAddr; salen: LongInt; host: PAnsiChar; hostlen: DWORD; serv: PAnsiChar;

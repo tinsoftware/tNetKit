@@ -13,6 +13,12 @@ uses
 type
   TIPv4 = LongWord;
   TIpArray = array of TIPv4;
+  { một mạng / dải trong ô Dải quét – để nhóm kết quả khi quét nhiều dải }
+  TTargetNet = record
+    Name: string;      // "10.0.19.0/24", "192.168.5.10-50", "10.0.0.5"
+    Lo, Hi: TIPv4;
+  end;
+  TTargetNets = array of TTargetNet;
 
   TNetIface = record
     Name: string;        // tên card (eth0, Ethernet, Wi-Fi…)
@@ -50,6 +56,23 @@ function CalcSubnet(const Spec: string; out Info: TSubnetInfo; out Err: string):
 function ListIfaces: TNetIfaceArray;
 { dải mạng của card, VD 192.168.1.0/24 (mạng lớn hơn /16 thì thu về /24 quanh địa chỉ của máy) }
 function IfaceSubnet(const I: TNetIface): string;
+{ card ảo / VPN không có gateway (VMware, VirtualBox, Hyper-V, Docker, WSL, TAP, WireGuard…) – mặc định không quét.
+  Card ảo CÓ gateway (switch ngoài Hyper-V, cầu nối máy ảo) vẫn là mạng thật của máy }
+function IfaceIsVirtual(const I: TNetIface): Boolean;
+{ các mạng của máy này, không trùng: Mode 0 = theo mặt nạ thật của từng card (IfaceSubnet), 1 = /24 quanh địa chỉ
+  của từng card; bỏ card ảo / VPN & 169.254.x trừ khi InclVirtual (không còn mạng nào thì lấy cả card ảo).
+  Bản mẫu TNK_DEMO: 192.168.1.0/24 }
+function LocalSubnets(Mode: Integer; InclVirtual: Boolean = False): TStringArray;
+{ đổi từng mục của dải quét về mạng /24 chứa nó ("10.0.19.7" → "10.0.19.0/24", "@local" → "@local24");
+  mục rộng hơn /24 hoặc tên máy giữ nguyên; rỗng → các mạng /24 của máy này }
+function ToSlash24(const Spec: string): string;
+{ thay từ khoá "@local" (mạng của máy này) / "@local24" (/24 của từng card) bằng danh sách dải – dùng được trong
+  lịch quét & dòng lệnh, đổi mạng (DHCP, Wi-Fi khác) vẫn quét đúng }
+function ExpandLocalTargets(const Spec: string): string;
+{ các mạng / dải trong dải quét (đã mở @local; tên máy bỏ qua – không tra DNS), không trùng tên }
+function TargetNets(const Spec: string): TTargetNets;
+{ mạng đầu tiên chứa Ip; -1 nếu không thuộc mạng nào }
+function NetIndexOf(const Nets: TTargetNets; Ip: TIPv4): Integer;
 { tra tên → IPv4 (DNS / hosts); False nếu không ra }
 function ResolveHost(const Host: string; out A: TIPv4): Boolean;
 { chuẩn hóa MAC về AA:BB:CC:DD:EE:FF; '' nếu không hợp lệ / toàn 0 }
@@ -63,7 +86,7 @@ implementation
 uses
   StrUtils
   {$IFDEF WINDOWS}, Windows, WinSock2{$ENDIF}
-  {$IFDEF UNIX}, BaseUnix, Sockets, netdb, tnk_sys{$ENDIF};
+  {$IFDEF UNIX}, BaseUnix, Sockets, netdb{$ENDIF}, tnk_sys;
 
 function IpToStr(A: TIPv4): string;
 begin
@@ -211,7 +234,7 @@ begin
   List := nil;
   n := 0;
   over := False;
-  parts := StringReplace(StringReplace(StringReplace(Spec, #13, ' ', [rfReplaceAll]), #10, ' ', [rfReplaceAll]),
+  parts := StringReplace(StringReplace(StringReplace(ExpandLocalTargets(Spec), #13, ' ', [rfReplaceAll]), #10, ' ', [rfReplaceAll]),
     ';', ' ', [rfReplaceAll]).Replace(',', ' ').Split([' '], TStringSplitOptions.ExcludeEmpty);
   if Length(parts) = 0 then
   begin
@@ -370,6 +393,219 @@ begin
     pre := 24;   // mạng quá lớn / mặt nạ lạ → /24 quanh địa chỉ của máy
   m := PrefixToMask(pre);
   Result := IpToStr(I.Ip and m) + '/' + IntToStr(pre);
+end;
+
+function IfaceIsVirtual(const I: TNetIface): Boolean;
+const
+  KEYS: array[0..21] of string = ('vmware', 'virtualbox', 'vbox', 'hyper-v', 'vethernet', 'virtual', 'docker',  {noi18n}
+    'wsl', 'tap-', 'tap0', 'wireguard', 'wintun', 'tailscale', 'zerotier', 'npcap loopback', 'bluetooth', 'veth',  {noi18n}
+    'virbr', 'vmnet', 'vboxnet', 'lxcbr', 'openvpn');  {noi18n}
+  PRE: array[0..5] of string = ('br-', 'tun', 'tap', 'wg', 'zt', 'utun');  {noi18n}
+var
+  t, nm: string;
+  k: Integer;
+begin
+  Result := (I.Ip shr 16) = $A9FE;   // 169.254.x.x – tự cấp, không có DHCP
+  if Result or (I.Gateway <> 0) then
+    Exit;
+  t := LowerCase(I.Desc + ' ' + I.Name);
+  nm := LowerCase(I.Name);
+  for k := 0 to High(KEYS) do
+    if Pos(KEYS[k], t) > 0 then
+      Exit(True);
+  for k := 0 to High(PRE) do
+    if StartsStr(PRE[k], nm) then
+      Exit(True);
+end;
+
+function LocalSubnets(Mode: Integer; InclVirtual: Boolean): TStringArray;
+var
+  ifs: TNetIfaceArray;
+  sl: TStringList;
+  i, pass: Integer;
+  v: string;
+begin
+  Result := nil;
+  if EnvUtf8('TNK_DEMO') = '1' then
+    Exit(['192.168.1.0/24']);  {noi18n}
+  ifs := ListIfaces;
+  sl := TStringList.Create;
+  try
+    for pass := 0 to 1 do
+    begin
+      for i := 0 to High(ifs) do
+      begin
+        if not (InclVirtual or (pass = 1)) and IfaceIsVirtual(ifs[i]) then
+          Continue;
+        if (ifs[i].Ip shr 24) = 127 then
+          Continue;
+        if Mode = 1 then
+          v := IpToStr(ifs[i].Ip and $FFFFFF00) + '/24'
+        else
+          v := IfaceSubnet(ifs[i]);
+        if sl.IndexOf(v) < 0 then
+          sl.Add(v);
+      end;
+      if sl.Count > 0 then
+        Break;
+    end;
+    Result := sl.ToStringArray(0, sl.Count - 1);
+  finally
+    sl.Free;
+  end;
+end;
+
+function SplitTargets(const Spec: string): TStringArray;
+begin
+  Result := StringReplace(StringReplace(StringReplace(Spec, #13, ' ', [rfReplaceAll]), #10, ' ', [rfReplaceAll]),
+    ';', ' ', [rfReplaceAll]).Replace(',', ' ').Split([' '], TStringSplitOptions.ExcludeEmpty);
+end;
+
+function ToSlash24(const Spec: string): string;
+var
+  parts: TStringArray;
+  sl: TStringList;
+  t, v: string;
+  i, k, pre: Integer;
+  ia, ib: TIPv4;
+begin
+  parts := SplitTargets(Spec);
+  if Length(parts) = 0 then
+    parts := ['@local24'];  {noi18n}
+  sl := TStringList.Create;
+  try
+    for i := 0 to High(parts) do
+    begin
+      t := Trim(parts[i]);
+      v := t;
+      if SameText(t, '@local') then  {noi18n}
+        v := '@local24'  {noi18n}
+      else
+      begin
+        k := Pos('/', t);
+        if k = 0 then
+          k := Pos('-', t);
+        if k > 0 then
+        begin
+          if StrToIp(Copy(t, 1, k - 1), ia) then
+            if t[k] = '/' then
+            begin
+              if TryStrToInt(Copy(t, k + 1, 3), pre) and (pre >= 24) then
+                v := IpToStr(ia and $FFFFFF00) + '/24';
+            end
+            else
+            begin
+              // khoảng a-b: chỉ đổi khi nằm gọn trong một /24
+              if StrToIp(Copy(t, k + 1, MaxInt), ib) then
+              else if TryStrToInt(Copy(t, k + 1, 3), pre) then
+                ib := ia and $FFFFFF00
+              else
+                ib := not ia;
+              if (ia and $FFFFFF00) = (ib and $FFFFFF00) then
+                v := IpToStr(ia and $FFFFFF00) + '/24';
+            end;
+        end
+        else if StrToIp(t, ia) then
+          v := IpToStr(ia and $FFFFFF00) + '/24';
+      end;
+      if sl.IndexOf(v) < 0 then
+        sl.Add(v);
+    end;
+    Result := String.Join(', ', sl.ToStringArray(0, sl.Count - 1));
+  finally
+    sl.Free;
+  end;
+end;
+
+function TargetNets(const Spec: string): TTargetNets;
+var
+  parts: TStringArray;
+  t, nm: string;
+  i, j, k, pre, v: Integer;
+  ia, ib, m: TIPv4;
+  ok, dup: Boolean;
+begin
+  Result := nil;
+  parts := SplitTargets(ExpandLocalTargets(Spec));
+  for i := 0 to High(parts) do
+  begin
+    t := Trim(parts[i]);
+    ok := False;
+    nm := t;
+    k := Pos('/', t);
+    if k > 0 then
+    begin
+      if StrToIp(Copy(t, 1, k - 1), ia) and TryStrToInt(Copy(t, k + 1, 3), pre) and (pre >= 0) and (pre <= 32) then
+      begin
+        m := PrefixToMask(pre);
+        ia := ia and m;
+        ib := ia or not m;
+        nm := IpToStr(ia) + '/' + IntToStr(pre);
+        ok := True;
+      end;
+    end
+    else if Pos('-', t) > 0 then
+    begin
+      k := Pos('-', t);
+      if StrToIp(Copy(t, 1, k - 1), ia) then
+        if StrToIp(Copy(t, k + 1, MaxInt), ib) then
+          ok := ib >= ia
+        else if TryStrToInt(Copy(t, k + 1, 3), v) and (v >= 0) and (v <= 255) then
+        begin
+          ib := (ia and $FFFFFF00) or TIPv4(v);
+          ok := ib >= ia;
+        end;
+    end
+    else if StrToIp(t, ia) then
+    begin
+      ib := ia;
+      ok := True;
+    end;
+    if not ok then
+      Continue;
+    dup := False;
+    for j := 0 to High(Result) do
+      if Result[j].Name = nm then
+        dup := True;
+    if dup then
+      Continue;
+    SetLength(Result, Length(Result) + 1);
+    Result[High(Result)].Name := nm;
+    Result[High(Result)].Lo := ia;
+    Result[High(Result)].Hi := ib;
+  end;
+end;
+
+function NetIndexOf(const Nets: TTargetNets; Ip: TIPv4): Integer;
+var
+  i: Integer;
+begin
+  for i := 0 to High(Nets) do
+    if (Ip >= Nets[i].Lo) and (Ip <= Nets[i].Hi) then
+      Exit(i);
+  Result := -1;
+end;
+
+function ExpandLocalTargets(const Spec: string): string;
+var
+  parts: TStringArray;
+  i: Integer;
+  t: string;
+begin
+  if Pos('@', Spec) = 0 then
+    Exit(Spec);
+  parts := SplitTargets(Spec);
+  Result := '';
+  for i := 0 to High(parts) do
+  begin
+    t := Trim(parts[i]);
+    if SameText(t, '@local') then  {noi18n}
+      t := String.Join(' ', LocalSubnets(0))
+    else if SameText(t, '@local24') then  {noi18n}
+      t := String.Join(' ', LocalSubnets(1));
+    Result := Result + ' ' + t;
+  end;
+  Result := Trim(Result);
 end;
 
 { ---------- phân giải tên ---------- }

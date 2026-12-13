@@ -758,7 +758,7 @@ begin
   if not XAuto.Checked or (Length(Devs) = 0) then
     Exit;
   fresh := FMap.Count = 0;
-  n := FMap.MergeScan(Devs);
+  n := FMap.MergeScan(Devs, CurrentDnsServers);
   if n > 0 then
     Changed(True)
   else
@@ -786,7 +786,7 @@ begin
     if FUndo.Count = 0 then
       Snapshot;
     fresh := FMap.Count = 0;
-    n := FMap.MergeScan(devs);
+    n := FMap.MergeScan(devs, CurrentDnsServers);
     Changed(True);
     if fresh or (n > 0) then
       Fit;
@@ -1525,7 +1525,7 @@ begin
       Exit;
     StartNew(title);
     if kind = '@scan' then
-      FMap.MergeScan(devs)
+      FMap.MergeScan(devs, CurrentDnsServers)
     else if kind <> '' then
     begin
       BuildTemplate(kind, FMap);
