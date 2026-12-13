@@ -14,7 +14,7 @@ implementation
 uses
   {$IFDEF UNIX}BaseUnix,{$ENDIF} Classes, SysUtils, StrUtils, Math, tnk_brand, tnk_sys, tnk_i18n, tnk_types, tnk_net,
   tnk_sock, tnk_ports, tnk_scan, tnk_model, tnk_oui, tnk_update, tnk_watch, tnk_jobs, tnk_monitor, tnk_topo, tnk_mcp,
-  tnk_serve, tnk_clitools, tnk_hostcli, tnk_logcli, tnk_logrecv, tnk_invcli, tnk_invsrv, tnk_report, tnk_maplib, tnk_license, tnk_pro;
+  tnk_serve, tnk_clitools, tnk_hostcli, tnk_logcli, tnk_logrecv, tnk_invcli, tnk_invsrv, tnk_report, tnk_maplib, tnk_license, tnk_pro, tkit_link, tnk_kitlink;
 
 function HasOpt(const Name: string): Boolean;
 var
@@ -44,6 +44,7 @@ begin
     HasOpt('--mcp-config') or HasOpt('--test-alert') or HasOpt('--monitor') or HasOpt('--agent') or HasOpt('--serve') or
     HasOpt('--topology') or HasOpt('--export-inventory') or HasOpt('--import-inventory') or HasOpt('--serve-token') or
     HasOpt('--alerts') or HasOpt('--license') or HasOpt('--machine-id') or HasOpt('--activate') or HasOpt('--deactivate') or
+    HasOpt('--capabilities') or HasOpt('--find-app') or
     ExtraCliMode or HostCliMode or LogCliMode or InvCliMode;
 end;
 
@@ -79,6 +80,11 @@ begin
   HostHelp;
   LogHelp;
   InvHelp;
+  WriteLn;
+  WriteLn(_('Ứng dụng liên kết (tKit Link – app tinsoftware trên máy này):'));
+  WriteLn('  --capabilities                            ' + _('khả năng tNetKit nhận khi app khác gọi (JSON)'));  {noi18n}
+  WriteLn('  --find-app tfa|tva                        ' + _('tìm app tinsoftware khác: đường dẫn, phiên bản, nguồn (mã thoát 1 = chưa có)'));  {noi18n}
+  WriteLn('  tNetKit --page shares|scan|map|…          ' + _('(bản giao diện) mở thẳng thẻ / trang – app khác gọi sang'));  {noi18n}
   WriteLn;
   WriteLn(_('Bản quyền Pro (dùng thử 30 ngày; mã thoát 4 = tính năng PRO đang khoá):'));
   WriteLn('  --license | --machine-id                  ' + _('tình trạng Pro, tính năng PRO, mã máy'));  {noi18n}
@@ -943,9 +949,16 @@ begin
   else
     I18nInit(Store.Settings.Lang);
   SockInit;
+  KitLinkInit;
   Monitors.Load;
   if HasOpt('--version') then
     WriteLn(AppName + ' ' + AppVersion)
+  else if HasOpt('--capabilities') then
+    WriteLn(KitCapabilitiesJson('tnk', AppVersion, TNK_CAPS))   {noi18n}
+  else if HasOpt('--find-app') then
+  begin
+    WriteLn(KitFindAppText(OptVal('--find-app'), Result));
+  end
   else if HasOpt('--help') or HasOpt('-h') then
     Help
   else if HasOpt('--ifaces') then

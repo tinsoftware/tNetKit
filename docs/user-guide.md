@@ -191,6 +191,14 @@ range**:
 - **Scope & audit:** see section 9.
 - **Alerts & scheduled scans:** see section 14.
 - **AI assistant & server:** MCP, web dashboard port, access token, mDNS (.local) names while scanning, SNMP community – see section 16.
+- **Linked apps** (tKit Link): other tinsoftware apps on this computer (tFolderAudit, tVideoAuto) – status (version, where it
+  was found), **Open**, **Install / reinstall…** (Windows / macOS: downloads the latest version from the official release page,
+  verifies SHA-256 and extracts it to your user folder – no admin rights; Linux: opens the download page), **Choose path…** (for
+  unusual install locations), **About**. tNetKit looks in this order: the path you chose → apps that have run before (each tinsoftware
+  app records its own location when it runs) → sibling folder → usual install locations. Apps call each other only with
+  command-line arguments, never read each other's data, and send nothing out.
+  Other apps open tNetKit with `tNetKit --page <page>` – e.g. tFolderAudit uses `--page shares --for tfa` (Network scan tab, latest
+  results, shared folders expanded → right-click › Open in tFolderAudit).
 
 Press **SAVE SETTINGS** to apply. Changing language or text size asks to restart the app.
 

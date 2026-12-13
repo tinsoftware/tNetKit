@@ -57,6 +57,18 @@ check "--net-structure đọc networks.json" '"Tru so"' $T/o.txt
 check "--net-structure có tình huống thiết lập" '"manual"' $T/o.txt
 rm -f $TNK_DATA/networks.json
 
+echo "== tKit Link (ứng dụng liên kết)"
+export TKIT_APPS_INI=$T/apps.ini
+$CLI --capabilities > $T/o.txt
+check "--capabilities" '"tnk"' $T/o.txt
+check "--capabilities có page" 'page' $T/o.txt
+check "tự đăng ký vào apps.ini" '\[tNetKit\]' $T/apps.ini
+$CLI --find-app tfa > $T/o.txt; rc=$?
+[ $rc -le 1 ] && [ -s $T/o.txt ] && ok "--find-app tfa (mã $rc)" || bad "--find-app tfa mã $rc"
+$CLI --find-app khong-co > /dev/null; rc=$?
+[ $rc -eq 2 ] && ok "--find-app sai khoá → mã 2" || bad "--find-app sai khoá mã $rc"
+unset TKIT_APPS_INI
+
 echo "== quét cổng + banner"
 $CLI --ports 127.0.0.1 --port-list 12222,18080,1 --banners > $T/o.txt
 check "banner SSH" "OpenSSH_9.6" $T/o.txt

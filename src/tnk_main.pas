@@ -14,7 +14,7 @@ uses
   tnk_i18n, tnk_sys, tnk_net, tnk_sock, tnk_ports, tnk_scan, tnk_model, tnk_oui, tnk_update, tnk_guideform,
   tnk_dialogs, tnk_types, tnk_watch, tnk_monitor, tnk_jobs, tnk_topo, tnk_secaudit, tnk_panels, tnk_mcp, tnk_serve,
   tnk_netmap, tnk_mapview, tnk_exportform, tnk_report, tnk_admin, tnk_hostview, tnk_netview, tnk_logview, tnk_invview,
-  tnk_license, tnk_pro, tnk_proform, tnk_devinfo, tnk_tfaui;
+  tnk_license, tnk_pro, tnk_proform, tnk_devinfo, tnk_tfaui, tkit_link, tnk_kitlink;
 
 type
   { TUpdTask – kiểm tra / tải bản mới }
@@ -130,6 +130,7 @@ type
     SetNav: TTnkSubNav;
     CLang, CZoom: TTnkCombo;
     LblUpd, LblClean, LblPro: TLabel;
+    FKitLbl: array[0..High(KIT_APPS)] of TLabel;   // Cài đặt › Ứng dụng liên kết – trạng thái từng app
     XPromo, XAutoUpd, XAutoInst, XResolve, XNetBios, XBanners, XTrace, XSaveHist, XAllowPublic: TCheckBox;
     SThreads, STimeout: TTnkSpin;
     EProxy, EExtraScope: TEdit;
@@ -317,6 +318,13 @@ type
     procedure MMonitor(Sender: TObject);
     procedure AuditStatus(const Msg: string);
     procedure TestSetup;
+    { --page <thẻ> [--for <app>]: app tinsoftware khác gọi sang (tKit Link) }
+    procedure OpenPageArg;
+    procedure RefreshKitApps;
+    procedure KitOpenClick(Sender: TObject);
+    procedure KitInstallClick(Sender: TObject);
+    procedure KitChooseClick(Sender: TObject);
+    procedure KitPageClick(Sender: TObject);
     procedure TestAsync(Data: PtrInt);
   public
     constructor Create(AOwner: TComponent); override;
@@ -604,6 +612,7 @@ begin
   FNextSched := Now + 1 / (24 * 60);
   SetupTray;
   TestSetup;
+  OpenPageArg;
   // tự kiểm tra bản mới: TimerTick ~5 giây sau khi mở (AutoUpdDue)
 end;
 
@@ -1132,6 +1141,19 @@ begin
     [170, 120, 170, 300]);
 end;
 
+function MkBtnAt(P: TWinControl; const Cap, Ico: string; K: TBtnKind; Ev: TNotifyEvent; X, Y: Integer): TTnkButton;
+begin
+  Result := TTnkButton.Create(P.Owner);
+  Result.Parent := P;
+  Result.Kind := K;
+  Result.Icon := Ico;
+  Result.Caption := Cap;
+  Result.Height := S(32);
+  Result.FitWidth;
+  Result.SetBounds(X, Y, Result.Width, S(32));
+  Result.OnClick := Ev;
+end;
+
 procedure TMainForm.BuildSettingsTab;
 var
   box: TScrollBox;
@@ -1492,6 +1514,44 @@ begin
   Sec(_('Nhận diện thiết bị'));
   XDeep := Cb(_('Hỏi tên mDNS (.local) cho thiết bị chưa có tên khi quét'));
   ESnmpComm := Ed(_('SNMP community (chỉ đọc)'), _('Dùng ở Công cụ › Nhận diện thiết bị. Không thử đoán community.'));
+  { tKit Link: app tinsoftware khác trên máy này (skill tkit-link mục 6) }
+  Page(_('Ứng dụng liên kết'), 'share-2');
+  Sec(_('App tinsoftware trên máy này'));
+  with TLabel.Create(Self) do
+  begin
+    Parent := box;
+    AutoSize := False;
+    WordWrap := True;
+    ShowAccelChar := False;
+    Font.Color := ClrMuted;
+    Caption := _('tNetKit tự tìm app tinsoftware khác (đường dẫn tự chọn, đã từng mở, thư mục bên cạnh, chỗ cài quen thuộc) để gửi việc qua lại.') + ' ' +
+      _('VD thư mục chia sẻ tìm thấy → tFolderAudit kiểm kê. Không gửi dữ liệu đi đâu.');
+    SetBounds(lx, y - S(4), S(760), S(44));
+  end;
+  Inc(y, S(56));
+  for i := 0 to High(KIT_APPS) do
+  begin
+    if KIT_APPS[i].Key = 'tnk' then   {noi18n}
+      Continue;
+    Sec(KIT_APPS[i].Name);
+    FKitLbl[i] := TLabel.Create(Self);
+    FKitLbl[i].Parent := box;
+    FKitLbl[i].ShowAccelChar := False;
+    FKitLbl[i].AutoSize := False;
+    FKitLbl[i].Font.Color := ClrMuted;
+    FKitLbl[i].SetBounds(lx, y - S(6), S(760), S(20));
+    Inc(y, S(22));
+    b := MkBtnAt(box, _('Mở'), 'external-link', bkLight, @KitOpenClick, lx, y);
+    b.Tag := i;
+    b := MkBtnAt(box, _('Cài / cài lại…'), 'download', bkLight, @KitInstallClick, b.Left + b.Width + S(8), y);
+    b.Tag := i;
+    b := MkBtnAt(box, _('Chọn đường dẫn…'), 'folder-open', bkLight, @KitChooseClick, b.Left + b.Width + S(8), y);
+    b.Tag := i;
+    b := MkBtnAt(box, _('Giới thiệu'), 'info', bkLight, @KitPageClick, b.Left + b.Width + S(8), y);
+    b.Tag := i;
+    Inc(y, S(44));
+  end;
+  RefreshKitApps;
   Page('', '');
 end;
 
@@ -4697,9 +4757,133 @@ begin
   SetStatus(Format(_('Xong · %d thiết bị đang bật · %d lần đầu thấy · %s'), [Length(FDevs), 2, FormatDateTime('hh:nn:ss', Now)]));
 end;
 
-{ chụp ảnh / kiểm thử: TNK_TAB=0..8 (thẻ), TNK_TOOL=0..10 (trang Công cụ), TNK_MAC=<chữ> (tự tra MAC), TNK_HOSTPAGE=0..5 (thẻ Máy này), TNK_MONPAGE=0..1 (thẻ Giám sát), TNK_DEVPAGE=0..1 (thẻ Kho thiết bị), TNK_SETPAGE=0..4,
+{ chụp ảnh / kiểm thử: TNK_TAB=0..8 (thẻ), TNK_TOOL=0..10 (trang Công cụ), TNK_MAC=<chữ> (tự tra MAC), TNK_HOSTPAGE=0..5 (thẻ Máy này), TNK_MONPAGE=0..1 (thẻ Giám sát), TNK_DEVPAGE=0..1 (thẻ Kho thiết bị), TNK_SETPAGE=0..5,
   TNK_DLG=about|edit|update|restart|export|newmap|hostip|logcfg (update / restart: hộp Có bản mới / đếm ngược khởi động lại với bản giả 9.9.9;
   export: hộp Xuất báo cáo, TNK_EXPORT=0..4 định dạng) }
+procedure TMainForm.RefreshKitApps;
+var
+  i: Integer;
+begin
+  for i := 0 to High(FKitLbl) do
+    if FKitLbl[i] <> nil then
+      FKitLbl[i].Caption := KitStatusText(KIT_APPS[i].Key);
+end;
+
+procedure TMainForm.KitOpenClick(Sender: TObject);
+begin
+  KitOpenApp(KIT_APPS[TComponent(Sender).Tag].Key, [], '');
+  RefreshKitApps;
+end;
+
+procedure TMainForm.KitInstallClick(Sender: TObject);
+var
+  i: Integer;
+  f: TKitFound;
+  err: string;
+  ok: Boolean;
+begin
+  i := TComponent(Sender).Tag;
+  {$IFDEF LINUX}
+  if MessageDlg(KIT_APPS[i].Name, _('Linux: cài gói .deb hoặc .tar.gz ở trang tải, rồi mở lại.'), mtInformation,
+    [mbOK, mbCancel], 0) = mrOk then
+    OpenURL(KIT_APPS[i].Page);
+  Exit;
+  {$ENDIF}
+  if QuestionDlg(KIT_APPS[i].Name, Format(_('Tải & cài tự động: tải bản mới nhất từ trang phát hành chính thức (kiểm tra SHA-256), giải nén vào %s – không cần quyền quản trị.'),
+    [KitInstallDir(KIT_APPS[i].Key)]), mtConfirmation, [mrYes, _('Tải & cài tự động'), mrCancel, _('Đóng')], 0) <> mrYes then
+    Exit;
+  Screen.Cursor := crHourGlass;
+  try
+    ok := KitInstall(KIT_APPS[i].Key, nil, f, err);
+  finally
+    Screen.Cursor := crDefault;
+  end;
+  if ok then
+  begin
+    AuditLog('kit-install', KIT_APPS[i].Name + ' ' + f.Path);  {noi18n}
+    MessageDlg(KIT_APPS[i].Name, Format(_('Đã cài %s: %s'), [KIT_APPS[i].Name, f.Path]), mtInformation, [mbOK], 0);
+  end
+  else
+    MessageDlg(KIT_APPS[i].Name, Format(_('Không cài được %s: %s'), [KIT_APPS[i].Name, err]) + LineEnding + LineEnding +
+      _('Có thể tải tay ở trang tải.'), mtError, [mbOK], 0);
+  RefreshKitApps;
+end;
+
+procedure TMainForm.KitChooseClick(Sender: TObject);
+var
+  f: TKitFound;
+begin
+  KitChooseExe(KIT_APPS[TComponent(Sender).Tag].Key, f);
+  RefreshKitApps;
+end;
+
+procedure TMainForm.KitPageClick(Sender: TObject);
+begin
+  OpenURL(KIT_APPS[TComponent(Sender).Tag].Page);
+end;
+
+procedure TMainForm.OpenPageArg;
+var
+  i: Integer;
+  pg, forApp, t: string;
+  hist: THistArray;
+  w: TDateTime;
+begin
+  pg := '';
+  forApp := '';
+  for i := 1 to ParamCount - 1 do
+    if SameText(ParamStr(i), '--page') then   {noi18n}
+      pg := LowerCase(ParamStr(i + 1))
+    else if SameText(ParamStr(i), '--for') then   {noi18n}
+      forApp := LowerCase(ParamStr(i + 1));
+  if pg = '' then
+    Exit;
+  AuditLog('kit-page', pg + IfThen(forApp <> '', ' --for ' + forApp));  {noi18n}
+  case pg of
+    'scan', 'shares':   {noi18n}
+      begin
+        Pages.ActivePage := TsScan;
+        ScanNav.ActivePage := PgScanRes;
+        { chưa có kết quả trong phiên: mở lần quét gần nhất }
+        if (Length(FDevs) = 0) and (FScanner = nil) then
+        begin
+          hist := ListHistory;
+          if Length(hist) > 0 then
+          begin
+            FDevs := LoadScan(hist[0].FileName, t, w);
+            FRoutes := LoadScanRoutes(hist[0].FileName);
+            FScanTarget := t;
+            FScanWhen := w;
+            RefreshScanList;
+          end;
+        end;
+        if pg = 'shares' then   {noi18n}
+        begin
+          ExpandAllClick(nil);
+          SetStatus(_('Thư mục chia sẻ hiện dưới từng máy – chuột phải vào một chia sẻ › Mở bằng tFolderAudit. Chưa có thì quét mạng (bật NetBIOS).'));
+        end;
+      end;
+    'inventory': begin Pages.ActivePage := TsDevices; DevNav.ActivePage := DevNav.PageAt(0); end;   {noi18n}
+    'endpoints': begin Pages.ActivePage := TsDevices; DevNav.ActivePage := DevNav.PageAt(1); end;   {noi18n}
+    'map': Pages.ActivePage := TsMap;   {noi18n}
+    'monitor': begin Pages.ActivePage := TsMonitor; MonNav.ActivePage := MonNav.PageAt(0); end;   {noi18n}
+    'logs': begin Pages.ActivePage := TsMonitor; MonNav.ActivePage := MonNav.PageAt(1); end;   {noi18n}
+    'security': Pages.ActivePage := TsAudit;   {noi18n}
+    'host', 'host-shares':   {noi18n}
+      begin
+        Pages.ActivePage := TsHost;
+        HostPanel.RefreshHost;
+        if pg = 'host-shares' then   {noi18n}
+          HostPanel.ShowPage(3)
+        else
+          HostPanel.ShowPage(0);
+      end;
+    'tools': Pages.ActivePage := TsTools;   {noi18n}
+    'history': Pages.ActivePage := TsHistory;   {noi18n}
+    'settings': Pages.ActivePage := TsSettings;   {noi18n}
+  end;
+end;
+
 procedure TMainForm.TestSetup;
 var
   v: string;

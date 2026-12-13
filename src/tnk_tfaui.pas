@@ -9,7 +9,7 @@ interface
 uses
   Classes, SysUtils, Forms, tnk_tfa;
 
-{ đường dẫn tFolderAudit; không tìm thấy → hỏi: Tải tFolderAudit · Chọn tệp… · Đóng ('' nếu người dùng bỏ qua) }
+{ đường dẫn tFolderAudit; không tìm thấy → hộp tKit Link: Tải & cài tự động · Chọn đường dẫn… · Mở trang tải · Đóng ('' nếu bỏ qua) }
 function TfaExeOrAsk: string;
 { mở \\máy\chia sẻ (hoặc ổ / thư mục) bằng tFolderAudit; Page = perm | files | … }
 procedure TfaOpen(const Target, Page: string);
@@ -21,44 +21,18 @@ procedure TfaExportShares(AOwner: TComponent; const A: TShareArray);
 implementation
 
 uses
-  Controls, Dialogs, tnk_i18n, tnk_brand, tnk_sys, tnk_model;
+  Controls, Dialogs, tnk_i18n, tnk_brand, tnk_sys, tnk_model, tkit_link, tnk_kitlink;
 
 function TfaExeOrAsk: string;
 var
-  dlg: TOpenDialog;
-  r: TModalResult;
+  f: TKitFound;
 begin
   Result := FindTfa(Store.Settings.TfaPath);
   if Result <> '' then
     Exit;
-  r := QuestionDlg(AppName, _('Chưa tìm thấy tFolderAudit trên máy này.') + LineEnding + LineEnding +
-    _('tFolderAudit (cũng của tinsoftware) kiểm kê dung lượng & phân quyền thư mục chia sẻ. Đã có thì chọn tệp tFolderAudit.exe; chưa có thì tải về (bản portable, không cần cài).'),
-    mtInformation, [mrYes, _('Tải tFolderAudit'), mrRetry, _('Chọn tệp…'), mrCancel, _('Đóng')], 0);
-  if r = mrYes then
-    OpenInShell(TFA_URL)
-  else if r = mrRetry then
-  begin
-    dlg := TOpenDialog.Create(nil);
-    try
-      dlg.Title := _('Chọn tFolderAudit');
-      {$IFDEF WINDOWS}
-      dlg.Filter := 'tFolderAudit.exe|tFolderAudit*.exe|*.exe|*.exe';  {noi18n}
-      {$ENDIF}
-      if dlg.Execute and FileExists(dlg.FileName) then
-      begin
-        Store.Lock;
-        try
-          Store.Settings.TfaPath := dlg.FileName;
-        finally
-          Store.Unlock;
-        end;
-        Store.Save;
-        Result := dlg.FileName;
-      end;
-    finally
-      dlg.Free;
-    end;
-  end;
+  { tKit Link: hộp Tải & cài tự động · Chọn đường dẫn… · Mở trang tải · Đóng }
+  if KitInstallDialog('tfa', _('tFolderAudit (cũng của tinsoftware) kiểm kê dung lượng & phân quyền thư mục chia sẻ mà tNetKit tìm thấy.'), f) then   {noi18n}
+    Result := f.Path;
 end;
 
 procedure TfaOpen(const Target, Page: string);
