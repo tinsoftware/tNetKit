@@ -61,7 +61,7 @@ Gọi sớm lúc khởi động, ở **cả bản giao diện lẫn bản dòng 
 
 | App nhận | Cap | Tham số | Ý nghĩa |
 |---|---|---|---|
-| tFolderAudit | `page` | `"<đường dẫn>" --page perm\|files\|tree\|types\|ages\|units\|dup\|security\|volume` | quét rồi mở thẳng thẻ |
+| tFolderAudit | `page` | `"<đường dẫn>" --page perm\|files\|tree\|types\|ages\|units\|dup\|security\|volume\|disk` | quét rồi mở thẳng thẻ (`disk` = Sức khoẻ ổ cứng) |
 | tFolderAudit | `source-file` | `--source-file <csv> [--name <tên>]` | lưu danh sách nguồn (mỗi dòng / cột đầu CSV một đường dẫn) thành bộ nguồn rồi quét |
 | tFolderAudit | `source-set` | `--source-set <tên>` | quét bộ nguồn đã lưu |
 | tFolderAudit | `import-sources`, `list-sources` | (dòng lệnh) `--import-sources <tệp> [--name]`, `--list-sources` | nhập / liệt kê bộ nguồn |
@@ -139,10 +139,17 @@ Bản dịch tiếng Anh (thêm vào `lang/en.po` của app – giữ đúng nh�
 | Tải & cài tự động: tải bản mới nhất từ trang phát hành chính thức (kiểm tra SHA-256), giải nén vào %s – không cần quyền quản trị. | Download & install automatically: gets the latest version from the official release page (SHA-256 checked) and extracts it to %s – no admin rights needed. |
 | Linux: cài gói .deb hoặc .tar.gz ở trang tải, rồi mở lại. | Linux: install the .deb or .tar.gz package from the download page, then try again. |
 | Tải & cài tự động · Chọn đường dẫn… · Mở trang tải · Đóng | Download & install · Choose path… · Open download page · Close |
+| Ứng dụng khác của tinsoftware – đã có trên máy thì bấm để mở, chưa có thì mở trang giới thiệu | Another tinsoftware app – click to open it if installed, otherwise its web page |
 
 Mỗi chuỗi `_()` trong unit **≤ 255 byte** (tVideoAuto / tNetKit nhúng bản dịch bằng hằng chuỗi Pascal – dài hơn là không tra được): câu dài thì tách 2 `_()`.
 
 Đổi mô tả app / chữ trên trang → sửa `tkit_link.pas` + bảng này ở **bản gốc**, rồi chép sang các app.
+
+### 6b. Ô giới thiệu app khác (thanh trạng thái) – kiểm tra đã cài rồi mới mở web
+
+Bấm ô giới thiệu (tFolderAudit / tNetKit / tVideoAuto xoay vòng): `if not KitLaunchIfInstalled(<tên app>) then <mở Url trang giới thiệu>`.
+Đã có trên máy → mở luôn app; chưa có → trang giới thiệu (không hiện hộp thoại cài – ô này là giới thiệu, không phải tính năng).
+Chú thích dòng 2 dùng `KitPromoHint` (giống nhau ở mọi app).
 
 ## 7. Dùng unit `tkit_link.pas`
 

@@ -3,7 +3,7 @@
 const
   EMB_LANGS = 'en';
 
-  EMB_EN: array[0..4553] of string = (
+  EMB_EN: array[0..4555] of string = (
     '  (portable – cạnh file exe)',
     '  (portable – next to the exe)',
     ' (+%d mục)',
@@ -4550,6 +4550,8 @@ const
     'Apps / devices (cameras, DVRs, game consoles) opened ports themselves – review the list, turn UPnP off if not needed, change the passwords of exposed devices.',
     'Ứng dụng khác của tinsoftware – bấm để mở trang giới thiệu',
     'Another tinsoftware app – click to open its page',
+    'Ứng dụng khác của tinsoftware – đã có trên máy thì bấm để mở, chưa có thì mở trang giới thiệu',
+    'Another tinsoftware app – click to open it if installed, otherwise its web page',
     'Ứng dụng liên kết',
     'Linked apps',
     'Ứng dụng liên kết (tKit Link – app tinsoftware trên máy này):',
