@@ -45,8 +45,9 @@ check "JSON" '"ports"' $T/r.json
 check "nhật ký kiểm toán" "scan" $TNK_DATA/audit.log
 $CLI --scan 127.0.0.1 --no-trace --no-save > $T/o.txt; rc=$?
 [ $rc -eq 0 ] && ok "--no-trace (không dò đường)" || bad "--no-trace mã thoát $rc"
-$CLI --net-structure > $T/o.txt
-check "--net-structure" "CẤU TRÚC MẠNG" $T/o.txt
+$CLI --net-structure --json > $T/o.txt
+check "--net-structure" '"situations"' $T/o.txt
+$CLI --net-structure > $T/o.txt && [ -s $T/o.txt ] && ok "--net-structure (chữ)" || bad "--net-structure (chữ) rỗng"
 cat > $TNK_DATA/networks.json <<'J'
 {"nets":[{"cidr":"10.20.0.0/24","name":"Tru so","kind":"vpnsite","via":"127.0.0.1"},{"cidr":"bad"}],
  "roles":[{"ip":"127.0.0.1","role":"vpn"},{"ip":"x","role":"edge"}]}
