@@ -93,8 +93,56 @@ Nút / menu **vẫn hiện** (đừng ẩn – người dùng không biết có 
 - **Chọn đường dẫn…**: hộp chọn exe (đúng tên exe của app kia) → lưu `ManualPath`.
 - **Mở trang tải**: trang giới thiệu app (`Page`).
 - Máy không có Internet: app gửi vẫn nên có đường thay thế (VD tNetKit › *Xuất chia sẻ cho tFolderAudit* ra CSV → tFA `--import-sources`).
-- Cài Settings mỗi app: trang **Cài đặt › Ứng dụng liên kết** liệt kê app khác: trạng thái (phiên bản · đường dẫn / *Chưa có trên máy
-  này.*) + nút **Mở · Cài / cài lại… · Chọn đường dẫn… · Giới thiệu**.
+- Chữ trong hộp thoại lấy từ unit: `KitNotFoundText(key, purpose)` (purpose '' = `KitAppDesc`), nút `KitDlgCaption(0..3)`
+  – **không tự viết lại chữ** để 3 app nói giống nhau.
+
+### 6a. Trang Cài đặt › Ứng dụng liên kết – GIỐNG HỆT ở mọi app
+
+Ảnh mẫu (tFolderAudit, sau 1.0.11): `link-page-vi.png`, `link-page-en.png` cạnh skill này. Mọi chữ & biểu tượng lấy từ `tkit_link.pas`
+(đã có bản dịch EN bên dưới) – app chỉ dựng khung bằng bộ giao diện tGKIT của mình:
+
+| Phần | Lấy từ | Ghi chú |
+|---|---|---|
+| Mục trong menu Cài đặt | `KitLinkTitle` + biểu tượng Lucide `KIT_LINK_ICON` (`link`) | đứng **ngay trước** *Bản quyền & cập nhật* (không có thì cuối danh sách) |
+| Tiêu đề trang | `KitLinkTitle` | |
+| Đoạn giới thiệu | `KitLinkIntro` | chữ phụ (màu chữ mờ), đủ 3 dòng – không cắt |
+| Từng app | duyệt `KIT_APPS` **theo thứ tự**, **bỏ app đang chạy** | tFA thấy tNK, tVA · tNK thấy tFA, tVA · tVA thấy tFA, tNK |
+| ↳ Tiêu đề nhóm | `KIT_APPS[i].Name` | kiểu tiêu đề mục (Sec) màu xanh thương hiệu |
+| ↳ Dòng mô tả | `KitAppDesc(key)` | chữ phụ, cho phép 2 dòng |
+| ↳ Dòng trạng thái | `KitStatusText(key)` | *Đã có · phiên bản X · đường dẫn* · *(đường dẫn tự chọn)* · *Chưa có trên máy này.* – **tính lại mỗi lần mở trang & sau mỗi nút** |
+| ↳ Hàng nút | `for a := Low(TKitAction) to High(TKitAction)`: `KitActionCaption(a)` + `KIT_ACTION_ICON[a]` | Mở (`play`, nút chính) · Cài / cài lại… (`file-down`) · Chọn đường dẫn… (`folder-open`) · Giới thiệu (`info`) – cách nhau 10 px |
+
+Hành vi nút (giống nhau):
+- **Mở**: có app → `KitLaunch(f, [])` (mở thường, không tham số); chưa có → hộp thoại mục 6 rồi mở.
+- **Cài / cài lại…**: luôn hiện hộp thoại mục 6 (kể cả khi đã có – để cài bản mới nhất đè lên).
+- **Chọn đường dẫn…**: hộp chọn tệp, chỉ nhận đúng tên exe của app đó (`Exe` + `.exe` trên Windows) → `KitSetManualPath`.
+- **Giới thiệu**: mở `KIT_APPS[i].Page` bằng trình duyệt.
+- Mã mẫu: `TMainForm.BuildSettingsTab` (đoạn *Ứng dụng liên kết*), `SetLinkClick`, `SettingsActivated` trong `src/tfa_main.pas`.
+- Gọi `KitLinkInit` / nối `KitTranslate` **trước khi dựng giao diện** – không thì trang hiện chữ tiếng Việt khi chạy tiếng Anh.
+
+Bản dịch tiếng Anh (thêm vào `lang/en.po` của app – giữ đúng như vầy):
+
+| Tiếng Việt | English |
+|---|---|
+| Ứng dụng liên kết | Linked apps |
+| Các app máy tính của tinsoftware tự tìm thấy nhau trên máy này (mỗi app tự ghi danh khi mở – không cần cài đặt, không cần quyền quản trị) để gửi việc qua lại. | tinsoftware desktop apps find each other on this machine (each app registers itself when opened – no installer, no admin rights) to hand work to one another. |
+| App chưa có thì cài tự động từ trang phát hành chính thức (kiểm tra SHA-256). | Missing apps can be installed automatically from the official release page (SHA-256 checked). |
+| Kiểm kê dung lượng & phân quyền thư mục, file trùng lặp, báo cáo cho IT. | Audits folder size & permissions, duplicate files, reports for IT. |
+| Quét mạng nội bộ, kho thiết bị, giám sát – tìm thư mục chia sẻ rồi gửi sang tFolderAudit kiểm kê. | Local network scan, device inventory, monitoring – finds shared folders and sends them to tFolderAudit for auditing. |
+| Tải video / playlist theo quy tắc, quản lý thư viện video và xử lý hàng loạt (cắt, đổi khung, tốc độ…). | Downloads videos / playlists by rules, manages a video library and batch-processes videos (trim, reframe, speed…). |
+| Đã có · phiên bản %s · %s | Installed · version %s · %s |
+| Đã có · %s | Installed · %s |
+| (đường dẫn tự chọn) | (custom path) |
+| Chưa có trên máy này. | Not on this machine. |
+| Mở · Cài / cài lại… · Chọn đường dẫn… · Giới thiệu | Open · Install / reinstall… · Choose path… · About |
+| %s chưa có trên máy này. | %s is not on this machine. |
+| Tải & cài tự động: tải bản mới nhất từ trang phát hành chính thức (kiểm tra SHA-256), giải nén vào %s – không cần quyền quản trị. | Download & install automatically: gets the latest version from the official release page (SHA-256 checked) and extracts it to %s – no admin rights needed. |
+| Linux: cài gói .deb hoặc .tar.gz ở trang tải, rồi mở lại. | Linux: install the .deb or .tar.gz package from the download page, then try again. |
+| Tải & cài tự động · Chọn đường dẫn… · Mở trang tải · Đóng | Download & install · Choose path… · Open download page · Close |
+
+Mỗi chuỗi `_()` trong unit **≤ 255 byte** (tVideoAuto / tNetKit nhúng bản dịch bằng hằng chuỗi Pascal – dài hơn là không tra được): câu dài thì tách 2 `_()`.
+
+Đổi mô tả app / chữ trên trang → sửa `tkit_link.pas` + bảng này ở **bản gốc**, rồi chép sang các app.
 
 ## 7. Dùng unit `tkit_link.pas`
 
@@ -126,5 +174,6 @@ else
 - [ ] Thư mục bên cạnh chứa exe app kia → `--find-app <key>` báo `source=sibling`; xoá đi → báo chưa có (mã thoát 1).
 - [ ] Nút gọi app kia khi chưa cài → hộp thoại 4 nút; *Chọn đường dẫn…* lưu được; *Tải & cài tự động* kiểm SHA-256 (thử trên Windows).
 - [ ] App kia bản cũ (không `Caps`) → chỉ mở thường, không truyền tham số lạ.
+- [ ] Trang **Cài đặt › Ứng dụng liên kết** đúng mục 6a (so với ảnh mẫu), cả tiếng Việt & tiếng Anh.
 - [ ] Biên dịch chéo Windows (unit dùng `Registry` / `ShellApi` – chỉ có trên Windows).
 - [ ] Đổi hợp đồng tham số → sửa bảng mục 5 ở **bản gốc** rồi chép skill + unit sang các app.

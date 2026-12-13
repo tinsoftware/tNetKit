@@ -80,6 +80,27 @@ function KitCapabilitiesJson(const Key, Version, Caps: string): string;
 { so phiên bản 1.0.10 > 1.0.9 (từng phần số) }
 function KitCompareVersions(const A, B: string): Integer;
 
+{ ---- Giao diện chung – trang Cài đặt › Ứng dụng liên kết & hộp thoại "chưa có" (GIỐNG HỆT ở mọi app, skill tkit-link mục 6) ---- }
+type
+  TKitAction = (kaOpen, kaInstall, kaChoose, kaAbout);   // thứ tự nút trên mỗi app
+const
+  KIT_LINK_ICON = 'link';                                  // biểu tượng Lucide của trang
+  KIT_ACTION_ICON: array[TKitAction] of string = ('play', 'file-down', 'folder-open', 'info');
+{ tên trang "Ứng dụng liên kết" }
+function KitLinkTitle: string;
+{ đoạn giới thiệu đầu trang }
+function KitLinkIntro: string;
+{ một câu "app này làm gì" – hiện dưới tên app trên trang & trong hộp thoại chưa có }
+function KitAppDesc(const Key: string): string;
+{ dòng trạng thái: "Đã có · phiên bản 1.0.11 · C:\…\tNetKit.exe" / "Chưa có trên máy này." }
+function KitStatusText(const Key: string): string;
+{ chữ trên nút }
+function KitActionCaption(A: TKitAction): string;
+{ nội dung hộp thoại khi app chưa có (Purpose = câu riêng của nơi gọi, '' = dùng KitAppDesc) }
+function KitNotFoundText(const Key, Purpose: string): string;
+{ chữ 4 nút hộp thoại: 0 Tải & cài tự động · 1 Chọn đường dẫn… · 2 Mở trang tải · 3 Đóng }
+function KitDlgCaption(I: Integer): string;
+
 implementation
 
 uses
@@ -487,6 +508,93 @@ end;
 function JsonEsc(const S: string): string;
 begin
   Result := TJSONString.Create(S).AsJSON;
+end;
+
+function KitLinkTitle: string;
+begin
+  Result := _('Ứng dụng liên kết');
+end;
+
+function KitLinkIntro: string;
+begin
+  // 2 câu _() riêng: chuỗi > 255 byte làm hỏng bảng dịch nhúng của tVideoAuto / tNetKit
+  Result := _('Các app máy tính của tinsoftware tự tìm thấy nhau trên máy này (mỗi app tự ghi danh khi mở – không cần cài đặt, không cần quyền quản trị) để gửi việc qua lại.') +
+    ' ' + _('App chưa có thì cài tự động từ trang phát hành chính thức (kiểm tra SHA-256).');
+end;
+
+function KitAppDesc(const Key: string): string;
+begin
+  if SameText(Key, 'tfa') then
+    Result := _('Kiểm kê dung lượng & phân quyền thư mục, file trùng lặp, báo cáo cho IT.')
+  else if SameText(Key, 'tnk') then
+    Result := _('Quét mạng nội bộ, kho thiết bị, giám sát – tìm thư mục chia sẻ rồi gửi sang tFolderAudit kiểm kê.')
+  else if SameText(Key, 'tva') then
+    Result := _('Tải video / playlist theo quy tắc, quản lý thư viện video và xử lý hàng loạt (cắt, đổi khung, tốc độ…).')
+  else
+    Result := '';
+end;
+
+function KitStatusText(const Key: string): string;
+var
+  f: TKitFound;
+  p: string;
+begin
+  f := KitFind(Key);
+  if not f.Ok then
+    Exit(_('Chưa có trên máy này.'));
+  p := f.Path;
+  if p = '' then
+    p := f.Cli;
+  if f.Version <> '' then
+    Result := Format(_('Đã có · phiên bản %s · %s'), [f.Version, p])
+  else
+    Result := Format(_('Đã có · %s'), [p]);
+  if f.Source = 'manual' then
+    Result := Result + ' ' + _('(đường dẫn tự chọn)');
+end;
+
+function KitActionCaption(A: TKitAction): string;
+begin
+  case A of
+    kaOpen: Result := _('Mở');
+    kaInstall: Result := _('Cài / cài lại…');
+    kaChoose: Result := _('Chọn đường dẫn…');
+  else
+    Result := _('Giới thiệu');
+  end;
+end;
+
+function KitNotFoundText(const Key, Purpose: string): string;
+var
+  i: Integer;
+  p: string;
+begin
+  i := KitApp(Key);
+  if i < 0 then
+    Exit('');
+  p := Purpose;
+  if p = '' then
+    p := KitAppDesc(Key);
+  Result := Format(_('%s chưa có trên máy này.'), [KIT_APPS[i].Name]);
+  if p <> '' then
+    Result := Result + LineEnding + LineEnding + p;
+  {$IFDEF LINUX}
+  Result := Result + LineEnding + LineEnding + _('Linux: cài gói .deb hoặc .tar.gz ở trang tải, rồi mở lại.');
+  {$ELSE}
+  Result := Result + LineEnding + LineEnding + Format(_('Tải & cài tự động: tải bản mới nhất từ trang phát hành chính thức (kiểm tra SHA-256), giải nén vào %s – không cần quyền quản trị.'),
+    [KitInstallDir(Key)]);
+  {$ENDIF}
+end;
+
+function KitDlgCaption(I: Integer): string;
+begin
+  case I of
+    0: Result := _('Tải & cài tự động');
+    1: Result := _('Chọn đường dẫn…');
+    2: Result := _('Mở trang tải');
+  else
+    Result := _('Đóng');
+  end;
 end;
 
 function KitCapabilitiesJson(const Key, Version, Caps: string): string;

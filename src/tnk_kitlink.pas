@@ -23,8 +23,6 @@ const
 procedure KitLinkInit;
 { mở app Key với tham số; chưa có → hộp thoại cài. Purpose: câu ngắn "để làm gì" hiện trong hộp thoại. }
 function KitOpenApp(const Key: string; const Args: array of string; const Purpose: string): Boolean;
-{ dòng trạng thái cho trang Cài đặt › Ứng dụng liên kết }
-function KitStatusText(const Key: string): string;
 { hộp thoại cài / chọn đường dẫn (không chạy app) – True nếu sau đó đã có app }
 function KitInstallDialog(const Key, Purpose: string; out F: TKitFound): Boolean;
 function KitChooseExe(const Key: string; out F: TKitFound): Boolean;
@@ -62,18 +60,6 @@ begin
   if (Store <> nil) and (Store.Settings.TfaPath <> '') and FileExists(Store.Settings.TfaPath) and
     (KitManualPath('tfa') = '') then   {noi18n}
     KitSetManualPath('tfa', Store.Settings.TfaPath);   {noi18n}
-end;
-
-function KitStatusText(const Key: string): string;
-var
-  f: TKitFound;
-begin
-  f := KitFind(Key);
-  if not f.Ok then
-    Exit(_('Chưa có trên máy này.'));
-  Result := f.Path;
-  if f.Version <> '' then
-    Result := Format(_('Phiên bản %s · %s'), [f.Version, f.Path]);
 end;
 
 function KitFindAppText(const Key: string; out Code: Integer): string;
@@ -180,19 +166,13 @@ begin
   i := KitApp(Key);
   if i < 0 then
     Exit;
-  msg := Format(_('%s chưa có trên máy này.'), [KIT_APPS[i].Name]);
-  if Purpose <> '' then
-    msg := msg + LineEnding + LineEnding + Purpose;
-  msg := msg + LineEnding + LineEnding + Format(_('Tải & cài tự động: tải bản mới nhất từ trang phát hành chính thức (kiểm tra SHA-256), giải nén vào %s – không cần quyền quản trị.'),
-    [KitInstallDir(Key)]);
+  msg := KitNotFoundText(Key, Purpose);
   {$IFDEF LINUX}
-  r := QuestionDlg(KIT_APPS[i].Name, Format(_('%s chưa có trên máy này.'), [KIT_APPS[i].Name]) +
-    IfThen(Purpose <> '', LineEnding + LineEnding + Purpose, '') + LineEnding + LineEnding +
-    _('Linux: cài gói .deb hoặc .tar.gz ở trang tải, rồi mở lại.'), mtInformation,
-    [mrRetry, _('Chọn đường dẫn…'), mrAll, _('Mở trang tải'), mrCancel, _('Đóng')], 0);
+  r := QuestionDlg(KIT_APPS[i].Name, msg, mtInformation,
+    [mrRetry, KitDlgCaption(1), mrAll, KitDlgCaption(2), mrCancel, KitDlgCaption(3)], 0);
   {$ELSE}
   r := QuestionDlg(KIT_APPS[i].Name, msg, mtInformation,
-    [mrYes, _('Tải & cài tự động'), mrRetry, _('Chọn đường dẫn…'), mrAll, _('Mở trang tải'), mrCancel, _('Đóng')], 0);
+    [mrYes, KitDlgCaption(0), mrRetry, KitDlgCaption(1), mrAll, KitDlgCaption(2), mrCancel, KitDlgCaption(3)], 0);
   {$ENDIF}
   case r of
     mrYes:
