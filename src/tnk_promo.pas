@@ -69,7 +69,7 @@ type
 implementation
 
 uses
-  LCLIntf, Types, Math, StrUtils, LCLType, tnk_ui, tnk_brand, tnk_assets, tnk_sys, tnk_i18n;
+  LCLIntf, Types, Math, StrUtils, LCLType, tnk_ui, tnk_brand, tnk_assets, tnk_sys, tnk_i18n, tkit_link;
 
 function AppAllowed(I: Integer): Boolean;
 begin
@@ -143,7 +143,7 @@ begin
     rs.Free;
   end;
   Hint := Format(_('%s – %s'), [SISTER_APPS[FIdx].Name, Tagline]) + LineEnding +
-    _('Ứng dụng khác của tinsoftware – bấm để mở trang giới thiệu') + LineEnding + SISTER_APPS[FIdx].Url;
+    KitPromoHint + LineEnding + SISTER_APPS[FIdx].Url;
 end;
 
 function TPromoSlot.Tagline: string;
@@ -379,7 +379,8 @@ end;
 procedure TPromoSlot.Click;
 begin
   inherited Click;
-  if FIdx >= 0 then
+  // tKit Link mục 6b: đã có trên máy → mở app; chưa có → trang giới thiệu
+  if (FIdx >= 0) and not KitLaunchIfInstalled(SISTER_APPS[FIdx].Name) then
     OpenURL(SISTER_APPS[FIdx].Url);
 end;
 
