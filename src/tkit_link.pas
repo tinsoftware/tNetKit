@@ -100,6 +100,11 @@ function KitActionCaption(A: TKitAction): string;
 function KitNotFoundText(const Key, Purpose: string): string;
 { chữ 4 nút hộp thoại: 0 Tải & cài tự động · 1 Chọn đường dẫn… · 2 Mở trang tải · 3 Đóng }
 function KitDlgCaption(I: Integer): string;
+{ ô giới thiệu app khác (thanh trạng thái): NameOrKey = tên ("tNetKit") hoặc khoá ("tnk").
+  Đã có trên máy → mở app, True; chưa có / không mở được → False (nơi gọi mở trang giới thiệu). }
+function KitLaunchIfInstalled(const NameOrKey: string): Boolean;
+{ chú thích dòng 2 của ô giới thiệu – cùng một câu ở mọi app }
+function KitPromoHint: string;
 
 implementation
 
@@ -798,6 +803,27 @@ begin
     Found.Source := 'installed';
     Found.Version := ver.TrimLeft(['v']);
   end;
+end;
+
+function KitLaunchIfInstalled(const NameOrKey: string): Boolean;
+var
+  i, k: Integer;
+  f: TKitFound;
+begin
+  Result := False;
+  k := -1;
+  for i := 0 to High(KIT_APPS) do
+    if SameText(KIT_APPS[i].Key, NameOrKey) or SameText(KIT_APPS[i].Name, NameOrKey) then
+      k := i;
+  if k < 0 then
+    Exit;
+  f := KitFind(KIT_APPS[k].Key);
+  Result := f.Ok and KitLaunch(f, []);
+end;
+
+function KitPromoHint: string;
+begin
+  Result := _('Ứng dụng khác của tinsoftware – đã có trên máy thì bấm để mở, chưa có thì mở trang giới thiệu');
 end;
 
 end.
