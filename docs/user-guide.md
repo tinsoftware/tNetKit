@@ -77,10 +77,31 @@ Shortcuts: **F5** scan · **Esc** stop · **Ctrl+F** filter · **F2** name a dev
    > 💡 **Terminology:** "class C" comes from classful A / B / C addressing, retired in 1993 (CIDR). The correct term today is a
    > **/24 network** (mask `255.255.255.0`, 254 usable addresses). For networks with a larger mask (e.g. /16 = 65,534 addresses)
    > tNetKit narrows to the /24 around this computer for speed; to scan the whole network type the range, e.g. `10.0.0.0/16`.
-2. Pick **Ports**: *No port scan* (fastest) · *Quick ports (16)* · *Common ports (64)* · *All 1–65535* (very slow).
-3. Press **SCAN** (F5). Devices appear as they are found. Press **STOP** (Esc) to stop early.
+2. Pick the **Mode** (see *Device status* below):
+   - **Update scan** (default) – keeps known devices in the range (from the Inventory, by last IP). Devices that respond look
+     normal; devices that do not respond stay in the table, **greyed out**, with status **Offline** and **Last seen**.
+   - **Fresh scan** – clears previous results; the table only holds devices that respond this time (as when scanning an
+     unfamiliar network).
+
+   Changing the mode after a scan updates the table at once, no rescan needed. Both modes save history and update the Inventory
+   the same way – scan history only records devices that responded.
+3. Pick **Ports**: *No port scan* (fastest) · *Quick ports (16)* · *Common ports (64)* · *All 1–65535* (very slow).
+4. Press **SCAN** (F5). Devices appear as they are found. Press **STOP** (Esc) to stop early.
 
 Up to 65,536 addresses per scan. A /24 usually finishes in 5–15 seconds.
+
+**Device status** (*Latency* column, count line above the table – e.g. `85 devices online · 46 offline`):
+
+| Status | Meaning |
+|---|---|
+| **Online** | Responded in this scan (ICMP, TCP or ARP) – Latency shows the response time |
+| **Offline** | Already in the Inventory, last IP inside the scanned range, but **did not respond** this time: powered off, unplugged, moved to another network, or a firewall blocks every probe. The row is greyed out with a grey icon; **Last seen** tells when it last responded |
+| **Unknown** | The scan is running or was **stopped early** – the address may not have been probed yet, so it is not called Offline |
+
+Offline devices are matched by **MAC** (same LAN) or by IP (behind a router): a device that answered at another IP (new DHCP
+lease) is not offline. Addresses that never had a device are not listed. Offline devices still support right-click ›
+*Wake-on-LAN*, *Rescan this device*, name & note. To be **alerted** when an important device drops off, use the **Monitor** tab
+(section 14) – the results table only shows the state at scan time.
 
 **How devices are found:** ICMP ping → TCP connect to a few common ports (finds hosts that block ping) → ARP table for MAC
 addresses (same LAN only) → NetBIOS and DNS names → vendor lookup by MAC.
@@ -110,8 +131,9 @@ how to fix it. **Check Internet** asks for your public IP (api.ipify.org) to det
 | Open ports | **Orange** = remote administration (RDP, SSH, SMB, VNC…) · **Red** = legacy cleartext (Telnet, FTP…) |
 | User | User name announced over NetBIOS (only older Windows / special setups – usually empty on modern PCs) |
 | Note | Your note from the Inventory (green) |
-| Latency | Response time |
+| Latency | Response time · **Offline** / **Unknown** for known devices that did not respond this time (section 3) |
 | Network | Only shown when scanning several ranges (section 3) |
+| Last seen | Scan time for online devices; date and time of the last response for offline devices |
 
 > 💡 **Red** ports should be closed or replaced by encrypted protocols (Telnet → SSH, FTP → SFTP). **Orange** ports should only
 > be reachable from the admin network, never from the Internet.

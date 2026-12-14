@@ -23,9 +23,20 @@ LI2	Nhiều dải cách nhau dấu phẩy: `192.168.1.0/24, 192.168.2.0/24` – 
 LI2	`@local` – mọi mạng của máy này, tự theo mạng đang dùng (hợp cho lịch quét: đổi Wi-Fi / DHCP vẫn quét đúng); `@local24` – mạng /24 của từng card.
 P	**Quét nhiều mạng cùng lúc:** nút **Mạng của máy này** (biểu tượng máy tính, cạnh ô Dải quét) liệt kê mạng của các card đang dùng: *Tất cả mạng của máy này* (điền mọi mạng, cách dấu phẩy) · *Thêm cả card ảo / VPN* · *@local* · từng card riêng. Card ảo / VPN không có gateway (VMware, VirtualBox, Hyper-V, Docker, WSL, WireGuard, TAP…) mặc định **không** quét: đó là mạng ảo nằm trong máy, thường không có thiết bị thật. Nút **/24** đổi từng dải về mạng /24 chứa nó (`10.0.19.7` → `10.0.19.0/24`); ô trống thì lấy /24 của từng card. Quét từ 2 dải trở lên thì bảng kết quả **nhóm theo từng mạng** (dòng tiêu đề `10.0.19.0/24 · 12 thiết bị đang bật`) và hiện thêm cột **Mạng**; gõ tên mạng vào ô lọc để chỉ xem một mạng.
 Q	i	💡 **Thuật ngữ:** "lớp C" (class C) là cách chia mạng theo lớp A / B / C đã bỏ từ 1993 (CIDR). Nay gọi đúng là **mạng /24** (mặt nạ `255.255.255.0`, 254 địa chỉ dùng được). Mạng có mặt nạ lớn hơn (VD /16 = 65.534 địa chỉ) tNetKit thu về /24 quanh máy này cho nhanh; muốn quét cả mạng thì gõ đúng dải, VD `10.0.0.0/16`.
-OL	2.	Chọn **Cổng**: *Không quét cổng* (nhanh nhất) · *Cổng nhanh (16)* · *Cổng phổ biến (64)* · *Tất cả 1–65535* (rất lâu).
-OL	3.	Bấm **QUÉT** (F5). Thiết bị hiện dần trong bảng khi được tìm thấy. Bấm **DỪNG** (Esc) để dừng giữa chừng.
+OL	2.	Chọn **Chế độ** (xem *Trạng thái thiết bị* bên dưới):
+LI2	**Quét cập nhật** (mặc định) – giữ các thiết bị đã biết trong dải (lấy từ Kho thiết bị, theo IP gần nhất). Máy trả lời hiện bình thường; máy không trả lời vẫn ở trong bảng, **hiện mờ** với trạng thái **Offline** và **Lần cuối thấy**.
+LI2	**Quét mới** – xoá kết quả cũ, bảng chỉ có thiết bị trả lời lần này (như lần đầu quét mạng lạ).
+P	Đổi chế độ sau khi quét thì bảng đổi ngay, không cần quét lại. Cả hai chế độ đều lưu lịch sử và cập nhật Kho thiết bị như nhau – lịch sử quét chỉ ghi thiết bị trả lời.
+OL	3.	Chọn **Cổng**: *Không quét cổng* (nhanh nhất) · *Cổng nhanh (16)* · *Cổng phổ biến (64)* · *Tất cả 1–65535* (rất lâu).
+OL	4.	Bấm **QUÉT** (F5). Thiết bị hiện dần trong bảng khi được tìm thấy. Bấm **DỪNG** (Esc) để dừng giữa chừng.
 P	Mỗi lần quét tối đa 65.536 địa chỉ. Mạng /24 thường quét xong trong 5–15 giây.
+P	**Trạng thái thiết bị** (cột *Độ trễ*, dòng đếm trên bảng – VD `85 thiết bị đang bật · 46 offline`):
+TR	Trạng thái	Nghĩa
+TR	**Đang bật** (online)	Trả lời trong lần quét này (ICMP, TCP hoặc ARP) – cột Độ trễ ghi thời gian trả lời
+TR	**Offline**	Đã có trong Kho thiết bị, IP gần nhất thuộc dải vừa quét, nhưng lần này **không trả lời**: máy tắt, rút mạng, đổi mạng, hoặc tường lửa chặn mọi cách thăm dò. Dòng hiện mờ, biểu tượng xám, cột **Lần cuối thấy** cho biết lần cuối còn trả lời
+TR	**Chưa rõ**	Đang quét hoặc đã **dừng giữa chừng** – chưa chắc địa chỉ đó đã được thăm dò, nên chưa kết luận Offline
+/T
+P	Thiết bị offline nhận ra theo **MAC** (máy cùng mạng LAN) hoặc theo IP (máy sau router): máy đã trả lời ở IP khác (DHCP cấp lại) thì không tính offline. Địa chỉ chưa từng có thiết bị không hiện. Với thiết bị offline vẫn dùng được chuột phải › *Bật máy từ xa (Wake-on-LAN)*, *Quét lại thiết bị này*, đặt tên & ghi chú. Muốn được **báo** khi một thiết bị quan trọng rớt mạng thì dùng thẻ **Giám sát** (mục 14) – bảng kết quả chỉ cho thấy trạng thái lúc quét.
 P	**Cách tNetKit tìm thiết bị:** ping ICMP → thử kết nối một số cổng TCP thông dụng (máy chặn ping vẫn tìm được) → đọc bảng ARP để lấy địa chỉ MAC (chỉ máy cùng mạng LAN) → hỏi tên NetBIOS (máy Windows, NAS) và tên DNS → tra nhà sản xuất theo MAC.
 P	Nhấp phải vào một thiết bị để: mở trang quản trị web, Remote Desktop, SSH, mở thư mục chia sẻ, quét cổng, ping liên tục, bật máy từ xa (Wake-on-LAN), đặt tên & ghi chú, sao chép IP / MAC / cả dòng.
 P	**Tổng quan mạng (sau khi quét):** quét xong, khung **Tổng quan mạng** hiện bên phải bảng (bấm nút **Tổng quan mạng** trên thanh để ẩn / hiện). Khung gom mọi điều tNetKit biết về mạng đang dùng: subnet & số thiết bị, card mạng đang ra mạng (tốc độ, song công, Wi-Fi), router / gateway (model qua UPnP, kết nối WAN, cổng quản trị), máy chủ DHCP, DNS (của router, công cộng hay nội bộ), NAT (NAT kép, CGNAT của nhà mạng), cổng mở ra Internet qua UPnP, tường lửa & hồ sơ mạng, VPN, IPv6 và dịch vụ cũ / rủi ro trong mạng. Phần **Phát hiện** xếp theo mức (Rủi ro · Cảnh báo · Thông tin); chọn một dòng để xem cách xử lý. Nút **Kiểm tra Internet** hỏi IP công cộng (api.ipify.org) để biết có NAT kép / CGNAT – chỉ chạy khi bạn bấm. **Sao chép** để dán cho đồng nghiệp hoặc trợ lý AI.
@@ -41,8 +52,9 @@ TR	Loại thiết bị	Đoán theo cổng mở, nhà sản xuất và TTL – c�
 TR	Cổng mở	**Cam** = có cổng quản trị từ xa (RDP, SSH, SMB, VNC…) · **Đỏ** = giao thức cũ không mã hóa (Telnet, FTP…)
 TR	Người dùng	Tên người dùng máy tự khai báo qua NetBIOS (chỉ máy Windows cũ / cấu hình riêng – máy mới thường để trống)
 TR	Ghi chú	Ghi chú bạn đặt trong Kho thiết bị (chữ xanh lá)
-TR	Độ trễ	Thời gian trả lời
+TR	Độ trễ	Thời gian trả lời · **Offline** / **Chưa rõ** với thiết bị đã biết mà lần này không trả lời (mục 3)
 TR	Mạng	Chỉ hiện khi quét nhiều dải (mục 3)
+TR	Lần cuối thấy	Giờ quét với thiết bị đang bật; ngày giờ lần cuối còn trả lời với thiết bị offline
 /T
 Q	i	💡 Cổng **đỏ** nên được tắt hoặc thay bằng giao thức mã hóa (Telnet → SSH, FTP → SFTP). Cổng **cam** chỉ nên mở cho mạng quản trị, không mở ra Internet.
 LI	**Sắp xếp:** bấm tiêu đề cột (bấm lần nữa để đảo chiều). Quét nhiều dải thì sắp xếp trong từng nhóm mạng.

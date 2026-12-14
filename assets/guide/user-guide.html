@@ -110,10 +110,24 @@ footer{margin-top:48px;padding-top:14px;border-top:1px solid var(--line);color:v
 <p><strong>Scanning several networks at once:</strong> the <strong>This computer's networks</strong> button (computer icon, next to the Range box) lists the networks of the active adapters: <em>All networks of this computer</em> (fills every network, comma-separated) · <em>Include virtual / VPN adapters</em> · <em>@local</em> · each adapter on its own. Virtual / VPN adapters without a gateway (VMware, VirtualBox, Hyper-V, Docker, WSL, WireGuard, TAP…) are <strong>not</strong> scanned by default: they are virtual networks inside the computer and rarely hold real devices. The <strong>/24</strong> button turns each range into the /24 network containing it (<code>10.0.19.7</code> → <code>10.0.19.0/24</code>); with an empty box it uses the /24 of each adapter. When two or more ranges are scanned the results are <strong>grouped by network</strong> (a heading row <code>10.0.19.0/24 · 12 devices online</code>) with an extra <strong>Network</strong> column; type a network in the filter box to see only that one.</p>
 <blockquote><p>💡 <strong>Terminology:</strong> "class C" comes from classful A / B / C addressing, retired in 1993 (CIDR). The correct term today is a <strong>/24 network</strong> (mask <code>255.255.255.0</code>, 254 usable addresses). For networks with a larger mask (e.g. /16 = 65,534 addresses) tNetKit narrows to the /24 around this computer for speed; to scan the whole network type the range, e.g. <code>10.0.0.0/16</code>.</p></blockquote>
 <ol>
+<li>Pick the <strong>Mode</strong> (see <em>Device status</em> below):<ul>
+<li><strong>Update scan</strong> (default) – keeps known devices in the range (from the Inventory, by last IP). Devices that respond look normal; devices that do not respond stay in the table, <strong>greyed out</strong>, with status <strong>Offline</strong> and <strong>Last seen</strong>.</li>
+<li><strong>Fresh scan</strong> – clears previous results; the table only holds devices that respond this time (as when scanning an unfamiliar network).</li>
+</ul></li>
+</ol>
+<p>Changing the mode after a scan updates the table at once, no rescan needed. Both modes save history and update the Inventory the same way – scan history only records devices that responded.</p>
+<ol>
 <li>Pick <strong>Ports</strong>: <em>No port scan</em> (fastest) · <em>Quick ports (16)</em> · <em>Common ports (64)</em> · <em>All 1–65535</em> (very slow).</li>
 <li>Press <strong>SCAN</strong> (F5). Devices appear as they are found. Press <strong>STOP</strong> (Esc) to stop early.</li>
 </ol>
 <p>Up to 65,536 addresses per scan. A /24 usually finishes in 5–15 seconds.</p>
+<p><strong>Device status</strong> (<em>Latency</em> column, count line above the table – e.g. <code>85 devices online · 46 offline</code>):</p>
+<div class="tbl"><table><thead><tr><th>Status</th><th>Meaning</th></tr></thead><tbody>
+<tr><td><strong>Online</strong></td><td>Responded in this scan (ICMP, TCP or ARP) – Latency shows the response time</td></tr>
+<tr><td><strong>Offline</strong></td><td>Already in the Inventory, last IP inside the scanned range, but <strong>did not respond</strong> this time: powered off, unplugged, moved to another network, or a firewall blocks every probe. The row is greyed out with a grey icon; <strong>Last seen</strong> tells when it last responded</td></tr>
+<tr><td><strong>Unknown</strong></td><td>The scan is running or was <strong>stopped early</strong> – the address may not have been probed yet, so it is not called Offline</td></tr>
+</tbody></table></div>
+<p>Offline devices are matched by <strong>MAC</strong> (same LAN) or by IP (behind a router): a device that answered at another IP (new DHCP lease) is not offline. Addresses that never had a device are not listed. Offline devices still support right-click › <em>Wake-on-LAN</em>, <em>Rescan this device</em>, name &amp; note. To be <strong>alerted</strong> when an important device drops off, use the <strong>Monitor</strong> tab (section 14) – the results table only shows the state at scan time.</p>
 <p><strong>How devices are found:</strong> ICMP ping → TCP connect to a few common ports (finds hosts that block ping) → ARP table for MAC addresses (same LAN only) → NetBIOS and DNS names → vendor lookup by MAC.</p>
 <p>Right-click a device to open its web admin page, Remote Desktop, SSH, its shared folders, scan its ports, ping it, wake it (Wake-on-LAN), name it, or copy IP / MAC / the whole row.</p>
 <p><strong>Network summary (after a scan):</strong> when a scan finishes, the <strong>Network summary</strong> pane opens to the right of the table (the <strong>Network summary</strong> button shows / hides it). It gathers everything tNetKit knows about the current network: subnet and device count, the adapter in use (speed, duplex, Wi-Fi), router / gateway (model via UPnP, WAN connection, admin ports), DHCP server, DNS (router, public or internal), NAT (double NAT, carrier-grade NAT), ports opened to the Internet via UPnP, firewall and network profile, VPN, IPv6 and legacy / risky services on the network. <strong>Findings</strong> are ranked (Risk · Warning · Info); select one to see how to fix it. <strong>Check Internet</strong> asks for your public IP (api.ipify.org) to detect double NAT / CGNAT – only when you click. <strong>Copy</strong> to paste it for a colleague or an AI assistant.</p>
@@ -129,8 +143,9 @@ footer{margin-top:48px;padding-top:14px;border-top:1px solid var(--line);color:v
 <tr><td>Open ports</td><td><strong>Orange</strong> = remote administration (RDP, SSH, SMB, VNC…) · <strong>Red</strong> = legacy cleartext (Telnet, FTP…)</td></tr>
 <tr><td>User</td><td>User name announced over NetBIOS (only older Windows / special setups – usually empty on modern PCs)</td></tr>
 <tr><td>Note</td><td>Your note from the Inventory (green)</td></tr>
-<tr><td>Latency</td><td>Response time</td></tr>
+<tr><td>Latency</td><td>Response time · <strong>Offline</strong> / <strong>Unknown</strong> for known devices that did not respond this time (section 3)</td></tr>
 <tr><td>Network</td><td>Only shown when scanning several ranges (section 3)</td></tr>
+<tr><td>Last seen</td><td>Scan time for online devices; date and time of the last response for offline devices</td></tr>
 </tbody></table></div>
 <blockquote><p>💡 <strong>Red</strong> ports should be closed or replaced by encrypted protocols (Telnet → SSH, FTP → SFTP). <strong>Orange</strong> ports should only be reachable from the admin network, never from the Internet.</p></blockquote>
 <ul>

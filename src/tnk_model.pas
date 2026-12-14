@@ -11,6 +11,10 @@ interface
 uses
   Classes, SysUtils, fpjson, tnk_net, tnk_scan;
 
+const
+  SCAN_UPDATE = 0;   // chế độ quét cập nhật (mặc định): giữ thiết bị đã biết, không trả lời → Offline
+  SCAN_FRESH = 1;    // quét mới hoàn toàn: xoá kết quả cũ, chỉ thiết bị trả lời lần này
+
 type
   TSettings = class
   public
@@ -23,6 +27,9 @@ type
     ReportOrg, ReportAuthor: string;  // báo cáo: đơn vị · người lập
     ReportParts: Integer;      // báo cáo: phần được chọn (RP_* – tnk_report), 0 = mặc định
     ReportClean: Boolean;      // báo cáo sạch (Pro) – nhớ lựa chọn ở hộp Xuất báo cáo
+    { chế độ quét (SCAN_UPDATE / SCAN_FRESH): cập nhật = giữ thiết bị đã biết trong dải, không trả lời thì hiện Offline;
+      quét mới = xoá kết quả cũ, chỉ hiện thiết bị trả lời lần này }
+    ScanMode: Integer;
     SkipVersion: string;
     Proxy: string;
     Threads, TimeoutMs: Integer;
@@ -130,6 +137,9 @@ type
     function FindKnown(const Key: string): TKnown;
     { ghi nhận kết quả quét vào kho: thiết bị mới → thêm; đã có → cập nhật lần cuối thấy. Trả về số thiết bị mới. }
     function MergeScan(const Devs: TDeviceArray; When: TDateTime): Integer;
+    { thiết bị Offline: có trong kho, IP gần nhất thuộc dải Targets nhưng không có trong Online (so theo khoá MAC / ip:) –
+      Alive = False, RttMs = -1, tên / nhà sản xuất / loại lấy từ kho. Người gọi giải phóng. }
+    function OfflineKnown(const Targets: string; const Online: TDeviceArray): TDeviceArray;
     procedure SetUserInfo(const Key, AName, ANote, AGroup: string; AApproved: Boolean);
     { đánh dấu / bỏ Yêu thích (thiết bị chưa có trong kho thì thêm với IP / MAC / nhà sản xuất của lần quét) }
     procedure SetFav(const Key, Ip, Mac, Vendor, Host: string; AFav: Boolean);
@@ -398,6 +408,7 @@ begin
       ReportAuthor := o.Get('reportAuthor', ReportAuthor);
       ReportParts := o.Get('reportParts', ReportParts);
       ReportClean := o.Get('reportClean', ReportClean);
+      ScanMode := o.Get('scanMode', ScanMode);
       SkipVersion := o.Get('skipVersion', SkipVersion);
       Proxy := o.Get('proxy', Proxy);
       Threads := o.Get('threads', Threads);
@@ -529,6 +540,7 @@ begin
         o.Add('reportAuthor', ReportAuthor);
         o.Add('reportParts', ReportParts);
         o.Add('reportClean', ReportClean);
+        o.Add('scanMode', ScanMode);
         o.Add('skipVersion', SkipVersion);
         o.Add('proxy', Proxy);
         o.Add('threads', Threads);
@@ -769,6 +781,63 @@ begin
     end;
   finally
     Unlock;
+  end;
+end;
+
+function TStore.OfflineKnown(const Targets: string; const Online: TDeviceArray): TDeviceArray;
+var
+  ips: TIpArray;
+  err: string;
+  inRange, live: TStringList;
+  i: Integer;
+  k: TKnown;
+  d: TDevice;
+  ip: TIPv4;
+begin
+  Result := nil;
+  if (Trim(Targets) = '') or not ParseTargets(Targets, ips, err) then
+    Exit;
+  inRange := TStringList.Create;
+  live := TStringList.Create;
+  try
+    inRange.Sorted := True;
+    inRange.Duplicates := dupIgnore;
+    for i := 0 to High(ips) do
+      inRange.Add(IpToStr(ips[i]));
+    live.Sorted := True;
+    live.Duplicates := dupIgnore;
+    for i := 0 to High(Online) do
+      if (Online[i] <> nil) and Online[i].Alive then
+        live.Add(DevKey(Online[i]));
+    Lock;
+    try
+      for i := 0 to FKnown.Count - 1 do
+      begin
+        k := TKnown(FKnown.Objects[i]);
+        if (k.LastIp = '') or (inRange.IndexOf(k.LastIp) < 0) or (live.IndexOf(k.Key) >= 0) or
+          not StrToIp(k.LastIp, ip) then
+          Continue;
+        d := TDevice.Create;
+        d.Ip := ip;
+        d.Alive := False;
+        d.RttMs := -1;
+        d.Ttl := -1;
+        if Pos('ip:', k.Key) <> 1 then
+          d.Mac := k.Mac;
+        d.Vendor := k.LastVendor;
+        d.HostName := k.LastName;
+        if (k.Kind >= 0) and (k.Kind <= Ord(High(TDevKind))) then
+          d.Kind := TDevKind(k.Kind);
+        d.Done := True;
+        SetLength(Result, Length(Result) + 1);
+        Result[High(Result)] := d;
+      end;
+    finally
+      Unlock;
+    end;
+  finally
+    inRange.Free;
+    live.Free;
   end;
 end;
 
