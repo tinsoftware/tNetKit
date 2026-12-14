@@ -23,9 +23,20 @@ LI2	Several ranges separated by commas: `192.168.1.0/24, 192.168.2.0/24` – sca
 LI2	`@local` – all networks of this computer, following the current network (good for scheduled scans: still correct after a Wi-Fi / DHCP change); `@local24` – the /24 network of each adapter.
 P	**Scanning several networks at once:** the **This computer's networks** button (computer icon, next to the Range box) lists the networks of the active adapters: *All networks of this computer* (fills every network, comma-separated) · *Include virtual / VPN adapters* · *@local* · each adapter on its own. Virtual / VPN adapters without a gateway (VMware, VirtualBox, Hyper-V, Docker, WSL, WireGuard, TAP…) are **not** scanned by default: they are virtual networks inside the computer and rarely hold real devices. The **/24** button turns each range into the /24 network containing it (`10.0.19.7` → `10.0.19.0/24`); with an empty box it uses the /24 of each adapter. When two or more ranges are scanned the results are **grouped by network** (a heading row `10.0.19.0/24 · 12 devices online`) with an extra **Network** column; type a network in the filter box to see only that one.
 Q	i	💡 **Terminology:** "class C" comes from classful A / B / C addressing, retired in 1993 (CIDR). The correct term today is a **/24 network** (mask `255.255.255.0`, 254 usable addresses). For networks with a larger mask (e.g. /16 = 65,534 addresses) tNetKit narrows to the /24 around this computer for speed; to scan the whole network type the range, e.g. `10.0.0.0/16`.
-OL	2.	Pick **Ports**: *No port scan* (fastest) · *Quick ports (16)* · *Common ports (64)* · *All 1–65535* (very slow).
-OL	3.	Press **SCAN** (F5). Devices appear as they are found. Press **STOP** (Esc) to stop early.
+OL	2.	Pick the **Mode** (see *Device status* below):
+LI2	**Update scan** (default) – keeps known devices in the range (from the Inventory, by last IP). Devices that respond look normal; devices that do not respond stay in the table, **greyed out**, with status **Offline** and **Last seen**.
+LI2	**Fresh scan** – clears previous results; the table only holds devices that respond this time (as when scanning an unfamiliar network).
+P	Changing the mode after a scan updates the table at once, no rescan needed. Both modes save history and update the Inventory the same way – scan history only records devices that responded.
+OL	3.	Pick **Ports**: *No port scan* (fastest) · *Quick ports (16)* · *Common ports (64)* · *All 1–65535* (very slow).
+OL	4.	Press **SCAN** (F5). Devices appear as they are found. Press **STOP** (Esc) to stop early.
 P	Up to 65,536 addresses per scan. A /24 usually finishes in 5–15 seconds.
+P	**Device status** (*Latency* column, count line above the table – e.g. `85 devices online · 46 offline`):
+TR	Status	Meaning
+TR	**Online**	Responded in this scan (ICMP, TCP or ARP) – Latency shows the response time
+TR	**Offline**	Already in the Inventory, last IP inside the scanned range, but **did not respond** this time: powered off, unplugged, moved to another network, or a firewall blocks every probe. The row is greyed out with a grey icon; **Last seen** tells when it last responded
+TR	**Unknown**	The scan is running or was **stopped early** – the address may not have been probed yet, so it is not called Offline
+/T
+P	Offline devices are matched by **MAC** (same LAN) or by IP (behind a router): a device that answered at another IP (new DHCP lease) is not offline. Addresses that never had a device are not listed. Offline devices still support right-click › *Wake-on-LAN*, *Rescan this device*, name & note. To be **alerted** when an important device drops off, use the **Monitor** tab (section 14) – the results table only shows the state at scan time.
 P	**How devices are found:** ICMP ping → TCP connect to a few common ports (finds hosts that block ping) → ARP table for MAC addresses (same LAN only) → NetBIOS and DNS names → vendor lookup by MAC.
 P	Right-click a device to open its web admin page, Remote Desktop, SSH, its shared folders, scan its ports, ping it, wake it (Wake-on-LAN), name it, or copy IP / MAC / the whole row.
 P	**Network summary (after a scan):** when a scan finishes, the **Network summary** pane opens to the right of the table (the **Network summary** button shows / hides it). It gathers everything tNetKit knows about the current network: subnet and device count, the adapter in use (speed, duplex, Wi-Fi), router / gateway (model via UPnP, WAN connection, admin ports), DHCP server, DNS (router, public or internal), NAT (double NAT, carrier-grade NAT), ports opened to the Internet via UPnP, firewall and network profile, VPN, IPv6 and legacy / risky services on the network. **Findings** are ranked (Risk · Warning · Info); select one to see how to fix it. **Check Internet** asks for your public IP (api.ipify.org) to detect double NAT / CGNAT – only when you click. **Copy** to paste it for a colleague or an AI assistant.
@@ -41,8 +52,9 @@ TR	Device type	Guessed from open ports, vendor and TTL – may be wrong; fix it 
 TR	Open ports	**Orange** = remote administration (RDP, SSH, SMB, VNC…) · **Red** = legacy cleartext (Telnet, FTP…)
 TR	User	User name announced over NetBIOS (only older Windows / special setups – usually empty on modern PCs)
 TR	Note	Your note from the Inventory (green)
-TR	Latency	Response time
+TR	Latency	Response time · **Offline** / **Unknown** for known devices that did not respond this time (section 3)
 TR	Network	Only shown when scanning several ranges (section 3)
+TR	Last seen	Scan time for online devices; date and time of the last response for offline devices
 /T
 Q	i	💡 **Red** ports should be closed or replaced by encrypted protocols (Telnet → SSH, FTP → SFTP). **Orange** ports should only be reachable from the admin network, never from the Internet.
 LI	**Sort:** click a column header (click again to reverse). With several ranges, sorting happens inside each network group.

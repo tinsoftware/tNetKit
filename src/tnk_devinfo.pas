@@ -205,7 +205,15 @@ begin
     else
       Lbl.Caption := D.IpText;
     Section(_('Thông tin chung'));
-    t := IfThen(D.Alive, _('Đang bật'), _('Không trả lời'));
+    if D.Alive then
+      t := _('Đang bật')
+    else
+    begin
+      // Offline: có trong kho thiết bị, lần quét này không trả lời
+      t := 'Offline';  {noi18n}
+      if (k <> nil) and (k.LastSeen > 0) then
+        t := t + ' · ' + _('lần cuối thấy') + ' ' + FormatDateTime('dd"/"mm"/"yyyy hh:nn', k.LastSeen);
+    end;
     if D.Method <> '' then
       t := t + ' · ' + D.Method;
     if D.RttMs >= 0 then

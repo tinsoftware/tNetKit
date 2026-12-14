@@ -110,10 +110,24 @@ footer{margin-top:48px;padding-top:14px;border-top:1px solid var(--line);color:v
 <p><strong>Quét nhiều mạng cùng lúc:</strong> nút <strong>Mạng của máy này</strong> (biểu tượng máy tính, cạnh ô Dải quét) liệt kê mạng của các card đang dùng: <em>Tất cả mạng của máy này</em> (điền mọi mạng, cách dấu phẩy) · <em>Thêm cả card ảo / VPN</em> · <em>@local</em> · từng card riêng. Card ảo / VPN không có gateway (VMware, VirtualBox, Hyper-V, Docker, WSL, WireGuard, TAP…) mặc định <strong>không</strong> quét: đó là mạng ảo nằm trong máy, thường không có thiết bị thật. Nút <strong>/24</strong> đổi từng dải về mạng /24 chứa nó (<code>10.0.19.7</code> → <code>10.0.19.0/24</code>); ô trống thì lấy /24 của từng card. Quét từ 2 dải trở lên thì bảng kết quả <strong>nhóm theo từng mạng</strong> (dòng tiêu đề <code>10.0.19.0/24 · 12 thiết bị đang bật</code>) và hiện thêm cột <strong>Mạng</strong>; gõ tên mạng vào ô lọc để chỉ xem một mạng.</p>
 <blockquote><p>💡 <strong>Thuật ngữ:</strong> "lớp C" (class C) là cách chia mạng theo lớp A / B / C đã bỏ từ 1993 (CIDR). Nay gọi đúng là <strong>mạng /24</strong> (mặt nạ <code>255.255.255.0</code>, 254 địa chỉ dùng được). Mạng có mặt nạ lớn hơn (VD /16 = 65.534 địa chỉ) tNetKit thu về /24 quanh máy này cho nhanh; muốn quét cả mạng thì gõ đúng dải, VD <code>10.0.0.0/16</code>.</p></blockquote>
 <ol>
+<li>Chọn <strong>Chế độ</strong> (xem <em>Trạng thái thiết bị</em> bên dưới):<ul>
+<li><strong>Quét cập nhật</strong> (mặc định) – giữ các thiết bị đã biết trong dải (lấy từ Kho thiết bị, theo IP gần nhất). Máy trả lời hiện bình thường; máy không trả lời vẫn ở trong bảng, <strong>hiện mờ</strong> với trạng thái <strong>Offline</strong> và <strong>Lần cuối thấy</strong>.</li>
+<li><strong>Quét mới</strong> – xoá kết quả cũ, bảng chỉ có thiết bị trả lời lần này (như lần đầu quét mạng lạ).</li>
+</ul></li>
+</ol>
+<p>Đổi chế độ sau khi quét thì bảng đổi ngay, không cần quét lại. Cả hai chế độ đều lưu lịch sử và cập nhật Kho thiết bị như nhau – lịch sử quét chỉ ghi thiết bị trả lời.</p>
+<ol>
 <li>Chọn <strong>Cổng</strong>: <em>Không quét cổng</em> (nhanh nhất) · <em>Cổng nhanh (16)</em> · <em>Cổng phổ biến (64)</em> · <em>Tất cả 1–65535</em> (rất lâu).</li>
 <li>Bấm <strong>QUÉT</strong> (F5). Thiết bị hiện dần trong bảng khi được tìm thấy. Bấm <strong>DỪNG</strong> (Esc) để dừng giữa chừng.</li>
 </ol>
 <p>Mỗi lần quét tối đa 65.536 địa chỉ. Mạng /24 thường quét xong trong 5–15 giây.</p>
+<p><strong>Trạng thái thiết bị</strong> (cột <em>Độ trễ</em>, dòng đếm trên bảng – VD <code>85 thiết bị đang bật · 46 offline</code>):</p>
+<div class="tbl"><table><thead><tr><th>Trạng thái</th><th>Nghĩa</th></tr></thead><tbody>
+<tr><td><strong>Đang bật</strong> (online)</td><td>Trả lời trong lần quét này (ICMP, TCP hoặc ARP) – cột Độ trễ ghi thời gian trả lời</td></tr>
+<tr><td><strong>Offline</strong></td><td>Đã có trong Kho thiết bị, IP gần nhất thuộc dải vừa quét, nhưng lần này <strong>không trả lời</strong>: máy tắt, rút mạng, đổi mạng, hoặc tường lửa chặn mọi cách thăm dò. Dòng hiện mờ, biểu tượng xám, cột <strong>Lần cuối thấy</strong> cho biết lần cuối còn trả lời</td></tr>
+<tr><td><strong>Chưa rõ</strong></td><td>Đang quét hoặc đã <strong>dừng giữa chừng</strong> – chưa chắc địa chỉ đó đã được thăm dò, nên chưa kết luận Offline</td></tr>
+</tbody></table></div>
+<p>Thiết bị offline nhận ra theo <strong>MAC</strong> (máy cùng mạng LAN) hoặc theo IP (máy sau router): máy đã trả lời ở IP khác (DHCP cấp lại) thì không tính offline. Địa chỉ chưa từng có thiết bị không hiện. Với thiết bị offline vẫn dùng được chuột phải › <em>Bật máy từ xa (Wake-on-LAN)</em>, <em>Quét lại thiết bị này</em>, đặt tên &amp; ghi chú. Muốn được <strong>báo</strong> khi một thiết bị quan trọng rớt mạng thì dùng thẻ <strong>Giám sát</strong> (mục 14) – bảng kết quả chỉ cho thấy trạng thái lúc quét.</p>
 <p><strong>Cách tNetKit tìm thiết bị:</strong> ping ICMP → thử kết nối một số cổng TCP thông dụng (máy chặn ping vẫn tìm được) → đọc bảng ARP để lấy địa chỉ MAC (chỉ máy cùng mạng LAN) → hỏi tên NetBIOS (máy Windows, NAS) và tên DNS → tra nhà sản xuất theo MAC.</p>
 <p>Nhấp phải vào một thiết bị để: mở trang quản trị web, Remote Desktop, SSH, mở thư mục chia sẻ, quét cổng, ping liên tục, bật máy từ xa (Wake-on-LAN), đặt tên &amp; ghi chú, sao chép IP / MAC / cả dòng.</p>
 <p><strong>Tổng quan mạng (sau khi quét):</strong> quét xong, khung <strong>Tổng quan mạng</strong> hiện bên phải bảng (bấm nút <strong>Tổng quan mạng</strong> trên thanh để ẩn / hiện). Khung gom mọi điều tNetKit biết về mạng đang dùng: subnet &amp; số thiết bị, card mạng đang ra mạng (tốc độ, song công, Wi-Fi), router / gateway (model qua UPnP, kết nối WAN, cổng quản trị), máy chủ DHCP, DNS (của router, công cộng hay nội bộ), NAT (NAT kép, CGNAT của nhà mạng), cổng mở ra Internet qua UPnP, tường lửa &amp; hồ sơ mạng, VPN, IPv6 và dịch vụ cũ / rủi ro trong mạng. Phần <strong>Phát hiện</strong> xếp theo mức (Rủi ro · Cảnh báo · Thông tin); chọn một dòng để xem cách xử lý. Nút <strong>Kiểm tra Internet</strong> hỏi IP công cộng (api.ipify.org) để biết có NAT kép / CGNAT – chỉ chạy khi bạn bấm. <strong>Sao chép</strong> để dán cho đồng nghiệp hoặc trợ lý AI.</p>
@@ -129,8 +143,9 @@ footer{margin-top:48px;padding-top:14px;border-top:1px solid var(--line);color:v
 <tr><td>Cổng mở</td><td><strong>Cam</strong> = có cổng quản trị từ xa (RDP, SSH, SMB, VNC…) · <strong>Đỏ</strong> = giao thức cũ không mã hóa (Telnet, FTP…)</td></tr>
 <tr><td>Người dùng</td><td>Tên người dùng máy tự khai báo qua NetBIOS (chỉ máy Windows cũ / cấu hình riêng – máy mới thường để trống)</td></tr>
 <tr><td>Ghi chú</td><td>Ghi chú bạn đặt trong Kho thiết bị (chữ xanh lá)</td></tr>
-<tr><td>Độ trễ</td><td>Thời gian trả lời</td></tr>
+<tr><td>Độ trễ</td><td>Thời gian trả lời · <strong>Offline</strong> / <strong>Chưa rõ</strong> với thiết bị đã biết mà lần này không trả lời (mục 3)</td></tr>
 <tr><td>Mạng</td><td>Chỉ hiện khi quét nhiều dải (mục 3)</td></tr>
+<tr><td>Lần cuối thấy</td><td>Giờ quét với thiết bị đang bật; ngày giờ lần cuối còn trả lời với thiết bị offline</td></tr>
 </tbody></table></div>
 <blockquote><p>💡 Cổng <strong>đỏ</strong> nên được tắt hoặc thay bằng giao thức mã hóa (Telnet → SSH, FTP → SFTP). Cổng <strong>cam</strong> chỉ nên mở cho mạng quản trị, không mở ra Internet.</p></blockquote>
 <ul>

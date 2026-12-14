@@ -59,8 +59,8 @@ type
     LangMenu, ZoomMenu, ScanMenu, NetsMenu: TTnkPopup;
     FNetChoices: TStringList;   // dải ứng với từng mục của NetsMenu (theo Tag)
     ScanBar: TPanel;
-    LblTarget, LblPorts: TLabel;
-    CTarget, CPorts: TTnkCombo;
+    LblTarget, LblPorts, LblMode: TLabel;
+    CTarget, CPorts, CMode: TTnkCombo;
     BtnScan, BtnExport, BtnIfaces, BtnLocalNets, BtnNet24: TTnkButton;
     TabBar: TTabBar;
     Pages: TPageControl;
@@ -144,6 +144,12 @@ type
     // trạng thái
     FScanner: TScanner;
     FDevs: TDeviceArray;
+    { thiết bị đã biết (kho thiết bị) trong dải quét nhưng lần này không trả lời – chỉ để hiện (chế độ quét cập nhật),
+      không ghi lịch sử / kho / cảnh báo. FLive: bảng đang là lần quét trong phiên (không phải mở từ Lịch sử) }
+    FOffline: TDeviceArray;
+    FLive: Boolean;
+    FOffSure: Boolean;         // đã quét hết dải (không dừng giữa chừng) – máy không trả lời là Offline, chưa thì "Chưa rõ"
+
     FRoutes: TScanRoutes;      // đường đi dò lúc quét (cùng lần quét với FDevs) – vẽ sơ đồ theo tầng mạng
     FDiff: TDiffArray;
     FNewKeys: TStringList;
@@ -179,6 +185,8 @@ type
     procedure StartScan;
     procedure StopScan;
     procedure ScanFinished;
+    procedure RebuildOffline;
+    procedure ModeChange(Sender: TObject);
     procedure RefreshScanList;
     function FilterMatch(const F: string; const Cells: array of string): Boolean;
     function SelDevice: TDevice;
@@ -337,7 +345,8 @@ implementation
 
 const
   COL_IP = 1; COL_NAME = 2; COL_HOST = 3; COL_GROUP = 4; COL_MAC = 5; COL_VENDOR = 6; COL_KIND = 7; COL_PORTS = 8;
-  COL_USER = 9; COL_NOTE = 10; COL_RTT = 11; COL_NET = 12;
+  COL_USER = 9; COL_NOTE = 10; COL_RTT = 11; COL_NET = 12; COL_SEEN = 13;
+  KIND_OFF = Ord(High(TDevKind)) + 1;   // biểu tượng loại thiết bị bản xám (Offline) trong KindImages
 
 { dung lượng dễ đọc: 512 B · 3,4 MB }
 function FmtBytes(N: Int64): string;
@@ -729,6 +738,18 @@ begin
   CPorts.Items.Add(_('Tất cả 1–65535'));
   CPorts.Hint := _('Quét cổng TCP trên mỗi thiết bị tìm thấy (càng nhiều cổng càng lâu)');
   CPorts.ShowHint := True;
+  LblMode := MkLabel(ScanBar, _('Chế độ'), 0, S(20));
+  LblMode.Font.Color := ClrMuted;
+  CMode := TTnkCombo.Create(Self);
+  CMode.Parent := ScanBar;
+  CMode.Style := csDropDownList;
+  CMode.Items.Add(_('Quét cập nhật'));
+  CMode.Items.Add(_('Quét mới'));
+  CMode.ItemIndex := IfThen(Store.Settings.ScanMode = SCAN_FRESH, 1, 0);
+  CMode.Hint := _('Quét cập nhật: giữ thiết bị đã biết trong dải (kho thiết bị) – máy không trả lời hiện mờ, ghi Offline & lần cuối thấy.') +
+    LineEnding + _('Quét mới: xoá kết quả cũ, chỉ hiện thiết bị trả lời lần này.');
+  CMode.ShowHint := True;
+  CMode.OnChange := @ModeChange;
   BtnScan := MkBtn(ScanBar, _('Quét'), 'radar', bkPrimary, @ScanClick);
   BtnScan.Upper := True;
   BtnScan.Hint := _('Quét dải mạng (F5) – bấm lần nữa để dừng (Esc)');
@@ -784,6 +805,9 @@ begin
   KindImages := MakeImageList(Self, S(16));
   for i := 0 to Ord(High(TDevKind)) do
     AddIconToList(KindImages, KindIcon(TDevKind(i)), 'D');
+  // bộ thứ hai, xám nhạt – thiết bị Offline (chỉ số + KIND_OFF)
+  for i := 0 to Ord(High(TDevKind)) do
+    AddIconToList(KindImages, KindIcon(TDevKind(i)), 'L');
 
   BuildScanTab;
   BuildDevicesTab;
@@ -877,8 +901,8 @@ begin
   SpNetSum.Align := alRight;
   SpNetSum.Visible := False;
   LvScan := MkList(PgScanRes, ['', _('Địa chỉ IP'), _('Tên'), _('Tên máy'), _('Nhóm NetBIOS'), 'MAC', _('Nhà sản xuất'),
-    _('Loại thiết bị'), _('Cổng mở'), _('Người dùng'), _('Ghi chú'), _('Độ trễ'), _('Mạng')],
-    [30, 120, 150, 150, 110, 140, 170, 130, 190, 100, 160, 70, 0]);
+    _('Loại thiết bị'), _('Cổng mở'), _('Người dùng'), _('Ghi chú'), _('Độ trễ'), _('Mạng'), _('Lần cuối thấy')],
+    [30, 120, 150, 150, 110, 140, 170, 130, 190, 100, 160, 80, 0, 130]);
   LvScan.SmallImages := KindImages;
   LvScan.AutoSort := False;
   LvScan.OnDblClick := @ScanDblClick;
@@ -1588,7 +1612,22 @@ end;
 
 procedure TMainForm.ScanBarResize(Sender: TObject);
 var
-  x, w, h: Integer;
+  x, w, h, pass: Integer;
+  lbls: Boolean;
+
+  { đặt nhãn mờ ngay bên trái điều khiển C; ẩn khi thanh hẹp – trả về mép trái mới }
+  function PlaceLbl(L: TLabel; R: Integer): Integer;
+  var
+    tw: Integer;
+  begin
+    L.Visible := lbls;
+    if not lbls then
+      Exit(R);
+    tw := L.Canvas.TextWidth(L.Caption) + S(4);
+    L.SetBounds(R - S(8) - tw, (h - L.Canvas.TextHeight('Ag')) div 2, tw, L.Canvas.TextHeight('Ag') + S(2));
+    Result := L.Left;
+  end;
+
 begin
   h := ScanBar.ClientHeight;
   x := S(16);
@@ -1600,15 +1639,21 @@ begin
   BtnExport.SetBounds(BtnIfaces.Left - S(8) - BtnExport.Width, (h - S(36)) div 2, BtnExport.Width, S(36));
   BtnScan.FitWidth;
   BtnScan.SetBounds(BtnExport.Left - S(10) - Max(S(120), BtnScan.Width), (h - S(36)) div 2, Max(S(120), BtnScan.Width), S(36));
-  w := CPorts.IdealWidth(S(240));
-  CPorts.SetBounds(BtnScan.Left - S(14) - w, (h - S(30)) div 2, w, S(30));
-  LblPorts.SetBounds(CPorts.Left - S(8) - LblPorts.Canvas.TextWidth(LblPorts.Caption) - S(4),
-    (h - LblPorts.Canvas.TextHeight('Ag')) div 2, LblPorts.Canvas.TextWidth(LblPorts.Caption) + S(4),
-    LblPorts.Canvas.TextHeight('Ag') + S(2));
-  BtnNet24.FitWidth;
-  BtnNet24.SetBounds(LblPorts.Left - S(16) - BtnNet24.Width, (h - S(36)) div 2, BtnNet24.Width, S(36));
-  BtnLocalNets.SetBounds(BtnNet24.Left - S(6) - S(36), (h - S(36)) div 2, S(36), S(36));
-  CTarget.SetBounds(x, (h - S(30)) div 2, Max(S(200), BtnLocalNets.Left - S(8) - x), S(30));
+  // lần 1 có nhãn "Chế độ" / "Cổng"; ô dải quét quá hẹp thì lần 2 bỏ nhãn (ô chọn vẫn có gợi ý)
+  for pass := 0 to 1 do
+  begin
+    lbls := pass = 0;
+    w := CPorts.IdealWidth(S(240));
+    CPorts.SetBounds(BtnScan.Left - S(14) - w, (h - S(30)) div 2, w, S(30));
+    w := CMode.IdealWidth(S(200));
+    CMode.SetBounds(PlaceLbl(LblPorts, CPorts.Left) - S(16) - w, (h - S(30)) div 2, w, S(30));
+    BtnNet24.FitWidth;
+    BtnNet24.SetBounds(PlaceLbl(LblMode, CMode.Left) - S(16) - BtnNet24.Width, (h - S(36)) div 2, BtnNet24.Width, S(36));
+    BtnLocalNets.SetBounds(BtnNet24.Left - S(6) - S(36), (h - S(36)) div 2, S(36), S(36));
+    if BtnLocalNets.Left - S(8) - x >= S(300) then
+      Break;
+  end;
+  CTarget.SetBounds(x, (h - S(30)) div 2, Max(S(160), BtnLocalNets.Left - S(8) - x), S(30));
 end;
 
 procedure TMainForm.StatusResize(Sender: TObject);
@@ -1765,6 +1810,11 @@ begin
   FScanTarget := exp;
   FScanWhen := Now;
   FLastVer := -1;
+  // quét cập nhật: thiết bị đã biết trong dải hiện mờ "Chưa rõ" cho tới khi trả lời
+  FLive := True;
+  FOffSure := False;
+  RebuildOffline;
+  RefreshScanList;
   FScanner := TScanner.Create(opt);
   BtnScan.Caption := _('Dừng');
   BtnScan.Icon := 'square';
@@ -1844,6 +1894,8 @@ begin
   end
   else
     newCnt := 0;
+  FOffSure := not cancelled;
+  RebuildOffline;
   RefreshScanList;
   RefreshDevices;
   RefreshHistory;
@@ -1857,6 +1909,9 @@ begin
     LblDiff.Caption := '';
   if cancelled then
     SetStatus(Format(_('Đã dừng · %d thiết bị đang bật.'), [Length(FDevs)]))
+  else if Length(FOffline) > 0 then
+    SetStatus(Format(_('Xong · %d thiết bị đang bật · %d offline · %d lần đầu thấy · %s'), [Length(FDevs), Length(FOffline),
+      newCnt, FormatDateTime('hh:nn:ss', Now)]))
   else
     SetStatus(Format(_('Xong · %d thiết bị đang bật · %d lần đầu thấy · %s'), [Length(FDevs), newCnt,
       FormatDateTime('hh:nn:ss', Now)]));
@@ -1876,6 +1931,27 @@ begin
     HandleAlerts(al, FScanTarget);
 end;
 
+{ thiết bị Offline (chế độ quét cập nhật, lần quét trong phiên): lấy từ kho thiết bị theo dải đang quét }
+procedure TMainForm.RebuildOffline;
+begin
+  FreeDevices(FOffline);
+  if FLive and (Store.Settings.ScanMode <> SCAN_FRESH) and (FScanTarget <> '') then
+    FOffline := Store.OfflineKnown(FScanTarget, FDevs);
+end;
+
+procedure TMainForm.ModeChange(Sender: TObject);
+begin
+  Store.Lock;
+  Store.Settings.ScanMode := IfThen(CMode.ItemIndex = 1, SCAN_FRESH, SCAN_UPDATE);
+  Store.Unlock;
+  Store.Save;
+  if FScanner = nil then
+  begin
+    RebuildOffline;
+    RefreshScanList;
+  end;
+end;
+
 function TMainForm.FilterMatch(const F: string; const Cells: array of string): Boolean;
 var
   c: string;
@@ -1892,6 +1968,20 @@ end;
 var
   GSortCol: Integer = COL_IP;
   GSortDesc: Boolean = False;
+  GScanWhen: TDateTime = 0;
+
+{ lần cuối thấy: thiết bị trả lời lần này = lúc quét; Offline = theo kho thiết bị }
+function SeenOf(D: TDevice): TDateTime;
+var
+  k: TKnown;
+begin
+  if D.Alive then
+    Exit(GScanWhen);
+  Result := 0;
+  k := Store.FindKnown(DevKey(D));
+  if k <> nil then
+    Result := k.LastSeen;
+end;
 
 function ScanCmp(P1, P2: Pointer): Integer;
 var
@@ -1933,6 +2023,7 @@ begin
     COL_USER: Result := Txt(a.NbUser, b.NbUser);
     COL_NOTE: Result := Txt(KnownOf(a, True), KnownOf(b, True));
     COL_RTT: Result := a.RttMs - b.RttMs;
+    COL_SEEN: Result := CompareValue(SeenOf(a), SeenOf(b));
   else
     Result := 0;
   end;
@@ -1969,6 +2060,9 @@ var
   nets: TTargetNets;
   multi: Boolean;
   rows: TList;
+  all: TDeviceArray;     // thiết bị trả lời (FDevs) + Offline chưa thấy lại lần này
+  live: TStringList;
+  nOff: Integer;
 
   function NetName(D: TDevice): string;
   var
@@ -1979,6 +2073,42 @@ var
       Result := nets[k].Name
     else
       Result := _('Khác');
+  end;
+
+  { "85 đang bật · 46 offline" (Offline chỉ khi có) }
+  function CountText(Online, Offline: Integer; Short: Boolean = False): string;
+  begin
+    if Short and (Offline > 0) then
+      Result := Format(_('%d đang bật'), [Online])
+    else
+      Result := Format(_('%d thiết bị đang bật'), [Online]);
+    if Offline > 0 then
+      if FOffSure then
+        Result := Result + Format(_(' · %d offline'), [Offline])
+      else
+        Result := Result + Format(_(' · %d chưa rõ'), [Offline]);
+  end;
+
+  { máy không trả lời: Offline khi đã quét hết dải; đang quét / đã dừng giữa chừng: Chưa rõ }
+  function OffText: string;
+  begin
+    if FOffSure then
+      Result := 'Offline'  {noi18n}
+    else
+      Result := _('Chưa rõ');
+  end;
+
+  function SeenText(D: TDevice): string;
+  var
+    t: TDateTime;
+  begin
+    t := SeenOf(D);
+    if t <= 0 then
+      Exit('');
+    if Trunc(t) = Date then
+      Result := FormatDateTime('hh:nn', t)
+    else
+      Result := FormatDateTime('dd"/"mm"/"yyyy hh:nn', t);
   end;
 
   function Match(D: TDevice): Boolean;
@@ -2007,7 +2137,7 @@ var
     li.Caption := '';
     li.ImageIndex := Img;
     li.Data := Data;
-    for c := 1 to COL_NET do
+    for c := 1 to COL_SEEN do
       if c - 1 <= High(Cells) then
         li.SubItems.Add(Cells[c - 1])
       else
@@ -2039,8 +2169,8 @@ var
     else
       pt := '';
     AddRow([D.IpText, nm, D.DisplayName, D.NbGroup, D.Mac, D.Vendor, KindName(D.Kind), pt, D.NbUser, nt,
-      IfThen(D.RttMs >= 0, IntToStr(D.RttMs) + ' ms', IfThen(D.Alive, '', _('không trả lời'))),
-      IfThen(multi, NetName(D), '')], Ord(D.Kind), D, '');
+      IfThen(D.RttMs >= 0, IntToStr(D.RttMs) + ' ms', IfThen(D.Alive, '', OffText)),
+      IfThen(multi, NetName(D), ''), SeenText(D)], Ord(D.Kind) + IfThen(D.Alive, 0, KIND_OFF), D, '');
     if D.IpText = selIp then
       LvScan.Items[LvScan.Items.Count - 1].Selected := True;
     Inc(shown);
@@ -2075,6 +2205,26 @@ begin
     LvScan.Columns[COL_NET].Width := IfThen(multi, S(130), 0);
   GSortCol := FSortCol;
   GSortDesc := FSortDesc;
+  GScanWhen := FScanWhen;
+  // ghép Offline: bỏ thiết bị đã trả lời lại (cùng khoá MAC / ip:) trong lần quét này
+  live := TStringList.Create;
+  live.Sorted := True;
+  live.Duplicates := dupIgnore;
+  all := Copy(FDevs);
+  for i := 0 to High(FDevs) do
+    if FDevs[i].Alive then
+      live.Add(DevKey(FDevs[i]));
+  nOff := 0;
+  for i := 0 to High(FOffline) do
+    if live.IndexOf(DevKey(FOffline[i])) < 0 then
+    begin
+      SetLength(all, Length(all) + 1);
+      all[High(all)] := FOffline[i];
+    end;
+  live.Free;
+  for i := 0 to High(all) do
+    if not all[i].Alive then
+      Inc(nOff);
   rows := TList.Create;
   LvScan.Items.BeginUpdate;
   try
@@ -2082,26 +2232,30 @@ begin
     FRowAct.Clear;
     if not multi then
     begin
-      for i := 0 to High(FDevs) do
-        if Match(FDevs[i]) then
-          rows.Add(FDevs[i]);
+      for i := 0 to High(all) do
+        if Match(all[i]) then
+          rows.Add(all[i]);
       AddList(rows);
     end
     else
       for g := 0 to Length(nets) do   // nhóm cuối (g = Length) = thiết bị ngoài các dải (tên máy…)
       begin
         rows.Clear;
-        for i := 0 to High(FDevs) do
+        for i := 0 to High(all) do
         begin
-          d := FDevs[i];
+          d := all[i];
           n := NetIndexOf(nets, d.Ip);
           if ((n = g) or (n < 0) and (g = Length(nets))) and Match(d) then
             rows.Add(d);
         end;
         if rows.Count = 0 then
           Continue;
+        n := 0;
+        for i := 0 to rows.Count - 1 do
+          if not TDevice(rows[i]).Alive then
+            Inc(n);
         AddRow([IfThen(g < Length(nets), nets[Min(g, High(nets))].Name, _('Khác')),
-          Format(_('%d thiết bị đang bật'), [rows.Count])], -1, nil, '');
+          CountText(rows.Count - n, n, True)], -1, nil, '');
         AddList(rows);
       end;
   finally
@@ -2111,11 +2265,11 @@ begin
   if (topIdx > 0) and (topIdx < LvScan.Items.Count) then
     LvScan.Items[Min(LvScan.Items.Count - 1, topIdx + LvScan.VisibleRowCount - 1)].MakeVisible(False);
   if f <> '' then
-    LblCount.Caption := Format(_('%d / %d thiết bị'), [shown, Length(FDevs)])
+    LblCount.Caption := Format(_('%d / %d thiết bị'), [shown, Length(all)])
   else if multi then
-    LblCount.Caption := Format(_('%d thiết bị đang bật · %d mạng'), [Length(FDevs), Length(nets)])
+    LblCount.Caption := CountText(Length(all) - nOff, nOff) + Format(_(' · %d mạng'), [Length(nets)])
   else
-    LblCount.Caption := Format(_('%d thiết bị đang bật'), [Length(FDevs)]);
+    LblCount.Caption := CountText(Length(all) - nOff, nOff);
   LblDiff.Left := LblCount.Left + LblCount.Canvas.TextWidth(LblCount.Caption) + S(24);
 end;
 
@@ -2143,6 +2297,22 @@ begin
       Sender.Canvas.Font.Color := ClrPrimary
     else
       Sender.Canvas.Font.Color := ClrMuted;
+    Exit;
+  end;
+  if not d.Alive then
+  begin
+    // Offline / Chưa rõ: cả dòng chữ mờ (tên người dùng đặt vẫn xanh lá nhạt để nhận ra)
+    if SubItem = COL_IP then
+      Sender.Canvas.Font.Style := [fsBold];
+    if SubItem in [COL_NAME, COL_NOTE] then
+      Sender.Canvas.Font.Color := HexToColor('#86B89D')   // xanh lá dữ liệu cá nhân, nhạt
+    else if SubItem = COL_RTT then
+    begin
+      Sender.Canvas.Font.Style := [fsBold];
+      Sender.Canvas.Font.Color := ClrMuted;
+    end
+    else
+      Sender.Canvas.Font.Color := HexToColor('#9AA4B2');
     Exit;
   end;
   case SubItem of
@@ -2362,6 +2532,14 @@ begin
           cur := FDevs[j];
           Break;
         end;
+      // đã quét hết dải mà không trả lời → Offline
+      if (cur = nil) and FOffSure then
+        for j := 0 to High(FOffline) do
+          if DevKey(FOffline[j]) = k.Key then
+          begin
+            cur := FOffline[j];
+            Break;
+          end;
       if cur <> nil then
         d := cur.Clone
       else
@@ -2384,10 +2562,10 @@ begin
       else if cur.Alive then
         st := _('Đang bật')
       else
-        st := _('Không trả lời');
+        st := 'Offline';  {noi18n}
       it := LvFav.Items.Add;
       it.Caption := '';
-      it.ImageIndex := Ord(d.Kind);
+      it.ImageIndex := Ord(d.Kind) + IfThen((cur <> nil) and not cur.Alive, KIND_OFF, 0);
       it.Data := d;
       it.SubItems.Add(st);
       it.SubItems.Add(IfThen(k.Name <> '', k.Name, d.DisplayName));
@@ -2531,6 +2709,7 @@ begin
     Store.MergeScan(res, Now);
     Store.SaveInventory;
   end;
+  RebuildOffline;
   RefreshScanList;
   RefreshFavList;
   if DevInfo.Visible then
@@ -3156,7 +3335,8 @@ begin
       if on_ then
         Inc(online);
       it := LvDev.Items.Add;
-      it.ImageIndex := EnsureRange(k.Kind, 0, Ord(High(TDevKind)));
+      // có kết quả quét mà thiết bị không trong đó → biểu tượng xám (Offline)
+      it.ImageIndex := EnsureRange(k.Kind, 0, Ord(High(TDevKind))) + IfThen((Length(FDevs) > 0) and not on_, KIND_OFF, 0);
       it.Data := k;
       it.SubItems.Add(IfThen(k.Name <> '', k.Name, k.LastName));
       it.SubItems.Add(k.LastIp);
@@ -3517,6 +3697,9 @@ begin
   FNewKeys.Clear;
   FDiff := nil;
   LblDiff.Caption := '';
+  FLive := False;   // xem lại một lần quét đã lưu: chỉ những gì lần đó thấy
+  FOffSure := True;
+  RebuildOffline;
   RefreshScanList;
   Pages.ActivePage := TsScan;
   SetStatus(Format(_('Kết quả quét lúc %s (%s)'), [FormatDateTime('dd"/"mm"/"yyyy hh:nn', w), t]));
@@ -4264,6 +4447,7 @@ begin
     FreeAndNil(FUpd);
   end;
   FreeDevices(FDevs);
+  FreeDevices(FOffline);
   FNewKeys.Free;
   FExpanded.Free;
   FRowAct.Free;
@@ -4640,6 +4824,7 @@ const
     (Ip: '10.20.0.30'; Mac: '30:05:5C:45:20:30'; Host: ''; Nb: ''; Ports: '80,9100'; Kind: dkPrinter; Rtt: 31; Ttl: 62)
   );
 var
+  off: TDeviceArray;
   i, j: Integer;
   dv: TDevice;
   ip: TIPv4;
@@ -4696,7 +4881,32 @@ begin
     Store.SetFav('E4:8D:8C:12:34:01', '192.168.1.1', '', '', '', True);  {noi18n}
     Store.SetFav('00:11:32:AB:CD:02', '192.168.1.2', '', '', '', True);  {noi18n}
     Store.SetFav('00:15:5D:01:02:05', '192.168.1.5', '', '', '', True);  {noi18n}
+    // 3 thiết bị đã thấy hôm trước, lần này không trả lời → Offline (chế độ quét cập nhật)
+    SetLength(off, 3);
+    for i := 0 to 2 do
+    begin
+      off[i] := TDevice.Create;
+      off[i].Alive := True;
+      off[i].Done := True;
+    end;
+    StrToIp('192.168.1.45', off[0].Ip);  {noi18n}
+    off[0].Mac := 'F0:2F:74:3A:10:45';  {noi18n}
+    off[0].HostName := 'LAPTOP-SALES02';  {noi18n}
+    off[0].Kind := dkPc;
+    StrToIp('192.168.1.62', off[1].Ip);  {noi18n}
+    off[1].Mac := '7A:21:9C:5D:0E:62';  {noi18n}
+    off[1].Kind := dkPhone;
+    StrToIp('10.20.0.31', off[2].Ip);  {noi18n}
+    off[2].Mac := '30:05:5C:45:20:31';  {noi18n}
+    off[2].Kind := dkPrinter;
+    for i := 0 to 2 do
+      off[i].Vendor := VendorOf(off[i].Mac);
+    Store.MergeScan(off, Now - 2.3);
+    FreeDevices(off);
   end;
+  FLive := True;
+  FOffSure := True;
+  RebuildOffline;
   FNewKeys.Clear;
   FNewKeys.Add('00:1A:11:5E:01:20');
   FNewKeys.Add('DA:A1:19:3C:44:77');
@@ -4759,7 +4969,8 @@ begin
     end;
   AuditPanel.Fill;
   DemoMap;
-  SetStatus(Format(_('Xong · %d thiết bị đang bật · %d lần đầu thấy · %s'), [Length(FDevs), 2, FormatDateTime('hh:nn:ss', Now)]));
+  SetStatus(Format(_('Xong · %d thiết bị đang bật · %d offline · %d lần đầu thấy · %s'), [Length(FDevs), Length(FOffline), 2,
+    FormatDateTime('hh:nn:ss', Now)]));
 end;
 
 { chụp ảnh / kiểm thử: TNK_TAB=0..8 (thẻ), TNK_TOOL=0..11 (trang Công cụ), TNK_REF=<mục> (Tra cứu), TNK_MAC=<chữ> (tự tra MAC), TNK_HOSTPAGE=0..5 (thẻ Máy này), TNK_MONPAGE=0..1 (thẻ Giám sát), TNK_DEVPAGE=0..1 (thẻ Kho thiết bị), TNK_SETPAGE=0..5,
@@ -4857,6 +5068,9 @@ begin
             FRoutes := LoadScanRoutes(hist[0].FileName);
             FScanTarget := t;
             FScanWhen := w;
+            FLive := False;
+            FOffSure := True;
+            RebuildOffline;
             RefreshScanList;
           end;
         end;
@@ -4931,7 +5145,9 @@ begin
     if LvScan.Items.Count > 2 then
       LvScan.Items[2].Selected := True;
     DetailsToggle(nil);
-    if Length(FDevs) > 1 then
+    if (v = 'details,offline') and (Length(FOffline) > 0) then   {noi18n}
+      DevInfo.ShowDevice(FOffline[0], '')
+    else if Length(FDevs) > 1 then
       DevInfo.ShowDevice(FDevs[1], '');
   end;
   v := EnvUtf8('TNK_DEVPAGE');

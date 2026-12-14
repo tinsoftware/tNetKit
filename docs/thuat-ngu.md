@@ -15,6 +15,8 @@ trong tài liệu / chú thích.
 | Cổng / Cổng mở | Ports / Open ports | |
 | Cổng nhanh · Cổng phổ biến · Tất cả | Quick ports · Common ports · All | |
 | Thiết bị đang bật | Devices online | |
+| Đang bật · Offline · Chưa rõ | Online · Offline · Unknown | trạng thái thiết bị trong bảng kết quả; Offline = đã biết (kho thiết bị) nhưng lần này không trả lời; Chưa rõ = quét chưa xong / đã dừng |
+| Quét cập nhật · Quét mới | Update scan · Fresh scan | chế độ quét: giữ thiết bị đã biết (Offline) · xoá kết quả cũ |
 | Lần đầu thấy · Lần cuối thấy | First seen · Last seen | |
 | Kho thiết bị | Inventory | thẻ; "device inventory" trong tài liệu |
 | Đã duyệt · Chưa duyệt | Approved · Not approved | |

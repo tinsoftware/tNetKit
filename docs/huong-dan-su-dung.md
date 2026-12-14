@@ -78,10 +78,30 @@ Phím tắt: **F5** quét · **Esc** dừng · **Ctrl+F** lọc · **F2** đặt
    > 💡 **Thuật ngữ:** "lớp C" (class C) là cách chia mạng theo lớp A / B / C đã bỏ từ 1993 (CIDR). Nay gọi đúng là **mạng /24**
    > (mặt nạ `255.255.255.0`, 254 địa chỉ dùng được). Mạng có mặt nạ lớn hơn (VD /16 = 65.534 địa chỉ) tNetKit thu về /24 quanh
    > máy này cho nhanh; muốn quét cả mạng thì gõ đúng dải, VD `10.0.0.0/16`.
-2. Chọn **Cổng**: *Không quét cổng* (nhanh nhất) · *Cổng nhanh (16)* · *Cổng phổ biến (64)* · *Tất cả 1–65535* (rất lâu).
-3. Bấm **QUÉT** (F5). Thiết bị hiện dần trong bảng khi được tìm thấy. Bấm **DỪNG** (Esc) để dừng giữa chừng.
+2. Chọn **Chế độ** (xem *Trạng thái thiết bị* bên dưới):
+   - **Quét cập nhật** (mặc định) – giữ các thiết bị đã biết trong dải (lấy từ Kho thiết bị, theo IP gần nhất). Máy trả lời
+     hiện bình thường; máy không trả lời vẫn ở trong bảng, **hiện mờ** với trạng thái **Offline** và **Lần cuối thấy**.
+   - **Quét mới** – xoá kết quả cũ, bảng chỉ có thiết bị trả lời lần này (như lần đầu quét mạng lạ).
+
+   Đổi chế độ sau khi quét thì bảng đổi ngay, không cần quét lại. Cả hai chế độ đều lưu lịch sử và cập nhật Kho thiết bị như
+   nhau – lịch sử quét chỉ ghi thiết bị trả lời.
+3. Chọn **Cổng**: *Không quét cổng* (nhanh nhất) · *Cổng nhanh (16)* · *Cổng phổ biến (64)* · *Tất cả 1–65535* (rất lâu).
+4. Bấm **QUÉT** (F5). Thiết bị hiện dần trong bảng khi được tìm thấy. Bấm **DỪNG** (Esc) để dừng giữa chừng.
 
 Mỗi lần quét tối đa 65.536 địa chỉ. Mạng /24 thường quét xong trong 5–15 giây.
+
+**Trạng thái thiết bị** (cột *Độ trễ*, dòng đếm trên bảng – VD `85 thiết bị đang bật · 46 offline`):
+
+| Trạng thái | Nghĩa |
+|---|---|
+| **Đang bật** (online) | Trả lời trong lần quét này (ICMP, TCP hoặc ARP) – cột Độ trễ ghi thời gian trả lời |
+| **Offline** | Đã có trong Kho thiết bị, IP gần nhất thuộc dải vừa quét, nhưng lần này **không trả lời**: máy tắt, rút mạng, đổi mạng, hoặc tường lửa chặn mọi cách thăm dò. Dòng hiện mờ, biểu tượng xám, cột **Lần cuối thấy** cho biết lần cuối còn trả lời |
+| **Chưa rõ** | Đang quét hoặc đã **dừng giữa chừng** – chưa chắc địa chỉ đó đã được thăm dò, nên chưa kết luận Offline |
+
+Thiết bị offline nhận ra theo **MAC** (máy cùng mạng LAN) hoặc theo IP (máy sau router): máy đã trả lời ở IP khác (DHCP cấp
+lại) thì không tính offline. Địa chỉ chưa từng có thiết bị không hiện. Với thiết bị offline vẫn dùng được chuột phải ›
+*Bật máy từ xa (Wake-on-LAN)*, *Quét lại thiết bị này*, đặt tên & ghi chú. Muốn được **báo** khi một thiết bị quan trọng rớt
+mạng thì dùng thẻ **Giám sát** (mục 14) – bảng kết quả chỉ cho thấy trạng thái lúc quét.
 
 **Cách tNetKit tìm thiết bị:** ping ICMP → thử kết nối một số cổng TCP thông dụng (máy chặn ping vẫn tìm được) → đọc bảng ARP để
 lấy địa chỉ MAC (chỉ máy cùng mạng LAN) → hỏi tên NetBIOS (máy Windows, NAS) và tên DNS → tra nhà sản xuất theo MAC.
@@ -111,8 +131,9 @@ hoặc trợ lý AI.
 | Cổng mở | **Cam** = có cổng quản trị từ xa (RDP, SSH, SMB, VNC…) · **Đỏ** = giao thức cũ không mã hóa (Telnet, FTP…) |
 | Người dùng | Tên người dùng máy tự khai báo qua NetBIOS (chỉ máy Windows cũ / cấu hình riêng – máy mới thường để trống) |
 | Ghi chú | Ghi chú bạn đặt trong Kho thiết bị (chữ xanh lá) |
-| Độ trễ | Thời gian trả lời |
+| Độ trễ | Thời gian trả lời · **Offline** / **Chưa rõ** với thiết bị đã biết mà lần này không trả lời (mục 3) |
 | Mạng | Chỉ hiện khi quét nhiều dải (mục 3) |
+| Lần cuối thấy | Giờ quét với thiết bị đang bật; ngày giờ lần cuối còn trả lời với thiết bị offline |
 
 > 💡 Cổng **đỏ** nên được tắt hoặc thay bằng giao thức mã hóa (Telnet → SSH, FTP → SFTP). Cổng **cam** chỉ nên mở cho mạng
 > quản trị, không mở ra Internet.
