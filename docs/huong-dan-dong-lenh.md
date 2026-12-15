@@ -39,6 +39,9 @@ Scheduler), hoặc ghép vào script. Dữ liệu (kho thiết bị, lịch sử
 | `--serve [--port 8765] [--bind 127.0.0.1]` | Bảng điều khiển web chỉ xem (ghép với `--agent` được) |
 | `--serve-token` | In mã truy cập (bắt buộc khi `--bind` không phải 127.0.0.1) |
 | `--mcp` / `--mcp-config` | Máy chủ MCP cho trợ lý AI (stdio) / in cấu hình mẫu |
+| `--mcp-clients` | Liệt kê trợ lý AI trên máy (Claude Desktop, Claude Code, Cursor, Windsurf, Antigravity, Gemini CLI, VS Code, Cline, Codex, LM Studio) và trạng thái: đã thêm / có trên máy – chưa thêm / không thấy / cấu hình lỗi |
+| `--mcp-install <tên\|all>` | Tự thêm máy chủ `tnetkit` vào cấu hình trợ lý AI (`all` = mọi trợ lý có trên máy); sao lưu `<tệp>.bak-tnk-<thời gian>`, tự sửa tệp có hai khối `{ }` / `mcpServers` đặt nhầm trong `preferences`. Mã thoát 1 = có lỗi, 2 = tên lạ |
+| `--mcp-uninstall <tên\|all>` | Gỡ `tnetkit` khỏi cấu hình trợ lý AI |
 | `--topology <file.html> [--target <dải>]` | Sơ đồ mạng từ lần quét gần nhất (thêm vào `--scan` cũng được) |
 | `--map-templates` | In 10 mẫu sơ đồ mạng (JSON `kind:netmap`, dùng cho bản web – `scripts/gen-web-templates.sh`) |
 | `--export-inventory <file.csv>` / `--import-inventory <file.csv>` | Xuất / nhập kho thiết bị |
