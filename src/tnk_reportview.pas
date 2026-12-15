@@ -198,6 +198,14 @@ var
 begin
   ClearMaps;
   FDoc := D;
+  { hình SVG dựng sẵn (biểu đồ, lưới IP…) chỉ có trong tệp HTML – xem trước ghi một dòng thay thế }
+  for i := 0 to High(FDoc.Blocks) do
+    if FDoc.Blocks[i].Kind = rbSvg then
+    begin
+      FDoc.Blocks[i].Kind := rbPara;
+      FDoc.Blocks[i].St := RS_MUTED;
+      FDoc.Blocks[i].Text := _('(Hình minh hoạ – có trong tệp HTML khi xuất.)');
+    end;
   FHasDoc := True;
   FMsg := '';
   FTextLines.Clear;

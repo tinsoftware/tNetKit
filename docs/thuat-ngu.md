@@ -59,3 +59,30 @@ trong tài liệu / chú thích.
 | Bảng điều khiển web | Web dashboard | |
 | Mã truy cập | Access token | |
 | Khay hệ thống | System tray | |
+| Chất lượng đường truyền | Connection quality | đo 3 chặng; không dùng "speed test" |
+| Mạng nội bộ · Đường truy nhập nhà mạng · Internet | Local network · ISP access link · Internet | 3 chặng đo |
+| Độ trễ · Jitter · Mất gói | Latency · Jitter · Packet loss | jitter theo RFC 3550, giữ chữ "jitter" |
+| Gián đoạn · Trễ tăng vọt | Outage · Latency spike | sự cố trong dòng thời gian |
+| Khoanh vùng | Fault location | lỗi nằm ở chặng nào |
+| Switch & cổng | Switches & ports | trang Kho thiết bị |
+| Bảng MAC (theo cổng) | MAC table (FDB) | forwarding database – BRIDGE-MIB |
+| Hàng xóm LLDP | LLDP neighbor | |
+| Cổng truy nhập · Cổng nối lên | Access port · Uplink port | uplink / trunk |
+| Community SNMP chỉ đọc | Read-only SNMP community | tNetKit không đoán community |
+| Địa chỉ IP (quản lý địa chỉ) | IP addresses (IPAM) | trang Kho thiết bị |
+| Vùng cấp phát DHCP | DHCP scope / pool | |
+| Giữ chỗ | Reserved / reservation (tNetKit) | ghi chú của tNetKit – khác "đặt trước" DHCP reservation trên router |
+| Đặt trước (DHCP) | DHCP reservation | cấu hình trên router / máy chủ DHCP |
+| Xung đột IP | IP conflict | cùng IP, MAC khác |
+| IP trống | Free IP | |
+| Cùng kênh · Chồng lấn một phần | Co-channel · Adjacent-channel overlap | Wi-Fi |
+| Điểm phát (Wi-Fi) | Access point (AP) | |
+| Độ rộng kênh · Băng tần | Channel width · Band | 20/40/80/160 MHz · 2.4/5/6 GHz |
+| Tín hiệu (dBm) | Signal (RSSI, dBm) | |
+| Khảo sát thụ động · Khảo sát theo phòng | Passive survey · Room-by-room survey | chỉ nghe, không kết nối |
+| Mạng ẩn tên | Hidden SSID | |
+| Nhãn thiết bị · Nhãn cáp | Device label · Cable label | |
+| Mã tài sản | Asset tag | |
+| Mã cáp (TIA-606) | Cable ID (TIA-606) | vị trí – tủ – patch panel – cổng |
+| Đầu A · Đầu B | End A · End B | patch panel · ổ mạng / thiết bị |
+| Hồ sơ mạng bàn giao | Network handover pack | tài liệu hiện trạng (as-built), không chứa mật khẩu |

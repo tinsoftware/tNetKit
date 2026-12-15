@@ -76,7 +76,12 @@ footer{margin-top:48px;padding-top:14px;border-top:1px solid var(--line);color:v
 <a href="#18-this-computer">18. This computer</a>
 <a href="#19-device-logs-syslog--snmp-trap">19. Device logs (syslog / SNMP trap)</a>
 <a href="#20-endpoints-inventory-agent">20. Endpoints (inventory agent)</a>
-<a href="#21-pro-license">21. Pro license</a></nav>
+<a href="#21-pro-license">21. Pro license</a>
+<a href="#22-connection-quality">22. Connection quality</a>
+<a href="#23-switches--ports">23. Switches &amp; ports</a>
+<a href="#24-ip-addresses">24. IP addresses</a>
+<a href="#25-wi-fi">25. Wi-Fi</a>
+<a href="#26-labels--handover-pack">26. Labels &amp; handover pack</a></nav>
 <main><h1 id="tnetkit-user-guide">tNetKit User Guide</h1>
 <p><strong>tNetKit</strong> scans your local network to see <strong>which devices are online</strong>: IP address, host name, MAC address, vendor, device type (router, PC, printer, camera, NAS…) and <strong>open service ports</strong>. Every scan is saved so you can <strong>compare it with the previous one</strong>: new devices, devices gone, IP changes, port changes. Results export to an <strong>HTML report</strong> you can print or send.</p>
 <p>No extra drivers (Npcap, WinPcap) and no administrator rights are needed.</p>
@@ -222,6 +227,7 @@ footer{margin-top:48px;padding-top:14px;border-top:1px solid var(--line);color:v
 <li><strong>JSON</strong> – full data for other software.</li>
 <li><strong>Network map (HTML)</strong> – the map only, opens in a browser.</li>
 <li><strong>Summary for AI assistants (copy)</strong> – no file; copied to the clipboard (section 16).</li>
+<li><strong>Network handover pack (HTML) · PRO</strong> – a document for whoever takes over the network, no passwords (section 26).</li>
 </ul>
 <p>Organization, author and the chosen sections are remembered. Reports from the command line (<code>--html</code>) and the History tab use the same layout.</p>
 <h2 id="11-command-line">11. Command line</h2>
@@ -389,6 +395,10 @@ footer{margin-top:48px;padding-top:14px;border-top:1px solid var(--line);color:v
 <tr><td>Multiple sites (relay to a central collector)</td><td>No relaying; reports stay at the site</td></tr>
 <tr><td>Web dashboard for other computers on the network (<code>--serve --bind</code>)</td><td>View on this computer only</td></tr>
 <tr><td>Unbranded report (no tNetKit name / logo – section 10, <code>--clean</code>)</td><td>Reports still export in full, with tNetKit in the header and footer</td></tr>
+<tr><td>Connection quality tests over 1 hour / continuous (section 22)</td><td>Manual tests up to 1 hour</td></tr>
+<tr><td>Read all switches at once &amp; wire the right ports on the map (section 23)</td><td>Read one switch at a time, look up one device</td></tr>
+<tr><td>IP address management for multiple networks / branches (section 24)</td><td>One network</td></tr>
+<tr><td>Network handover pack (section 26, <code>--handover</code>)</td><td>Regular HTML report</td></tr>
 </tbody></table></div>
 <p><strong>Activation:</strong> <strong>About › Activate Pro</strong> (or Settings › General › Pro license):</p>
 <ul>
@@ -399,6 +409,59 @@ footer{margin-top:48px;padding-top:14px;border-top:1px solid var(--line);color:v
 <li><strong>Buy / renew Pro</strong> opens the purchase page on tinsoftware.net. Annual plans lock PRO features when they expire; perpetual plans keep working and get new versions up to the date on the key.</li>
 </ul>
 <p>Command line: <code>--license</code> (status, exit code 2 when locked) · <code>--activate &lt;key | file.lic&gt;</code> · <code>--deactivate</code>. Commands that need a PRO feature while locked return <strong>exit code 4</strong>. Activating / removing a key is written to <code>audit.log</code>. The key is stored in <code>license.lic</code> in the data folder (environment variable <code>TNK_LICENSE</code> = key or file path – handy on servers).</p>
+<h2 id="22-connection-quality">22. Connection quality</h2>
+<p><strong>Monitoring › Connection quality</strong> answers the most common question: <em>is the flaky connection our network or the ISP?</em> tNetKit measures <strong>three segments at once</strong>, once per second:</p>
+<div class="tbl"><table><thead><tr><th>Segment</th><th>Auto target</th><th>A fault here means</th></tr></thead><tbody>
+<tr><td><strong>Local network</strong></td><td>this computer's router (gateway)</td><td>weak Wi-Fi / channel overlap, cabling, switch port, overloaded router</td></tr>
+<tr><td><strong>ISP access link</strong></td><td>the ISP's first hop (found by traceroute)</td><td>modem / ONT, fiber, access link</td></tr>
+<tr><td><strong>Internet</strong></td><td>1.1.1.1</td><td>international route, the target</td></tr>
+</tbody></table></div>
+<ol>
+<li>Leave a target blank = auto; type an IP to measure another host, or <code>IP:port</code> to measure TCP handshake time (when the target blocks ping).</li>
+<li>Pick the <strong>duration</strong> (1 minute – 24 hours, or <em>Continuous</em> in the background) → <strong>START</strong>. Test while the network is flaky.</li>
+<li><strong>Timeline</strong>: each cell is a time slice – green good · yellow fair · orange poor · red disconnected · gray not measured. The <strong>Incidents</strong> table lists each outage / latency spike with time, duration and the <strong>segment</strong> it was located in.</li>
+<li><strong>Fault location – what to do</strong> gives the verdict: inside the local network, on the ISP link, or on the Internet side – with next steps.</li>
+</ol>
+<p>Standard metrics: average / min / max / P95 <strong>latency</strong>, <strong>jitter</strong> per RFC 3550, <strong>packet loss</strong> %. Reference threshold ITU-T G.114 (voice ≤ 150 ms one-way). The ISP hop sometimes <em>does not answer pings</em> while the Internet is fine – that is ICMP rate limiting on the ISP router and is <strong>not</strong> counted as a fault.</p>
+<p><strong>Export report…</strong> creates a printable HTML page (three segments, timeline, incidents) – attach it when calling your ISP. Results are saved as JSON in the <code>linequal/</code> folder; <strong>Open saved result…</strong> to review. This computer has a <strong>Long-term test…</strong> shortcut. Manual tests up to 1 hour are free; longer / continuous tests over days are <strong>PRO</strong>.</p>
+<p>Command line: <code>--line-quality [--duration 60] [--lan &lt;ip&gt;] [--isp &lt;ip&gt;] [--internet &lt;ip[:port]&gt;] [--label x] [--json] [--report f.html]</code>.</p>
+<h2 id="23-switches--ports">23. Switches &amp; ports</h2>
+<p><strong>Inventory › Switches &amp; ports</strong> answers <em>which switch port is this device plugged into</em> – no cable tracing. tNetKit reads switches over <strong>read-only SNMP v2c</strong>: the port list (name, description, status, speed), the <strong>MAC table per port</strong> (FDB / bridge MIB) and <strong>LLDP neighbors</strong>.</p>
+<ol>
+<li>On the switch, enable SNMP v2c with a <strong>read-only</strong> community, and LLDP if available.</li>
+<li>Enter the community in <strong>Settings › Scan</strong> (shared) or per switch in <strong>Add switch…</strong> (the switch's management IP). tNetKit <strong>never guesses</strong> communities.</li>
+<li>Press <strong>Read switch</strong> – the port table shows the device on each port (inventory name, IP, vendor).</li>
+</ol>
+<p><strong>Port roles:</strong> <em>Access port</em> = one device plugged in directly; <em>Uplink port (uplink / trunk)</em> = many MACs or an LLDP neighbor switch – devices behind it sit on another switch. The location found shows in the <strong>Switch port</strong> column of the results table and the <strong>Connection point</strong> row of the Device details pane.</p>
+<p><strong>Wire on the map</strong> connects each device to its switch port (link label = port name) and switches to each other via LLDP. Reading one switch and looking up one device is always free; <strong>Read all switches</strong> at once + wiring the map is <strong>PRO</strong>.</p>
+<p>Command line: <code>--switch-ports &lt;switch ip&gt; [--community x]</code> · <code>--switch-ports --mac &lt;MAC&gt;</code> (which port a device is on) · <code>--add &lt;ip&gt;</code> / <code>--del &lt;ip&gt;</code> · <code>--all</code> (PRO) · <code>--json</code>.</p>
+<h2 id="24-ip-addresses">24. IP addresses</h2>
+<p><strong>Inventory › IP addresses</strong> is an IP address management (<strong>IPAM</strong>) grid per network: one cell per address, colored by state – <strong>In use</strong> · <strong>Offline (known)</strong> · <strong>DHCP scope</strong> · <strong>Reserved</strong> · <strong>Free</strong> · <strong>IP conflict</strong> · network / broadcast address. Data comes from the current scan + inventory + scan history; no need to type addresses in.</p>
+<ul>
+<li><strong>Add network…</strong> – CIDR (e.g. <code>192.168.1.0/24</code>) + a friendly name. The first network is free; <strong>multiple networks / branches</strong> are <strong>PRO</strong>.</li>
+<li><strong>DHCP scope…</strong> – the range the router / DHCP server hands out (<em>DHCP scope / pool</em>), see the router's admin page.</li>
+<li><strong>Reserve…</strong> – mark an IP for a device to be installed / a static IP, with a note (green – your data). Not the same as a <em>DHCP reservation</em> on the router: a reservation here is a tNetKit note and does not change the router.</li>
+<li><strong>IP conflict</strong> – the same IP seen with different MACs across scans: two devices with the same static IP, or a static IP inside the DHCP scope. Change one device's IP, then reserve it.</li>
+<li><strong>FIND FREE IP</strong> – suggests IPs nobody uses, outside the DHCP scope, not reserved, never seen; <strong>re-checked with ping + ARP</strong> before suggesting, and the chosen one is copied to the clipboard. Also on a device's context menu (<em>Find a free IP near this device</em>) and the <strong>Pick a free IP…</strong> button in the Set IP / DNS dialog (This computer).</li>
+</ul>
+<p>Command line: <code>--ip-plan [&lt;CIDR&gt;]</code> (summary) · <code>--free [5] [--near &lt;ip&gt;]</code> · <code>--dhcp &lt;from-to&gt;</code> · <code>--reserve &lt;ip&gt; --note x</code> · <code>--unreserve &lt;ip&gt;</code> · <code>--name x</code>.</p>
+<h2 id="25-wi-fi">25. Wi-Fi</h2>
+<p><strong>This computer › Wi-Fi</strong> reads nearby Wi-Fi networks through this computer's Wi-Fi adapter (a <strong>passive</strong> survey – listen only, no connecting, no admin rights): SSID, BSSID, <strong>channel</strong>, <strong>band</strong> 2.4 / 5 / 6 GHz, <strong>channel width</strong>, <strong>signal in dBm</strong>, security.</p>
+<ul>
+<li><strong>Channel chart</strong>: each access point is a trapezoid covering its exact spectrum; the dashed <strong>-67 dBm</strong> line is enough for video calls.</li>
+<li><strong>Analysis</strong> lists findings and fixes: <strong>co-channel</strong> networks (must take turns to transmit, lower throughput), <strong>adjacent-channel overlap</strong> (worse interference; on 2.4 GHz use only channels <strong>1, 6, 11</strong>), 40 MHz on 2.4 GHz, weak signal (below -72 dBm), open / WEP / WPA-TKIP networks, 2.4 GHz only, hidden SSIDs – plus the <strong>least congested channel</strong> right now.</li>
+<li><strong>Room-by-room survey</strong>: carry the laptop to each room and press <strong>Record this room…</strong> – tNetKit stores the connected network's signal there and rates it Good / Fair / Weak / Very weak. The room table shows where an extra access point is needed.</li>
+</ul>
+<p>Windows reads via the WLAN API (<em>WLAN AutoConfig</em> service), Linux via <code>nmcli</code> (dBm estimated from signal %, marked ~). The macOS build cannot read Wi-Fi yet. Command line: <code>--wifi [--json] [--room &lt;room name&gt;] [--survey-clear]</code>.</p>
+<h2 id="26-labels--handover-pack">26. Labels &amp; handover pack</h2>
+<p><strong>Print labels</strong> (<strong>Print labels…</strong> in Inventory, a device's context menu in the results table or on the map):</p>
+<ul>
+<li><strong>Device labels</strong> – name (your inventory name), IP, MAC, vendor, switch port (section 23), <strong>asset tag</strong> (e.g. <code>TS-0001</code>) and a <strong>QR code</strong> holding that information – scan it with a phone to identify the device.</li>
+<li><strong>Cable &amp; port labels (TIA-606)</strong> – cable ID = <em>location – rack – patch panel – port</em> (e.g. <code>F2-R1-PP1-07</code>), 2 labels per cable (<strong>End A</strong> at the patch panel, <strong>End B</strong> at the wall outlet / device) to trace back from the outlet to the rack.</li>
+<li><strong>Label size</strong>: 62 × 29 mm tape (label printer), A4 sheet 3 × 8 labels 70 × 37 mm, 38 × 25 mm cable wrap. <strong>SAVE &amp; PRINT</strong> creates an HTML page; print from the browser at 100% scale, no margins, headers / footers off.</li>
+</ul>
+<p><strong>Network handover pack · PRO</strong> – a new format in the <strong>Export report</strong> dialog (section 10): one document for whoever takes over the network, with every report section + <strong>network structure</strong> (NAT, VPN, path to the Internet – section 17), <strong>IP addresses</strong> (DHCP scope, reservations, conflicts), <strong>switches &amp; ports</strong>, <strong>Wi-Fi</strong> + room survey, the latest <strong>connection quality</strong> test, <strong>scan history</strong> and a <strong>Handover information</strong> table to fill in by hand (ISP, public IP, admin pages, config backups, licenses, handed over / received by). The pack <strong>contains no passwords</strong> – rows that need an account just say <em>(password manager)</em>.</p>
+<p>Command line: <code>--labels --out f.html [--sheet tape|a4|wrap] [--tag TS-] [--no-qr] [--ip a,b] [--cable R1-PP1 --range 1-24 [--site F2] [--one-end]] [--clean]</code> · <code>--handover f.html [--target &lt;range&gt;] [--title x] [--org x] [--author x] [--clean]</code> (PRO).</p>
 <footer>Developed by <b><span class="tin">tin</span><span class="sw">software</span></b> ·
 <a href="https://tinsoftware.net" class="ext" target="_blank">tinsoftware.net</a> · tinsoftware89@gmail.com</footer>
 </main></div><button class="top" title="↑">↑</button>

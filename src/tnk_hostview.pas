@@ -13,7 +13,7 @@ interface
 
 uses
   Classes, SysUtils, Forms, Controls, Graphics, StdCtrls, ExtCtrls, ComCtrls, Dialogs, LCLIntf, Clipbrd, Math, StrUtils,
-  Menus, tnk_types, tnk_ui, tnk_field, tnk_combo, tnk_menu, tnk_subnav, tnk_net, tnk_host, tnk_doctor, tnk_admin;
+  Menus, tnk_types, tnk_ui, tnk_field, tnk_combo, tnk_menu, tnk_subnav, tnk_net, tnk_host, tnk_doctor, tnk_admin, tnk_wifiview;
 
 type
   THostTask = class(TThread)
@@ -148,10 +148,13 @@ type
     procedure WuInstallClick(Sender: TObject);
     procedure RescanClick(Sender: TObject);
     procedure DevMgrClick(Sender: TObject);
+    procedure LongClick(Sender: TObject);
   public
     Demo: Boolean;
     OnStatus: TEmitProc;
-    PgDiag, PgNic, PgFlow, PgShare, PgProf, PgDrv: TPanel;
+    OnLineQuality: TNotifyEvent;   // "Đo dài hạn…" → thẻ Giám sát › Chất lượng đường truyền
+    PgDiag, PgNic, PgFlow, PgShare, PgProf, PgDrv, PgWifi: TPanel;
+    WifiPanel: TWifiPanel;
     constructor CreatePanel(AOwner: TComponent; AParent: TWinControl);
     destructor Destroy; override;
     procedure Tick;
@@ -159,6 +162,7 @@ type
     procedure RefreshHost;
     procedure StartDiagnose;
     procedure ShowPage(I: Integer);
+    function IsWifiPage: Boolean;
     function Busy: Boolean;
     property Host: THostInfo read FHost;
   end;
@@ -173,7 +177,7 @@ function ConfirmAction(AOwner: TComponent; const A: TAdminAction): Boolean;
 implementation
 
 uses
-  tnk_brand, tnk_i18n, tnk_sys, tnk_model, tnk_oui, tnk_report, tnk_dialogs, tnk_panels, tnk_netinfo, tnk_tfaui;
+  tnk_brand, tnk_i18n, tnk_sys, tnk_model, tnk_oui, tnk_report, tnk_dialogs, tnk_panels, tnk_netinfo, tnk_tfaui, tnk_ipamview;
 
 { ---------- luồng đọc thông tin máy ---------- }
 
@@ -508,6 +512,7 @@ type
     procedure ModeChange(Sender: TObject);
     procedure PresetChange(Sender: TObject);
     procedure CheckClick(Sender: TObject);
+    procedure PickClick(Sender: TObject);
     procedure ApplyClick(Sender: TObject);
     function Collect(out C: TIpConfig; out Err: string): Boolean;
   end;
@@ -593,6 +598,26 @@ begin
   end;
 end;
 
+{ gợi ý IP trống (ngoài vùng DHCP, chưa giữ chỗ, đã thử ping + ARP) gần IP đang nhập / gateway }
+procedure TIpDlg.PickClick(Sender: TObject);
+var
+  ip: TIPv4;
+  pre: Integer;
+  nr, v: string;
+begin
+  nr := EGw.Text;
+  pre := 24;
+  if ParseIpInput(EIp.Text, ip, pre) then
+    nr := IpToStr(ip);
+  v := PickFreeIp(Self, Trim(nr), GetEnvironmentVariable('TNK_DEMO') <> '');  {noi18n}
+  if v = '' then
+    Exit;
+  RStatic.Checked := True;
+  EIp.Text := v + '/' + IntToStr(pre);
+  LblChk.Font.Color := ClrOk;
+  LblChk.Caption := Format(_('%s đang trống (không có máy trả lời).'), [v]);
+end;
+
 procedure TIpDlg.ApplyClick(Sender: TObject);
 var
   c: TIpConfig;
@@ -669,12 +694,17 @@ begin
     b := DlgButton(f, f, _('Kiểm tra IP trùng'), 'search', bkLight, x, @f.CheckClick);
     b.Top := f.Y;
     b.Height := S(30);
+    b := DlgButton(f, f, _('Chọn IP trống…'), 'layout-grid', bkLight, b.Left + b.Width + S(6), @f.PickClick);
+    b.Top := f.Y;
+    b.Height := S(30);
+    b.Hint := _('Gợi ý IP chưa ai dùng, ngoài vùng DHCP, chưa giữ chỗ (Kho thiết bị › Địa chỉ IP).');
+    b.ShowHint := True;
     f.LblChk := TLabel.Create(f);
     f.LblChk.Parent := f;
     f.LblChk.ShowAccelChar := False;
     f.LblChk.AutoSize := False;
     f.LblChk.WordWrap := True;
-    f.LblChk.SetBounds(b.Left + b.Width + S(10), f.Y + S(2), f.W - b.Width - S(60), S(36));
+    f.LblChk.SetBounds(b.Left + b.Width + S(10), f.Y - S(2), f.W - b.Left - b.Width - S(34), S(40));
     f.LblChk.Font.Color := ClrMuted;
     f.LblChk.Caption := _('Chọn IP ngoài dải cấp phát DHCP của router để tránh trùng.');
     Inc(f.Y, S(44));
@@ -904,6 +934,7 @@ begin
   PgShare := Nav.AddPage(_('Chia sẻ'), 'share-2');
   PgProf := Nav.AddPage(_('Hồ sơ IP'), 'bookmark');
   PgDrv := Nav.AddPage(_('Driver'), 'hard-drive-download');
+  PgWifi := Nav.AddPage('Wi-Fi', 'wifi');  {noi18n}
   Nav.SetHint(PgDiag, _('Kiểm tra 7 bước: card & cáp → IP → router → DNS → Internet → chất lượng → cấu hình; kèm nút xử lý.'));
   Nav.SetHint(PgNic, _('Mọi card mạng: trạng thái, tốc độ, IP, DNS, Wi-Fi, lưu lượng; đổi IP / DNS có tự hoàn tác.'));
   Nav.SetHint(PgFlow, _('Tiến trình nào đang kết nối đi đâu (như netstat / Resource Monitor).'));
@@ -916,6 +947,8 @@ begin
   BuildShare(PgShare);
   BuildProf(PgProf);
   BuildDrv(PgDrv);
+  Nav.SetHint(PgWifi, _('Mạng Wi-Fi xung quanh: kênh, độ rộng, tín hiệu dBm, nhiễu cùng kênh, gợi ý kênh, khảo sát theo phòng.'));
+  WifiPanel := TWifiPanel.CreatePanel(Self, PgWifi, GetEnvironmentVariable('TNK_DEMO') <> '');  {noi18n}
 end;
 
 destructor THostPanel.Destroy;
@@ -942,6 +975,12 @@ begin
   inherited Destroy;
 end;
 
+procedure THostPanel.LongClick(Sender: TObject);
+begin
+  if Assigned(OnLineQuality) then
+    OnLineQuality(Self);
+end;
+
 procedure THostPanel.BuildDiag(P: TPanel);
 var
   b: TPanel;
@@ -959,7 +998,10 @@ begin
   XOnline.Checked := True;
   XOnline.SetBounds(RightOf(BtnDiag) + S(8), S(15), S(190), S(24));
   bt := Btn(b, _('Báo cáo'), 'file-text', bkLight, XOnline.Left + XOnline.Width + S(6), @ReportClick);
-  Btn(b, _('Sao chép'), 'copy', bkLight, RightOf(bt), @CopyClick);
+  bt := Btn(b, _('Sao chép'), 'copy', bkLight, RightOf(bt), @CopyClick);
+  bt := Btn(b, _('Đo dài hạn…'), 'activity', bkLight, RightOf(bt), @LongClick);
+  bt.Hint := _('Mạng chập chờn lúc có lúc không? Đo liên tục tới router, nhà mạng và Internet để biết lỗi nằm ở đâu (Giám sát › Chất lượng đường truyền).');
+  bt.ShowHint := True;
   tp := Box(Self, P, alTop, S(150));
   tp.Top := b.Top + b.Height + 1;
   tp.Color := clWhite;
@@ -1207,6 +1249,11 @@ begin
   Result := (FDoc <> nil) or (FAdmin <> nil);
 end;
 
+function THostPanel.IsWifiPage: Boolean;
+begin
+  Result := Nav.ActivePage = PgWifi;
+end;
+
 procedure THostPanel.ShowPage(I: Integer);
 begin
   if (I >= 0) and (I < Nav.Count) then
@@ -1289,6 +1336,11 @@ procedure THostPanel.Tick;
 var
   h: THostInfo;
 begin
+  if (WifiPanel <> nil) and (Nav.ActivePage = PgWifi) and IsVisible then
+  begin
+    WifiPanel.OnStatus := OnStatus;
+    WifiPanel.EnsureScanned;
+  end;
   if (FHostTask <> nil) and FHostTask.Done then
   begin
     FHostTask.WaitFor;

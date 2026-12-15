@@ -315,5 +315,54 @@ $MH $CLI --mcp-uninstall cursor > /dev/null && ! grep -q tnetkit $H/.cursor/mcp.
 $MH $CLI --mcp-install khong-co > /dev/null; rc=$?
 [ $rc -eq 2 ] && ok "--mcp-install tên lạ (2)" || bad "--mcp-install tên lạ trả $rc"
 
+echo "== bộ công cụ hiện trường (mục 22–26)"
+F=$T/field; mkdir -p $F
+FC="env TNK_DATA=$F TNK_LANG=vi $CLI"
+$FC --scan 127.0.0.1-3 --no-trace > /dev/null 2>&1
+$FC --line-quality --duration 3 --lan 127.0.0.1 --isp 127.0.0.2 --internet 127.0.0.3 --report $T/lq.html > $T/o.txt 2>&1; rc=$?
+[ $rc -eq 0 ] && ok "--line-quality 3 chặng (0)" || bad "--line-quality trả $rc"
+check "--line-quality đo cả 3 chặng" "Internet .*127.0.0.3" $T/o.txt
+check "--line-quality báo cáo HTML" "Ba chặng đo" $T/lq.html
+ls $F/linequal/lq-*.json > /dev/null 2>&1 && ok "lưu linequal/lq-*.json" || bad "không lưu kết quả đo"
+TNK_PRO_TEST=locked $FC --line-quality --duration 7200 > /dev/null 2>&1; rc=$?
+[ $rc -eq 4 ] && ok "đo trên 1 giờ khi khoá Pro (4)" || bad "--line-quality dài hạn khi khoá trả $rc"
+python3 tests/snmp_fake.py 16161 e2epub & PS=$!
+sleep 0.5
+$FC --switch-ports 127.0.0.1:16161 --community e2epub > $T/o.txt 2>&1
+check "--switch-ports đọc cổng + MAC" "ge-0/0/2 .*access" $T/o.txt
+check "--switch-ports nhận cổng nối lên qua LLDP" "LLDP: SW-CORE" $T/o.txt
+$FC --switch-ports --mac 02:00:00:00:00:02 > $T/o.txt 2>&1
+check "--switch-ports --mac tìm cổng" "ge-0/0/2" $T/o.txt
+TNK_PRO_TEST=locked $FC --switch-ports --all > /dev/null 2>&1; rc=$?
+[ $rc -eq 4 ] && ok "--switch-ports --all khi khoá Pro (4)" || bad "--switch-ports --all khi khoá trả $rc"
+kill $PS 2>/dev/null
+$FC --ip-plan 127.0.0.0/24 --dhcp 127.0.0.100-127.0.0.199 > /dev/null 2>&1
+$FC --ip-plan 127.0.0.0/24 --reserve 127.0.0.50 --note "May in" > /dev/null 2>&1
+$FC --ip-plan 127.0.0.0/24 > $T/o.txt 2>&1
+check "--ip-plan đếm theo trạng thái" "Đang dùng 3 .*Giữ chỗ 1 .*Vùng cấp phát DHCP 100" $T/o.txt
+check "--ip-plan giữ chỗ có ghi chú" "127.0.0.50  May in" $T/o.txt
+grep -A1 "IP trống đề xuất" $T/o.txt | grep -q "127.0.0.4" && ok "--ip-plan đề xuất IP trống ngoài DHCP" || bad "--ip-plan không đề xuất 127.0.0.4"
+TNK_PRO_TEST=locked $FC --ip-plan 10.9.0.0/24 > /dev/null 2>&1; rc=$?
+[ $rc -eq 4 ] && ok "--ip-plan mạng thứ 2 khi khoá Pro (4)" || bad "--ip-plan mạng thứ 2 khi khoá trả $rc"
+TNK_DEMO=1 $FC --wifi > $T/o.txt 2>&1
+check "--wifi (dữ liệu mẫu)" "đang kết nối: CongTy-WiFi" $T/o.txt
+$FC --labels --out $T/lbl.html --ip 127.0.0.1 > $T/o.txt 2>&1
+check "--labels nhãn thiết bị" "Đã ghi 1 nhãn" $T/o.txt
+check "--labels có mã QR" "<svg" $T/lbl.html
+$FC --labels --out $T/cab.html --cable R1-PP1 --range 1-3 --site T2 > /dev/null 2>&1
+check "--labels --cable mã TIA-606" "T2-R1-PP1-03" $T/cab.html
+TNK_PRO_TEST=locked $FC --labels --out $T/x.html --clean > /dev/null 2>&1; rc=$?
+[ $rc -eq 4 ] && ok "--labels --clean khi khoá Pro (4)" || bad "--labels --clean khi khoá trả $rc"
+$FC --handover $T/ho.html > /dev/null 2>&1; rc=$?
+[ $rc -eq 0 ] && ok "--handover (0)" || bad "--handover trả $rc"
+check "--handover có địa chỉ IP" "127.0.0.50" $T/ho.html
+check "--handover có danh mục bàn giao" "Thông tin cần bàn giao" $T/ho.html
+grep -qi "password\s*[:=]" $T/ho.html && bad "--handover lộ mật khẩu" || ok "--handover không chứa mật khẩu"
+TNK_PRO_TEST=locked $FC --handover $T/ho2.html > /dev/null 2>&1; rc=$?
+[ $rc -eq 4 ] && ok "--handover khi khoá Pro (4)" || bad "--handover khi khoá trả $rc"
+env TNK_DATA=$T/empty $CLI --handover $T/ho3.html > /dev/null 2>&1; rc=$?
+[ $rc -eq 2 ] && ok "--handover chưa có lần quét (2)" || bad "--handover chưa quét trả $rc"
+grep -q "handover" $F/audit.log && ok "nhật ký kiểm toán ghi handover" || bad "audit.log thiếu handover"
+
 [ $fail -eq 0 ] && echo "== TẤT CẢ ĐẠT" || echo "== CÓ LỖI"
 exit $fail

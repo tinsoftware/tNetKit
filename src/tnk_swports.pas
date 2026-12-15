@@ -1,0 +1,792 @@
+{ tNetKit – Switch & cổng: đọc qua SNMP (chỉ đọc) bảng địa chỉ MAC của switch – forwarding database / FDB
+  (Q-BRIDGE-MIB dot1qTpFdbPort, không có thì BRIDGE-MIB dot1dTpFdbPort), số cổng bridge → ifIndex (dot1dBasePortIfIndex),
+  tên cổng (IF-MIB ifName / ifDescr / ifAlias, ifOperStatus, ifHighSpeed), hàng xóm LLDP (IEEE 802.1AB, LLDP-MIB).
+  → thiết bị nào cắm cổng nào; phân biệt cổng truy nhập (access / edge – 1 vài MAC) với cổng nối lên (uplink / trunk –
+  nhiều MAC hoặc có switch hàng xóm qua LLDP). Danh sách switch + kết quả đọc gần nhất: switches.json.
+  Tra một thiết bị miễn phí; đọc mọi switch một lượt & nối dây đúng cổng trên sơ đồ là Pro (pfSwitchAll). Không phụ thuộc LCL. }
+unit tnk_swports;
+
+{$mode objfpc}{$H+}
+
+interface
+
+uses
+  Classes, SysUtils, Contnrs, tnk_net, tnk_netmap;
+
+const
+  UPLINK_MACS = 4;   // cổng thấy từ ngần này MAC trở lên coi là cổng nối lên (uplink / trunk)
+
+type
+  TPortRole = (prEmpty, prAccess, prUplink);
+
+  TSwPort = record
+    IfIndex, BridgePort: Integer;
+    Name, Alias: string;
+    Oper: Integer;              // 1 up · 2 down · 0 chưa rõ
+    SpeedMbps: Int64;
+    Macs: TStringArray;
+    LldpName, LldpPort: string; // switch / AP hàng xóm (LLDP)
+  end;
+  TSwPorts = array of TSwPort;
+
+  TSwitch = class
+  public
+    Ip, Community: string;      // Community '' = dùng community chung trong Cài đặt
+    Name, Descr: string;
+    ReadAt: TDateTime;
+    Err: string;
+    Ports: TSwPorts;
+    function Role(I: Integer): TPortRole;
+    function MacCount: Integer;
+    function Title: string;
+  end;
+
+  TSwLoc = record
+    Sw: TSwitch;
+    Port: Integer;              // chỉ số trong Sw.Ports; -1 nếu không thấy
+  end;
+
+  TSwitchBook = class
+  private
+    FList: TObjectList;
+    function GetItem(I: Integer): TSwitch;
+  public
+    constructor Create;
+    destructor Destroy; override;
+    function Count: Integer;
+    property Items[I: Integer]: TSwitch read GetItem; default;
+    function Find(const Ip: string): TSwitch;
+    function Add(const Ip: string): TSwitch;
+    procedure Delete(I: Integer);
+    procedure Load(const FileName: string);
+    procedure Save(const FileName: string);
+    { cổng của MAC: ưu tiên cổng truy nhập (ít MAC nhất) – cổng nối lên thấy MAC của cả tầng dưới }
+    function Locate(const Mac: string): TSwLoc;
+    function LocText(const Mac: string): string;
+    function ToText(Only: TSwitch = nil): string;
+    function ToJsonText: string;
+  end;
+
+var
+  { danh sách switch dùng chung trong app (cửa sổ chính tạo) – cột "Cổng switch", khung chi tiết; nil ở dòng lệnh }
+  SwBook: TSwitchBook = nil;
+
+{ "SW-TANG1 · Gi1/0/12" theo bảng MAC đã đọc ('' nếu chưa biết / chưa có SwBook) }
+function SwPortOf(const Mac: string): string;
+function RoleName(R: TPortRole): string;
+function SwitchesFile: string;
+{ đọc một switch (cổng, FDB, LLDP). False + Sw.Err khi không đọc được }
+function ReadSwitch(Sw: TSwitch; const DefCommunity: string; TimeoutMs: Integer): Boolean;
+{ nối dây đúng cổng trên sơ đồ: nút switch (khoá sw:<ip>), thiết bị ở cổng truy nhập → dây nhãn tên cổng, switch ↔ switch
+  theo LLDP. Trả số dây đã thêm / sửa. }
+function ApplyPortsToMap(Map: TNetMap; Book: TSwitchBook): Integer;
+{ bản mẫu TNK_DEMO: 2 switch khớp thiết bị mẫu }
+procedure DemoSwitches(Book: TSwitchBook);
+
+implementation
+
+uses
+  StrUtils, Math, DateUtils, fpjson, jsonparser, tnk_sys, tnk_i18n, tnk_model, tnk_snmpwalk, tnk_discover;
+
+const
+  OID_IFDESCR = '1.3.6.1.2.1.2.2.1.2';                 {noi18n}
+  OID_IFOPER = '1.3.6.1.2.1.2.2.1.8';                  {noi18n}
+  OID_IFTYPE = '1.3.6.1.2.1.2.2.1.3';                  {noi18n}
+  OID_IFNAME = '1.3.6.1.2.1.31.1.1.1.1';               {noi18n}
+  OID_IFHSPEED = '1.3.6.1.2.1.31.1.1.1.15';            {noi18n}
+  OID_IFALIAS = '1.3.6.1.2.1.31.1.1.1.18';             {noi18n}
+  OID_BASEPORT = '1.3.6.1.2.1.17.1.4.1.2';             {noi18n}
+  OID_QFDB_PORT = '1.3.6.1.2.1.17.7.1.2.2.1.2';        {noi18n}
+  OID_FDB_PORT = '1.3.6.1.2.1.17.4.3.1.2';             {noi18n}
+  OID_LLDP_REM_PORTID = '1.0.8802.1.1.2.1.4.1.1.7';    {noi18n}
+  OID_LLDP_REM_PORTDESC = '1.0.8802.1.1.2.1.4.1.1.8';  {noi18n}
+  OID_LLDP_REM_SYSNAME = '1.0.8802.1.1.2.1.4.1.1.9';   {noi18n}
+  OID_LLDP_LOC_PORTID = '1.0.8802.1.1.2.1.3.7.1.3';    {noi18n}
+
+function RoleName(R: TPortRole): string;
+begin
+  case R of
+    prAccess: Result := _('Cổng truy nhập (access)');
+    prUplink: Result := _('Cổng nối lên (uplink / trunk)');
+  else
+    Result := _('Chưa thấy thiết bị');
+  end;
+end;
+
+function SwPortOf(const Mac: string): string;
+begin
+  if (SwBook = nil) or (Mac = '') then
+    Result := ''
+  else
+    Result := SwBook.LocText(Mac);
+end;
+
+function SwitchesFile: string;
+begin
+  Result := IncludeTrailingPathDelimiter(DataDir) + 'switches.json';  {noi18n}
+end;
+
+{ ---------------------------------------------------------------- TSwitch }
+
+function TSwitch.Role(I: Integer): TPortRole;
+begin
+  if (Ports[I].LldpName <> '') or (Length(Ports[I].Macs) >= UPLINK_MACS) then
+    Result := prUplink
+  else if Length(Ports[I].Macs) > 0 then
+    Result := prAccess
+  else
+    Result := prEmpty;
+end;
+
+function TSwitch.MacCount: Integer;
+var
+  i: Integer;
+begin
+  Result := 0;
+  for i := 0 to High(Ports) do
+    Inc(Result, Length(Ports[i].Macs));
+end;
+
+function TSwitch.Title: string;
+begin
+  if Name <> '' then
+    Result := Name + ' (' + Ip + ')'
+  else
+    Result := Ip;
+end;
+
+{ ---------------------------------------------------------------- TSwitchBook }
+
+constructor TSwitchBook.Create;
+begin
+  FList := TObjectList.Create(True);
+end;
+
+destructor TSwitchBook.Destroy;
+begin
+  FList.Free;
+  inherited Destroy;
+end;
+
+function TSwitchBook.GetItem(I: Integer): TSwitch;
+begin
+  Result := TSwitch(FList[I]);
+end;
+
+function TSwitchBook.Count: Integer;
+begin
+  Result := FList.Count;
+end;
+
+function TSwitchBook.Find(const Ip: string): TSwitch;
+var
+  i: Integer;
+begin
+  for i := 0 to Count - 1 do
+    if Items[i].Ip = Ip then
+      Exit(Items[i]);
+  Result := nil;
+end;
+
+function TSwitchBook.Add(const Ip: string): TSwitch;
+begin
+  Result := Find(Ip);
+  if Result <> nil then
+    Exit;
+  Result := TSwitch.Create;
+  Result.Ip := Ip;
+  FList.Add(Result);
+end;
+
+procedure TSwitchBook.Delete(I: Integer);
+begin
+  FList.Delete(I);
+end;
+
+procedure TSwitchBook.Load(const FileName: string);
+var
+  sl: TStringList;
+  d: TJSONData;
+  ja, jp, jm: TJSONArray;
+  jo, po: TJSONObject;
+  i, k, m: Integer;
+  sw: TSwitch;
+begin
+  FList.Clear;
+  if not FileExists(FileName) then
+    Exit;
+  sl := TStringList.Create;
+  try
+    sl.LoadFromFile(FileName);
+    try
+      d := GetJSON(sl.Text);
+    except
+      Exit;
+    end;
+  finally
+    sl.Free;
+  end;
+  try
+    if not (d is TJSONObject) then
+      Exit;
+    ja := TJSONObject(d).Get('switches', TJSONArray(nil));  {noi18n}
+    if ja = nil then
+      Exit;
+    for i := 0 to ja.Count - 1 do
+    begin
+      jo := ja.Objects[i];
+      sw := Add(jo.Get('ip', ''));  {noi18n}
+      sw.Community := jo.Get('community', '');  {noi18n}
+      sw.Name := jo.Get('name', '');  {noi18n}
+      sw.Descr := jo.Get('descr', '');  {noi18n}
+      sw.Err := jo.Get('err', '');  {noi18n}
+      sw.ReadAt := 0;
+      if jo.Get('readAt', '') <> '' then  {noi18n}
+        sw.ReadAt := ScanDateTime('yyyy"-"mm"-"dd"T"hh":"nn":"ss', jo.Get('readAt', ''));  {noi18n}
+      jp := jo.Get('ports', TJSONArray(nil));  {noi18n}
+      if jp = nil then
+        Continue;
+      SetLength(sw.Ports, jp.Count);
+      for k := 0 to jp.Count - 1 do
+      begin
+        po := jp.Objects[k];
+        sw.Ports[k] := Default(TSwPort);
+        sw.Ports[k].IfIndex := po.Get('if', 0);  {noi18n}
+        sw.Ports[k].BridgePort := po.Get('bp', 0);  {noi18n}
+        sw.Ports[k].Name := po.Get('name', '');  {noi18n}
+        sw.Ports[k].Alias := po.Get('alias', '');  {noi18n}
+        sw.Ports[k].Oper := po.Get('oper', 0);  {noi18n}
+        sw.Ports[k].SpeedMbps := po.Get('speed', Int64(0));  {noi18n}
+        sw.Ports[k].LldpName := po.Get('lldp', '');  {noi18n}
+        sw.Ports[k].LldpPort := po.Get('lldpPort', '');  {noi18n}
+        jm := po.Get('macs', TJSONArray(nil));  {noi18n}
+        if jm <> nil then
+        begin
+          SetLength(sw.Ports[k].Macs, jm.Count);
+          for m := 0 to jm.Count - 1 do
+            sw.Ports[k].Macs[m] := jm.Strings[m];
+        end;
+      end;
+    end;
+  finally
+    d.Free;
+  end;
+end;
+
+function TSwitchBook.ToJsonText: string;
+var
+  jo, so, po: TJSONObject;
+  ja, jp, jm: TJSONArray;
+  i, k, m: Integer;
+  sw: TSwitch;
+begin
+  jo := TJSONObject.Create;
+  try
+    ja := TJSONArray.Create;
+    for i := 0 to Count - 1 do
+    begin
+      sw := Items[i];
+      so := TJSONObject.Create;
+      so.Add('ip', sw.Ip);  {noi18n}
+      if sw.Community <> '' then
+        so.Add('community', sw.Community);  {noi18n}
+      so.Add('name', sw.Name);  {noi18n}
+      so.Add('descr', sw.Descr);  {noi18n}
+      so.Add('err', sw.Err);  {noi18n}
+      if sw.ReadAt > 0 then
+        so.Add('readAt', FormatDateTime('yyyy"-"mm"-"dd"T"hh":"nn":"ss', sw.ReadAt));  {noi18n}
+      jp := TJSONArray.Create;
+      for k := 0 to High(sw.Ports) do
+      begin
+        po := TJSONObject.Create;
+        po.Add('if', sw.Ports[k].IfIndex);  {noi18n}
+        po.Add('bp', sw.Ports[k].BridgePort);  {noi18n}
+        po.Add('name', sw.Ports[k].Name);  {noi18n}
+        po.Add('alias', sw.Ports[k].Alias);  {noi18n}
+        po.Add('oper', sw.Ports[k].Oper);  {noi18n}
+        po.Add('speed', sw.Ports[k].SpeedMbps);  {noi18n}
+        po.Add('role', Ord(sw.Role(k)));  {noi18n}
+        if sw.Ports[k].LldpName <> '' then
+        begin
+          po.Add('lldp', sw.Ports[k].LldpName);  {noi18n}
+          po.Add('lldpPort', sw.Ports[k].LldpPort);  {noi18n}
+        end;
+        jm := TJSONArray.Create;
+        for m := 0 to High(sw.Ports[k].Macs) do
+          jm.Add(sw.Ports[k].Macs[m]);
+        po.Add('macs', jm);  {noi18n}
+        jp.Add(po);
+      end;
+      so.Add('ports', jp);  {noi18n}
+      ja.Add(so);
+    end;
+    jo.Add('switches', ja);  {noi18n}
+    Result := jo.FormatJSON;
+  finally
+    jo.Free;
+  end;
+end;
+
+procedure TSwitchBook.Save(const FileName: string);
+begin
+  ForceDirectories(ExtractFileDir(FileName));
+  WriteText(FileName, ToJsonText);
+end;
+
+function TSwitchBook.Locate(const Mac: string): TSwLoc;
+var
+  i, k, m, best: Integer;
+  nm: string;
+begin
+  Result.Sw := nil;
+  Result.Port := -1;
+  nm := NormMac(Mac);
+  if nm = '' then
+    Exit;
+  best := MaxInt;
+  for i := 0 to Count - 1 do
+    for k := 0 to High(Items[i].Ports) do
+      for m := 0 to High(Items[i].Ports[k].Macs) do
+        if Items[i].Ports[k].Macs[m] = nm then
+        begin
+          if (Items[i].Ports[k].LldpName = '') and (Length(Items[i].Ports[k].Macs) < best) then
+          begin
+            best := Length(Items[i].Ports[k].Macs);
+            Result.Sw := Items[i];
+            Result.Port := k;
+          end
+          else if Result.Sw = nil then
+          begin
+            Result.Sw := Items[i];
+            Result.Port := k;
+          end;
+          Break;
+        end;
+end;
+
+function TSwitchBook.LocText(const Mac: string): string;
+var
+  l: TSwLoc;
+begin
+  l := Locate(Mac);
+  if l.Sw = nil then
+    Exit('');
+  Result := IfThen(l.Sw.Name <> '', l.Sw.Name, l.Sw.Ip) + ' · ' + l.Sw.Ports[l.Port].Name;
+  if l.Sw.Role(l.Port) = prUplink then
+    Result := Result + ' (' + _('qua cổng nối lên') + ')';
+end;
+
+function SpeedText(Mbps: Int64): string;
+begin
+  if Mbps <= 0 then
+    Result := ''
+  else if Mbps >= 1000 then
+    Result := FormatFloat('0.#', Mbps / 1000) + ' Gb/s'  {noi18n}
+  else
+    Result := IntToStr(Mbps) + ' Mb/s';  {noi18n}
+end;
+
+function TSwitchBook.ToText(Only: TSwitch): string;
+var
+  sl: TStringList;
+  i, k: Integer;
+  sw: TSwitch;
+  p: TSwPort;
+  ln: string;
+begin
+  sl := TStringList.Create;
+  try
+    for i := 0 to Count - 1 do
+    begin
+      sw := Items[i];
+      if (Only <> nil) and (sw <> Only) then
+        Continue;
+      sl.Add(sw.Title + IfThen(sw.Descr <> '', ' – ' + Copy(sw.Descr, 1, 80)));
+      if sw.Err <> '' then
+      begin
+        sl.Add('  ' + sw.Err);
+        Continue;
+      end;
+      if sw.ReadAt > 0 then
+        sl.Add('  ' + Format(_('đọc lúc %s · %d cổng · %d MAC'), [FormatDateTime('dd"/"mm"/"yyyy hh:nn', sw.ReadAt),
+          Length(sw.Ports), sw.MacCount]));
+      for k := 0 to High(sw.Ports) do
+      begin
+        p := sw.Ports[k];
+        if (Length(p.Macs) = 0) and (p.LldpName = '') and (p.Oper <> 1) then
+          Continue;
+        ln := Format('  %-12s %-5s %-9s %s', [p.Name, IfThen(p.Oper = 1, 'up', IfThen(p.Oper = 2, 'down', '')),  {noi18n}
+          SpeedText(p.SpeedMbps), RoleName(sw.Role(k))]);
+        if p.LldpName <> '' then
+          ln := ln + ' · LLDP: ' + p.LldpName + IfThen(p.LldpPort <> '', ' ' + p.LldpPort);  {noi18n}
+        if p.Alias <> '' then
+          ln := ln + ' · "' + p.Alias + '"';
+        sl.Add(ln);
+        if (Length(p.Macs) > 0) and (Length(p.Macs) < UPLINK_MACS) then
+          sl.Add('      ' + string.Join(', ', p.Macs))
+        else if Length(p.Macs) >= UPLINK_MACS then
+          sl.Add('      ' + Format(_('%d MAC (thiết bị phía sau)'), [Length(p.Macs)]));
+      end;
+      sl.Add('');
+    end;
+    Result := sl.Text;
+  finally
+    sl.Free;
+  end;
+end;
+
+{ ---------------------------------------------------------------- đọc qua SNMP }
+
+function ReadSwitch(Sw: TSwitch; const DefCommunity: string; TimeoutMs: Integer): Boolean;
+var
+  ip: TIPv4;
+  comm, sfx, nm, host: string;
+  port: Word;
+  v: TSnmpVars;
+  i, k, idx, bp, lp: Integer;
+  info: TSnmpSystem;
+  bpIf: array of Integer;          // bridge port → ifIndex
+  p: TSwPort;
+  sp: TStringArray;
+
+  function PortOfIf(IfIdx: Integer): Integer;
+  var
+    j: Integer;
+  begin
+    for j := 0 to High(Sw.Ports) do
+      if Sw.Ports[j].IfIndex = IfIdx then
+        Exit(j);
+    Result := -1;
+  end;
+
+  function PortOfBp(B: Integer): Integer;
+  begin
+    if (B > 0) and (B <= High(bpIf)) and (bpIf[B] > 0) then
+      Result := PortOfIf(bpIf[B])
+    else
+      Result := PortOfIf(B);   // nhiều switch rẻ: số cổng bridge = ifIndex
+  end;
+
+  procedure AddMac(J: Integer; const M: string);
+  var
+    q: Integer;
+  begin
+    if (J < 0) or (M = '') then
+      Exit;
+    for q := 0 to High(Sw.Ports[J].Macs) do
+      if Sw.Ports[J].Macs[q] = M then
+        Exit;
+    SetLength(Sw.Ports[J].Macs, Length(Sw.Ports[J].Macs) + 1);
+    Sw.Ports[J].Macs[High(Sw.Ports[J].Macs)] := M;
+  end;
+
+begin
+  Result := False;
+  Sw.Err := '';
+  comm := IfThen(Sw.Community <> '', Sw.Community, DefCommunity);
+  if comm = '' then
+  begin
+    Sw.Err := _('Chưa nhập community SNMP (Cài đặt › Quét) – tNetKit không đoán community.');
+    Exit;
+  end;
+  host := Sw.Ip;
+  port := 161;
+  if Pos(':', host) > 0 then   // "10.0.0.2:1161" – cổng SNMP khác (thử nghiệm, chuyển tiếp cổng)
+  begin
+    port := StrToIntDef(Copy(host, Pos(':', host) + 1, 5), 161);
+    host := Copy(host, 1, Pos(':', host) - 1);
+  end;
+  if not StrToIp(host, ip) and not ResolveHost(host, ip) then
+  begin
+    Sw.Err := _('Không hiểu địa chỉ switch.');
+    Exit;
+  end;
+  if not SnmpGetSystem(ip, comm, TimeoutMs, info, port) then
+  begin
+    Sw.Err := _('Switch không trả lời SNMP (sai community, chưa bật SNMP v2c hoặc tường lửa chặn UDP 161).');
+    Exit;
+  end;
+  Sw.Name := info.Name;
+  Sw.Descr := info.Descr;
+  Sw.Ports := nil;
+  { cổng: chỉ loại Ethernet (6, 62, 69, 117) và nhóm cổng LAG (161) }
+  if SnmpWalk(ip, comm, OID_IFTYPE, TimeoutMs, v, 20000, port) then
+    for i := 0 to High(v) do
+      if v[i].Int in [6, 62, 69, 117, 161] then
+      begin
+        p := Default(TSwPort);
+        p.IfIndex := StrToIntDef(OidSuffix(v[i].Oid, OID_IFTYPE), 0);
+        SetLength(Sw.Ports, Length(Sw.Ports) + 1);
+        Sw.Ports[High(Sw.Ports)] := p;
+      end;
+  if SnmpWalk(ip, comm, OID_IFNAME, TimeoutMs, v, 20000, port) then
+    for i := 0 to High(v) do
+    begin
+      k := PortOfIf(StrToIntDef(OidSuffix(v[i].Oid, OID_IFNAME), 0));
+      if k >= 0 then
+        Sw.Ports[k].Name := SnmpText(v[i]);
+    end;
+  if SnmpWalk(ip, comm, OID_IFDESCR, TimeoutMs, v, 20000, port) then
+    for i := 0 to High(v) do
+    begin
+      k := PortOfIf(StrToIntDef(OidSuffix(v[i].Oid, OID_IFDESCR), 0));
+      if (k >= 0) and (Sw.Ports[k].Name = '') then
+        Sw.Ports[k].Name := SnmpText(v[i]);
+    end;
+  if SnmpWalk(ip, comm, OID_IFALIAS, TimeoutMs, v, 20000, port) then
+    for i := 0 to High(v) do
+    begin
+      k := PortOfIf(StrToIntDef(OidSuffix(v[i].Oid, OID_IFALIAS), 0));
+      if k >= 0 then
+        Sw.Ports[k].Alias := SnmpText(v[i]);
+    end;
+  if SnmpWalk(ip, comm, OID_IFOPER, TimeoutMs, v, 20000, port) then
+    for i := 0 to High(v) do
+    begin
+      k := PortOfIf(StrToIntDef(OidSuffix(v[i].Oid, OID_IFOPER), 0));
+      if k >= 0 then
+        Sw.Ports[k].Oper := v[i].Int;
+    end;
+  if SnmpWalk(ip, comm, OID_IFHSPEED, TimeoutMs, v, 20000, port) then
+    for i := 0 to High(v) do
+    begin
+      k := PortOfIf(StrToIntDef(OidSuffix(v[i].Oid, OID_IFHSPEED), 0));
+      if k >= 0 then
+        Sw.Ports[k].SpeedMbps := v[i].Int;
+    end;
+  for k := 0 to High(Sw.Ports) do
+    if Sw.Ports[k].Name = '' then
+      Sw.Ports[k].Name := Format(_('Cổng %d'), [Sw.Ports[k].IfIndex]);
+  { bridge port → ifIndex }
+  bpIf := nil;
+  if SnmpWalk(ip, comm, OID_BASEPORT, TimeoutMs, v, 20000, port) then
+    for i := 0 to High(v) do
+    begin
+      bp := StrToIntDef(OidSuffix(v[i].Oid, OID_BASEPORT), 0);
+      if (bp > 0) and (bp < 100000) then
+      begin
+        if bp > High(bpIf) then
+          SetLength(bpIf, bp + 1);
+        bpIf[bp] := v[i].Int;
+        k := PortOfIf(v[i].Int);
+        if k >= 0 then
+          Sw.Ports[k].BridgePort := bp;
+      end;
+    end;
+  { bảng MAC: Q-BRIDGE (có VLAN) trước, không có thì BRIDGE-MIB }
+  if not SnmpWalk(ip, comm, OID_QFDB_PORT, TimeoutMs, v, 20000, port) or (Length(v) = 0) then
+    SnmpWalk(ip, comm, OID_FDB_PORT, TimeoutMs, v, 20000, port);
+  for i := 0 to High(v) do
+  begin
+    if v[i].Int <= 0 then
+      Continue;   // 0 = MAC của chính switch / không rõ cổng
+    sfx := OidSuffix(v[i].Oid, OID_QFDB_PORT);
+    if sfx = '' then
+      sfx := OidSuffix(v[i].Oid, OID_FDB_PORT);
+    nm := MacFromOidTail(sfx);
+    AddMac(PortOfBp(v[i].Int), nm);
+  end;
+  { LLDP: lldpRemSysName.<timeMark>.<localPortNum>.<index>; localPortNum ↔ ifIndex hoặc số cổng bridge (tuỳ hãng),
+    lldpLocPortId thường là tên cổng → khớp theo tên trước }
+  if SnmpWalk(ip, comm, OID_LLDP_REM_SYSNAME, TimeoutMs, v, 20000, port) then
+  begin
+    for i := 0 to High(v) do
+    begin
+      sp := OidSuffix(v[i].Oid, OID_LLDP_REM_SYSNAME).Split(['.']);
+      if Length(sp) < 3 then
+        Continue;
+      lp := StrToIntDef(sp[1], 0);
+      idx := PortOfBp(lp);
+      if idx < 0 then
+        idx := PortOfIf(lp);
+      if idx >= 0 then
+        Sw.Ports[idx].LldpName := SnmpText(v[i]);
+    end;
+    if SnmpWalk(ip, comm, OID_LLDP_REM_PORTDESC, TimeoutMs, v, 20000, port) and (Length(v) = 0) then
+      SnmpWalk(ip, comm, OID_LLDP_REM_PORTID, TimeoutMs, v, 20000, port);
+    for i := 0 to High(v) do
+    begin
+      sfx := OidSuffix(v[i].Oid, OID_LLDP_REM_PORTDESC);
+      if sfx = '' then
+        sfx := OidSuffix(v[i].Oid, OID_LLDP_REM_PORTID);
+      sp := sfx.Split(['.']);
+      if Length(sp) < 3 then
+        Continue;
+      lp := StrToIntDef(sp[1], 0);
+      idx := PortOfBp(lp);
+      if idx < 0 then
+        idx := PortOfIf(lp);
+      if (idx >= 0) and (Sw.Ports[idx].LldpName <> '') then
+        Sw.Ports[idx].LldpPort := SnmpText(v[i]);
+    end;
+  end;
+  Sw.ReadAt := Now;
+  Result := True;
+end;
+
+{ ---------------------------------------------------------------- sơ đồ }
+
+function ApplyPortsToMap(Map: TNetMap; Book: TSwitchBook): Integer;
+var
+  i, k, m, j, li: Integer;
+  sw: TSwitch;
+  sn, dn, on: TMapNode;
+  key: string;
+
+  function NodeOfMac(const Mac: string): TMapNode;
+  var
+    q: Integer;
+  begin
+    for q := 0 to Map.Count - 1 do
+      if NormMac(Map[q].Mac) = Mac then
+        Exit(Map[q]);
+    Result := nil;
+  end;
+
+  function SwNode(S: TSwitch): TMapNode;
+  begin
+    Result := Map.FindKey('sw:' + S.Ip);  {noi18n}
+    if Result = nil then
+      Result := Map.FindIp(S.Ip);
+    if Result = nil then
+      Result := Map.AddNode('switch', IfThen(S.Name <> '', S.Name, 'Switch'), -1, -1);  {noi18n}
+    Result.Typ := 'switch';  {noi18n}
+    Result.Key := 'sw:' + S.Ip;  {noi18n}
+    Result.Ip := S.Ip;
+    if (S.Name <> '') and ((Result.Lbl = '') or (Result.Lbl = 'Switch')) then  {noi18n}
+      Result.Lbl := S.Name;
+  end;
+
+begin
+  Result := 0;
+  for i := 0 to Book.Count - 1 do
+  begin
+    sw := Book[i];
+    if sw.ReadAt = 0 then
+      Continue;
+    sn := SwNode(sw);
+    for k := 0 to High(sw.Ports) do
+    begin
+      if sw.Role(k) = prAccess then
+        for m := 0 to High(sw.Ports[k].Macs) do
+        begin
+          dn := NodeOfMac(sw.Ports[k].Macs[m]);
+          if (dn = nil) or (dn = sn) then
+            Continue;
+          { bỏ dây tự tạo từ thiết bị tới mạng con / switch khác rồi nối đúng cổng }
+          for j := High(Map.Links) downto 0 do
+            if (Map.Links[j].A = dn.Id) or (Map.Links[j].B = dn.Id) then
+            begin
+              if Map.Links[j].A = dn.Id then
+                on := Map.Find(Map.Links[j].B)
+              else
+                on := Map.Find(Map.Links[j].A);
+              if (on <> nil) and ((on.Typ = 'subnet') or (on.Typ = 'switch')) and (on <> sn) then  {noi18n}
+                Map.DeleteLink(j);
+            end;
+          if Map.LinkIndex(sn.Id, dn.Id) < 0 then
+            Map.AddLink(sn.Id, dn.Id, 'lan');  {noi18n}
+          li := Map.LinkIndex(sn.Id, dn.Id);
+          if li >= 0 then
+          begin
+            Map.Links[li].Lbl := sw.Ports[k].Name;
+            Inc(Result);
+          end;
+        end
+      else if sw.Ports[k].LldpName <> '' then
+        for j := 0 to Book.Count - 1 do
+          if (Book[j] <> sw) and SameText(Book[j].Name, sw.Ports[k].LldpName) and (Book[j].ReadAt > 0) then
+          begin
+            on := SwNode(Book[j]);
+            if Map.LinkIndex(sn.Id, on.Id) < 0 then
+              Map.AddLink(sn.Id, on.Id, 'lan');  {noi18n}
+            li := Map.LinkIndex(sn.Id, on.Id);
+            key := sw.Ports[k].Name + IfThen(sw.Ports[k].LldpPort <> '', ' – ' + sw.Ports[k].LldpPort);
+            if (li >= 0) and (Map.Links[li].Lbl = '') then
+            begin
+              Map.Links[li].Lbl := key;
+              Inc(Result);
+            end;
+          end;
+    end;
+  end;
+  if Result > 0 then
+  begin
+    Map.Modified := True;
+    Map.AutoLayout(True);
+  end;
+end;
+
+{ ---------------------------------------------------------------- bản mẫu }
+
+procedure DemoSwitches(Book: TSwitchBook);
+var
+  sw: TSwitch;
+  n: Integer;
+
+  procedure Port(const Macs: array of string; const Lldp: string = ''; const LPort: string = '';
+    const Alias: string = '');
+  var
+    j: Integer;
+    p: TSwPort;
+  begin
+    Inc(n);
+    p := Default(TSwPort);
+    p.IfIndex := n;
+    p.BridgePort := n;
+    p.Name := 'Gi1/0/' + IntToStr(n);  {noi18n}
+    p.Alias := Alias;
+    if (Length(Macs) > 0) or (Lldp <> '') then
+    begin
+      p.Oper := 1;
+      p.SpeedMbps := 1000;
+    end
+    else
+      p.Oper := 2;
+    p.LldpName := Lldp;
+    p.LldpPort := LPort;
+    SetLength(p.Macs, Length(Macs));
+    for j := 0 to High(Macs) do
+      p.Macs[j] := Macs[j];
+    SetLength(sw.Ports, Length(sw.Ports) + 1);
+    sw.Ports[High(sw.Ports)] := p;
+  end;
+
+begin
+  sw := Book.Add('192.168.1.3');  {noi18n}
+  sw.Name := 'SW-TANG1';  {noi18n}
+  sw.Descr := 'Managed Gigabit Switch 24-port';  {noi18n}
+  sw.ReadAt := IncMinute(Now, -12);
+  n := 0;
+  Port(['E4:8D:8C:12:34:01'], '', '', 'Router');  {noi18n}
+  Port(['00:11:32:AB:CD:02'], '', '', 'NAS');  {noi18n}
+  Port(['00:15:5D:01:02:05']);  {noi18n}
+  Port(['00:50:56:9A:10:10']);  {noi18n}
+  Port(['30:05:5C:45:67:20'], '', '', 'P.Ke toan');  {noi18n}
+  Port(['D8:BB:C1:AA:00:50']);  {noi18n}
+  Port(['8C:EC:4B:AA:00:51']);  {noi18n}
+  Port([]);
+  Port(['B8:27:EB:00:00:60']);  {noi18n}
+  while n < 23 do
+    Port([]);
+  Port(['BC:AD:28:11:22:31', '3C:EF:8C:11:22:32', 'F8:75:A4:AA:00:52', '24:0A:C4:12:00:88', 'DA:A1:19:3C:44:77'],  {noi18n}
+    'SW-TANG2', 'Gi1/0/24');  {noi18n}
+  sw := Book.Add('192.168.1.4');  {noi18n}
+  sw.Name := 'SW-TANG2';  {noi18n}
+  sw.Descr := 'Managed Gigabit Switch 24-port PoE';  {noi18n}
+  sw.ReadAt := IncMinute(Now, -12);
+  n := 0;
+  Port(['BC:AD:28:11:22:31'], '', '', 'Camera cong');  {noi18n}
+  Port(['3C:EF:8C:11:22:32']);  {noi18n}
+  Port(['F8:75:A4:AA:00:52'], '', '', 'P.Giam doc');  {noi18n}
+  Port(['24:0A:C4:12:00:88', 'DA:A1:19:3C:44:77'], '', '', 'AP tang 2');  {noi18n}
+  while n < 23 do
+    Port([]);
+  Port(['E4:8D:8C:12:34:01', '00:11:32:AB:CD:02', '00:15:5D:01:02:05', '00:50:56:9A:10:10', 'D8:BB:C1:AA:00:50'],  {noi18n}
+    'SW-TANG1', 'Gi1/0/24');  {noi18n}
+end;
+
+finalization
+  FreeAndNil(SwBook);
+
+end.

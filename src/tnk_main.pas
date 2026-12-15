@@ -13,7 +13,7 @@ uses
   Clipbrd, Math, StrUtils, Process, tnk_field, tnk_ui, tnk_combo, tnk_menu, tnk_subnav, tnk_promo, tnk_brand,
   tnk_i18n, tnk_sys, tnk_net, tnk_sock, tnk_ports, tnk_scan, tnk_model, tnk_oui, tnk_update, tnk_guideform,
   tnk_dialogs, tnk_types, tnk_watch, tnk_monitor, tnk_jobs, tnk_topo, tnk_secaudit, tnk_panels, tnk_mcp, tnk_serve,
-  tnk_netmap, tnk_mapview, tnk_exportform, tnk_report, tnk_admin, tnk_hostview, tnk_netview, tnk_logview, tnk_invview,
+  tnk_netmap, tnk_mapview, tnk_exportform, tnk_report, tnk_admin, tnk_hostview, tnk_netview, tnk_logview, tnk_lqview, tnk_swview, tnk_ipamview, tnk_labels, tnk_labelform, tnk_swports, tnk_invview,
   tnk_license, tnk_pro, tnk_proform, tnk_devinfo, tnk_tfaui, tkit_link, tnk_kitlink, tnk_refview, tnk_mcpclients;
 
 type
@@ -69,6 +69,9 @@ type
     MonPanel: TMonitorPanel;
     MonNav: TTnkSubNav;
     LogPanel: TDevLogPanel;
+    LqPanel: TLineQualPanel;
+    SwPanel: TSwitchPanel;
+    IpamPanel: TIpamPanel;
     DevNav: TTnkSubNav;
     InvPanel: TEndpointPanel;
     AuditPanel: TAuditPanel;
@@ -203,6 +206,10 @@ type
     procedure MPortScan(Sender: TObject);
     procedure MPingHost(Sender: TObject);
     procedure MWake(Sender: TObject);
+    procedure MFreeIp(Sender: TObject);
+    procedure MLabels(Sender: TObject);
+    procedure DevLabelsClick(Sender: TObject);
+    procedure OpenLabels(const Devs: TLabelDevs; const Checked: array of Boolean; Kind: TLabelKind);
     procedure MRename(Sender: TObject);
     procedure MCopyIp(Sender: TObject);
     procedure MCopyMac(Sender: TObject);
@@ -308,6 +315,10 @@ type
     // 0.2 → 0.6
     procedure BuildMapTab;
     procedure BuildMonitorTab;
+    procedure LineQualOpen(Sender: TObject);
+    procedure SwApplyMap(Sender: TObject);
+    procedure SwChanged(Sender: TObject);
+    function IpamDevs(out Target: string): TDeviceArray;
     procedure BuildAuditTab;
     procedure BuildHostTab;
     procedure NetSumToggle(Sender: TObject);
@@ -348,7 +359,7 @@ implementation
 
 const
   COL_IP = 1; COL_NAME = 2; COL_HOST = 3; COL_GROUP = 4; COL_MAC = 5; COL_VENDOR = 6; COL_KIND = 7; COL_PORTS = 8;
-  COL_USER = 9; COL_NOTE = 10; COL_RTT = 11; COL_NET = 12; COL_SEEN = 13;
+  COL_USER = 9; COL_NOTE = 10; COL_RTT = 11; COL_NET = 12; COL_SEEN = 13; COL_SWPORT = 14;
   KIND_OFF = Ord(High(TDevKind)) + 1;   // biểu tượng loại thiết bị bản xám (Offline) trong KindImages
 
 { dung lượng dễ đọc: 512 B · 3,4 MB }
@@ -904,8 +915,8 @@ begin
   SpNetSum.Align := alRight;
   SpNetSum.Visible := False;
   LvScan := MkList(PgScanRes, ['', _('Địa chỉ IP'), _('Tên'), _('Tên máy'), _('Nhóm NetBIOS'), 'MAC', _('Nhà sản xuất'),
-    _('Loại thiết bị'), _('Cổng mở'), _('Người dùng'), _('Ghi chú'), _('Độ trễ'), _('Mạng'), _('Lần cuối thấy')],
-    [30, 120, 150, 150, 110, 140, 170, 130, 190, 100, 160, 80, 0, 130]);
+    _('Loại thiết bị'), _('Cổng mở'), _('Người dùng'), _('Ghi chú'), _('Độ trễ'), _('Mạng'), _('Lần cuối thấy'),
+    _('Cổng switch')], [30, 120, 150, 150, 110, 140, 170, 130, 190, 100, 160, 80, 0, 130, 0]);
   LvScan.SmallImages := KindImages;
   LvScan.AutoSort := False;
   LvScan.OnDblClick := @ScanDblClick;
@@ -953,6 +964,8 @@ begin
   Item(_('Bật máy từ xa (Wake-on-LAN)'), @MWake);
   MiWake := mi;
   Item(_('Thêm vào giám sát'), @MMonitor);
+  Item(_('Tìm IP trống cạnh thiết bị này'), @MFreeIp);
+  Item(_('In nhãn…'), @MLabels);
   Item('-', nil);
   // đánh dấu
   Item(_('Thêm vào Yêu thích'), @MFav);
@@ -969,7 +982,7 @@ begin
   Item(_('Sao chép cả dòng'), @MCopyRow);
   Item(_('Sao chép cả bảng (dán vào Excel)'), @MCopyAll);
   ScanMenu.SetIcons(['globe', 'monitor', 'terminal', 'folder-open', 'folder-search', '',
-    'refresh-cw', 'scan-search', 'activity', 'route', 'lock', 'search', 'power', 'bell', '',
+    'refresh-cw', 'scan-search', 'activity', 'route', 'lock', 'search', 'power', 'bell', 'layout-grid', 'tag', '',
     'star', 'pencil', 'chevrons-up-down', '',
     'copy', 'copy', 'copy', 'copy', 'clipboard-copy']);
   LvScan.PopupMenu := ScanMenu;
@@ -978,7 +991,7 @@ end;
 
 procedure TMainForm.BuildDevicesTab;
 var
-  bar, pg1, pg2: TPanel;
+  bar, pg1, pg2, pg3: TPanel;
 begin
   TsDevices := Pages.AddTabSheet;
   TsDevices.Caption := _('Kho thiết bị');
@@ -999,6 +1012,7 @@ begin
   MkBtn(bar, _('Xóa khỏi kho'), 'trash-2', bkLight, @DevDeleteClick);
   MkBtn(bar, _('Xuất CSV'), 'file-down', bkLight, @DevExportClick);
   MkBtn(bar, _('Nhập CSV'), 'upload', bkLight, @DevImportClick);
+  MkBtn(bar, _('In nhãn…'), 'tag', bkLight, @DevLabelsClick);
   LblDevCount := MkLabel(bar, '', bar.Tag + S(12), S(16));
   LblDevCount.Font.Color := ClrMuted;
   LvDev := MkList(pg1, ['', _('Tên'), _('IP gần nhất'), 'MAC', _('Nhà sản xuất'), _('Nhóm'), _('Ghi chú'),
@@ -1010,6 +1024,42 @@ begin
   InvPanel.OnStatus := @AuditStatus;
   InvPanel.Demo := EnvUtf8('TNK_DEMO') <> '';
   InvPanel.StartIfEnabled;
+  pg3 := DevNav.AddPage(_('Switch & cổng'), 'cable');
+  DevNav.SetHint(pg3, _('Đọc switch qua SNMP: thiết bị nào cắm cổng nào, cổng truy nhập / nối lên, hàng xóm LLDP.'));
+  SwBook := TSwitchBook.Create;
+  SwBook.Load(SwitchesFile);
+  if (SwBook.Count = 0) and (EnvUtf8('TNK_DEMO') <> '') then
+    DemoSwitches(SwBook);
+  SwPanel := TSwitchPanel.CreatePanel(Self, pg3, SwBook, EnvUtf8('TNK_DEMO') <> '');
+  SwPanel.OnStatus := @AuditStatus;
+  SwPanel.OnApplyMap := @SwApplyMap;
+  SwPanel.OnChanged := @SwChanged;
+  pg3 := DevNav.AddPage(_('Địa chỉ IP'), 'layout-grid');
+  DevNav.SetHint(pg3, _('Bảng địa chỉ IP: đang dùng, offline, vùng DHCP, giữ chỗ, trống – tìm IP trống để đặt IP tĩnh.'));
+  IpamPanel := TIpamPanel.CreatePanel(Self, pg3, EnvUtf8('TNK_DEMO') <> '');
+  IpamPanel.OnStatus := @AuditStatus;
+  IpamPanel.GetDevs := @IpamDevs;
+  IpamPanel.Recalc;
+end;
+
+function TMainForm.IpamDevs(out Target: string): TDeviceArray;
+begin
+  Target := '';
+  Result := FDevs;
+end;
+
+procedure TMainForm.SwApplyMap(Sender: TObject);
+var
+  n: Integer;
+begin
+  Pages.ActivePage := TsMap;
+  n := MapPanel.ApplySwitchPorts(SwBook);
+  SetStatus(Format(_('Sơ đồ mạng: nối %d dây theo cổng switch.'), [n]));
+end;
+
+procedure TMainForm.SwChanged(Sender: TObject);
+begin
+  RefreshScanList;
 end;
 
 procedure TMainForm.BuildToolsTab;
@@ -1947,6 +1997,7 @@ begin
   if not cancelled then
   begin
     MapPanel.ScanDone(FDevs, FRoutes);
+    IpamPanel.Recalc;
     // tổng quan mạng sau khi quét (chỉ trong mạng nội bộ; Internet khi bấm)
     if not FNetSumHidden and not DevInfo.Visible then
     begin
@@ -2053,6 +2104,7 @@ begin
     COL_NOTE: Result := Txt(KnownOf(a, True), KnownOf(b, True));
     COL_RTT: Result := a.RttMs - b.RttMs;
     COL_SEEN: Result := CompareValue(SeenOf(a), SeenOf(b));
+    COL_SWPORT: Result := Txt(SwPortOf(a.Mac), SwPortOf(b.Mac));
   else
     Result := 0;
   end;
@@ -2166,7 +2218,7 @@ var
     li.Caption := '';
     li.ImageIndex := Img;
     li.Data := Data;
-    for c := 1 to COL_SEEN do
+    for c := 1 to COL_SWPORT do
       if c - 1 <= High(Cells) then
         li.SubItems.Add(Cells[c - 1])
       else
@@ -2199,7 +2251,7 @@ var
       pt := '';
     AddRow([D.IpText, nm, D.DisplayName, D.NbGroup, D.Mac, D.Vendor, KindName(D.Kind), pt, D.NbUser, nt,
       IfThen(D.RttMs >= 0, IntToStr(D.RttMs) + ' ms', IfThen(D.Alive, '', OffText)),
-      IfThen(multi, NetName(D), ''), SeenText(D)], Ord(D.Kind) + IfThen(D.Alive, 0, KIND_OFF), D, '');
+      IfThen(multi, NetName(D), ''), SeenText(D), SwPortOf(D.Mac)], Ord(D.Kind) + IfThen(D.Alive, 0, KIND_OFF), D, '');
     if D.IpText = selIp then
       LvScan.Items[LvScan.Items.Count - 1].Selected := True;
     Inc(shown);
@@ -2232,6 +2284,9 @@ begin
   multi := Length(nets) > 1;
   if multi <> (LvScan.Columns[COL_NET].Width > 0) then
     LvScan.Columns[COL_NET].Width := IfThen(multi, S(130), 0);
+  { cột Cổng switch chỉ hiện khi đã đọc ít nhất một switch (Kho thiết bị › Switch & cổng) }
+  if (SwBook <> nil) and (SwBook.Count > 0) <> (LvScan.Columns[COL_SWPORT].Width > 0) then
+    LvScan.Columns[COL_SWPORT].Width := IfThen((SwBook <> nil) and (SwBook.Count > 0), S(190), 0);
   GSortCol := FSortCol;
   GSortDesc := FSortDesc;
   GScanWhen := FScanWhen;
@@ -3123,6 +3178,87 @@ begin
   MacLookupClick(nil);
 end;
 
+procedure TMainForm.OpenLabels(const Devs: TLabelDevs; const Checked: array of Boolean; Kind: TLabelKind);
+var
+  msg: string;
+begin
+  if (Kind = lkDevice) and (Length(Devs) = 0) then
+  begin
+    MessageDlg(AppName, _('Chưa có thiết bị nào – quét mạng trước, hoặc chọn In nhãn cáp.'), mtInformation, [mbOK], 0);
+    Kind := lkCable;
+  end;
+  if ShowLabelsDialog(Self, Devs, Checked, Kind, msg) then
+    SetStatus(msg);
+end;
+
+procedure TMainForm.MLabels(Sender: TObject);
+var
+  d: TDevice;
+  ld: TLabelDevs;
+  ck: array of Boolean;
+  i: Integer;
+begin
+  d := SelDevice;
+  ld := nil;
+  ck := nil;
+  SetLength(ld, Length(FDevs));
+  SetLength(ck, Length(FDevs));
+  for i := 0 to High(FDevs) do
+  begin
+    ld[i] := LabelDevOf(FDevs[i]);
+    ck[i] := (d = nil) or (FDevs[i] = d);
+  end;
+  OpenLabels(ld, ck, lkDevice);
+end;
+
+procedure TMainForm.DevLabelsClick(Sender: TObject);
+var
+  ld: TLabelDevs;
+  ck: array of Boolean;
+  i, n: Integer;
+  k: TKnown;
+  anySel: Boolean;
+begin
+  ld := nil;
+  ck := nil;
+  anySel := LvDev.SelCount > 0;
+  n := 0;
+  for i := 0 to LvDev.Items.Count - 1 do
+    if LvDev.Items[i].Data <> nil then
+    begin
+      k := TKnown(LvDev.Items[i].Data);
+      SetLength(ld, n + 1);
+      SetLength(ck, n + 1);
+      ld[n] := Default(TLabelDev);
+      ld[n].Name := IfThen(k.Name <> '', k.Name, IfThen(k.LastName <> '', k.LastName, k.LastIp));
+      ld[n].Ip := k.LastIp;
+      ld[n].Mac := k.Mac;
+      ld[n].Vendor := k.LastVendor;
+      ld[n].Location := SwPortOf(k.Mac);
+      ck[n] := not anySel or LvDev.Items[i].Selected;
+      Inc(n);
+    end;
+  OpenLabels(ld, ck, lkDevice);
+end;
+
+procedure TMainForm.MFreeIp(Sender: TObject);
+var
+  d: TDevice;
+  v: string;
+begin
+  d := SelDevice;
+  if d = nil then
+    Exit;
+  v := PickFreeIp(Self, IpToStr(d.Ip), EnvUtf8('TNK_DEMO') <> '');
+  if v <> '' then
+  begin
+    Pages.ActivePage := TsDevices;
+    DevNav.ActivePage := DevNav.PageAt(3);
+    IpamPanel.SelectIp(v);
+    SetStatus(Format(_('Đã chép %s – dán vào thiết bị cần đặt IP tĩnh.'), [v]));
+  end;
+end;
+
 procedure TMainForm.MWake(Sender: TObject);
 var
   d: TDevice;
@@ -3242,7 +3378,7 @@ begin
   if MapPanel.Map.Count > 0 then
     mj := MapPanel.Map.ToJson;
   if ShowExportDialog(Self, FScanTarget, FScanWhen, FDevs, FDiff, AuditPanel.Findings, mj,
-    AiSummary(FDevs, FDiff, AuditPanel.Findings, FScanTarget, FScanWhen), msg, Fmt) and (msg <> '') then
+    AiSummary(FDevs, FDiff, AuditPanel.Findings, FScanTarget, FScanWhen), FRoutes, msg, Fmt) and (msg <> '') then
     SetStatus(msg);
 end;
 
@@ -4342,6 +4478,8 @@ begin
   HostPanel.Tick;
   NetSum.Tick;
   LogPanel.Tick;
+  LqPanel.Tick;
+  SwPanel.Tick;
   InvPanel.Tick;
   if FTick mod 3 = 0 then
     MonPanel.Tick;
@@ -4372,8 +4510,16 @@ begin
     Key := 0;
     if (Pages.ActivePageIndex = 3) and (MonNav <> nil) and (MonNav.ActivePage = MonNav.PageAt(1)) then
       ShowGuide(gkUser, '19')   { Giám sát › Nhật ký thiết bị }
+    else if (Pages.ActivePageIndex = 3) and (MonNav <> nil) and (MonNav.ActivePage = MonNav.PageAt(2)) then
+      ShowGuide(gkUser, '22')   { Giám sát › Chất lượng đường truyền }
     else if (Pages.ActivePageIndex = 1) and (DevNav <> nil) and (DevNav.ActivePage = DevNav.PageAt(1)) then
       ShowGuide(gkUser, '20')   { Kho thiết bị › Máy trạm (agent) }
+    else if (Pages.ActivePageIndex = 1) and (DevNav <> nil) and (DevNav.ActivePage = DevNav.PageAt(2)) then
+      ShowGuide(gkUser, '23')   { Kho thiết bị › Switch & cổng }
+    else if (Pages.ActivePageIndex = 1) and (DevNav <> nil) and (DevNav.ActivePage = DevNav.PageAt(3)) then
+      ShowGuide(gkUser, '24')   { Kho thiết bị › Địa chỉ IP }
+    else if (Pages.ActivePage = TsHost) and HostPanel.IsWifiPage then
+      ShowGuide(gkUser, '25')   { Máy này › Wi-Fi }
     else if Pages.ActivePageIndex in [0..8] then
       ShowGuide(gkUser, TabSec[Pages.ActivePageIndex])
     else
@@ -4514,7 +4660,7 @@ end;
 
 procedure TMainForm.BuildMonitorTab;
 var
-  pg1, pg2: TPanel;
+  pg1, pg2, pg3: TPanel;
 begin
   TsMonitor := Pages.AddTabSheet;
   TsMonitor.Caption := _('Giám sát');
@@ -4524,12 +4670,25 @@ begin
   pg2 := MonNav.AddPage(_('Nhật ký thiết bị'), 'scroll-text');
   MonNav.SetHint(pg1, _('Ping / cổng TCP / trang web theo chu kỳ, báo khi mất kết nối.'));
   MonNav.SetHint(pg2, _('Nhận syslog & SNMP trap từ router, switch, tường lửa, NAS, UPS… – phân loại, gợi ý xử lý, cảnh báo.'));
+  pg3 := MonNav.AddPage(_('Chất lượng đường truyền'), 'gauge');
+  MonNav.SetHint(pg3, _('Đo cùng lúc mạng nội bộ · đường truy nhập nhà mạng · Internet: độ trễ, jitter, mất gói – khoanh vùng lỗi nằm ở đâu.'));
   MonPanel := TMonitorPanel.CreatePanel(Self, pg1);
   MonPanel.OnAlerts := @HandleAlerts;
   LogPanel := TDevLogPanel.CreatePanel(Self, pg2);
   LogPanel.OnStatus := @AuditStatus;
   LogPanel.Demo := EnvUtf8('TNK_DEMO') <> '';
   LogPanel.StartIfEnabled;
+  LqPanel := TLineQualPanel.CreatePanel(Self, pg3);
+  LqPanel.OnStatus := @AuditStatus;
+  if EnvUtf8('TNK_DEMO') <> '' then
+    LqPanel.LoadDemo;
+end;
+
+procedure TMainForm.LineQualOpen(Sender: TObject);
+begin
+  Pages.ActivePage := TsMonitor;
+  MonNav.ActivePage := MonNav.PageAt(2);
+  LqPanel.StartLong;
 end;
 
 procedure TMainForm.NetSumToggle(Sender: TObject);
@@ -4562,6 +4721,7 @@ begin
   TsHost.Caption := _('Máy này');
   HostPanel := THostPanel.CreatePanel(Self, TsHost);
   HostPanel.OnStatus := @AuditStatus;
+  HostPanel.OnLineQuality := @LineQualOpen;
   HostPanel.Demo := EnvUtf8('TNK_DEMO') <> '';
 end;
 
@@ -5084,7 +5244,7 @@ end;
 
 { chụp ảnh / kiểm thử: TNK_TAB=0..8 (thẻ), TNK_TOOL=0..11 (trang Công cụ), TNK_REF=<mục> (Tra cứu), TNK_MAC=<chữ> (tự tra MAC), TNK_HOSTPAGE=0..5 (thẻ Máy này), TNK_MONPAGE=0..1 (thẻ Giám sát), TNK_DEVPAGE=0..1 (thẻ Kho thiết bị), TNK_SETPAGE=0..5,
   TNK_DLG=about|edit|update|restart|export|newmap|hostip|logcfg (update / restart: hộp Có bản mới / đếm ngược khởi động lại với bản giả 9.9.9;
-  export: hộp Xuất báo cáo, TNK_EXPORT=0..4 định dạng) }
+  export: hộp Xuất báo cáo, TNK_EXPORT=0..5 định dạng, 5 = Hồ sơ mạng bàn giao) }
 procedure TMainForm.RefreshKitApps;
 var
   i: Integer;
@@ -5191,11 +5351,14 @@ begin
       end;
     'inventory': begin Pages.ActivePage := TsDevices; DevNav.ActivePage := DevNav.PageAt(0); end;   {noi18n}
     'endpoints': begin Pages.ActivePage := TsDevices; DevNav.ActivePage := DevNav.PageAt(1); end;   {noi18n}
+    'switches': begin Pages.ActivePage := TsDevices; DevNav.ActivePage := DevNav.PageAt(2); end;   {noi18n}
+    'ip-plan': begin Pages.ActivePage := TsDevices; DevNav.ActivePage := DevNav.PageAt(3); end;   {noi18n}
     'map': Pages.ActivePage := TsMap;   {noi18n}
     'monitor': begin Pages.ActivePage := TsMonitor; MonNav.ActivePage := MonNav.PageAt(0); end;   {noi18n}
     'logs': begin Pages.ActivePage := TsMonitor; MonNav.ActivePage := MonNav.PageAt(1); end;   {noi18n}
+    'line-quality': begin Pages.ActivePage := TsMonitor; MonNav.ActivePage := MonNav.PageAt(2); end;   {noi18n}
     'security': Pages.ActivePage := TsAudit;   {noi18n}
-    'host', 'host-shares', 'host-nics':   {noi18n}
+    'host', 'host-shares', 'host-nics', 'wifi':   {noi18n}
       begin
         Pages.ActivePage := TsHost;
         HostPanel.RefreshHost;
@@ -5203,6 +5366,8 @@ begin
           HostPanel.ShowPage(3)
         else if pg = 'host-nics' then   {noi18n}
           HostPanel.ShowPage(1)
+        else if pg = 'wifi' then   {noi18n}
+          HostPanel.ShowPage(6)
         else
           HostPanel.ShowPage(0);
       end;
@@ -5259,6 +5424,7 @@ begin
     else if Length(FDevs) > 1 then
       DevInfo.ShowDevice(FDevs[1], '');
   end;
+  IpamPanel.Recalc;
   v := EnvUtf8('TNK_DEVPAGE');
   if (v <> '') and (StrToIntDef(v, 0) >= 0) and (StrToIntDef(v, 0) < DevNav.Count) then
     DevNav.ActivePage := DevNav.PageAt(StrToIntDef(v, 0));
@@ -5321,6 +5487,10 @@ begin
   end
   else if v = 'export' then
     OpenExport(StrToIntDef(EnvUtf8('TNK_EXPORT'), EF_HTML))
+  else if v = 'labels' then
+    OpenLabels(DemoLabelDevs, [], lkDevice)
+  else if v = 'labels-cable' then
+    OpenLabels(DemoLabelDevs, [], lkCable)
   else if (v = 'hostip') and (HostPanel.Host <> nil) and (HostPanel.Host.Primary <> nil) then
   begin
     cfg := AdapterConfig(HostPanel.Host.Primary);

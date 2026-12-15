@@ -51,7 +51,7 @@ function DevServiceRows(D: TDevice): TDevServices;
 implementation
 
 uses
-  tnk_i18n, tnk_ports, tnk_panels;
+  tnk_i18n, tnk_ports, tnk_panels, tnk_swports;
 
 const
   ROW_SECTION = 1;
@@ -234,6 +234,7 @@ begin
     Row(_('Địa chỉ IP'), D.IpText);
     Row(_('Mạng'), NetName);
     Row('MAC', D.Mac);   {noi18n}
+    Row(_('Vị trí kết nối'), SwPortOf(D.Mac));
     Row(_('Nhà sản xuất'), D.Vendor);
     Row(_('Tên máy (DNS)'), D.HostName);
     if D.NbName <> '' then
