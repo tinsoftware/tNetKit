@@ -374,7 +374,7 @@ begin
       AddIssue(Result, 2, Format(_('Tín hiệu tại chỗ này yếu: %d dBm (%s).'), [a.Rssi, RssiGradeName(a.Rssi)]),
         _('Dưới -72 dBm dễ chập chờn, gọi video giật. Đặt điểm phát gần hơn / thêm điểm phát (mesh, AP có dây), tránh tường bê tông, tủ kim loại.'));
     sec := UpperCase(a.Security);
-    if (sec = '') or (Pos('OPEN', sec) > 0) or (Pos('MỞ', a.Security) > 0) then
+    if (sec = '') or (Pos('OPEN', sec) > 0) or (Pos('MỞ', a.Security) > 0) then  {noi18n}
       AddIssue(Result, 2, Format(_('%s không đặt mật khẩu.'), [a.Ssid]),
         _('Bật WPA2-Personal (AES) hoặc WPA3 – mạng mở ai cũng vào được và đọc được dữ liệu không mã hóa.'))
     else if (Pos('WEP', sec) > 0) or ((Pos('WPA', sec) > 0) and (Pos('WPA2', sec) = 0) and (Pos('WPA3', sec) = 0)) or (Pos('TKIP', sec) > 0) then
