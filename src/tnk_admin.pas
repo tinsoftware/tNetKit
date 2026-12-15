@@ -100,6 +100,10 @@ function ActWuInstall(const Ids: TStringArray): TAdminAction;
 function ActLogPorts(SyslogPort, TrapPort: Integer; Tcp: Boolean): TAdminAction;
 { mở cổng TCP cho máy nhận kiểm kê từ agent (chỉ Domain + Private, chỉ cho chương trình tNetKit) }
 function ActInvPort(Port: Integer): TAdminAction;
+{ quên một hồ sơ Wi-Fi đã lưu (AllUsers: hồ sơ dùng chung mọi người dùng – Windows cần quyền quản trị) }
+function ActWifiForget(const Name: string; AllUsers: Boolean): TAdminAction;
+{ đọc khoá Wi-Fi khi Windows / NetworkManager chỉ cho quản trị viên – đầu ra có dòng "KEY=<khoá>" (không ghi nhật ký) }
+function ActWifiKey(const Name: string): TAdminAction;
 
 procedure LoadProfiles(out L: TNetProfileArray);
 procedure SaveProfiles(const L: TNetProfileArray);
@@ -907,6 +911,39 @@ begin
     'elif command -v firewall-cmd >/dev/null 2>&1 && firewall-cmd --state >/dev/null 2>&1; then firewall-cmd --add-port=$P --permanent; firewall-cmd --reload' + LineEnding +  {noi18n}
     'else echo "no active ufw / firewalld"; fi' + LineEnding + 'echo OK';  {noi18n}
   {$ENDIF}
+end;
+
+function ActWifiForget(const Name: string; AllUsers: Boolean): TAdminAction;
+begin
+  Result := NewAct('wifi_forget', Format(_('Quên mạng Wi-Fi "%s"'), [Name]));
+  {$IFDEF WINDOWS}
+  Result.NeedAdmin := AllUsers;
+  Result.Preview := 'netsh wlan delete profile name="' + Name + '"';  {noi18n}
+  Result.Script := 'L (netsh wlan delete profile name=' + PsQuote(Name) + ' | Out-String)';  {noi18n}
+  {$ELSE}
+  Result.NeedAdmin := False;
+  Result.Preview := 'nmcli connection delete id "' + Name + '"';  {noi18n}
+  Result.Script := 'nmcli connection delete id ' + ShQuote(Name) + ' && echo OK';  {noi18n}
+  {$ENDIF}
+  Result.Note := _('Máy sẽ không tự kết nối mạng này nữa; muốn dùng lại phải nhập mật khẩu.');
+end;
+
+function ActWifiKey(const Name: string): TAdminAction;
+begin
+  Result := NewAct('wifi_key', Format(_('Đọc mật khẩu Wi-Fi "%s"'), [Name]));
+  {$IFDEF WINDOWS}
+  Result.Preview := 'netsh wlan export profile name="' + Name + '" key=clear folder=<thư mục tạm>';  {noi18n}
+  Result.Script := '$d = Join-Path $env:TEMP ("tnk-" + [guid]::NewGuid().ToString("N"))' + LineEnding +  {noi18n}
+    'New-Item -ItemType Directory -Path $d | Out-Null' + LineEnding +  {noi18n}
+    'try { netsh wlan export profile name=' + PsQuote(Name) + ' key=clear folder="$d" | Out-Null' + LineEnding +  {noi18n}
+    ' $f = Get-ChildItem -LiteralPath $d -Filter *.xml | Select-Object -First 1' + LineEnding +  {noi18n}
+    ' if ($f) { [xml]$x = Get-Content -LiteralPath $f.FullName -Raw; L ("KEY=" + $x.WLANProfile.MSM.security.sharedKey.keyMaterial) } else { L "NOKEY" }' + LineEnding +  {noi18n}
+    '} finally { Remove-Item -LiteralPath $d -Recurse -Force -ErrorAction SilentlyContinue }';  {noi18n}
+  {$ELSE}
+  Result.Preview := 'nmcli -s -g 802-11-wireless-security.psk connection show id "' + Name + '"';  {noi18n}
+  Result.Script := 'k=$(nmcli -s -g 802-11-wireless-security.psk connection show id ' + ShQuote(Name) + ') && echo "KEY=$k"';  {noi18n}
+  {$ENDIF}
+  Result.Note := _('Mật khẩu chỉ hiện trên màn hình này, không ghi vào nhật ký.');
 end;
 
 procedure LoadProfiles(out L: TNetProfileArray);

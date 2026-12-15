@@ -13,7 +13,7 @@ interface
 
 uses
   Classes, SysUtils, Forms, Controls, Graphics, StdCtrls, ExtCtrls, ComCtrls, Dialogs, LCLIntf, Clipbrd, Math, StrUtils,
-  Menus, tnk_types, tnk_ui, tnk_field, tnk_combo, tnk_menu, tnk_subnav, tnk_net, tnk_host, tnk_doctor, tnk_admin, tnk_wifiview;
+  Menus, tnk_types, tnk_ui, tnk_field, tnk_combo, tnk_menu, tnk_subnav, tnk_net, tnk_host, tnk_doctor, tnk_admin, tnk_wifiview, tnk_wifiprofview;
 
 type
   THostTask = class(TThread)
@@ -153,8 +153,9 @@ type
     Demo: Boolean;
     OnStatus: TEmitProc;
     OnLineQuality: TNotifyEvent;   // "Đo dài hạn…" → thẻ Giám sát › Chất lượng đường truyền
-    PgDiag, PgNic, PgFlow, PgShare, PgProf, PgDrv, PgWifi: TPanel;
+    PgDiag, PgNic, PgFlow, PgShare, PgProf, PgDrv, PgWifi, PgWifiProf: TPanel;
     WifiPanel: TWifiPanel;
+    WifiProfPanel: TWifiProfPanel;
     constructor CreatePanel(AOwner: TComponent; AParent: TWinControl);
     destructor Destroy; override;
     procedure Tick;
@@ -949,6 +950,9 @@ begin
   BuildDrv(PgDrv);
   Nav.SetHint(PgWifi, _('Mạng Wi-Fi xung quanh: kênh, độ rộng, tín hiệu dBm, nhiễu cùng kênh, gợi ý kênh, khảo sát theo phòng.'));
   WifiPanel := TWifiPanel.CreatePanel(Self, PgWifi, GetEnvironmentVariable('TNK_DEMO') <> '');  {noi18n}
+  PgWifiProf := Nav.AddPage(_('Wi-Fi đã lưu'), 'key-round');
+  Nav.SetHint(PgWifiProf, _('Mạng Wi-Fi máy này đã lưu: bảo mật, lịch sử kết nối, xem / chép mật khẩu, mã QR, in thẻ Wi-Fi khách.'));
+  WifiProfPanel := TWifiProfPanel.CreatePanel(Self, PgWifiProf, GetEnvironmentVariable('TNK_DEMO') <> '');  {noi18n}
 end;
 
 destructor THostPanel.Destroy;
@@ -1340,6 +1344,11 @@ begin
   begin
     WifiPanel.OnStatus := OnStatus;
     WifiPanel.EnsureScanned;
+  end;
+  if (WifiProfPanel <> nil) and (Nav.ActivePage = PgWifiProf) and IsVisible then
+  begin
+    WifiProfPanel.OnStatus := OnStatus;
+    WifiProfPanel.EnsureLoaded;
   end;
   if (FHostTask <> nil) and FHostTask.Done then
   begin
