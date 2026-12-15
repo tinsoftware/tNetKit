@@ -13,7 +13,7 @@ uses
   Clipbrd, Math, StrUtils, Process, tnk_field, tnk_ui, tnk_combo, tnk_menu, tnk_subnav, tnk_promo, tnk_brand,
   tnk_i18n, tnk_sys, tnk_net, tnk_sock, tnk_ports, tnk_scan, tnk_model, tnk_oui, tnk_update, tnk_guideform,
   tnk_dialogs, tnk_types, tnk_watch, tnk_monitor, tnk_jobs, tnk_topo, tnk_secaudit, tnk_panels, tnk_mcp, tnk_serve,
-  tnk_netmap, tnk_mapview, tnk_exportform, tnk_report, tnk_admin, tnk_hostview, tnk_netview, tnk_logview, tnk_lqview, tnk_swview, tnk_ipamview, tnk_labels, tnk_labelform, tnk_swports, tnk_invview,
+  tnk_netmap, tnk_mapview, tnk_exportform, tnk_report, tnk_admin, tnk_hostview, tnk_netview, tnk_logview, tnk_lqview, tnk_expview, tnk_healthview, tnk_cfgview, tnk_rogueview, tnk_flowview, tnk_bwview, tnk_swview, tnk_ipamview, tnk_labels, tnk_labelform, tnk_swports, tnk_invview,
   tnk_license, tnk_pro, tnk_proform, tnk_devinfo, tnk_tfaui, tkit_link, tnk_kitlink, tnk_refview, tnk_mcpclients;
 
 type
@@ -68,13 +68,19 @@ type
     MapPanel: TMapPanel;
     MonPanel: TMonitorPanel;
     MonNav: TTnkSubNav;
+    ExpPanel: TExpiryPanel;
     LogPanel: TDevLogPanel;
     LqPanel: TLineQualPanel;
     SwPanel: TSwitchPanel;
     IpamPanel: TIpamPanel;
+    HealthPanel: THealthPanel;
+    CfgPanel: TCfgPanel;   // Kho thiết bị › Sao lưu cấu hình
+    FlowPanel: TFlowPanel;
     DevNav: TTnkSubNav;
     InvPanel: TEndpointPanel;
     AuditPanel: TAuditPanel;
+    AudNav: TTnkSubNav;
+    RoguePanel: TRoguePanel;
     HostPanel: THostPanel;
     NetSum: TNetSumPanel;
     BtnNetSum: TTnkButton;
@@ -82,6 +88,7 @@ type
     FNetSumHidden: Boolean;
     ToolX: TToolPages;
     RefPanel: TRefPanel;   // Công cụ › Tra cứu
+    BwPanel: TBwPanel;     // Công cụ › Băng thông LAN
     Tray: TTrayIcon;
     FJob: TJobThread;
     FNextSched: TDateTime;
@@ -1040,6 +1047,17 @@ begin
   IpamPanel.OnStatus := @AuditStatus;
   IpamPanel.GetDevs := @IpamDevs;
   IpamPanel.Recalc;
+  pg3 := DevNav.AddPage(_('Máy in & UPS'), 'printer');
+  DevNav.SetHint(pg3, _('Tình trạng máy in (mực, trống, kẹt giấy, số trang) và UPS (chạy pin, % pin, phút còn lại) qua SNMP chỉ đọc.'));
+  HealthPanel := THealthPanel.CreatePanel(Self, pg3, EnvUtf8('TNK_DEMO') <> '');
+  HealthPanel.OnStatus := @AuditStatus;
+  HealthPanel.OnAlerts := @HandleAlerts;
+  HealthPanel.GetDevs := @IpamDevs;
+  pg3 := DevNav.AddPage(_('Sao lưu cấu hình'), 'hard-drive-download');
+  DevNav.SetHint(pg3, _('Router / switch / tường lửa tự gửi cấu hình về máy này (TFTP / HTTP): giữ từng phiên bản, xem ai đổi gì, khôi phục khi hỏng.'));
+  CfgPanel := TCfgPanel.CreatePanel(Self, pg3, EnvUtf8('TNK_DEMO') <> '');
+  CfgPanel.OnStatus := @AuditStatus;
+  CfgPanel.OnAlerts := @HandleAlerts;
 end;
 
 function TMainForm.IpamDevs(out Target: string): TDeviceArray;
@@ -1180,7 +1198,11 @@ begin
 
   // công cụ chẩn đoán (0.4)
   ToolX := TToolPages.CreatePages(Self, ToolNav);
-  // Tra cứu hiện trường – trang cuối (giữ số TNK_TOOL 0..10 của các công cụ cũ)
+  // Băng thông LAN (TNK_TOOL=11)
+  pg := ToolNav.AddPage(_('Băng thông LAN'), 'gauge');
+  BwPanel := TBwPanel.CreatePanel(Self, pg, EnvUtf8('TNK_DEMO') <> '');
+  BwPanel.OnStatus := @AuditStatus;
+  // Tra cứu hiện trường – trang cuối (TNK_TOOL=12)
   pg := ToolNav.AddPage(_('Tra cứu'), 'book-open');
   RefPanel := TRefPanel.CreateRef(Self, pg);
   RefPanel.OnApp := @RefApp;
@@ -4520,6 +4542,20 @@ begin
       ShowGuide(gkUser, '24')   { Kho thiết bị › Địa chỉ IP }
     else if (Pages.ActivePage = TsHost) and HostPanel.IsWifiPage then
       ShowGuide(gkUser, '25')   { Máy này › Wi-Fi }
+    else if (Pages.ActivePage = TsHost) and HostPanel.IsWifiProfPage then
+      ShowGuide(gkUser, '27')   { Máy này › Wi-Fi đã lưu }
+    else if (Pages.ActivePageIndex = 3) and (MonNav <> nil) and (MonNav.ActivePage = MonNav.PageAt(3)) then
+      ShowGuide(gkUser, '28')   { Giám sát › Hạn dùng }
+    else if (Pages.ActivePageIndex = 1) and (DevNav <> nil) and (DevNav.ActivePage = DevNav.PageAt(4)) then
+      ShowGuide(gkUser, '29')   { Kho thiết bị › Máy in & UPS }
+    else if (Pages.ActivePageIndex = 4) and (AudNav <> nil) and (AudNav.ActivePage = AudNav.PageAt(1)) then
+      ShowGuide(gkUser, '30')   { An toàn › DHCP & điểm phát lạ }
+    else if (Pages.ActivePageIndex = 3) and (MonNav <> nil) and (MonNav.ActivePage = MonNav.PageAt(4)) then
+      ShowGuide(gkUser, '31')   { Giám sát › Lưu lượng }
+    else if (Pages.ActivePageIndex = 6) and (ToolNav.ActivePage = ToolNav.PageAt(11)) then
+      ShowGuide(gkUser, '32')   { Công cụ › Băng thông LAN }
+    else if (Pages.ActivePageIndex = 1) and (DevNav <> nil) and (DevNav.ActivePage = DevNav.PageAt(5)) then
+      ShowGuide(gkUser, '33')   { Kho thiết bị › Sao lưu cấu hình }
     else if Pages.ActivePageIndex in [0..8] then
       ShowGuide(gkUser, TabSec[Pages.ActivePageIndex])
     else
@@ -4660,7 +4696,7 @@ end;
 
 procedure TMainForm.BuildMonitorTab;
 var
-  pg1, pg2, pg3: TPanel;
+  pg1, pg2, pg3, pg4: TPanel;
 begin
   TsMonitor := Pages.AddTabSheet;
   TsMonitor.Caption := _('Giám sát');
@@ -4672,6 +4708,8 @@ begin
   MonNav.SetHint(pg2, _('Nhận syslog & SNMP trap từ router, switch, tường lửa, NAS, UPS… – phân loại, gợi ý xử lý, cảnh báo.'));
   pg3 := MonNav.AddPage(_('Chất lượng đường truyền'), 'gauge');
   MonNav.SetHint(pg3, _('Đo cùng lúc mạng nội bộ · đường truy nhập nhà mạng · Internet: độ trễ, jitter, mất gói – khoanh vùng lỗi nằm ở đâu.'));
+  pg4 := MonNav.AddPage(_('Hạn dùng'), 'calendar-clock');
+  MonNav.SetHint(pg4, _('Ngày hết hạn chứng chỉ TLS, tên miền, bảo hành, giấy phép, thuê bao – nhắc trước, xuất lịch .ics.'));
   MonPanel := TMonitorPanel.CreatePanel(Self, pg1);
   MonPanel.OnAlerts := @HandleAlerts;
   LogPanel := TDevLogPanel.CreatePanel(Self, pg2);
@@ -4682,6 +4720,14 @@ begin
   LqPanel.OnStatus := @AuditStatus;
   if EnvUtf8('TNK_DEMO') <> '' then
     LqPanel.LoadDemo;
+  ExpPanel := TExpiryPanel.CreatePanel(Self, pg4, EnvUtf8('TNK_DEMO') <> '');
+  ExpPanel.OnStatus := @AuditStatus;
+  ExpPanel.OnAlerts := @HandleAlerts;
+  ExpPanel.GetDevs := @IpamDevs;
+  pg4 := MonNav.AddPage(_('Lưu lượng'), 'chart-column');
+  MonNav.SetHint(pg4, _('Máy nhận NetFlow / IPFIX / sFlow: máy và ứng dụng dùng nhiều băng thông nhất trong mạng.'));
+  FlowPanel := TFlowPanel.CreatePanel(Self, pg4, EnvUtf8('TNK_DEMO') <> '');
+  FlowPanel.OnStatus := @AuditStatus;
 end;
 
 procedure TMainForm.LineQualOpen(Sender: TObject);
@@ -4726,10 +4772,20 @@ begin
 end;
 
 procedure TMainForm.BuildAuditTab;
+var
+  pg1, pg2: TPanel;
 begin
   TsAudit := Pages.AddTabSheet;
   TsAudit.Caption := _('An toàn');
-  AuditPanel := TAuditPanel.CreatePanel(Self, TsAudit);
+  AudNav := TTnkSubNav.CreateNav(Self, TsAudit, True);
+  pg1 := AudNav.AddPage(_('Kiểm tra an toàn'), 'shield-check');
+  AudNav.SetHint(pg1, _('Kiểm tra an toàn chỉ đọc các thiết bị trong lần quét: dịch vụ rủi ro, giao thức cũ, cổng quản trị mở.'));
+  pg2 := AudNav.AddPage(_('DHCP & điểm phát lạ'), 'shield-alert');
+  AudNav.SetHint(pg2, _('Máy chủ DHCP lạ, điểm phát Wi-Fi lạ / mạng giả phát tên mạng của bạn – kiểm tra thụ động.'));
+  RoguePanel := TRoguePanel.CreatePanel(Self, pg2, EnvUtf8('TNK_DEMO') <> '');
+  RoguePanel.OnStatus := @AuditStatus;
+  RoguePanel.OnAlerts := @HandleAlerts;
+  AuditPanel := TAuditPanel.CreatePanel(Self, pg1);
   AuditPanel.GetDevs := @DevsCopy;
   AuditPanel.OnStatus := @AuditStatus;
   AuditPanel.OnAlerts := @HandleAlerts;
@@ -5278,8 +5334,8 @@ end;
 { link trong Tra cứu: 'tool:<công cụ>' (trang trong Công cụ) · 'page:<thẻ>' (như --page) }
 procedure TMainForm.RefApp(const Target: string);
 const
-  TOOLS: array[0..10] of string = ('ping', 'ports', 'subnet', 'wol', 'mac', 'trace', 'dns', 'tls', 'http', 'whois',
-    'discover');   {noi18n}
+  TOOLS: array[0..11] of string = ('ping', 'ports', 'subnet', 'wol', 'mac', 'trace', 'dns', 'tls', 'http', 'whois',
+    'discover', 'bw');   {noi18n}
 var
   i: Integer;
 begin
@@ -5428,6 +5484,9 @@ begin
   v := EnvUtf8('TNK_DEVPAGE');
   if (v <> '') and (StrToIntDef(v, 0) >= 0) and (StrToIntDef(v, 0) < DevNav.Count) then
     DevNav.ActivePage := DevNav.PageAt(StrToIntDef(v, 0));
+  v := EnvUtf8('TNK_AUDITPAGE');
+  if (v <> '') and (StrToIntDef(v, 0) >= 0) and (StrToIntDef(v, 0) < AudNav.Count) then
+    AudNav.ActivePage := AudNav.PageAt(StrToIntDef(v, 0));
   v := EnvUtf8('TNK_MONPAGE');
   if (v <> '') and (StrToIntDef(v, 0) >= 0) and (StrToIntDef(v, 0) < MonNav.Count) then
     MonNav.ActivePage := MonNav.PageAt(StrToIntDef(v, 0));

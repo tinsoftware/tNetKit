@@ -100,6 +100,16 @@ function ActWuInstall(const Ids: TStringArray): TAdminAction;
 function ActLogPorts(SyslogPort, TrapPort: Integer; Tcp: Boolean): TAdminAction;
 { mở cổng TCP cho máy nhận kiểm kê từ agent (chỉ Domain + Private, chỉ cho chương trình tNetKit) }
 function ActInvPort(Port: Integer): TAdminAction;
+{ mở cổng tường lửa chung (chỉ Domain + Private, chỉ cho chương trình tNetKit): Proto 'UDP' / 'TCP' }
+function ActFwPorts(const Id, Rule, Title, Proto: string; const Ports: array of Integer): TAdminAction;
+{ máy nhận lưu lượng NetFlow / IPFIX + sFlow (UDP) }
+function ActFlowPorts(NfPort, SfPort: Integer): TAdminAction;
+{ máy nhận sao lưu cấu hình: TFTP (UDP) + HTTP (TCP); cổng 0 = bỏ }
+function ActCfgPorts(TftpPort, HttpPort: Integer): TAdminAction;
+{ quên một hồ sơ Wi-Fi đã lưu (AllUsers: hồ sơ dùng chung mọi người dùng – Windows cần quyền quản trị) }
+function ActWifiForget(const Name: string; AllUsers: Boolean): TAdminAction;
+{ đọc khoá Wi-Fi khi Windows / NetworkManager chỉ cho quản trị viên – đầu ra có dòng "KEY=<khoá>" (không ghi nhật ký) }
+function ActWifiKey(const Name: string): TAdminAction;
 
 procedure LoadProfiles(out L: TNetProfileArray);
 procedure SaveProfiles(const L: TNetProfileArray);
@@ -907,6 +917,92 @@ begin
     'elif command -v firewall-cmd >/dev/null 2>&1 && firewall-cmd --state >/dev/null 2>&1; then firewall-cmd --add-port=$P --permanent; firewall-cmd --reload' + LineEnding +  {noi18n}
     'else echo "no active ufw / firewalld"; fi' + LineEnding + 'echo OK';  {noi18n}
   {$ENDIF}
+end;
+
+function ActFwPorts(const Id, Rule, Title, Proto: string; const Ports: array of Integer): TAdminAction;
+var
+  i: Integer;
+  lst, unixp: string;
+begin
+  Result := NewAct(Id, Title);
+  lst := '';
+  unixp := '';
+  for i := 0 to High(Ports) do
+    if Ports[i] > 0 then
+    begin
+      lst := lst + IfThen(lst <> '', ',', '') + IntToStr(Ports[i]);
+      unixp := unixp + IfThen(unixp <> '', ' ', '') + IntToStr(Ports[i]) + '/' + LowerCase(Proto);
+    end;
+  {$IFDEF WINDOWS}
+  Result.Preview := Format('New-NetFirewallRule -DisplayName "%s" -Direction Inbound -Action Allow ' +  {noi18n}
+    '-Protocol %s -LocalPort %s -Program "%s" -Profile Domain,Private', [Rule, Proto, lst, ParamStr(0)]);  {noi18n}
+  Result.Script := Format('Get-NetFirewallRule -DisplayName ''%s'' -ErrorAction SilentlyContinue | Remove-NetFirewallRule', [Rule]) + LineEnding +  {noi18n}
+    Format('New-NetFirewallRule -DisplayName ''%s'' -Direction Inbound -Action Allow -Protocol %s -LocalPort %s -Program ''%s'' -Profile Domain,Private | Out-Null',  {noi18n}
+      [Rule, Proto, lst, ParamStr(0)]) + LineEnding + 'L "OK"';  {noi18n}
+  Result.Note := _('Chỉ mở cho mạng Domain / Riêng tư, không mở khi máy ở mạng Công cộng.');
+  {$ELSE}
+  Result.Preview := 'ufw allow <port> | firewall-cmd --add-port=<port> --permanent: ' + unixp;  {noi18n}
+  Result.Script := 'P="' + unixp + '"' + LineEnding +  {noi18n}
+    'if command -v ufw >/dev/null 2>&1 && ufw status | grep -q "Status: active"; then for p in $P; do ufw allow $p; done' + LineEnding +  {noi18n}
+    'elif command -v firewall-cmd >/dev/null 2>&1 && firewall-cmd --state >/dev/null 2>&1; then for p in $P; do firewall-cmd --add-port=$p --permanent; done; firewall-cmd --reload' + LineEnding +  {noi18n}
+    'else echo "no active ufw / firewalld"; fi' + LineEnding + 'echo OK';  {noi18n}
+  {$ENDIF}
+end;
+
+function ActFlowPorts(NfPort, SfPort: Integer): TAdminAction;
+begin
+  Result := ActFwPorts('fw_flow', 'tNetKit flow collector', Format(_('Mở cổng tường lửa cho máy nhận lưu lượng (NetFlow / IPFIX %d, sFlow %d)'),  {noi18n}
+    [NfPort, SfPort]), 'UDP', [NfPort, SfPort]);  {noi18n}
+end;
+
+function ActCfgPorts(TftpPort, HttpPort: Integer): TAdminAction;
+var
+  b: TAdminAction;
+  title: string;
+begin
+  title := Format(_('Mở cổng tường lửa cho máy nhận sao lưu cấu hình (TFTP UDP %d, HTTP TCP %d)'), [TftpPort, HttpPort]);
+  if TftpPort <= 0 then
+    Exit(ActFwPorts('fw_cfg', 'tNetKit config backup HTTP', title, 'TCP', [HttpPort]));  {noi18n}
+  Result := ActFwPorts('fw_cfg', 'tNetKit config backup TFTP', title, 'UDP', [TftpPort]);  {noi18n}
+  if HttpPort > 0 then
+  begin
+    b := ActFwPorts('fw_cfg', 'tNetKit config backup HTTP', title, 'TCP', [HttpPort]);  {noi18n}
+    Result.Preview := Result.Preview + LineEnding + b.Preview;
+    Result.Script := Result.Script + LineEnding + b.Script;
+  end;
+end;
+
+function ActWifiForget(const Name: string; AllUsers: Boolean): TAdminAction;
+begin
+  Result := NewAct('wifi_forget', Format(_('Quên mạng Wi-Fi "%s"'), [Name]));
+  {$IFDEF WINDOWS}
+  Result.NeedAdmin := AllUsers;
+  Result.Preview := 'netsh wlan delete profile name="' + Name + '"';  {noi18n}
+  Result.Script := 'L (netsh wlan delete profile name=' + PsQuote(Name) + ' | Out-String)';  {noi18n}
+  {$ELSE}
+  Result.NeedAdmin := False;
+  Result.Preview := 'nmcli connection delete id "' + Name + '"';  {noi18n}
+  Result.Script := 'nmcli connection delete id ' + ShQuote(Name) + ' && echo OK';  {noi18n}
+  {$ENDIF}
+  Result.Note := _('Máy sẽ không tự kết nối mạng này nữa; muốn dùng lại phải nhập mật khẩu.');
+end;
+
+function ActWifiKey(const Name: string): TAdminAction;
+begin
+  Result := NewAct('wifi_key', Format(_('Đọc mật khẩu Wi-Fi "%s"'), [Name]));
+  {$IFDEF WINDOWS}
+  Result.Preview := 'netsh wlan export profile name="' + Name + '" key=clear folder=<thư mục tạm>';  {noi18n}
+  Result.Script := '$d = Join-Path $env:TEMP ("tnk-" + [guid]::NewGuid().ToString("N"))' + LineEnding +  {noi18n}
+    'New-Item -ItemType Directory -Path $d | Out-Null' + LineEnding +  {noi18n}
+    'try { netsh wlan export profile name=' + PsQuote(Name) + ' key=clear folder="$d" | Out-Null' + LineEnding +  {noi18n}
+    ' $f = Get-ChildItem -LiteralPath $d -Filter *.xml | Select-Object -First 1' + LineEnding +  {noi18n}
+    ' if ($f) { [xml]$x = Get-Content -LiteralPath $f.FullName -Raw; L ("KEY=" + $x.WLANProfile.MSM.security.sharedKey.keyMaterial) } else { L "NOKEY" }' + LineEnding +  {noi18n}
+    '} finally { Remove-Item -LiteralPath $d -Recurse -Force -ErrorAction SilentlyContinue }';  {noi18n}
+  {$ELSE}
+  Result.Preview := 'nmcli -s -g 802-11-wireless-security.psk connection show id "' + Name + '"';  {noi18n}
+  Result.Script := 'k=$(nmcli -s -g 802-11-wireless-security.psk connection show id ' + ShQuote(Name) + ') && echo "KEY=$k"';  {noi18n}
+  {$ENDIF}
+  Result.Note := _('Mật khẩu chỉ hiện trên màn hình này, không ghi vào nhật ký.');
 end;
 
 procedure LoadProfiles(out L: TNetProfileArray);

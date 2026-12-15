@@ -64,7 +64,7 @@ begin
   WriteLn('  --line-quality [--duration 60] [--interval 1]     ' + _('chất lượng đường truyền 3 chặng: mạng nội bộ · nhà mạng · Internet'));  {noi18n}
   WriteLn('      [--lan <ip>] [--isp <ip>] [--internet <ip[:cổng]>] [--label <ghi chú>] [--json] [--report <file.html>] [--clean]');  {noi18n}
   WriteLn('                                                    ' + Format(_('đo trên %d phút / liên tục (--duration 0) là PRO'), [LQ_FREE_SEC div 60]));  {noi18n}
-  WriteLn('  --switch-ports [<ip switch>] [--community x]       ' + _('đọc switch qua SNMP: cổng, MAC từng cổng (FDB), LLDP, access / uplink'));  {noi18n}
+  WriteLn('  --switch-ports [<ip switch>] [--community x] [--traffic [giây]]   ' + _('đọc switch qua SNMP: cổng, MAC từng cổng (FDB), LLDP, access / uplink; --traffic: lưu lượng vào / ra từng cổng'));  {noi18n}
   WriteLn('      [--mac <MAC>] [--all] [--add <ip>] [--del <ip>] [--json]   ' + _('--mac: thiết bị cắm cổng nào · --all: đọc mọi switch (PRO)'));  {noi18n}
   WriteLn('  --ip-plan [<mạng/CIDR>] [--name x]               ' + _('địa chỉ IP: đang dùng, offline, vùng DHCP, giữ chỗ, xung đột IP'));  {noi18n}
   WriteLn('      [--free [5]] [--near <ip>]                   ' + _('IP trống đề xuất, đã thử lại bằng ping + ARP'));  {noi18n}
@@ -203,6 +203,12 @@ begin
         if not demo then
           bk.Save(SwitchesFile);
         Exit(1);
+      end;
+      { --traffic [giây]: đọc bộ đếm lần 2 sau N giây → tốc độ vào / ra từng cổng }
+      if HasOpt('--traffic') then  {noi18n}
+      begin
+        Sleep(1000 * EnsureRange(StrToIntDef(OptVal('--traffic', '5'), 5), 1, 300));  {noi18n}
+        ReadSwitchCounters(sw, comm, 1500);
       end;
       if not demo then
         bk.Save(SwitchesFile);

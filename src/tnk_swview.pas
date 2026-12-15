@@ -17,6 +17,7 @@ type
     Items: array of TSwitch;    // bản sao để đọc (giao diện chép lại kết quả khi xong)
     Comm: string;
     Ok, Bad: Integer;
+    CountersOnly: Boolean;      // chỉ đọc bộ đếm lưu lượng
     procedure Execute; override;
     destructor Destroy; override;
   end;
@@ -25,7 +26,9 @@ type
   private
     FTh: TSwReadThread;
     FDemo: Boolean;
-    BtnAdd, BtnRead, BtnAll, BtnMap, BtnDel: TTnkButton;
+    BtnAdd, BtnRead, BtnAll, BtnMap, BtnDel, BtnTraffic: TTnkButton;
+    FTraffic: Boolean;
+    FNextTraffic: QWord;
     LvSw, LvPort: TListView;
     LblInfo: TLabel;
     procedure AddClick(Sender: TObject);
@@ -33,10 +36,11 @@ type
     procedure AllClick(Sender: TObject);
     procedure MapClick(Sender: TObject);
     procedure DelClick(Sender: TObject);
+    procedure TrafficClick(Sender: TObject);
     procedure SwSelect(Sender: TObject; Item: TListItem; Selected: Boolean);
     procedure PortDraw(Sender: TCustomListView; Item: TListItem; SubItem: Integer; State: TCustomDrawState;
       var DefaultDraw: Boolean);
-    procedure StartRead(const Which: array of TSwitch);
+    procedure StartRead(const Which: array of TSwitch; CountersOnly: Boolean = False);
     procedure FillSw;
     procedure FillPorts;
     function SelSw: TSwitch;
@@ -89,7 +93,8 @@ begin
   begin
     if Terminated then
       Break;
-    if ReadSwitch(Items[i], Comm, 1500) then
+    if (CountersOnly and ReadSwitchCounters(Items[i], Comm, 1500)) or
+      (not CountersOnly and ReadSwitch(Items[i], Comm, 1500)) then
       Inc(Ok)
     else
       Inc(Bad);
@@ -140,6 +145,10 @@ begin
   BtnMap.Hint := _('Sơ đồ mạng: nối từng thiết bị vào đúng cổng switch (nhãn dây = tên cổng), nối switch với nhau theo LLDP.');
   BtnMap.ShowHint := True;
   x := BtnMap.Left + BtnMap.Width + S(6);
+  BtnTraffic := MkBtn(Self, bar, _('Lưu lượng'), 'activity', bkLight, x, @TrafficClick);
+  BtnTraffic.Hint := _('Theo dõi lưu lượng vào / ra từng cổng của switch đang chọn (đọc bộ đếm IF-MIB mỗi 10 giây). Bấm lần nữa để dừng.');
+  BtnTraffic.ShowHint := True;
+  x := BtnTraffic.Left + BtnTraffic.Width + S(6);
   BtnDel := MkBtn(Self, bar, '', 'trash-2', bkLight, x, @DelClick);
   BtnDel.IconOnly := True;
   BtnDel.Width := S(36);
@@ -169,8 +178,8 @@ begin
   sp.Align := alLeft;
   sp.Left := lp.Left + lp.Width + 1;
   sp.Width := S(5);
-  LvPort := MkLv(Self, Self, [_('Cổng'), _('Trạng thái'), _('Tốc độ'), _('Vai trò'), _('Mô tả cổng'), _('Thiết bị'), 'MAC'],  {noi18n}
-    [80, 84, 70, 178, 100, 220, 260]);
+  LvPort := MkLv(Self, Self, [_('Cổng'), _('Trạng thái'), _('Tốc độ'), _('Vào / ra'), _('Vai trò'), _('Mô tả cổng'), _('Thiết bị'), 'MAC'],  {noi18n}
+    [80, 70, 66, 170, 178, 100, 220, 260]);
   LvPort.OnCustomDrawSubItem := @PortDraw;
   FillSw;
 end;
@@ -265,6 +274,7 @@ begin
       it.Caption := '';
       it.SubItems.Add('');
       it.SubItems.Add('');
+      it.SubItems.Add('');
       it.SubItems.Add(sw.Err);
       Exit;
     end;
@@ -279,6 +289,11 @@ begin
         it.SubItems.Add(FormatFloat('0.#', p.SpeedMbps / 1000) + ' Gb/s')  {noi18n}
       else if p.SpeedMbps > 0 then
         it.SubItems.Add(IntToStr(p.SpeedMbps) + ' Mb/s')  {noi18n}
+      else
+        it.SubItems.Add('');
+      if p.InBps >= 0 then
+        it.SubItems.Add(RateText(p.InBps) + ' / ' + RateText(p.OutBps) +
+          IfThen(PortUtil(p) >= 10, Format(' · %d%%', [PortUtil(p)]), ''))  {noi18n}
       else
         it.SubItems.Add('');
       it.SubItems.Add(RoleName(sw.Role(k)));
@@ -318,7 +333,7 @@ begin
   else
     Sender.Canvas.Font.Color := ClrInk;
   end;
-  if (SubItem = 5) and (TPortRole(PtrUInt(Item.Data)) = prAccess) then
+  if (SubItem = 6) and (TPortRole(PtrUInt(Item.Data)) = prAccess) then
     Sender.Canvas.Font.Color := HexToColor('#3E8C66');   // tên người dùng đặt – xanh lá  {noi18n}
 end;
 
@@ -366,7 +381,7 @@ begin
   FillSw;
 end;
 
-procedure TSwitchPanel.StartRead(const Which: array of TSwitch);
+procedure TSwitchPanel.StartRead(const Which: array of TSwitch; CountersOnly: Boolean);
 var
   i: Integer;
 begin
@@ -387,12 +402,18 @@ begin
     FTh.Items[i] := TSwitch.Create;
     FTh.Items[i].Ip := Which[i].Ip;
     FTh.Items[i].Community := Which[i].Community;
+    FTh.Items[i].Ports := Copy(Which[i].Ports);
+    FTh.Items[i].CntAt := Which[i].CntAt;
   end;
-  AuditLog('switch-ports', IntToStr(Length(Which)));  {noi18n}
-  BtnRead.Enabled := False;
-  BtnAll.Enabled := False;
-  if Assigned(OnStatus) then
-    OnStatus(Format(_('Đang đọc %d switch qua SNMP…'), [Length(Which)]));
+  FTh.CountersOnly := CountersOnly;
+  if not CountersOnly then
+  begin
+    AuditLog('switch-ports', IntToStr(Length(Which)));  {noi18n}
+    BtnRead.Enabled := False;
+    BtnAll.Enabled := False;
+    if Assigned(OnStatus) then
+      OnStatus(Format(_('Đang đọc %d switch qua SNMP…'), [Length(Which)]));
+  end;
   FTh.Start;
 end;
 
@@ -425,6 +446,31 @@ begin
   StartRead(a);
 end;
 
+procedure TSwitchPanel.TrafficClick(Sender: TObject);
+begin
+  if FDemo then
+  begin
+    if Assigned(OnStatus) then
+      OnStatus(_('Bản mẫu: số liệu lưu lượng minh hoạ.'));
+    Exit;
+  end;
+  if not FTraffic and ((SelSw = nil) or (Length(SelSw.Ports) = 0)) then
+  begin
+    if Assigned(OnStatus) then
+      OnStatus(_('Chọn một switch đã đọc trước.'));
+    Exit;
+  end;
+  FTraffic := not FTraffic;
+  FNextTraffic := 0;
+  if FTraffic then
+    BtnTraffic.Kind := bkPrimary
+  else
+    BtnTraffic.Kind := bkLight;
+  BtnTraffic.Caption := IfThen(FTraffic, _('Dừng theo dõi'), _('Lưu lượng'));
+  if FTraffic then
+    AuditLog('switch-traffic', SelSw.Ip);  {noi18n}
+end;
+
 procedure TSwitchPanel.MapClick(Sender: TObject);
 begin
   if not ProAllowed(pfSwitchAll) then
@@ -441,8 +487,32 @@ var
   i: Integer;
   sw: TSwitch;
 begin
+  if FTraffic and (FTh = nil) and (GetTickCount64 >= FNextTraffic) then
+  begin
+    FNextTraffic := GetTickCount64 + 10000;
+    sw := SelSw;
+    if (sw <> nil) and (Length(sw.Ports) > 0) then
+      StartRead([sw], True);
+  end;
   if (FTh = nil) or not FTh.Finished then
     Exit;
+  if FTh.CountersOnly then
+  begin
+    for i := 0 to High(FTh.Items) do
+    begin
+      sw := Book.Find(FTh.Items[i].Ip);
+      if (sw <> nil) and (FTh.Items[i].Err = '') and (Length(FTh.Items[i].Ports) = Length(sw.Ports)) then
+      begin
+        sw.Ports := FTh.Items[i].Ports;
+        sw.CntAt := FTh.Items[i].CntAt;
+      end
+      else if (sw <> nil) and Assigned(OnStatus) then
+        OnStatus(FTh.Items[i].Err);
+    end;
+    FreeAndNil(FTh);
+    FillPorts;
+    Exit;
+  end;
   for i := 0 to High(FTh.Items) do
   begin
     sw := Book.Find(FTh.Items[i].Ip);
@@ -455,6 +525,7 @@ begin
     begin
       sw.Ports := FTh.Items[i].Ports;
       sw.ReadAt := FTh.Items[i].ReadAt;
+      sw.CntAt := FTh.Items[i].CntAt;
     end;
   end;
   if Assigned(OnStatus) then

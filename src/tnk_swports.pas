@@ -26,6 +26,9 @@ type
     SpeedMbps: Int64;
     Macs: TStringArray;
     LldpName, LldpPort: string; // switch / AP hàng xóm (LLDP)
+    // lưu lượng (IF-MIB ifHCInOctets / ifHCOutOctets – Counter64; không có thì ifInOctets / ifOutOctets)
+    InOct, OutOct, InErr: Int64;   // bộ đếm lần đọc gần nhất (-1 không đọc được)
+    InBps, OutBps: Int64;          // bit/giây giữa 2 lần đọc (-1 chưa đủ 2 lần đọc)
   end;
   TSwPorts = array of TSwPort;
 
@@ -36,6 +39,7 @@ type
     ReadAt: TDateTime;
     Err: string;
     Ports: TSwPorts;
+    CntAt: TDateTime;           // lúc đọc bộ đếm lưu lượng
     function Role(I: Integer): TPortRole;
     function MacCount: Integer;
     function Title: string;
@@ -77,6 +81,12 @@ function RoleName(R: TPortRole): string;
 function SwitchesFile: string;
 { đọc một switch (cổng, FDB, LLDP). False + Sw.Err khi không đọc được }
 function ReadSwitch(Sw: TSwitch; const DefCommunity: string; TimeoutMs: Integer): Boolean;
+{ chỉ đọc bộ đếm lưu lượng (nhanh – 2 bảng) rồi tính bit/giây so với lần đọc trước }
+function ReadSwitchCounters(Sw: TSwitch; const DefCommunity: string; TimeoutMs: Integer): Boolean;
+{ "12.3 Mb/s" }
+function RateText(Bps: Int64): string;
+{ % dùng của cổng (lớn hơn trong vào / ra), -1 không rõ }
+function PortUtil(const P: TSwPort): Integer;
 { nối dây đúng cổng trên sơ đồ: nút switch (khoá sw:<ip>), thiết bị ở cổng truy nhập → dây nhãn tên cổng, switch ↔ switch
   theo LLDP. Trả số dây đã thêm / sửa. }
 function ApplyPortsToMap(Map: TNetMap; Book: TSwitchBook): Integer;
@@ -102,6 +112,30 @@ const
   OID_LLDP_REM_PORTDESC = '1.0.8802.1.1.2.1.4.1.1.8';  {noi18n}
   OID_LLDP_REM_SYSNAME = '1.0.8802.1.1.2.1.4.1.1.9';   {noi18n}
   OID_LLDP_LOC_PORTID = '1.0.8802.1.1.2.1.3.7.1.3';    {noi18n}
+  OID_IFHCIN = '1.3.6.1.2.1.31.1.1.1.6';               {noi18n}
+  OID_IFHCOUT = '1.3.6.1.2.1.31.1.1.1.10';             {noi18n}
+  OID_IFIN = '1.3.6.1.2.1.2.2.1.10';                   {noi18n}
+  OID_IFOUT = '1.3.6.1.2.1.2.2.1.16';                  {noi18n}
+  OID_IFINERR = '1.3.6.1.2.1.2.2.1.14';                {noi18n}
+
+function RateText(Bps: Int64): string;
+begin
+  if Bps < 0 then
+    Result := '–'
+  else if Bps >= 1000000000 then
+    Result := FormatFloat('0.0#', Bps / 1e9) + ' Gb/s'  {noi18n}
+  else if Bps >= 1000000 then
+    Result := FormatFloat('0.#', Bps / 1e6) + ' Mb/s'  {noi18n}
+  else
+    Result := FormatFloat('0', Bps / 1e3) + ' kb/s';  {noi18n}
+end;
+
+function PortUtil(const P: TSwPort): Integer;
+begin
+  if (P.SpeedMbps <= 0) or (P.InBps < 0) then
+    Exit(-1);
+  Result := Round(100 * Max(P.InBps, P.OutBps) / (P.SpeedMbps * 1e6));
+end;
 
 function RoleName(R: TPortRole): string;
 begin
@@ -243,6 +277,8 @@ begin
       sw.ReadAt := 0;
       if jo.Get('readAt', '') <> '' then  {noi18n}
         sw.ReadAt := ScanDateTime('yyyy"-"mm"-"dd"T"hh":"nn":"ss', jo.Get('readAt', ''));  {noi18n}
+      if jo.Get('cntAt', '') <> '' then  {noi18n}
+        sw.CntAt := ScanDateTime('yyyy"-"mm"-"dd"T"hh":"nn":"ss', jo.Get('cntAt', ''));  {noi18n}
       jp := jo.Get('ports', TJSONArray(nil));  {noi18n}
       if jp = nil then
         Continue;
@@ -259,6 +295,11 @@ begin
         sw.Ports[k].SpeedMbps := po.Get('speed', Int64(0));  {noi18n}
         sw.Ports[k].LldpName := po.Get('lldp', '');  {noi18n}
         sw.Ports[k].LldpPort := po.Get('lldpPort', '');  {noi18n}
+        sw.Ports[k].InOct := po.Get('inOct', Int64(-1));  {noi18n}
+        sw.Ports[k].OutOct := po.Get('outOct', Int64(-1));  {noi18n}
+        sw.Ports[k].InErr := po.Get('inErr', Int64(-1));  {noi18n}
+        sw.Ports[k].InBps := po.Get('inBps', Int64(-1));  {noi18n}
+        sw.Ports[k].OutBps := po.Get('outBps', Int64(-1));  {noi18n}
         jm := po.Get('macs', TJSONArray(nil));  {noi18n}
         if jm <> nil then
         begin
@@ -293,6 +334,8 @@ begin
       so.Add('name', sw.Name);  {noi18n}
       so.Add('descr', sw.Descr);  {noi18n}
       so.Add('err', sw.Err);  {noi18n}
+      if sw.CntAt > 0 then
+        so.Add('cntAt', FormatDateTime('yyyy"-"mm"-"dd"T"hh":"nn":"ss', sw.CntAt));  {noi18n}
       if sw.ReadAt > 0 then
         so.Add('readAt', FormatDateTime('yyyy"-"mm"-"dd"T"hh":"nn":"ss', sw.ReadAt));  {noi18n}
       jp := TJSONArray.Create;
@@ -306,6 +349,17 @@ begin
         po.Add('oper', sw.Ports[k].Oper);  {noi18n}
         po.Add('speed', sw.Ports[k].SpeedMbps);  {noi18n}
         po.Add('role', Ord(sw.Role(k)));  {noi18n}
+        if sw.Ports[k].InOct >= 0 then
+        begin
+          po.Add('inOct', sw.Ports[k].InOct);  {noi18n}
+          po.Add('outOct', sw.Ports[k].OutOct);  {noi18n}
+          po.Add('inErr', sw.Ports[k].InErr);  {noi18n}
+        end;
+        if sw.Ports[k].InBps >= 0 then
+        begin
+          po.Add('inBps', sw.Ports[k].InBps);  {noi18n}
+          po.Add('outBps', sw.Ports[k].OutBps);  {noi18n}
+        end;
         if sw.Ports[k].LldpName <> '' then
         begin
           po.Add('lldp', sw.Ports[k].LldpName);  {noi18n}
@@ -421,6 +475,11 @@ begin
           ln := ln + ' · LLDP: ' + p.LldpName + IfThen(p.LldpPort <> '', ' ' + p.LldpPort);  {noi18n}
         if p.Alias <> '' then
           ln := ln + ' · "' + p.Alias + '"';
+        if p.InBps >= 0 then
+          ln := ln + ' · ' + Format(_('vào %s / ra %s'), [RateText(p.InBps), RateText(p.OutBps)]) +
+            IfThen(PortUtil(p) >= 0, Format(' (%d%%)', [PortUtil(p)]), '');  {noi18n}
+        if p.InErr > 0 then
+          ln := ln + ' · ' + Format(_('%d lỗi nhận'), [p.InErr]);
         sl.Add(ln);
         if (Length(p.Macs) > 0) and (Length(p.Macs) < UPLINK_MACS) then
           sl.Add('      ' + string.Join(', ', p.Macs))
@@ -437,8 +496,137 @@ end;
 
 { ---------------------------------------------------------------- đọc qua SNMP }
 
+function SwTarget(Sw: TSwitch; const DefCommunity: string; out Ip: TIPv4; out Comm: string; out Port: Word): Boolean;
+var
+  host: string;
+begin
+  Result := False;
+  Sw.Err := '';
+  Comm := IfThen(Sw.Community <> '', Sw.Community, DefCommunity);
+  if Comm = '' then
+  begin
+    Sw.Err := _('Chưa nhập community SNMP (Cài đặt › Quét) – tNetKit không đoán community.');
+    Exit;
+  end;
+  host := Sw.Ip;
+  Port := 161;
+  if Pos(':', host) > 0 then
+  begin
+    Port := StrToIntDef(Copy(host, Pos(':', host) + 1, 5), 161);
+    host := Copy(host, 1, Pos(':', host) - 1);
+  end;
+  if not StrToIp(host, Ip) and not ResolveHost(host, Ip) then
+  begin
+    Sw.Err := _('Không hiểu địa chỉ switch.');
+    Exit;
+  end;
+  Result := True;
+end;
+
+{ đọc bộ đếm vào Sw.Ports (đã có IfIndex); tính tốc độ so với Prev (cùng IfIndex) }
+function ReadCountersInto(Sw: TSwitch; Ip: TIPv4; const Comm: string; Port: Word; TimeoutMs: Integer;
+  const Prev: TSwPorts; PrevAt: TDateTime): Boolean;
+var
+  v: TSnmpVars;
+  k, q: Integer;
+  dt: Double;
+  hc: Boolean;
+
+  function PortOfIf(IfIdx: Integer): Integer;
+  var
+    j: Integer;
+  begin
+    for j := 0 to High(Sw.Ports) do
+      if Sw.Ports[j].IfIndex = IfIdx then
+        Exit(j);
+    Result := -1;
+  end;
+
+  procedure Take(const Root: string; Which: Integer);
+  var
+    j, kk: Integer;
+  begin
+    for j := 0 to High(v) do
+    begin
+      kk := PortOfIf(StrToIntDef(OidSuffix(v[j].Oid, Root), 0));
+      if kk < 0 then
+        Continue;
+      case Which of
+        0: Sw.Ports[kk].InOct := v[j].Int;
+        1: Sw.Ports[kk].OutOct := v[j].Int;
+        2: Sw.Ports[kk].InErr := v[j].Int;
+      end;
+    end;
+  end;
+
+begin
+  for k := 0 to High(Sw.Ports) do
+  begin
+    Sw.Ports[k].InOct := -1;
+    Sw.Ports[k].OutOct := -1;
+    Sw.Ports[k].InErr := -1;
+    Sw.Ports[k].InBps := -1;
+    Sw.Ports[k].OutBps := -1;
+  end;
+  hc := SnmpWalk(Ip, Comm, OID_IFHCIN, TimeoutMs, v, 20000, Port) and (Length(v) > 0);
+  if hc then
+  begin
+    Take(OID_IFHCIN, 0);
+    if SnmpWalk(Ip, Comm, OID_IFHCOUT, TimeoutMs, v, 20000, Port) then
+      Take(OID_IFHCOUT, 1);
+  end
+  else
+  begin
+    if SnmpWalk(Ip, Comm, OID_IFIN, TimeoutMs, v, 20000, Port) then
+      Take(OID_IFIN, 0);
+    if SnmpWalk(Ip, Comm, OID_IFOUT, TimeoutMs, v, 20000, Port) then
+      Take(OID_IFOUT, 1);
+  end;
+  if SnmpWalk(Ip, Comm, OID_IFINERR, TimeoutMs, v, 20000, Port) then
+    Take(OID_IFINERR, 2);
+  Result := False;
+  for k := 0 to High(Sw.Ports) do
+    if Sw.Ports[k].InOct >= 0 then
+      Result := True;
+  dt := (Now - PrevAt) * 86400;
+  Sw.CntAt := Now;
+  if (PrevAt = 0) or (dt < 1) or (dt > 3600) then
+    Exit;
+  for k := 0 to High(Sw.Ports) do
+    for q := 0 to High(Prev) do
+      if (Prev[q].IfIndex = Sw.Ports[k].IfIndex) and (Prev[q].InOct >= 0) and (Sw.Ports[k].InOct >= Prev[q].InOct) and
+        (Sw.Ports[k].OutOct >= Prev[q].OutOct) then   // bộ đếm quay vòng / đặt lại → bỏ lần này
+      begin
+        Sw.Ports[k].InBps := Round((Sw.Ports[k].InOct - Prev[q].InOct) * 8 / dt);
+        Sw.Ports[k].OutBps := Round((Sw.Ports[k].OutOct - Prev[q].OutOct) * 8 / dt);
+      end;
+end;
+
+function ReadSwitchCounters(Sw: TSwitch; const DefCommunity: string; TimeoutMs: Integer): Boolean;
+var
+  ip: TIPv4;
+  comm: string;
+  port: Word;
+  prev: TSwPorts;
+begin
+  Result := False;
+  if not SwTarget(Sw, DefCommunity, ip, comm, port) then
+    Exit;
+  if Length(Sw.Ports) = 0 then
+  begin
+    Sw.Err := _('Đọc switch trước (danh sách cổng).');
+    Exit;
+  end;
+  prev := Copy(Sw.Ports);
+  Result := ReadCountersInto(Sw, ip, comm, port, TimeoutMs, prev, Sw.CntAt);
+  if not Result then
+    Sw.Err := _('Switch không trả lời bộ đếm lưu lượng (IF-MIB).');
+end;
+
 function ReadSwitch(Sw: TSwitch; const DefCommunity: string; TimeoutMs: Integer): Boolean;
 var
+  prev: TSwPorts;
+  prevAt: TDateTime;
   ip: TIPv4;
   comm, sfx, nm, host: string;
   port: Word;
@@ -508,6 +696,8 @@ begin
   end;
   Sw.Name := info.Name;
   Sw.Descr := info.Descr;
+  prev := Sw.Ports;
+  prevAt := Sw.CntAt;
   Sw.Ports := nil;
   { cổng: chỉ loại Ethernet (6, 62, 69, 117) và nhóm cổng LAG (161) }
   if SnmpWalk(ip, comm, OID_IFTYPE, TimeoutMs, v, 20000, port) then
@@ -620,6 +810,7 @@ begin
         Sw.Ports[idx].LldpPort := SnmpText(v[i]);
     end;
   end;
+  ReadCountersInto(Sw, ip, comm, port, TimeoutMs, prev, prevAt);
   Sw.ReadAt := Now;
   Result := True;
 end;
@@ -736,10 +927,19 @@ var
     p.BridgePort := n;
     p.Name := 'Gi1/0/' + IntToStr(n);  {noi18n}
     p.Alias := Alias;
+    p.InOct := -1;
+    p.OutOct := -1;
+    p.InErr := -1;
+    p.InBps := -1;
+    p.OutBps := -1;
     if (Length(Macs) > 0) or (Lldp <> '') then
     begin
       p.Oper := 1;
       p.SpeedMbps := 1000;
+      // lưu lượng minh hoạ: cổng nối lên nhiều nhất
+      p.InBps := Int64((n * 37) mod 60 + 3) * 1000000 * IfThen(Lldp <> '', 6, 1) div 4;
+      p.OutBps := Int64((n * 53) mod 40 + 1) * 1000000 * IfThen(Lldp <> '', 9, 1) div 4;
+      p.InErr := IfThen(n = 5, 132, 0);
     end
     else
       p.Oper := 2;

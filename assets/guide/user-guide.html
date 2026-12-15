@@ -81,7 +81,14 @@ footer{margin-top:48px;padding-top:14px;border-top:1px solid var(--line);color:v
 <a href="#23-switches--ports">23. Switches &amp; ports</a>
 <a href="#24-ip-addresses">24. IP addresses</a>
 <a href="#25-wi-fi">25. Wi-Fi</a>
-<a href="#26-labels--handover-pack">26. Labels &amp; handover pack</a></nav>
+<a href="#26-labels--handover-pack">26. Labels &amp; handover pack</a>
+<a href="#27-saved-wi-fi">27. Saved Wi-Fi</a>
+<a href="#28-expiry">28. Expiry</a>
+<a href="#29-printers--ups">29. Printers &amp; UPS</a>
+<a href="#30-rogue-dhcp--access-points">30. Rogue DHCP &amp; access points</a>
+<a href="#31-traffic">31. Traffic</a>
+<a href="#32-lan-bandwidth">32. LAN bandwidth</a>
+<a href="#33-device-config-backup">33. Device config backup</a></nav>
 <main><h1 id="tnetkit-user-guide">tNetKit User Guide</h1>
 <p><strong>tNetKit</strong> scans your local network to see <strong>which devices are online</strong>: IP address, host name, MAC address, vendor, device type (router, PC, printer, camera, NAS…) and <strong>open service ports</strong>. Every scan is saved so you can <strong>compare it with the previous one</strong>: new devices, devices gone, IP changes, port changes. Results export to an <strong>HTML report</strong> you can print or send.</p>
 <p>No extra drivers (Npcap, WinPcap) and no administrator rights are needed.</p>
@@ -399,6 +406,9 @@ footer{margin-top:48px;padding-top:14px;border-top:1px solid var(--line);color:v
 <tr><td>Read all switches at once &amp; wire the right ports on the map (section 23)</td><td>Read one switch at a time, look up one device</td></tr>
 <tr><td>IP address management for multiple networks / branches (section 24)</td><td>One network</td></tr>
 <tr><td>Network handover pack (section 26, <code>--handover</code>)</td><td>Regular HTML report</td></tr>
+<tr><td>Expiry tracking above 10 items (section 28)</td><td>First 10 items tracked; no new items</td></tr>
+<tr><td>Traffic from many exporters + hourly summaries (section 31)</td><td>1 exporter, live view</td></tr>
+<tr><td>Config backup above 3 devices (section 33)</td><td>Existing devices still get new versions; the 4th device is refused</td></tr>
 </tbody></table></div>
 <p><strong>Activation:</strong> <strong>About › Activate Pro</strong> (or Settings › General › Pro license):</p>
 <ul>
@@ -462,6 +472,65 @@ footer{margin-top:48px;padding-top:14px;border-top:1px solid var(--line);color:v
 </ul>
 <p><strong>Network handover pack · PRO</strong> – a new format in the <strong>Export report</strong> dialog (section 10): one document for whoever takes over the network, with every report section + <strong>network structure</strong> (NAT, VPN, path to the Internet – section 17), <strong>IP addresses</strong> (DHCP scope, reservations, conflicts), <strong>switches &amp; ports</strong>, <strong>Wi-Fi</strong> + room survey, the latest <strong>connection quality</strong> test, <strong>scan history</strong> and a <strong>Handover information</strong> table to fill in by hand (ISP, public IP, admin pages, config backups, licenses, handed over / received by). The pack <strong>contains no passwords</strong> – rows that need an account just say <em>(password manager)</em>.</p>
 <p>Command line: <code>--labels --out f.html [--sheet tape|a4|wrap] [--tag TS-] [--no-qr] [--ip a,b] [--cable R1-PP1 --range 1-24 [--site F2] [--one-end]] [--clean]</code> · <code>--handover f.html [--target &lt;range&gt;] [--title x] [--org x] [--author x] [--clean]</code> (PRO).</p>
+<h2 id="27-saved-wi-fi">27. Saved Wi-Fi</h2>
+<p><strong>This computer › Saved Wi-Fi</strong> lists the Wi-Fi networks <strong>this computer</strong> has joined (Windows / NetworkManager Wi-Fi profiles): network name, security (WPA3 / WPA2-Personal, 802.1X enterprise, open, WEP), auto-connect, hidden network, random MAC, date saved, <strong>last connected</strong>, number and total time of connections (Windows reads the <em>WLAN-AutoConfig</em> event log), plus a <strong>security rating</strong> (open / WEP / WPA-TKIP network, open network set to auto-connect…).</p>
+<ul>
+<li><strong>Show password</strong> / <strong>Copy password</strong> – the password is masked, <strong>re-masked after 30 seconds</strong>, and the clipboard is cleared after 30 seconds. All-user profiles on Windows may need admin rights (asked each time). The password is <strong>never</strong> written to <code>audit.log</code>, JSON, reports, the command line or MCP.</li>
+<li><strong>Print Wi-Fi card…</strong> – a guest Wi-Fi card: network name, password and a <strong>QR code</strong> (standard <code>WIFI:T:WPA;S:…;P:…;;</code> – a phone camera joins the network). Card, table tent (folded) or A4; clean report option (PRO).</li>
+<li><strong>Forget network</strong> – removes the profile (confirmation dialog showing the exact <code>netsh wlan delete profile</code> / <code>nmcli connection delete</code> command).</li>
+</ul>
+<p>Command line: <code>--wifi-profiles [--json]</code> (no passwords) · <code>--wifi-card &lt;network&gt; --out card.html [--kind card|tent|a4]</code>.</p>
+<h2 id="28-expiry">28. Expiry</h2>
+<p><strong>Monitoring › Expiry</strong> reminds you before things expire:</p>
+<ul>
+<li><strong>TLS certificates</strong> – enter <code>host[:port]</code> (e.g. <code>mail.example.com:443</code>, <code>192.168.1.20:8443</code>); tNetKit does a TLS handshake and reads the expiry date and issuer. <strong>From last scan</strong> adds every device with port 443 / 8443 open.</li>
+<li><strong>Domains</strong> – expiry date via RDAP (RFC 9083). <code>.vn</code> domains have no public RDAP yet → enter manually.</li>
+<li><strong>Manual</strong> – device warranty, software licences, Internet / hosting / domain subscriptions…</li>
+</ul>
+<p>Status: valid · expiring (within the warning days, default 30) · urgent (≤ 7 days) · expired. The app re-checks every 12 hours while open and raises alerts (sent out as in section 14). <strong>Export .ics</strong> (iCalendar RFC 5545) opens in tVietCalendar, Google Calendar, Outlook – with reminders. The free edition tracks up to <strong>10 items</strong>; more is PRO.</p>
+<p>Command line: <code>--expiry [--check] [--json] [--warn 30] [--ics f.ics] [--alert]</code> · <code>--add-tls &lt;host[:port]&gt;</code> · <code>--add-domain &lt;domain&gt;</code> · <code>--add-manual &lt;name&gt; --date &lt;dd/mm/yyyy&gt;</code> · <code>--del &lt;id&gt;</code>. <code>--check</code> returns <strong>exit code 6</strong> when an item is expiring / expired.</p>
+<h2 id="29-printers--ups">29. Printers &amp; UPS</h2>
+<p><strong>Device inventory › Printers &amp; UPS</strong> reads status over <strong>read-only SNMP</strong> (the community you enter – never guessed, nothing is written to the device):</p>
+<ul>
+<li><strong>Printers</strong> (Printer MIB, RFC 3805): toner / drum / waste toner levels (% bars), page count, active errors (out of paper, jam, cover open…).</li>
+<li><strong>UPS</strong> (UPS-MIB, RFC 1628; APC UPSes also via PowerNet-MIB): on mains / <strong>battery</strong> / bypass, battery %, <strong>minutes remaining</strong>, load %, input voltage, temperature, replace battery.</li>
+</ul>
+<p><strong>Add</strong> (IP, type, community – leave empty to use the shared community in Settings › Scan) or <strong>From last scan</strong> (printers and APC, Eaton, Vertiv, CyberPower… UPSes found while scanning). The app re-reads every 10 minutes while open; toner below 10 %, paper jam, UPS on battery and low battery raise alerts.</p>
+<p>Command line: <code>--device-health [&lt;ip&gt;] [--community x] [--kind printer|ups] [--add] [--del] [--json] [--alert]</code> – exit code 6 on errors / warnings, 2 when it cannot read (wrong community, SNMP off).</p>
+<h2 id="30-rogue-dhcp--access-points">30. Rogue DHCP &amp; access points</h2>
+<p><strong>Security › Rogue DHCP &amp; APs</strong> checks <strong>passively</strong> (no unusual packets, no admin rights):</p>
+<ul>
+<li><strong>Rogue DHCP server</strong> – compares the DHCP server that gave this computer its IP with the approved list. Usually a Wi-Fi router plugged in through its LAN port, a VM with NAT… handing out wrong IPs / gateways.</li>
+<li><strong>Unknown access point / evil twin</strong> – an unapproved AP (BSSID) broadcasting <strong>your network name</strong>; the same name with weaker security (open / WEP / WPA) is a sign of a fake network.</li>
+</ul>
+<p>The first time, on a network that works normally, click <strong>Approve all</strong> (treat the current DHCP server and every AP you see as yours); after installing a new AP, select its row and <strong>Approve AP</strong>. <strong>Watch…</strong> edits the watched network names, valid DHCP servers and approved APs. Once something is approved the app re-checks every 15 minutes and alerts on new findings.</p>
+<p>Command line: <code>--rogue [--approve] [--approve-ap &lt;bssid&gt;] [--ssid &lt;name&gt;] [--no-wifi] [--json] [--alert]</code> – exit code 6 on serious findings.</p>
+<h2 id="31-traffic">31. Traffic</h2>
+<p>Two ways to see <strong>who uses the bandwidth</strong>, neither captures packets nor needs admin rights:</p>
+<ul>
+<li><strong>Per switch port (SNMP)</strong> – in <strong>Device inventory › Switches &amp; ports</strong> click <strong>Traffic</strong>: reads IF-MIB counters (ifHCIn/OutOctets) every 10 seconds; the <strong>In / out</strong> column shows each port's rate (with % when ≥ 10 % of port speed) and receive errors. Command line <code>--switch-ports &lt;ip&gt; --traffic [seconds]</code>.</li>
+<li><strong>Network-wide (NetFlow / IPFIX / sFlow)</strong> – <strong>Monitoring › Traffic</strong>: routers / switches / firewalls send flow statistics to this computer. Click <strong>Start receiving</strong> (UDP 2055 for NetFlow v5 / v9 and IPFIX, UDP 6343 for sFlow – change in <strong>Settings…</strong>), <strong>Open firewall port</strong> if needed, then point the device at this computer's IP (Cisco <code>ip flow-export destination &lt;IP&gt; 2055</code>, MikroTik <em>IP › Traffic Flow</em>, pfSense / OPNsense softflowd, sFlow-capable switches). The page shows a 60-minute chart, <strong>top senders / receivers</strong>, <strong>conversations</strong>, <strong>applications</strong> (protocol / port) and exporters.</li>
+</ul>
+<p>The free edition accepts <strong>1 exporter</strong> with a live view; PRO accepts many and keeps hourly summaries (<code>flows/flow-YYYY-MM-DD.jsonl</code>). Command line: <code>--flow-collector [--seconds 60] [--netflow-port 2055] [--sflow-port 6343] [--json]</code> · <code>--send-flow &lt;ip[:port]&gt;</code> (test packet).</p>
+<h2 id="32-lan-bandwidth">32. LAN bandwidth</h2>
+<p><strong>Tools › LAN bandwidth</strong> measures the <strong>real throughput</strong> between two computers running tNetKit (NIC, cable, switch, Wi-Fi – not the Internet):</p>
+<ol>
+<li>On one computer (ideally wired to a switch near the router) click <strong>Start test server</strong> (TCP 8771; <strong>Open firewall port</strong> if other computers cannot reach it).</li>
+<li>On the computer to test, enter the server's IP, choose <strong>Both directions / Upload / Download</strong> and the seconds, click <strong>Test</strong>.</li>
+</ol>
+<p>The chart shows Mb/s per second, the table keeps this session's runs. The test server only accepts computers in the allowed scope (section 9), one session at a time, up to 30 seconds per direction. Rule of thumb: a 1 Gb/s port reaches ~ 940 Mb/s; under 100 Mb/s usually means a cable / port running at 100 Mb/s or a duplex mismatch.</p>
+<p>The <strong>Wi-Fi room survey</strong> (section 25) has a <strong>Measure LAN bandwidth in this room</strong> option – it records Mb/s ↓ / ↑ per room.</p>
+<p>Command line: <code>--bw-server [--port 8771] [--seconds N]</code> · <code>--bw-client &lt;ip[:port]&gt; [--seconds 10] [--mode up|down|both] [--json]</code>.</p>
+<h2 id="33-device-config-backup">33. Device config backup</h2>
+<p><strong>Device inventory › Config backup</strong> keeps router / switch / firewall configuration backups over time. <strong>Devices send</strong> their config to this computer – tNetKit <strong>never logs in</strong> to devices and <strong>stores no device passwords</strong>.</p>
+<ol>
+<li>Click <strong>Start receiving</strong> – a <strong>TFTP</strong> receiver (UDP 69 – write-only, never serves files) and <strong>HTTP PUT</strong> (TCP 8772, with an <code>X-Tnk-Token</code> key). Change ports / key with the settings button; <strong>Open firewall port</strong> if needed.</li>
+<li>Click <strong>How to send from devices</strong> for sample commands: Cisco <code>archive</code> (sends on every <code>write memory</code>), MikroTik (<code>/export</code> + <code>/tool fetch</code> on a schedule), FortiGate <code>execute backup config tftp</code>, HPE / Aruba <code>copy running-config tftp</code>, Linux / OpenWrt <code>curl -T</code>.</li>
+<li>Devices with only a web UI (pfSense, home routers…): download the backup, then <strong>Import file…</strong>.</li>
+</ol>
+<p>Each device (by IP) keeps a <strong>new version whenever the content changes</strong> – lines that change by themselves (Cisco <em>Last configuration change</em>, RouterOS <em>by RouterOS</em>…) do not count. Select a version to see the <strong>changes since the previous one</strong> (<code>-</code> removed, <code>+</code> added) or the whole content; <strong>Mask passwords / keys</strong> is on by default (passwords, SNMP communities, pre-shared keys). <strong>Save</strong> writes the original to a file for restoring to the device. A changed config raises an alert (section 14). Files live in <code>configs/&lt;ip&gt;/</code> in the data folder – treat that folder as confidential.</p>
+<p>TFTP has no encryption or authentication: only enable it on a trusted management network. The receiver only accepts addresses in the allowed scope (section 9). The free edition keeps up to <strong>3 devices</strong>; more is PRO.</p>
+<p>Command line: <code>--cfg-server [--tftp-port 69] [--http-port 8772] [--seconds N]</code> · <code>--cfg-list [--json] [--changes]</code> · <code>--cfg-diff &lt;ip|name&gt; [--from n] [--to m]</code> · <code>--cfg-import &lt;ip|name&gt; &lt;file&gt; [--name x]</code> · <code>--send-cfg &lt;ip[:port]&gt; &lt;file&gt;</code> · <code>--cfg-howto [ip]</code>.</p>
 <footer>Developed by <b><span class="tin">tin</span><span class="sw">software</span></b> ·
 <a href="https://tinsoftware.net" class="ext" target="_blank">tinsoftware.net</a> · tinsoftware89@gmail.com</footer>
 </main></div><button class="top" title="↑">↑</button>

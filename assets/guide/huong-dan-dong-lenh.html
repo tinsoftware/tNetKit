@@ -166,6 +166,27 @@ footer{margin-top:48px;padding-top:14px;border-top:1px solid var(--line);color:v
 <tr><td><code>--handover &lt;tệp.html&gt; [--target &lt;dải&gt;] [--title x] [--org x] [--author x] [--clean]</code></td><td>Hồ sơ mạng bàn giao (PRO) từ lần quét gần nhất: báo cáo đầy đủ + cấu trúc mạng, địa chỉ IP, switch, Wi-Fi, chất lượng đường truyền, lịch sử, danh mục bàn giao – không chứa mật khẩu</td></tr>
 </tbody></table></div>
 <p>Máy chủ MCP có thêm 4 công cụ: <code>line_quality</code>, <code>switch_ports</code>, <code>ip_plan</code>, <code>wifi_scan</code> (chỉ đọc; <code>line_quality</code> đo 5–120 giây, <code>switch_ports</code> trả kết quả đọc switch gần nhất). <code>--labels</code> / <code>--handover</code> không có lần quét trả mã 2; cần PRO khi đang khoá trả mã 4.</p>
+<p><strong>Vận hành</strong> (Hướng dẫn sử dụng mục 27–33):</p>
+<div class="tbl"><table><thead><tr><th>Lệnh</th><th>Việc làm</th></tr></thead><tbody>
+<tr><td><code>--wifi-profiles [--json]</code></td><td>Hồ sơ Wi-Fi đã lưu trên máy này: bảo mật, tự kết nối, lần cuối kết nối, số lần / thời gian kết nối, đánh giá – <strong>không in mật khẩu</strong></td></tr>
+<tr><td><code>--wifi-card &lt;tên mạng&gt; --out &lt;tệp.html&gt; [--kind card\|tent\|a4] [--title x] [--clean]</code></td><td>Thẻ Wi-Fi khách có mã QR (mật khẩu chỉ ghi vào tệp)</td></tr>
+<tr><td><code>--expiry [--check] [--json] [--warn 30] [--ics &lt;tệp.ics&gt;] [--alert]</code></td><td>Hạn dùng: chứng chỉ TLS, tên miền (RDAP), mục nhập tay; <code>--check</code> kiểm tra lại qua mạng</td></tr>
+<tr><td><code>--expiry --add-tls &lt;máy[:cổng]&gt;</code> · <code>--add-domain &lt;tên miền&gt;</code> · <code>--add-manual &lt;tên&gt; --date &lt;dd/mm/yyyy&gt;</code> · <code>--del &lt;id&gt;</code></td><td>Thêm / xoá mục (<code>--name</code>, <code>--category</code> tuỳ chọn; trên 10 mục là PRO)</td></tr>
+<tr><td><code>--device-health [&lt;ip&gt;] [--community x] [--kind printer\|ups] [--add] [--del] [--json] [--alert]</code></td><td>Máy in (mực, kẹt giấy, số trang) &amp; UPS (pin, phút còn lại, tải) qua SNMP chỉ đọc; không IP = đọc mọi thiết bị đã thêm</td></tr>
+<tr><td><code>--rogue [--approve] [--approve-ap &lt;bssid&gt;] [--ssid &lt;tên&gt;] [--no-wifi] [--json] [--alert]</code></td><td>Máy chủ DHCP lạ &amp; điểm phát Wi-Fi lạ / mạng giả (thụ động)</td></tr>
+<tr><td><code>--switch-ports &lt;ip&gt; --traffic [giây]</code></td><td>Tốc độ vào / ra, lỗi nhận từng cổng switch (bộ đếm IF-MIB, đọc 2 lần cách N giây – mặc định 10)</td></tr>
+<tr><td><code>--flow-collector [--seconds 60] [--netflow-port 2055] [--sflow-port 6343] [--json]</code></td><td>Nhận NetFlow v5 / v9, IPFIX, sFlow trong N giây rồi in máy / cặp / ứng dụng dùng nhiều nhất (nhiều thiết bị gửi: PRO)</td></tr>
+<tr><td><code>--send-flow &lt;ip[:cổng]&gt;</code></td><td>Gửi một gói NetFlow v5 thử</td></tr>
+<tr><td><code>--bw-server [--port 8771] [--seconds N]</code></td><td>Máy chủ đo băng thông LAN (TCP 8771)</td></tr>
+<tr><td><code>--bw-client &lt;ip[:cổng]&gt; [--seconds 10] [--mode up\|down\|both] [--json]</code></td><td>Đo băng thông LAN tới máy đang chạy máy chủ đo (Mb/s, từng giây)</td></tr>
+<tr><td><code>--cfg-server [--tftp-port 69] [--http-port 8772] [--seconds N]</code></td><td>Máy nhận sao lưu cấu hình: thiết bị tự gửi qua TFTP (chỉ nhận ghi) / HTTP PUT kèm mã <code>X-Tnk-Token</code>; lưu phiên bản mới khi nội dung đổi</td></tr>
+<tr><td><code>--cfg-list [--json] [--changes]</code></td><td>Thiết bị đã có bản sao lưu, số phiên bản, lần đổi gần nhất; <code>--changes</code> thêm phần thay đổi gần nhất (đã che mật khẩu)</td></tr>
+<tr><td><code>--cfg-diff &lt;ip\|tên&gt; [--from n] [--to m]</code></td><td>So sánh 2 phiên bản (1 = mới nhất; mặc định bản 2 → bản 1), luôn che mật khẩu / community / khoá</td></tr>
+<tr><td><code>--cfg-import &lt;ip\|tên&gt; &lt;tệp&gt; [--name x]</code></td><td>Nhập tay một bản sao lưu (trên 3 thiết bị là PRO)</td></tr>
+<tr><td><code>--send-cfg &lt;ip[:cổng]&gt; &lt;tệp&gt; [--name x]</code></td><td>Gửi tệp cấu hình tới máy nhận bằng TFTP (thử)</td></tr>
+<tr><td><code>--cfg-howto [ip máy nhận]</code></td><td>Lệnh mẫu cho Cisco, MikroTik, FortiGate, HPE / Aruba, curl</td></tr>
+</tbody></table></div>
+<p>Máy chủ MCP có thêm 5 công cụ chỉ đọc: <code>wifi_profiles</code> (không mật khẩu), <code>expiry_list</code>, <code>device_health</code>, <code>rogue_check</code>, <code>config_backups</code> (che mật khẩu). <code>--expiry --check</code>, <code>--device-health</code>, <code>--rogue</code> trả <strong>mã thoát 6</strong> khi có mục cần xử lý.</p>
 <p><strong>Bản quyền Pro</strong> (dùng thử 30 ngày từ lần chạy đầu – Hướng dẫn sử dụng mục 21):</p>
 <div class="tbl"><table><thead><tr><th>Lệnh</th><th>Việc làm</th></tr></thead><tbody>
 <tr><td><code>--license</code> \| <code>--machine-id</code></td><td>Tình trạng Pro, tổ chức, hạn, danh sách tính năng PRO, mã máy (mã thoát 2 khi đang khoá)</td></tr>
@@ -206,6 +227,7 @@ tNetKit-cli --agent --serve --target 192.168.1.0/24 --every 60</code></pre>
 <tr><td>2</td><td>Tham số sai / không tìm thấy máy · <code>--doctor</code> có bước lỗi</td></tr>
 <tr><td>3</td><td>Bị chặn vì ngoài phạm vi được phép</td></tr>
 <tr><td>4</td><td>Cần tính năng PRO (hết dùng thử, chưa kích hoạt) – xem <code>--license</code></td></tr>
+<tr><td>6</td><td>Có mục cần xử lý: hạn dùng sắp / đã hết (<code>--expiry --check</code>), máy in / UPS lỗi (<code>--device-health</code>), DHCP / điểm phát lạ (<code>--rogue</code>)</td></tr>
 </tbody></table></div>
 <h2 id="5-docker--nas--máy-nhận-chạy-nền">5. Docker / NAS – máy nhận chạy nền</h2>
 <p><code>Dockerfile</code> + <code>docker-compose.yml</code> ở thư mục gốc mã nguồn (cùng cách bản máy chủ tFolderAudit): chạy <code>tNetKit-cli --agent --with-collector --with-logs</code> = máy nhận kiểm kê máy trạm (TCP 8770) + bộ nhận syslog / SNMP trap + giám sát + cảnh báo, không cần mở giao diện. <code>--with-collector</code> / <code>--with-logs</code> chỉ bật cho lần chạy đó (không đổi Cài đặt); lần đầu tự tạo mã đăng ký.</p>

@@ -86,3 +86,21 @@ trong tài liệu / chú thích.
 | Mã cáp (TIA-606) | Cable ID (TIA-606) | vị trí – tủ – patch panel – cổng |
 | Đầu A · Đầu B | End A · End B | patch panel · ổ mạng / thiết bị |
 | Hồ sơ mạng bàn giao | Network handover pack | tài liệu hiện trạng (as-built), không chứa mật khẩu |
+| Wi-Fi đã lưu (hồ sơ Wi-Fi) | Saved Wi-Fi (Wi-Fi profiles) | mạng máy này từng kết nối |
+| Thẻ Wi-Fi khách | Guest Wi-Fi card | mã QR `WIFI:` |
+| Hạn dùng | Expiry | chứng chỉ TLS, tên miền, bảo hành / giấy phép |
+| Sắp hết hạn · Gấp · Đã hết hạn | Expiring · Urgent · Expired | |
+| Máy in & UPS · Vật tư (mực, trống) | Printers & UPS · Supplies (toner, drum) | Printer MIB, UPS-MIB |
+| Chạy pin · Phút còn lại | On battery · Minutes remaining | UPS |
+| Máy chủ DHCP lạ | Rogue DHCP server | |
+| Điểm phát lạ · Mạng giả | Unknown AP · Evil twin | cùng tên mạng, BSSID chưa duyệt |
+| Duyệt | Approve | đánh dấu là của mình |
+| Lưu lượng | Traffic | trang Giám sát; nút trên Switch & cổng |
+| Máy nhận lưu lượng · Thiết bị gửi | Flow collector · Exporter | NetFlow / IPFIX / sFlow |
+| Cặp trao đổi | Conversation | nguồn ↔ đích |
+| Băng thông LAN · Máy chủ đo | LAN bandwidth · Test server | đo giữa 2 máy tNetKit |
+| Tải lên · Tải xuống | Upload · Download | chiều đo |
+| Sao lưu cấu hình (thiết bị) | Config backup | thiết bị tự gửi, không lưu mật khẩu thiết bị |
+| Máy nhận (sao lưu cấu hình) | Receiver | TFTP / HTTP PUT |
+| Phiên bản (cấu hình) · Thay đổi | Version · Changes (diff) | |
+| Che mật khẩu / khoá | Mask passwords / keys | |

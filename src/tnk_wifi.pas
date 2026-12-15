@@ -44,6 +44,7 @@ type
     Band: TWifiBand;
     Rssi: Integer;
     ApCount: Integer;            // số mạng nghe thấy tại phòng
+    DownMbps, UpMbps: Double;    // băng thông LAN đo tại phòng (tnk_bw, 0 = chưa đo)
   end;
   TWifiRooms = array of TWifiRoom;
 
@@ -932,7 +933,8 @@ begin
       sl.Add(_('Khảo sát theo phòng'));
       for i := 0 to High(Rooms) do
         sl.Add('   ' + PadU(Rooms[i].Name, 24) + PadU(SsidShow(Rooms[i].Ssid), 20) + PadU(IntToStr(Rooms[i].Rssi) + ' dBm', 10) +  {noi18n}
-          PadU(RssiGradeName(Rooms[i].Rssi), 10) + FormatDateTime('dd"/"mm hh:nn', Rooms[i].When));
+          PadU(RssiGradeName(Rooms[i].Rssi), 10) + FormatDateTime('dd"/"mm hh:nn', Rooms[i].When) +
+          IfThen(Rooms[i].DownMbps > 0, Format('  ↓%.0f / ↑%.0f Mb/s', [Rooms[i].DownMbps, Rooms[i].UpMbps]), ''));  {noi18n}
     end;
     if (Length(a) > 0) and a[0].RssiEst then
     begin
@@ -956,6 +958,10 @@ begin
   Result.Add('band', BandName(R.Band));  {noi18n}
   Result.Add('rssi', R.Rssi);  {noi18n}
   Result.Add('aps', R.ApCount);  {noi18n}
+  if R.DownMbps > 0 then
+    Result.Add('down', Round(R.DownMbps * 10) / 10);  {noi18n}
+  if R.UpMbps > 0 then
+    Result.Add('up', Round(R.UpMbps * 10) / 10);  {noi18n}
 end;
 
 function WifiJson(const Aps: TWifiAps; const Rooms: TWifiRooms): string;
@@ -1065,6 +1071,8 @@ begin
             Band := wb24;
           Rssi := o.Get('rssi', -100);  {noi18n}
           ApCount := o.Get('aps', 0);  {noi18n}
+          DownMbps := o.Get('down', 0.0);  {noi18n}
+          UpMbps := o.Get('up', 0.0);  {noi18n}
         end;
       end;
   finally
@@ -1142,6 +1150,14 @@ begin
   Result[2] := R(_('Sảnh lễ tân'), -69, 149, '02:5A:00:20:00:02', 17);
   Result[3] := R(_('Phòng giám đốc'), -74, 149, '02:5A:00:20:00:02', 12);
   Result[4] := R(_('Kho'), -83, 3, '02:5A:00:20:00:01', 6);
+  Result[0].DownMbps := 612;
+  Result[0].UpMbps := 488;
+  Result[1].DownMbps := 344;
+  Result[1].UpMbps := 270;
+  Result[2].DownMbps := 181;
+  Result[2].UpMbps := 140;
+  Result[4].DownMbps := 23;
+  Result[4].UpMbps := 9;
 end;
 
 end.
