@@ -297,7 +297,7 @@ export function renderPage(lang, basic = {}, zones = null, tool = 'subnet') {
 <meta property="og:type" content="website"><meta property="og:site_name" content="tNetKit"><meta property="og:locale" content="${vi ? 'vi_VN' : 'en_US'}">
 <meta property="og:title" content="${esc(title)}"><meta property="og:description" content="${esc(desc)}"><meta property="og:url" content="${canon}">
 <meta property="og:image" content="${esc(img)}"><meta property="og:image:width" content="1200"><meta property="og:image:height" content="630"><meta name="twitter:card" content="summary_large_image"><meta name="theme-color" content="#2563eb">
-<link rel="icon" href="/favicon.svg" type="image/svg+xml"><link rel="preload" href="/fonts/exo2-lat.woff2" as="font" type="font/woff2" crossorigin><link rel="preload" href="/fonts/exo2-vi.woff2" as="font" type="font/woff2" crossorigin><link rel="stylesheet" href="/fonts/eco.css"><link rel="stylesheet" href="/app.css">
+<link rel="icon" href="/favicon.svg" type="image/svg+xml"><link rel="icon" href="/icon-192.png" sizes="192x192" type="image/png"><link rel="preload" href="/fonts/exo2-lat.woff2" as="font" type="font/woff2" crossorigin><link rel="preload" href="/fonts/exo2-vi.woff2" as="font" type="font/woff2" crossorigin><link rel="stylesheet" href="/fonts/eco.css"><link rel="stylesheet" href="/app.css">
 <script type="application/ld+json">${ldJson(t, lang, canon, img)}</script>
 <script src="/theme.js"></script>${zones && zones.css ? `<style>${zones.css}</style>` : ''}${basic.headCode || ''}</head><body>${basic.bodyCode || ''}
 <header><a class="brand" href="${base}"><img src="/favicon.svg" alt="" width="38" height="38"><span><b>t</b><i>NetKit</i><small>${esc(t.sub)}</small></span></a>
