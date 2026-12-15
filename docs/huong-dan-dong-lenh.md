@@ -111,6 +111,25 @@ Máy chủ MCP (`--mcp`) có thêm 5 công cụ chỉ đọc: `host_info`, `diag
 Mã thoát `--inv-push`: 0 đã gửi · 1 lỗi. `--agent` cũng tự chạy máy nhận khi đã bật trong Cài đặt; `--serve` có trang `/endpoints`
 và `/api/endpoints`. Máy chủ MCP có thêm công cụ chỉ đọc `endpoints` (lọc theo tên, chi nhánh; kèm thay đổi).
 
+**Bộ công cụ hiện trường** – hướng dẫn sử dụng mục 22–26
+
+| Lệnh | Việc làm |
+|---|---|
+| `--line-quality [--duration 60] [--interval 1] [--lan <ip>] [--isp <ip>] [--internet <ip[:cổng]>] [--label <ghi chú>] [--json] [--report <tệp.html>] [--clean]` | Đo chất lượng đường truyền 3 chặng cùng lúc (mạng nội bộ · đường truy nhập nhà mạng · Internet): trễ, jitter (RFC 3550), mất gói, sự cố + khoanh vùng lỗi. Đích để trống = tự tìm (gateway, hop đầu của nhà mạng qua traceroute, 1.1.1.1); `ip:cổng` = đo bằng bắt tay TCP. Kết quả lưu `linequal/lq-*.json`. Trên 60 phút / `--duration 0` (liên tục) là PRO |
+| `--switch-ports <ip switch> [--community <chuỗi>] [--json]` | Đọc switch qua SNMP v2c **chỉ đọc**: cổng, MAC từng cổng (FDB), hàng xóm LLDP, vai trò access / uplink. Không đoán community – dùng community ở Cài đặt › Quét hoặc `--community` |
+| `--switch-ports --mac <MAC>` | Thiết bị cắm cổng nào của switch nào (theo các switch đã đọc) |
+| `--switch-ports --add <ip> [--community x]` · `--del <ip>` · `--all` | Thêm / bỏ switch khỏi danh sách · đọc mọi switch một lượt (PRO) |
+| `--ip-plan [<CIDR>] [--name <tên>]` | Bảng địa chỉ IP của mạng (mặc định mạng của máy này): đang dùng, offline, vùng DHCP, giữ chỗ, trống, xung đột IP |
+| `--ip-plan --free [5] [--near <ip>]` | IP trống đề xuất (ngoài vùng DHCP, chưa giữ chỗ, chưa từng thấy), thử lại bằng ping + ARP |
+| `--ip-plan --dhcp <từ-đến>` · `--reserve <ip> --note <ghi chú>` · `--unreserve <ip>` | Khai báo vùng DHCP, giữ chỗ / bỏ giữ chỗ (từ mạng thứ 2 là PRO) |
+| `--wifi [--json] [--room <tên phòng>] [--survey-clear]` | Wi-Fi xung quanh (khảo sát thụ động): kênh, độ rộng, dBm, cùng kênh / chồng lấn, kênh gợi ý; `--room` ghi tín hiệu mạng đang kết nối cho phòng này; `--survey-clear` xoá khảo sát |
+| `--labels --out <tệp.html> [--sheet tape\|a4\|wrap] [--tag TS-] [--no-qr] [--ip <ip,ip…>] [--clean]` | Nhãn thiết bị từ lần quét gần nhất (tên, IP, MAC, cổng switch, mã tài sản, QR); `--clean` không ghi tNetKit (PRO) |
+| `--labels --out <tệp.html> --cable R1-PP1 --range 1-24 [--site T2] [--one-end]` | Nhãn cáp & cổng TIA-606 (`T2-R1-PP1-01`…), mặc định 2 nhãn mỗi cáp (đầu A / đầu B) |
+| `--handover <tệp.html> [--target <dải>] [--title x] [--org x] [--author x] [--clean]` | Hồ sơ mạng bàn giao (PRO) từ lần quét gần nhất: báo cáo đầy đủ + cấu trúc mạng, địa chỉ IP, switch, Wi-Fi, chất lượng đường truyền, lịch sử, danh mục bàn giao – không chứa mật khẩu |
+
+Máy chủ MCP có thêm 4 công cụ: `line_quality`, `switch_ports`, `ip_plan`, `wifi_scan` (chỉ đọc; `line_quality` đo 5–120 giây, `switch_ports` trả kết quả đọc switch gần nhất).
+`--labels` / `--handover` không có lần quét trả mã 2; cần PRO khi đang khoá trả mã 4.
+
 **Bản quyền Pro** (dùng thử 30 ngày từ lần chạy đầu – Hướng dẫn sử dụng mục 21):
 
 | Lệnh | Việc làm |

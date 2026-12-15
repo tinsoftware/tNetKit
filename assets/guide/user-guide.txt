@@ -116,6 +116,7 @@ LI	**CSV table (Excel)** – opens in Excel.
 LI	**JSON** – full data for other software.
 LI	**Network map (HTML)** – the map only, opens in a browser.
 LI	**Summary for AI assistants (copy)** – no file; copied to the clipboard (section 16).
+LI	**Network handover pack (HTML) · PRO** – a document for whoever takes over the network, no passwords (section 26).
 P	Organization, author and the chosen sections are remembered. Reports from the command line (`--html`) and the History tab use the same layout.
 H2	11-command-line	11. Command line
 P	`tNetKit-cli` (Linux: `tnkcli`) runs without a window – for servers and scheduled scans. See [huong-dan-dong-lenh.md](huong-dan-dong-lenh.md) or the **Command line** button in the Guide window.
@@ -254,6 +255,10 @@ TR	Inventory collector beyond 10 endpoints	Existing endpoints keep reporting; ne
 TR	Multiple sites (relay to a central collector)	No relaying; reports stay at the site
 TR	Web dashboard for other computers on the network (`--serve --bind`)	View on this computer only
 TR	Unbranded report (no tNetKit name / logo – section 10, `--clean`)	Reports still export in full, with tNetKit in the header and footer
+TR	Line quality tests over 1 hour / continuous (section 22)	Manual tests up to 1 hour
+TR	Read all switches at once & wire the right ports on the map (section 23)	Read one switch at a time, look up one device
+TR	IP address management for multiple networks / branches (section 24)	One network
+TR	Network handover pack (section 26, `--handover`)	Regular HTML report
 /T
 P	**Activation:** **About › Activate Pro** (or Settings › General › Pro license):
 LI	**Short key** `TNK-XXXX-XXXX-XXXX-XXXX` → **Activate** (needs Internet; the server counts seats for your plan).
@@ -262,3 +267,46 @@ LI	No Internet on this computer: click *No Internet on this computer?* to open t
 LI	**Remove key from this computer** – an online key gives the seat back for another computer.
 LI	**Buy / renew Pro** opens the purchase page on tinsoftware.net. Annual plans lock PRO features when they expire; perpetual plans keep working and get new versions up to the date on the key.
 P	Command line: `--license` (status, exit code 2 when locked) · `--activate <key | file.lic>` · `--deactivate`. Commands that need a PRO feature while locked return **exit code 4**. Activating / removing a key is written to `audit.log`. The key is stored in `license.lic` in the data folder (environment variable `TNK_LICENSE` = key or file path – handy on servers).
+H2	22-line-quality	22. Line quality
+P	**Monitoring › Line quality** answers the most common question: *is the flaky connection our network or the ISP?* tNetKit measures **three segments at once**, once per second:
+TR	Segment	Auto target	A fault here means
+TR	**Local network**	this computer's router (gateway)	weak Wi-Fi / channel overlap, cabling, switch port, overloaded router
+TR	**ISP access link**	the ISP's first hop (found by traceroute)	modem / ONT, fiber, access link
+TR	**Internet**	1.1.1.1	international route, the target
+/T
+OL	1.	Leave a target blank = auto; type an IP to measure another host, or `IP:port` to measure TCP handshake time (when the target blocks ping).
+OL	2.	Pick the **duration** (1 minute – 24 hours, or *Continuous* in the background) → **START**. Test while the network is flaky.
+OL	3.	**Timeline**: each cell is a time slice – green good · yellow fair · orange poor · red disconnected · gray not measured. The **Incidents** table lists each outage / latency spike with time, duration and the **segment** it was located in.
+OL	4.	**Fault location – what to do** gives the verdict: inside the local network, on the ISP link, or on the Internet side – with next steps.
+P	Standard metrics: average / min / max / P95 **latency**, **jitter** per RFC 3550, **packet loss** %. Reference threshold ITU-T G.114 (voice ≤ 150 ms one-way). The ISP hop sometimes *does not answer pings* while the Internet is fine – that is ICMP rate limiting on the ISP router and is **not** counted as a fault.
+P	**Export report…** creates a printable HTML page (three segments, timeline, incidents) – attach it when calling your ISP. Results are saved as JSON in the `linequal/` folder; **Open saved result…** to review. This computer has a **Long-term test…** shortcut. Manual tests up to 1 hour are free; longer / continuous tests over days are **PRO**.
+P	Command line: `--line-quality [--duration 60] [--lan <ip>] [--isp <ip>] [--internet <ip[:port]>] [--label x] [--json] [--report f.html]`.
+H2	23-switches--ports	23. Switches & ports
+P	**Inventory › Switches & ports** answers *which switch port is this device plugged into* – no cable tracing. tNetKit reads switches over **read-only SNMP v2c**: the port list (name, description, status, speed), the **MAC table per port** (FDB / bridge MIB) and **LLDP neighbors**.
+OL	1.	On the switch, enable SNMP v2c with a **read-only** community, and LLDP if available.
+OL	2.	Enter the community in **Settings › Scan** (shared) or per switch in **Add switch…** (the switch's management IP). tNetKit **never guesses** communities.
+OL	3.	Press **Read switch** – the port table shows the device on each port (inventory name, IP, vendor).
+P	**Port roles:** *Access port* = one device plugged in directly; *Uplink port (uplink / trunk)* = many MACs or an LLDP neighbor switch – devices behind it sit on another switch. The location found shows in the **Switch port** column of the results table and the **Connection point** row of the Device details pane.
+P	**Wire on the map** connects each device to its switch port (link label = port name) and switches to each other via LLDP. Reading one switch and looking up one device is always free; **Read all switches** at once + wiring the map is **PRO**.
+P	Command line: `--switch-ports <switch ip> [--community x]` · `--switch-ports --mac <MAC>` (which port a device is on) · `--add <ip>` / `--del <ip>` · `--all` (PRO) · `--json`.
+H2	24-ip-addresses	24. IP addresses
+P	**Inventory › IP addresses** is an IP address management (**IPAM**) grid per network: one cell per address, colored by state – **In use** · **Offline (known)** · **DHCP scope** · **Reserved** · **Free** · **IP conflict** · network / broadcast address. Data comes from the current scan + inventory + scan history; no need to type addresses in.
+LI	**Add network…** – CIDR (e.g. `192.168.1.0/24`) + a friendly name. The first network is free; **multiple networks / branches** are **PRO**.
+LI	**DHCP scope…** – the range the router / DHCP server hands out (*DHCP scope / pool*), see the router's admin page.
+LI	**Reserve…** – mark an IP for a device to be installed / a static IP, with a note (green – your data). Not the same as a *DHCP reservation* on the router: a reservation here is a tNetKit note and does not change the router.
+LI	**IP conflict** – the same IP seen with different MACs across scans: two devices with the same static IP, or a static IP inside the DHCP scope. Change one device's IP, then reserve it.
+LI	**FIND FREE IP** – suggests IPs nobody uses, outside the DHCP scope, not reserved, never seen; **re-checked with ping + ARP** before suggesting, and the chosen one is copied to the clipboard. Also on a device's context menu (*Find a free IP near this device*) and the **Pick a free IP…** button in the Set IP / DNS dialog (This computer).
+P	Command line: `--ip-plan [<CIDR>]` (summary) · `--free [5] [--near <ip>]` · `--dhcp <from-to>` · `--reserve <ip> --note x` · `--unreserve <ip>` · `--name x`.
+H2	25-wi-fi	25. Wi-Fi
+P	**This computer › Wi-Fi** reads nearby Wi-Fi networks through this computer's Wi-Fi adapter (a **passive** survey – listen only, no connecting, no admin rights): SSID, BSSID, **channel**, **band** 2.4 / 5 / 6 GHz, **channel width**, **signal in dBm**, security.
+LI	**Channel chart**: each access point is a trapezoid covering its exact spectrum; the dashed **-67 dBm** line is enough for video calls.
+LI	**Analysis** lists findings and fixes: **co-channel** networks (must take turns to transmit, lower throughput), **adjacent-channel overlap** (worse interference; on 2.4 GHz use only channels **1, 6, 11**), 40 MHz on 2.4 GHz, weak signal (below -72 dBm), open / WEP / WPA-TKIP networks, 2.4 GHz only, hidden SSIDs – plus the **least congested channel** right now.
+LI	**Room-by-room survey**: carry the laptop to each room and press **Record this room…** – tNetKit stores the connected network's signal there and rates it Good / Fair / Weak / Very weak. The room table shows where an extra access point is needed.
+P	Windows reads via the WLAN API (*WLAN AutoConfig* service), Linux via `nmcli` (dBm estimated from signal %, marked ~). The macOS build cannot read Wi-Fi yet. Command line: `--wifi [--json] [--room <room name>] [--survey-clear]`.
+H2	26-labels--handover-pack	26. Labels & handover pack
+P	**Print labels** (**Print labels…** in Inventory, a device's context menu in the results table or on the map):
+LI	**Device labels** – name (your inventory name), IP, MAC, vendor, switch port (section 23), **asset tag** (e.g. `TS-0001`) and a **QR code** holding that information – scan it with a phone to identify the device.
+LI	**Cable & port labels (TIA-606)** – cable ID = *location – rack – patch panel – port* (e.g. `F2-R1-PP1-07`), 2 labels per cable (**End A** at the patch panel, **End B** at the wall outlet / device) to trace back from the outlet to the rack.
+LI	**Label size**: 62 × 29 mm tape (label printer), A4 sheet 3 × 8 labels 70 × 37 mm, 38 × 25 mm cable wrap. **SAVE & PRINT** creates an HTML page; print from the browser at 100% scale, no margins, headers / footers off.
+P	**Network handover pack · PRO** – a new format in the **Export report** dialog (section 10): one document for whoever takes over the network, with every report section + **network structure** (NAT, VPN, path to the Internet – section 17), **IP addresses** (DHCP scope, reservations, conflicts), **switches & ports**, **Wi-Fi** + room survey, the latest **line quality** test, **scan history** and a **Handover information** table to fill in by hand (ISP, public IP, admin pages, config backups, licenses, handed over / received by). The pack **contains no passwords** – rows that need an account just say *(password manager)*.
+P	Command line: `--labels --out f.html [--sheet tape|a4|wrap] [--tag TS-] [--no-qr] [--ip a,b] [--cable R1-PP1 --range 1-24 [--site F2] [--one-end]] [--clean]` · `--handover f.html [--target <range>] [--title x] [--org x] [--author x] [--clean]` (PRO).

@@ -260,6 +260,7 @@ Bấm **LƯU CÀI ĐẶT** để áp dụng. Đổi ngôn ngữ / cỡ chữ: ap
 - **JSON** – dữ liệu đầy đủ cho phần mềm khác.
 - **Sơ đồ mạng (HTML)** – chỉ có sơ đồ, mở bằng trình duyệt.
 - **Tóm tắt cho trợ lý AI (sao chép)** – không lưu tệp, chép vào bộ nhớ tạm (mục 16).
+- **Hồ sơ mạng bàn giao (HTML) · PRO** – tài liệu cho người tiếp quản mạng, không chứa mật khẩu (mục 26).
 
 Đơn vị, người lập và các phần đã chọn được nhớ cho lần sau. Báo cáo tạo từ dòng lệnh (`--html`) và thẻ Lịch sử dùng cùng mẫu.
 
@@ -600,6 +601,10 @@ trạm, giám sát kết nối tới 5 mục, bộ cài agent (MSI / GPO).
 | Nhiều chi nhánh (chuyển tiếp lên máy nhận trung tâm) | Không chuyển tiếp; báo cáo vẫn lưu ở chi nhánh |
 | Bảng điều khiển web cho máy khác trong mạng (`--serve --bind`) | Chỉ xem trên chính máy này |
 | Báo cáo sạch (không ghi tên, logo tNetKit – mục 10, `--clean`) | Báo cáo vẫn xuất đầy đủ, có tên tNetKit ở đầu và chân trang |
+| Đo chất lượng đường truyền trên 1 giờ / liên tục (mục 22) | Đo tay tới 1 giờ |
+| Đọc mọi switch một lượt & nối dây đúng cổng trên sơ đồ (mục 23) | Đọc từng switch, tra một thiết bị |
+| Quản lý địa chỉ IP nhiều mạng / chi nhánh (mục 24) | Một mạng |
+| Hồ sơ mạng bàn giao (mục 26, `--handover`) | Báo cáo HTML thường |
 
 **Kích hoạt:** **Giới thiệu › Kích hoạt Pro** (hoặc Cài đặt › Chung › Bản quyền Pro):
 
@@ -614,3 +619,105 @@ trạm, giám sát kết nối tới 5 mục, bộ cài agent (MSI / GPO).
 Dòng lệnh: `--license` (tình trạng, mã thoát 2 khi khoá) · `--activate <mã | file.lic>` · `--deactivate`. Lệnh cần tính năng PRO
 khi đang khoá trả **mã thoát 4**. Kích hoạt / gỡ mã được ghi `audit.log`. Mã lưu ở `license.lic` trong thư mục dữ liệu (biến môi trường
 `TNK_LICENSE` = mã hoặc đường dẫn file – tiện cho máy chủ).
+
+## 22. Chất lượng đường truyền
+
+**Thẻ Giám sát › Chất lượng đường truyền** trả lời câu hỏi hay gặp nhất: *mạng chập chờn là do trong nhà hay do nhà mạng?*
+tNetKit đo **cùng lúc ba chặng**, mỗi giây một lần:
+
+| Chặng | Đích tự tìm | Lỗi ở chặng này nghĩa là |
+|---|---|---|
+| **Mạng nội bộ** | router (gateway) của máy này | Wi-Fi yếu / trùng kênh, cáp, cổng switch, router quá tải |
+| **Đường truy nhập nhà mạng** | hop đầu tiên của nhà mạng (tìm bằng traceroute) | modem / ONT, dây quang, đường truy nhập |
+| **Internet** | 1.1.1.1 | tuyến quốc tế, máy đích |
+
+1. Để trống ô đích = tự tìm; muốn đo tới máy khác thì gõ IP, hoặc `IP:cổng` để đo bằng thời gian bắt tay TCP (khi đích chặn ping).
+2. Chọn **thời gian đo** (1 phút – 24 giờ, hoặc *Liên tục* chạy nền) → **BẮT ĐẦU ĐO**. Nên đo đúng lúc mạng đang chập chờn.
+3. **Dòng thời gian**: mỗi ô một khoảng thời gian, màu xanh tốt · vàng trung bình · cam kém · đỏ mất kết nối · xám không đo.
+   Bảng **Sự cố** ghi từng lần gián đoạn / trễ tăng vọt, thời điểm, kéo dài bao lâu và **khoanh vùng** ở chặng nào.
+4. Khung **Khoanh vùng – nên làm** đưa kết luận: lỗi trong mạng nội bộ, ở đường nhà mạng, hay phía Internet – kèm việc cần làm.
+
+Số đo theo chuẩn: **độ trễ** trung bình / nhỏ nhất / lớn nhất / P95, **jitter** theo RFC 3550, **mất gói** %. Ngưỡng tham khảo
+ITU-T G.114 (thoại ≤ 150 ms một chiều). Hop nhà mạng đôi khi *không trả lời ping* trong khi Internet vẫn tốt – đó là router nhà mạng
+giới hạn ICMP, **không** tính là lỗi.
+
+**Xuất báo cáo…** tạo trang HTML in được (ba chặng, dòng thời gian, sự cố) – gửi kèm khi báo tổng đài nhà mạng. Kết quả tự lưu
+JSON trong thư mục `linequal/`; **Mở kết quả đã lưu…** để xem lại. Ở thẻ Máy này có lối tắt **Đo dài hạn…**.
+Đo tay tới 1 giờ miễn phí; đo dài hơn / liên tục nhiều ngày là **PRO**.
+
+Dòng lệnh: `--line-quality [--duration 60] [--lan <ip>] [--isp <ip>] [--internet <ip[:cổng]>] [--label x] [--json] [--report f.html]`.
+
+## 23. Switch & cổng
+
+**Thẻ Kho thiết bị › Switch & cổng** trả lời *thiết bị này cắm vào cổng nào của switch nào* – không cần lần dây.
+tNetKit đọc switch qua **SNMP v2c chỉ đọc**: danh sách cổng (tên, mô tả, trạng thái, tốc độ), **bảng MAC từng cổng** (FDB / bridge
+MIB) và **hàng xóm LLDP**.
+
+1. Trên switch bật SNMP v2c **chỉ đọc** (read-only community), bật LLDP nếu có.
+2. Nhập community ở **Cài đặt › Quét** (dùng chung) hoặc riêng từng switch khi **Thêm switch…** (IP quản trị của switch).
+   tNetKit **không đoán** community.
+3. Bấm **Đọc switch** – bảng cổng hiện thiết bị trên từng cổng (tên trong Kho thiết bị, IP, nhà sản xuất).
+
+**Vai trò cổng:** *Cổng truy nhập (access)* = một thiết bị cắm trực tiếp; *Cổng nối lên (uplink / trunk)* = thấy nhiều MAC hoặc có
+switch hàng xóm qua LLDP – thiết bị phía sau nằm ở switch khác. Vị trí tìm được hiện ở cột **Cổng switch** của bảng kết quả và
+dòng **Vị trí kết nối** trong khung Chi tiết thiết bị.
+
+**Nối dây trên sơ đồ** nối từng thiết bị vào đúng cổng switch (nhãn dây = tên cổng) và nối các switch với nhau theo LLDP.
+Đọc từng switch và tra một thiết bị luôn miễn phí; **Đọc mọi switch** một lượt + nối dây trên sơ đồ là **PRO**.
+
+Dòng lệnh: `--switch-ports <ip switch> [--community x]` · `--switch-ports --mac <MAC>` (thiết bị cắm cổng nào) ·
+`--add <ip>` / `--del <ip>` · `--all` (PRO) · `--json`.
+
+## 24. Địa chỉ IP
+
+**Thẻ Kho thiết bị › Địa chỉ IP** là bảng quản lý địa chỉ (**IPAM**) cho từng mạng: mỗi ô một địa chỉ, màu theo trạng thái –
+**Đang dùng** · **Offline (đã biết)** · **Vùng cấp phát DHCP** · **Giữ chỗ** · **Trống** · **Xung đột IP** · địa chỉ mạng / broadcast.
+Dữ liệu lấy từ lần quét hiện tại + kho thiết bị + lịch sử quét, không cần nhập tay từng IP.
+
+- **Thêm mạng…** – CIDR (VD `192.168.1.0/24`) + tên gợi nhớ. Mạng đầu tiên miễn phí; quản lý **nhiều mạng / chi nhánh** là **PRO**.
+- **Vùng DHCP…** – khoảng địa chỉ router / máy chủ DHCP tự cấp (*DHCP scope / pool*), xem trong trang quản trị router.
+- **Giữ chỗ…** – đánh dấu IP dành cho thiết bị sắp lắp / IP tĩnh, kèm ghi chú (xanh lá – dữ liệu của bạn). Khác *đặt trước*
+  (DHCP reservation) trên router: giữ chỗ ở đây chỉ là ghi chú của tNetKit, không đổi cấu hình router.
+- **Xung đột IP** – cùng một IP nhưng thấy MAC khác nhau qua các lần quét: hai máy đặt trùng IP tĩnh, hoặc IP tĩnh nằm trong vùng
+  DHCP. Đổi IP một máy rồi giữ chỗ IP đó.
+- **TÌM IP TRỐNG** – đề xuất IP chưa ai dùng, ngoài vùng DHCP, chưa giữ chỗ, chưa từng thấy; **thử lại bằng ping + ARP** trước khi
+  đề xuất, chọn xong thì chép vào bộ nhớ tạm. Cũng có ở chuột phải thiết bị (*Tìm IP trống cạnh thiết bị này*) và nút
+  **Chọn IP trống…** trong hộp Đặt IP / DNS (thẻ Máy này).
+
+Dòng lệnh: `--ip-plan [<CIDR>]` (bảng tóm tắt) · `--free [5] [--near <ip>]` · `--dhcp <từ-đến>` · `--reserve <ip> --note x` ·
+`--unreserve <ip>` · `--name x`.
+
+## 25. Wi-Fi
+
+**Thẻ Máy này › Wi-Fi** đọc các mạng Wi-Fi xung quanh qua card Wi-Fi của máy này (khảo sát **thụ động** – chỉ nghe, không kết nối,
+không cần quyền quản trị): SSID, BSSID, **kênh**, **băng tần** 2.4 / 5 / 6 GHz, **độ rộng kênh**, **tín hiệu dBm**, bảo mật.
+
+- **Biểu đồ kênh**: mỗi điểm phát là một hình thang chiếm đúng dải tần; đường gạch **-67 dBm** là mức đủ cho gọi video.
+- **Phân tích** tự đưa phát hiện và cách sửa: mạng **cùng kênh** (co-channel – phải chia lượt phát, giảm tốc độ), **chồng lấn
+  một phần** (adjacent – nhiễu nặng hơn; ở 2.4 GHz chỉ dùng kênh **1, 6, 11**), 40 MHz ở 2.4 GHz, tín hiệu yếu (dưới -72 dBm),
+  mạng mở / WEP / WPA-TKIP, chỉ phát 2.4 GHz, mạng ẩn tên – kèm **kênh ít nhiễu nhất** lúc này.
+- **Khảo sát theo phòng**: mang laptop tới từng phòng, bấm **Ghi phòng này…** – tNetKit lưu tín hiệu mạng đang kết nối tại đó và
+  xếp loại Tốt / Khá / Yếu / Rất yếu. Bảng phòng giúp quyết định đặt thêm điểm phát ở đâu.
+
+Windows đọc qua WLAN API (dịch vụ *WLAN AutoConfig*), Linux qua `nmcli` (dBm ước tính từ % tín hiệu, có dấu ~). Bản macOS chưa đọc được.
+Dòng lệnh: `--wifi [--json] [--room <tên phòng>] [--survey-clear]`.
+
+## 26. In nhãn & hồ sơ bàn giao
+
+**In nhãn** (nút **In nhãn…** ở Kho thiết bị, chuột phải thiết bị ở bảng kết quả hoặc trên sơ đồ):
+
+- **Nhãn thiết bị** – tên (tên bạn đặt trong kho), IP, MAC, nhà sản xuất, cổng switch (mục 23), **mã tài sản** (asset tag, VD
+  `TS-0001`) và **mã QR** chứa các thông tin đó – quét bằng điện thoại là biết thiết bị.
+- **Nhãn cáp & cổng (TIA-606)** – mã cáp = *vị trí – tủ – patch panel – cổng* (VD `T2-R1-PP1-07`), in 2 nhãn mỗi cáp
+  (**Đầu A** ở patch panel, **Đầu B** ở ổ mạng / thiết bị) để tra ngược từ ổ mạng về tủ.
+- **Khổ nhãn**: cuộn 62 × 29 mm (máy in nhãn), tờ A4 3 × 8 nhãn 70 × 37 mm, nhãn quấn cáp 38 × 25 mm.
+  **LƯU & IN** tạo trang HTML, in từ trình duyệt với tỉ lệ 100%, không lề, tắt đầu / chân trang.
+
+**Hồ sơ mạng bàn giao · PRO** – định dạng mới trong hộp **Xuất báo cáo** (mục 10): một tài liệu cho người tiếp quản mạng gồm
+mọi phần của báo cáo + **cấu trúc mạng** (NAT, VPN, đường ra Internet – mục 17), **địa chỉ IP** (vùng DHCP, giữ chỗ, xung đột),
+**switch & cổng**, **Wi-Fi** + khảo sát theo phòng, **chất lượng đường truyền** lần đo gần nhất, **lịch sử quét** và bảng
+**Thông tin cần bàn giao** để điền tay (nhà mạng, IP công cộng, trang quản trị, bản sao lưu cấu hình, bản quyền, người giao / nhận).
+Hồ sơ **không chứa mật khẩu** – chỉ ghi *(trình quản lý mật khẩu)* ở những dòng cần tài khoản.
+
+Dòng lệnh: `--labels --out f.html [--sheet tape|a4|wrap] [--tag TS-] [--no-qr] [--ip a,b] [--cable R1-PP1 --range 1-24 [--site T2]
+[--one-end]] [--clean]` · `--handover f.html [--target <dải>] [--title x] [--org x] [--author x] [--clean]` (PRO).
