@@ -16,18 +16,19 @@ const
   EF_JSON = 2;
   EF_MAP = 3;
   EF_AI = 4;
+  EF_HANDOVER = 5;   // Hồ sơ mạng bàn giao (PRO – pfHandover)
 
 { MapJson = sơ đồ đã vẽ ở thẻ Sơ đồ mạng ('' → sơ đồ tự động); AiText = tóm tắt cho trợ lý AI (định dạng EF_AI).
   Trả về True khi đã xuất; Msg = câu báo ở thanh trạng thái. }
 function ShowExportDialog(AOwner: TComponent; const Target: string; When: TDateTime; const Devs: TDeviceArray;
-  const Diff: TDiffArray; const Findings: TFindingArray; const MapJson, AiText: string; out Msg: string;
-  StartFormat: Integer = EF_HTML): Boolean;
+  const Diff: TDiffArray; const Findings: TFindingArray; const MapJson, AiText: string; const Routes: TScanRoutes;
+  out Msg: string; StartFormat: Integer = EF_HTML): Boolean;
 
 implementation
 
 uses
   Math, Controls, Graphics, StdCtrls, ExtCtrls, Dialogs, Clipbrd, LCLIntf, tnk_ui, tnk_field, tnk_combo, tnk_i18n,
-  tnk_dialogs, tnk_report, tnk_reportview, tnk_pro, tnk_proform;
+  tnk_dialogs, tnk_report, tnk_reportview, tnk_pro, tnk_proform, tnk_handover;
 
 type
 
@@ -40,6 +41,7 @@ type
     FDevs: TDeviceArray;
     FDiff: TDiffArray;
     FFind: TFindingArray;
+    FRoutes: TScanRoutes;
     FTimer: TTimer;
     CFmt: TTnkCombo;
     ETitle, EOrg, EAuthor: TEdit;
@@ -73,7 +75,10 @@ begin
   Result := DefaultReportOpts;
   Result.Title := Trim(ETitle.Text);
   if Result.Title = '' then
-    Result.Title := DefaultTitle;
+    if CFmt.ItemIndex = EF_HANDOVER then
+      Result.Title := HandoverTitle
+    else
+      Result.Title := DefaultTitle;
   Result.Org := Trim(EOrg.Text);
   Result.Author := Trim(EAuthor.Text);
   Result.Clean := XClean.Checked;
@@ -90,14 +95,19 @@ var
   i, k: Integer;
 begin
   k := CFmt.ItemIndex;
+  // đổi sang / khỏi Hồ sơ bàn giao: tiêu đề mặc định đi theo (tiêu đề người dùng tự gõ thì giữ)
+  if (k = EF_HANDOVER) and ((ETitle.Text = DefaultTitle) or (Trim(ETitle.Text) = '')) then
+    ETitle.Text := HandoverTitle
+  else if (k <> EF_HANDOVER) and (ETitle.Text = HandoverTitle) then
+    ETitle.Text := DefaultTitle;
   for i := 0 to High(XParts) do
     XParts[i].Enabled := k = EF_HTML;
   XParts[3].Enabled := (k = EF_HTML) and XParts[2].Checked;
-  ETitle.Enabled := k in [EF_HTML, EF_MAP];
-  EOrg.Enabled := k in [EF_HTML, EF_MAP];
-  EAuthor.Enabled := k in [EF_HTML, EF_MAP];
-  XOpen.Enabled := k in [EF_HTML, EF_MAP];
-  XClean.Enabled := k in [EF_HTML, EF_MAP];
+  ETitle.Enabled := k in [EF_HTML, EF_MAP, EF_HANDOVER];
+  EOrg.Enabled := k in [EF_HTML, EF_MAP, EF_HANDOVER];
+  EAuthor.Enabled := k in [EF_HTML, EF_MAP, EF_HANDOVER];
+  XOpen.Enabled := k in [EF_HTML, EF_MAP, EF_HANDOVER];
+  XClean.Enabled := k in [EF_HTML, EF_MAP, EF_HANDOVER];
   // báo cáo sạch là tính năng PRO: chưa được dùng thì báo rồi bỏ chọn
   if (Sender = XClean) and XClean.Checked and not ProAllowed(pfCleanReport) then
   begin
@@ -109,6 +119,7 @@ begin
     EF_CSV: LFmtNote.Caption := _('Danh sách thiết bị, mở bằng Excel (UTF-8 có BOM).');
     EF_JSON: LFmtNote.Caption := _('Dữ liệu đầy đủ cho phần mềm khác hoặc tNetKit bản web.');
     EF_MAP: LFmtNote.Caption := _('Trang HTML chỉ có sơ đồ mạng (sơ đồ đã vẽ, nếu chưa vẽ thì tự dựng từ lần quét).');
+    EF_HANDOVER: LFmtNote.Caption := _('Đủ mọi phần + cấu trúc mạng, địa chỉ IP, switch, Wi-Fi, đường truyền, lịch sử và danh mục bàn giao. Không chứa mật khẩu.');
   else
     LFmtNote.Caption := _('Không lưu tệp: sao chép vào bộ nhớ tạm để dán vào trợ lý AI (Claude, ChatGPT…).');
   end;
@@ -144,6 +155,7 @@ begin
     EF_CSV: View.SetText('CSV', CsvText(FDevs));  {noi18n}
     EF_JSON: View.SetText('JSON', JsonText(FTarget, FWhen, FDevs));  {noi18n}
     EF_AI: View.SetText(_('Tóm tắt cho trợ lý AI'), FAi);
+    EF_HANDOVER: View.SetDoc(BuildHandover(Opts, FTarget, FWhen, FDevs, FDiff, FFind, FMapJson, FRoutes));
   else
     o := Opts;
     if o.Parts = 0 then
@@ -166,6 +178,11 @@ begin
     FMsg := _('Đã sao chép tóm tắt – dán vào trợ lý AI (Claude, ChatGPT…) để hỏi.');
     Exit(True);
   end;
+  if (CFmt.ItemIndex = EF_HANDOVER) and not ProAllowed(pfHandover) then
+  begin
+    ProLockedDlg(pfHandover);
+    Exit;
+  end;
   o := Opts;
   if (CFmt.ItemIndex = EF_HTML) and (o.Parts = 0) then
     Exit;
@@ -177,6 +194,12 @@ begin
       EF_CSV: begin dlg.Filter := 'CSV (*.csv)|*.csv'; dlg.DefaultExt := 'csv'; end;  {noi18n}
       EF_JSON: begin dlg.Filter := 'JSON (*.json)|*.json'; dlg.DefaultExt := 'json'; end;  {noi18n}
       EF_MAP: begin dlg.Filter := 'HTML (*.html)|*.html'; dlg.DefaultExt := 'html'; base := base + '-' + _('so-do'); end;  {noi18n}
+      EF_HANDOVER:
+      begin
+        dlg.Filter := 'HTML (*.html)|*.html';  {noi18n}
+        dlg.DefaultExt := 'html';  {noi18n}
+        base := base + '-' + _('ho-so-ban-giao');
+      end;
     else
       begin dlg.Filter := 'HTML (*.html)|*.html'; dlg.DefaultExt := 'html'; end;  {noi18n}
     end;
@@ -186,11 +209,16 @@ begin
     case CFmt.ItemIndex of
       EF_CSV: ExportCsv(dlg.FileName, FDevs);
       EF_JSON: ExportJson(dlg.FileName, FTarget, FWhen, FDevs);
+      EF_HANDOVER:
+      begin
+        WriteText(dlg.FileName, ReportHtml(BuildHandover(o, FTarget, FWhen, FDevs, FDiff, FFind, FMapJson, FRoutes)));
+        AuditLog('handover', dlg.FileName);  {noi18n}
+      end;
     else
       WriteText(dlg.FileName, ReportHtml(BuildReport(o, FTarget, FWhen, FDevs, FDiff, FFind, FMapJson)));
     end;
     FMsg := _('Đã xuất: ') + dlg.FileName;
-    if (CFmt.ItemIndex in [EF_HTML, EF_MAP]) and XOpen.Checked then
+    if (CFmt.ItemIndex in [EF_HTML, EF_MAP, EF_HANDOVER]) and XOpen.Checked then
       OpenDocument(dlg.FileName);
     Result := True;
   finally
@@ -210,8 +238,8 @@ begin
 end;
 
 function ShowExportDialog(AOwner: TComponent; const Target: string; When: TDateTime; const Devs: TDeviceArray;
-  const Diff: TDiffArray; const Findings: TFindingArray; const MapJson, AiText: string; out Msg: string;
-  StartFormat: Integer): Boolean;
+  const Diff: TDiffArray; const Findings: TFindingArray; const MapJson, AiText: string; const Routes: TScanRoutes;
+  out Msg: string; StartFormat: Integer): Boolean;
 var
   f: TExportForm;
   hd: TTnkHeader;
@@ -274,6 +302,7 @@ begin
     f.FFind := Findings;
     f.FMapJson := MapJson;
     f.FAi := AiText;
+    f.FRoutes := Routes;
     f.Caption := _('Xuất báo cáo');
     f.BorderStyle := bsSizeable;
     f.BorderIcons := [biSystemMenu, biMaximize];
@@ -359,7 +388,8 @@ begin
     f.CFmt.Items.Add('JSON');  {noi18n}
     f.CFmt.Items.Add(_('Sơ đồ mạng (HTML)'));
     f.CFmt.Items.Add(_('Tóm tắt cho trợ lý AI (sao chép)'));
-    f.CFmt.ItemIndex := EnsureRange(StartFormat, 0, 4);
+    f.CFmt.Items.Add(_('Hồ sơ mạng bàn giao (HTML)') + ProSuffix);
+    f.CFmt.ItemIndex := EnsureRange(StartFormat, 0, EF_HANDOVER);
     f.CFmt.SetBounds(x, y, cw, S(30));
     f.CFmt.OnChange := @f.Changed;
     Inc(y, S(36));

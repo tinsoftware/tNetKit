@@ -58,6 +58,11 @@ const
 function ScanWifi(out Aps: TWifiAps; out Err: string): Boolean;
 function DemoWifi: TWifiAps;
 
+var
+  { lần quét Wi-Fi thành công gần nhất trong phiên này (cho Hồ sơ mạng bàn giao) }
+  LastWifi: TWifiAps;
+  LastWifiAt: TDateTime;
+
 function BandName(B: TWifiBand): string;
 function BandOfFreq(F: Integer): TWifiBand;
 function ChannelOfFreq(F: Integer): Integer;
@@ -806,6 +811,11 @@ begin
   Result := ScanNm(Aps, Err);
   {$ENDIF}
   {$ENDIF}
+  if Result and (Length(Aps) > 0) then
+  begin
+    LastWifi := Copy(Aps);
+    LastWifiAt := Now;
+  end;
 end;
 
 function Ap(const Ssid, Bssid: string; Ch, W, Rssi: Integer; const Sec: string; Conn: Boolean = False): TWifiAp;

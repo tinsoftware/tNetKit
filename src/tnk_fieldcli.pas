@@ -17,7 +17,7 @@ procedure FieldHelp;
 implementation
 
 uses
-  StrUtils, Math, fpjson, tnk_sys, tnk_i18n, tnk_net, tnk_model, tnk_mcp, tnk_report, tnk_pro, tnk_linequal, tnk_swports, tnk_ipam, tnk_wifi, tnk_labels, tnk_scan, tnk_jobs;
+  StrUtils, Math, fpjson, tnk_sys, tnk_i18n, tnk_net, tnk_model, tnk_mcp, tnk_report, tnk_pro, tnk_linequal, tnk_swports, tnk_ipam, tnk_wifi, tnk_labels, tnk_scan, tnk_jobs, tnk_handover;
 
 function HasOpt(const Name: string): Boolean;
 var
@@ -54,7 +54,7 @@ var
 
 function FieldCliMode: Boolean;
 begin
-  Result := HasOpt('--line-quality') or HasOpt('--switch-ports') or HasOpt('--ip-plan') or HasOpt('--wifi') or HasOpt('--labels');  {noi18n}
+  Result := HasOpt('--line-quality') or HasOpt('--switch-ports') or HasOpt('--ip-plan') or HasOpt('--wifi') or HasOpt('--labels') or HasOpt('--handover');  {noi18n}
 end;
 
 procedure FieldHelp;
@@ -72,6 +72,7 @@ begin
   WriteLn('  --labels --out <file.html> [--sheet tape|a4|wrap] [--tag TS-] [--no-qr] [--ip <ip,ip…>]   ' + _('nhãn thiết bị (lần quét gần nhất)'));  {noi18n}
   WriteLn('      [--cable R1-PP1 --range 1-24 [--site T2] [--one-end]] [--clean]   ' + _('nhãn cáp TIA-606 · --clean: không ghi tNetKit (PRO)'));  {noi18n}
   WriteLn('  --wifi [--json] [--room <tên phòng>] [--survey-clear]   ' + _('Wi-Fi xung quanh: kênh, độ rộng, dBm, nhiễu, gợi ý kênh; --room: ghi khảo sát phòng này'));  {noi18n}
+  WriteLn('  --handover <file.html> [--target <dải>] [--title x] [--org x] [--author x] [--clean]   ' + _('hồ sơ mạng bàn giao từ lần quét gần nhất, không chứa mật khẩu (PRO)'));  {noi18n}
 end;
 
 { ---------------------------------------------------------------- chất lượng đường truyền }
@@ -536,6 +537,70 @@ begin
   WriteLn(Format(_('Đã ghi %d nhãn: %s'), [Length(items), fn]));
 end;
 
+{ ---------------------------------------------------------------- hồ sơ mạng bàn giao }
+
+function CmdHandover: Integer;
+var
+  fn, tg, t2: string;
+  hist: THistArray;
+  devs, prev: TDeviceArray;
+  diff: TDiffArray;
+  when, w2: TDateTime;
+  routes: TScanRoutes;
+  o: TReportOpts;
+  i: Integer;
+begin
+  fn := OptVal('--handover');  {noi18n}
+  if (fn = '') or (Copy(fn, 1, 2) = '--') then
+  begin
+    WriteLn(StdErr, _('Thiếu tệp: --handover <tệp.html>.'));
+    Exit(2);
+  end;
+  if not ProAllowed(pfHandover) then
+  begin
+    WriteLn(StdErr, ProLockedMsg(pfHandover));
+    Exit(4);
+  end;
+  if HasOpt('--clean') and not ProAllowed(pfCleanReport) then  {noi18n}
+  begin
+    WriteLn(StdErr, ProLockedMsg(pfCleanReport));
+    Exit(4);
+  end;
+  tg := OptVal('--target');  {noi18n}
+  hist := ListHistory;
+  devs := nil;
+  routes := nil;
+  diff := nil;
+  for i := 0 to High(hist) do
+    if (tg = '') or (hist[i].Target = tg) then
+    begin
+      devs := LoadScan(hist[i].FileName, tg, when);
+      routes := LoadScanRoutes(hist[i].FileName);
+      // so với lần quét trước cùng dải (nếu có) để có phần Thay đổi
+      if i < High(hist) then
+      begin
+        prev := LoadScan(hist[i + 1].FileName, t2, w2);
+        if t2 = tg then
+          diff := DiffScans(prev, devs);
+      end;
+      Break;
+    end;
+  if devs = nil then
+  begin
+    WriteLn(StdErr, _('Chưa có lần quét nào – chạy --scan trước.'));
+    Exit(2);
+  end;
+  o := DefaultReportOpts;
+  o.Title := OptVal('--title');  {noi18n}
+  o.Org := OptVal('--org', Store.Settings.ReportOrg);  {noi18n}
+  o.Author := OptVal('--author', Store.Settings.ReportAuthor);  {noi18n}
+  o.Clean := HasOpt('--clean');  {noi18n}
+  WriteText(fn, ReportHtml(BuildHandover(o, tg, when, devs, diff, nil, '', routes)));
+  AuditLog('handover', fn);  {noi18n}
+  WriteLn(_('Đã ghi hồ sơ mạng bàn giao: ') + fn);
+  Result := 0;
+end;
+
 function RunFieldCli: Integer;
 begin
   Result := 0;
@@ -548,7 +613,9 @@ begin
   else if HasOpt('--wifi') then  {noi18n}
     Result := CmdWifi
   else if HasOpt('--labels') then  {noi18n}
-    Result := CmdLabels;
+    Result := CmdLabels
+  else if HasOpt('--handover') then  {noi18n}
+    Result := CmdHandover;
 end;
 
 { ---------------------------------------------------------------- MCP }

@@ -786,4 +786,7 @@ begin
     'SW-TANG1', 'Gi1/0/24');  {noi18n}
 end;
 
+finalization
+  FreeAndNil(SwBook);
+
 end.

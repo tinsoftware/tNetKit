@@ -3378,7 +3378,7 @@ begin
   if MapPanel.Map.Count > 0 then
     mj := MapPanel.Map.ToJson;
   if ShowExportDialog(Self, FScanTarget, FScanWhen, FDevs, FDiff, AuditPanel.Findings, mj,
-    AiSummary(FDevs, FDiff, AuditPanel.Findings, FScanTarget, FScanWhen), msg, Fmt) and (msg <> '') then
+    AiSummary(FDevs, FDiff, AuditPanel.Findings, FScanTarget, FScanWhen), FRoutes, msg, Fmt) and (msg <> '') then
     SetStatus(msg);
 end;
 
@@ -5244,7 +5244,7 @@ end;
 
 { chụp ảnh / kiểm thử: TNK_TAB=0..8 (thẻ), TNK_TOOL=0..11 (trang Công cụ), TNK_REF=<mục> (Tra cứu), TNK_MAC=<chữ> (tự tra MAC), TNK_HOSTPAGE=0..5 (thẻ Máy này), TNK_MONPAGE=0..1 (thẻ Giám sát), TNK_DEVPAGE=0..1 (thẻ Kho thiết bị), TNK_SETPAGE=0..5,
   TNK_DLG=about|edit|update|restart|export|newmap|hostip|logcfg (update / restart: hộp Có bản mới / đếm ngược khởi động lại với bản giả 9.9.9;
-  export: hộp Xuất báo cáo, TNK_EXPORT=0..4 định dạng) }
+  export: hộp Xuất báo cáo, TNK_EXPORT=0..5 định dạng, 5 = Hồ sơ mạng bàn giao) }
 procedure TMainForm.RefreshKitApps;
 var
   i: Integer;
