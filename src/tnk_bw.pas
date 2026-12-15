@@ -211,7 +211,7 @@ var
   ans, buf, got: RawByteString;
   t0, now_: QWord;
   closed, haveRes: Boolean;
-  n, sec, k: Integer;
+  n, sec, k, extra: Integer;
   secBytes: array[0..BW_MAX_SEC + 5] of Int64;
   parts: TStringArray;
 
@@ -246,13 +246,26 @@ begin
   try
     if not SockSendAll(s, Format('TNKBW1 %s %d', [IfThen(Mode = bmUp, 'up', 'down'), Secs]) + #10) then  {noi18n}
       Exit;
-    ans := Trim(SockRecv(s, 3000, 200, True));
+    ans := SockRecv(s, 3000, 200, True);
+    // máy chủ gửi dữ liệu ngay sau "OK" (chiều tải xuống) – phần dính sau dòng đầu là dữ liệu đo
+    extra := 0;
+    if Pos(#10, ans) > 0 then
+    begin
+      extra := Length(ans) - Pos(#10, ans);
+      ans := Copy(ans, 1, Pos(#10, ans) - 1);
+    end;
+    ans := Trim(ans);
     if ans <> 'OK' then  {noi18n}
     begin
       Result.Err := _('Máy chủ đo từ chối: ') + IfThen(ans <> '', ans, _('không trả lời'));
       Exit;
     end;
     t0 := GetTickCount64;
+    if (Mode = bmDown) and (extra > 0) then
+    begin
+      Inc(Result.Bytes, extra);
+      Note(extra);
+    end;
     if Mode = bmUp then
     begin
       SetLength(buf, BW_CHUNK);

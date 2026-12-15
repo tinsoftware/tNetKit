@@ -4542,6 +4542,20 @@ begin
       ShowGuide(gkUser, '24')   { Kho thiết bị › Địa chỉ IP }
     else if (Pages.ActivePage = TsHost) and HostPanel.IsWifiPage then
       ShowGuide(gkUser, '25')   { Máy này › Wi-Fi }
+    else if (Pages.ActivePage = TsHost) and HostPanel.IsWifiProfPage then
+      ShowGuide(gkUser, '27')   { Máy này › Wi-Fi đã lưu }
+    else if (Pages.ActivePageIndex = 3) and (MonNav <> nil) and (MonNav.ActivePage = MonNav.PageAt(3)) then
+      ShowGuide(gkUser, '28')   { Giám sát › Hạn dùng }
+    else if (Pages.ActivePageIndex = 1) and (DevNav <> nil) and (DevNav.ActivePage = DevNav.PageAt(4)) then
+      ShowGuide(gkUser, '29')   { Kho thiết bị › Máy in & UPS }
+    else if (Pages.ActivePageIndex = 4) and (AudNav <> nil) and (AudNav.ActivePage = AudNav.PageAt(1)) then
+      ShowGuide(gkUser, '30')   { An toàn › DHCP & điểm phát lạ }
+    else if (Pages.ActivePageIndex = 3) and (MonNav <> nil) and (MonNav.ActivePage = MonNav.PageAt(4)) then
+      ShowGuide(gkUser, '31')   { Giám sát › Lưu lượng }
+    else if (Pages.ActivePageIndex = 6) and (ToolNav.ActivePage = ToolNav.PageAt(11)) then
+      ShowGuide(gkUser, '32')   { Công cụ › Băng thông LAN }
+    else if (Pages.ActivePageIndex = 1) and (DevNav <> nil) and (DevNav.ActivePage = DevNav.PageAt(5)) then
+      ShowGuide(gkUser, '33')   { Kho thiết bị › Sao lưu cấu hình }
     else if Pages.ActivePageIndex in [0..8] then
       ShowGuide(gkUser, TabSec[Pages.ActivePageIndex])
     else

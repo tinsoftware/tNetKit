@@ -36,6 +36,18 @@ Product page: https://tinsoftware.net/app/tnetkit · Support: tinsoftware89@gmai
 19. [Device logs (syslog / SNMP trap)](#19-device-logs-syslog--snmp-trap)
 20. [Endpoints (inventory agent)](#20-endpoints-inventory-agent)
 21. [Pro license](#21-pro-license)
+22. [Connection quality](#22-connection-quality)
+23. [Switches & ports](#23-switches--ports)
+24. [IP addresses](#24-ip-addresses)
+25. [Wi-Fi](#25-wi-fi)
+26. [Labels & handover pack](#26-labels--handover-pack)
+27. [Saved Wi-Fi](#27-saved-wi-fi)
+28. [Expiry](#28-expiry)
+29. [Printers & UPS](#29-printers--ups)
+30. [Rogue DHCP & access points](#30-rogue-dhcp--access-points)
+31. [Traffic](#31-traffic)
+32. [LAN bandwidth](#32-lan-bandwidth)
+33. [Device config backup](#33-device-config-backup)
 
 ## 1. Install & first run
 
@@ -626,6 +638,9 @@ collector for up to 10 endpoints, connection monitoring for up to 5 targets, age
 | Read all switches at once & wire the right ports on the map (section 23) | Read one switch at a time, look up one device |
 | IP address management for multiple networks / branches (section 24) | One network |
 | Network handover pack (section 26, `--handover`) | Regular HTML report |
+| Expiry tracking above 10 items (section 28) | First 10 items tracked; no new items |
+| Traffic from many exporters + hourly summaries (section 31) | 1 exporter, live view |
+| Config backup above 3 devices (section 33) | Existing devices still get new versions; the 4th device is refused |
 
 **Activation:** **About › Activate Pro** (or Settings › General › Pro license):
 
@@ -742,3 +757,122 @@ over / received by). The pack **contains no passwords** – rows that need an ac
 
 Command line: `--labels --out f.html [--sheet tape|a4|wrap] [--tag TS-] [--no-qr] [--ip a,b] [--cable R1-PP1 --range 1-24 [--site F2]
 [--one-end]] [--clean]` · `--handover f.html [--target <range>] [--title x] [--org x] [--author x] [--clean]` (PRO).
+
+## 27. Saved Wi-Fi
+
+**This computer › Saved Wi-Fi** lists the Wi-Fi networks **this computer** has joined (Windows / NetworkManager Wi-Fi profiles):
+network name, security (WPA3 / WPA2-Personal, 802.1X enterprise, open, WEP), auto-connect, hidden network, random MAC, date saved,
+**last connected**, number and total time of connections (Windows reads the *WLAN-AutoConfig* event log), plus a **security rating**
+(open / WEP / WPA-TKIP network, open network set to auto-connect…).
+
+- **Show password** / **Copy password** – the password is masked, **re-masked after 30 seconds**, and the clipboard is cleared after
+  30 seconds. All-user profiles on Windows may need admin rights (asked each time). The password is **never** written to `audit.log`,
+  JSON, reports, the command line or MCP.
+- **Print Wi-Fi card…** – a guest Wi-Fi card: network name, password and a **QR code** (standard `WIFI:T:WPA;S:…;P:…;;` – a phone
+  camera joins the network). Card, table tent (folded) or A4; clean report option (PRO).
+- **Forget network** – removes the profile (confirmation dialog showing the exact `netsh wlan delete profile` / `nmcli connection delete` command).
+
+Command line: `--wifi-profiles [--json]` (no passwords) · `--wifi-card <network> --out card.html [--kind card|tent|a4]`.
+
+## 28. Expiry
+
+**Monitoring › Expiry** reminds you before things expire:
+
+- **TLS certificates** – enter `host[:port]` (e.g. `mail.example.com:443`, `192.168.1.20:8443`); tNetKit does a TLS handshake and reads
+  the expiry date and issuer. **From last scan** adds every device with port 443 / 8443 open.
+- **Domains** – expiry date via RDAP (RFC 9083). `.vn` domains have no public RDAP yet → enter manually.
+- **Manual** – device warranty, software licences, Internet / hosting / domain subscriptions…
+
+Status: valid · expiring (within the warning days, default 30) · urgent (≤ 7 days) · expired. The app re-checks every 12 hours while
+open and raises alerts (sent out as in section 14). **Export .ics** (iCalendar RFC 5545) opens in tVietCalendar, Google Calendar,
+Outlook – with reminders. The free edition tracks up to **10 items**; more is PRO.
+
+Command line: `--expiry [--check] [--json] [--warn 30] [--ics f.ics] [--alert]` · `--add-tls <host[:port]>` · `--add-domain <domain>` ·
+`--add-manual <name> --date <dd/mm/yyyy>` · `--del <id>`. `--check` returns **exit code 6** when an item is expiring / expired.
+
+## 29. Printers & UPS
+
+**Device inventory › Printers & UPS** reads status over **read-only SNMP** (the community you enter – never guessed, nothing is
+written to the device):
+
+- **Printers** (Printer MIB, RFC 3805): toner / drum / waste toner levels (% bars), page count, active errors (out of paper, jam,
+  cover open…).
+- **UPS** (UPS-MIB, RFC 1628; APC UPSes also via PowerNet-MIB): on mains / **battery** / bypass, battery %, **minutes remaining**,
+  load %, input voltage, temperature, replace battery.
+
+**Add** (IP, type, community – leave empty to use the shared community in Settings › Scan) or **From last scan** (printers and APC,
+Eaton, Vertiv, CyberPower… UPSes found while scanning). The app re-reads every 10 minutes while open; toner below 10 %, paper jam, UPS
+on battery and low battery raise alerts.
+
+Command line: `--device-health [<ip>] [--community x] [--kind printer|ups] [--add] [--del] [--json] [--alert]` – exit code 6 on
+errors / warnings, 2 when it cannot read (wrong community, SNMP off).
+
+## 30. Rogue DHCP & access points
+
+**Security › Rogue DHCP & APs** checks **passively** (no unusual packets, no admin rights):
+
+- **Rogue DHCP server** – compares the DHCP server that gave this computer its IP with the approved list. Usually a Wi-Fi router
+  plugged in through its LAN port, a VM with NAT… handing out wrong IPs / gateways.
+- **Unknown access point / evil twin** – an unapproved AP (BSSID) broadcasting **your network name**; the same name with weaker
+  security (open / WEP / WPA) is a sign of a fake network.
+
+The first time, on a network that works normally, click **Approve all** (treat the current DHCP server and every AP you see as yours);
+after installing a new AP, select its row and **Approve AP**. **Watch…** edits the watched network names, valid DHCP servers and
+approved APs. Once something is approved the app re-checks every 15 minutes and alerts on new findings.
+
+Command line: `--rogue [--approve] [--approve-ap <bssid>] [--ssid <name>] [--no-wifi] [--json] [--alert]` – exit code 6 on serious findings.
+
+## 31. Traffic
+
+Two ways to see **who uses the bandwidth**, neither captures packets nor needs admin rights:
+
+- **Per switch port (SNMP)** – in **Device inventory › Switches & ports** click **Traffic**: reads IF-MIB counters (ifHCIn/OutOctets)
+  every 10 seconds; the **In / out** column shows each port's rate (with % when ≥ 10 % of port speed) and receive errors.
+  Command line `--switch-ports <ip> --traffic [seconds]`.
+- **Network-wide (NetFlow / IPFIX / sFlow)** – **Monitoring › Traffic**: routers / switches / firewalls send flow statistics to this
+  computer. Click **Start receiving** (UDP 2055 for NetFlow v5 / v9 and IPFIX, UDP 6343 for sFlow – change in **Settings…**),
+  **Open firewall port** if needed, then point the device at this computer's IP (Cisco `ip flow-export destination <IP> 2055`,
+  MikroTik *IP › Traffic Flow*, pfSense / OPNsense softflowd, sFlow-capable switches). The page shows a 60-minute chart, **top
+  senders / receivers**, **conversations**, **applications** (protocol / port) and exporters.
+
+The free edition accepts **1 exporter** with a live view; PRO accepts many and keeps hourly summaries (`flows/flow-YYYY-MM-DD.jsonl`).
+Command line: `--flow-collector [--seconds 60] [--netflow-port 2055] [--sflow-port 6343] [--json]` · `--send-flow <ip[:port]>` (test packet).
+
+## 32. LAN bandwidth
+
+**Tools › LAN bandwidth** measures the **real throughput** between two computers running tNetKit (NIC, cable, switch, Wi-Fi – not the Internet):
+
+1. On one computer (ideally wired to a switch near the router) click **Start test server** (TCP 8771; **Open firewall port** if other
+   computers cannot reach it).
+2. On the computer to test, enter the server's IP, choose **Both directions / Upload / Download** and the seconds, click **Test**.
+
+The chart shows Mb/s per second, the table keeps this session's runs. The test server only accepts computers in the allowed scope
+(section 9), one session at a time, up to 30 seconds per direction. Rule of thumb: a 1 Gb/s port reaches ~ 940 Mb/s; under 100 Mb/s
+usually means a cable / port running at 100 Mb/s or a duplex mismatch.
+
+The **Wi-Fi room survey** (section 25) has a **Measure LAN bandwidth in this room** option – it records Mb/s ↓ / ↑ per room.
+
+Command line: `--bw-server [--port 8771] [--seconds N]` · `--bw-client <ip[:port]> [--seconds 10] [--mode up|down|both] [--json]`.
+
+## 33. Device config backup
+
+**Device inventory › Config backup** keeps router / switch / firewall configuration backups over time. **Devices send** their config
+to this computer – tNetKit **never logs in** to devices and **stores no device passwords**.
+
+1. Click **Start receiving** – a **TFTP** receiver (UDP 69 – write-only, never serves files) and **HTTP PUT** (TCP 8772, with an
+   `X-Tnk-Token` key). Change ports / key with the settings button; **Open firewall port** if needed.
+2. Click **How to send from devices** for sample commands: Cisco `archive` (sends on every `write memory`), MikroTik (`/export` +
+   `/tool fetch` on a schedule), FortiGate `execute backup config tftp`, HPE / Aruba `copy running-config tftp`, Linux / OpenWrt `curl -T`.
+3. Devices with only a web UI (pfSense, home routers…): download the backup, then **Import file…**.
+
+Each device (by IP) keeps a **new version whenever the content changes** – lines that change by themselves (Cisco *Last configuration
+change*, RouterOS *by RouterOS*…) do not count. Select a version to see the **changes since the previous one** (`-` removed, `+` added)
+or the whole content; **Mask passwords / keys** is on by default (passwords, SNMP communities, pre-shared keys). **Save** writes the
+original to a file for restoring to the device. A changed config raises an alert (section 14). Files live in `configs/<ip>/` in the
+data folder – treat that folder as confidential.
+
+TFTP has no encryption or authentication: only enable it on a trusted management network. The receiver only accepts addresses in the
+allowed scope (section 9). The free edition keeps up to **3 devices**; more is PRO.
+
+Command line: `--cfg-server [--tftp-port 69] [--http-port 8772] [--seconds N]` · `--cfg-list [--json] [--changes]` ·
+`--cfg-diff <ip|name> [--from n] [--to m]` · `--cfg-import <ip|name> <file> [--name x]` · `--send-cfg <ip[:port]> <file>` · `--cfg-howto [ip]`.

@@ -66,7 +66,7 @@ begin
   WriteLn('  --wifi-card <tên mạng> --out <file.html> [--kind card|tent|a4] [--title x] [--clean]   ' + _('in thẻ Wi-Fi khách có mã QR (mật khẩu chỉ ghi vào tệp)'));  {noi18n}
   WriteLn('  --expiry [--check] [--json] [--warn 30] [--ics <file.ics>] [--alert]   ' + _('hạn dùng: chứng chỉ TLS, tên miền, bảo hành / giấy phép; --check: kiểm tra lại qua mạng, mã thoát 6 khi có mục sắp / đã hết hạn'));  {noi18n}
   WriteLn('      [--add-tls <máy[:cổng]>] [--add-domain <tên miền>] [--add-manual <tên> --date <dd/mm/yyyy>] [--name x] [--category x] [--del <id>]');  {noi18n}
-  WriteLn('  --device-health [<ip>] [--community x] [--kind printer|ups] [--add] [--del] [--json] [--alert]   ' + _('máy in (mực, kẹt giấy, số trang) & UPS (pin, phút còn lại, tải) qua SNMP chỉ đọc; không IP = đọc mọi thiết bị đã thêm'));  {noi18n}
+  WriteLn('  --device-health [<ip[:cổng]>] [--community x] [--kind printer|ups] [--add] [--del] [--json] [--alert]   ' + _('máy in (mực, kẹt giấy, số trang) & UPS (pin, phút còn lại, tải) qua SNMP chỉ đọc; không IP = đọc mọi thiết bị đã thêm'));  {noi18n}
   WriteLn('  --rogue [--approve] [--approve-ap <bssid>] [--ssid <tên mạng>] [--no-wifi] [--json] [--alert]   ' + _('máy chủ DHCP lạ & điểm phát Wi-Fi lạ / mạng giả (thụ động); mã thoát 6 khi có phát hiện nghiêm trọng'));  {noi18n}
   WriteLn('  --flow-collector [--seconds 60] [--netflow-port 2055] [--sflow-port 6343] [--json]   ' + _('nhận NetFlow v5 / v9, IPFIX, sFlow từ router / switch trong N giây rồi in máy / ứng dụng dùng nhiều nhất'));  {noi18n}
   WriteLn('  --send-flow <ip[:cổng]>                           ' + _('gửi một gói NetFlow v5 thử tới máy nhận'));  {noi18n}
@@ -329,6 +329,11 @@ begin
   else if k = 'ups' then  {noi18n}
     want := hkUps;
   port := StrToIntDef(OptVal('--port', '161'), 161);  {noi18n}
+  if Pos(':', ipS) > 0 then
+  begin
+    port := StrToIntDef(Copy(ipS, Pos(':', ipS) + 1, 5), port);
+    ipS := Copy(ipS, 1, Pos(':', ipS) - 1);
+  end;
   idx := -1;
   if ipS <> '' then
   begin

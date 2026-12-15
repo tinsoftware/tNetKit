@@ -364,5 +364,72 @@ env TNK_DATA=$T/empty $CLI --handover $T/ho3.html > /dev/null 2>&1; rc=$?
 [ $rc -eq 2 ] && ok "--handover chưa có lần quét (2)" || bad "--handover chưa quét trả $rc"
 grep -q "handover" $F/audit.log && ok "nhật ký kiểm toán ghi handover" || bad "audit.log thiếu handover"
 
+echo "== vận hành (mục 27–33)"
+O=$T/ops; mkdir -p $O
+OC="env TNK_DATA=$O TNK_LANG=vi $CLI"
+TNK_DEMO=1 $OC --wifi-profiles > $T/o.txt 2>&1
+check "--wifi-profiles (dữ liệu mẫu)" "WPA" $T/o.txt
+grep -qi "Demo12345\|matkhau" $T/o.txt && bad "--wifi-profiles lộ mật khẩu" || ok "--wifi-profiles không in mật khẩu"
+$OC --expiry --add-manual "Bao hanh switch" --date 01/01/2020 > /dev/null 2>&1
+$OC --expiry --check > $T/o.txt 2>&1; rc=$?
+[ $rc -eq 6 ] && ok "--expiry --check có mục đã hết hạn (6)" || bad "--expiry --check trả $rc"
+$OC --expiry --ics $T/h.ics > /dev/null 2>&1
+check "--expiry --ics (RFC 5545)" "BEGIN:VCALENDAR" $T/h.ics
+python3 tests/snmp_fake.py 16171 e2epr printer & PP=$!
+python3 tests/snmp_fake.py 16172 e2eups ups & PU=$!
+sleep 0.5
+$OC --device-health 127.0.0.1:16171 --community e2epr --kind printer > $T/o.txt 2>&1; rc=$?
+[ $rc -eq 6 ] && ok "--device-health máy in kẹt giấy (6)" || bad "--device-health máy in trả $rc"
+$OC --device-health 127.0.0.1:16172 --community e2eups --kind ups > $T/o.txt 2>&1; rc=$?
+[ $rc -eq 6 ] && ok "--device-health UPS chạy pin (6)" || bad "--device-health UPS trả $rc"
+$OC --device-health 127.0.0.1:16172 --community sai --kind ups > /dev/null 2>&1; rc=$?
+[ $rc -eq 2 ] && ok "--device-health sai community (2)" || bad "--device-health sai community trả $rc"
+kill $PP $PU 2>/dev/null
+TNK_DEMO=1 $OC --rogue > $T/o.txt 2>&1; rc=$?
+[ $rc -eq 6 ] && ok "--rogue dữ liệu mẫu có phát hiện (6)" || bad "--rogue trả $rc"
+$OC --flow-collector --seconds 3 --netflow-port 12055 --sflow-port 16343 > $T/o.txt 2>&1 & PF=$!
+sleep 1
+$OC --send-flow 127.0.0.1:12055 > /dev/null 2>&1
+wait $PF
+check "--flow-collector nhận NetFlow v5" "192.168.1.60" $T/o.txt
+$OC --bw-server --port 18771 --seconds 6 > /dev/null 2>&1 & PB=$!
+sleep 0.5
+$OC --bw-client 127.0.0.1:18771 --seconds 1 --mode both > $T/o.txt 2>&1; rc=$?
+wait $PB
+[ $rc -eq 0 ] && ok "--bw-client đo 2 chiều (0)" || bad "--bw-client trả $rc"
+check "--bw-client có Mb/s" "Mb/s" $T/o.txt
+$OC --bw-client 127.0.0.1:18779 --seconds 1 > /dev/null 2>&1; rc=$?
+[ $rc -eq 2 ] && ok "--bw-client không có máy chủ đo (2)" || bad "--bw-client không máy chủ trả $rc"
+$OC --bw-client 8.8.8.8 --seconds 1 > /dev/null 2>&1; rc=$?
+[ $rc -eq 3 ] && ok "--bw-client ngoài phạm vi (3)" || bad "--bw-client ngoài phạm vi trả $rc"
+printf 'hostname sw1\n! Last configuration change at 1\nsnmp-server community e2esecret RO\nvlan 10\n name A\nend\n' > $T/c1.cfg
+printf 'hostname sw1\n! Last configuration change at 2\nsnmp-server community e2esecret RO\nvlan 10\n name B\nend\n' > $T/c2.cfg
+$OC --cfg-server --tftp-port 16969 --http-port 18772 --seconds 5 > $T/srv.txt 2>&1 & PC=$!
+sleep 0.5
+$OC --send-cfg 127.0.0.1:16969 $T/c1.cfg --name sw1-confg > /dev/null 2>&1
+$OC --send-cfg 127.0.0.1:16969 $T/c1.cfg --name sw1-confg > /dev/null 2>&1
+$OC --send-cfg 127.0.0.1:16969 $T/c2.cfg --name sw1-confg > /dev/null 2>&1; rc=$?
+[ $rc -eq 0 ] && ok "--send-cfg qua TFTP (0)" || bad "--send-cfg trả $rc"
+TOK=$(python3 -c "import json,sys;print(json.load(open(sys.argv[1]))['token'])" $O/cfgbak.json)
+code=$(curl -s -o /dev/null -w "%{http_code}" -T $T/c1.cfg -H "X-Tnk-Token: sai" http://127.0.0.1:18772/cfg/x)
+[ "$code" = "401" ] && ok "HTTP PUT sai mã → 401" || bad "HTTP PUT sai mã trả $code"
+python3 - <<'PY' > $T/rrq.txt
+import socket; s=socket.socket(socket.AF_INET,socket.SOCK_DGRAM); s.settimeout(2)
+s.sendto(b'\x00\x01sw1.cfg\x00octet\x00',('127.0.0.1',16969)); print(s.recvfrom(200)[0][:4].hex())
+PY
+check "TFTP từ chối đọc (RRQ → ERROR)" "00050002" $T/rrq.txt
+wait $PC
+check "máy nhận: bản đầu tiên" "Bản sao lưu đầu tiên" $T/srv.txt
+check "máy nhận: bỏ qua bản trùng" "Không đổi so với bản trước" $T/srv.txt
+$OC --cfg-list > $T/o.txt 2>&1
+check "--cfg-list 2 phiên bản" "sw1 .* 2 bản" $T/o.txt
+$OC --cfg-diff 127.0.0.1 > $T/o.txt 2>&1
+check "--cfg-diff thay đổi" "+  name B" $T/o.txt
+grep -q "e2esecret" $T/o.txt && bad "--cfg-diff lộ community" || ok "--cfg-diff che community"
+$OC --cfg-import 10.9.9.1 $T/c1.cfg > /dev/null 2>&1; $OC --cfg-import 10.9.9.2 $T/c1.cfg > /dev/null 2>&1
+TNK_PRO_TEST=locked $OC --cfg-import 10.9.9.3 $T/c1.cfg > /dev/null 2>&1; rc=$?
+[ $rc -eq 4 ] && ok "--cfg-import thiết bị thứ 4 khi khoá Pro (4)" || bad "--cfg-import thiết bị thứ 4 khi khoá trả $rc"
+grep -q "cfg-backup" $O/audit.log && ok "nhật ký kiểm toán ghi cfg-backup" || bad "audit.log thiếu cfg-backup"
+
 [ $fail -eq 0 ] && echo "== TẤT CẢ ĐẠT" || echo "== CÓ LỖI"
 exit $fail

@@ -164,6 +164,7 @@ type
     procedure StartDiagnose;
     procedure ShowPage(I: Integer);
     function IsWifiPage: Boolean;
+    function IsWifiProfPage: Boolean;
     function Busy: Boolean;
     property Host: THostInfo read FHost;
   end;
@@ -1256,6 +1257,11 @@ end;
 function THostPanel.IsWifiPage: Boolean;
 begin
   Result := Nav.ActivePage = PgWifi;
+end;
+
+function THostPanel.IsWifiProfPage: Boolean;
+begin
+  Result := Nav.ActivePage = PgWifiProf;
 end;
 
 procedure THostPanel.ShowPage(I: Integer);

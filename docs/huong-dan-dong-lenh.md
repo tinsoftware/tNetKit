@@ -130,6 +130,31 @@ và `/api/endpoints`. Máy chủ MCP có thêm công cụ chỉ đọc `endpoint
 Máy chủ MCP có thêm 4 công cụ: `line_quality`, `switch_ports`, `ip_plan`, `wifi_scan` (chỉ đọc; `line_quality` đo 5–120 giây, `switch_ports` trả kết quả đọc switch gần nhất).
 `--labels` / `--handover` không có lần quét trả mã 2; cần PRO khi đang khoá trả mã 4.
 
+**Vận hành** (Hướng dẫn sử dụng mục 27–33):
+
+| Lệnh | Việc làm |
+|---|---|
+| `--wifi-profiles [--json]` | Hồ sơ Wi-Fi đã lưu trên máy này: bảo mật, tự kết nối, lần cuối kết nối, số lần / thời gian kết nối, đánh giá – **không in mật khẩu** |
+| `--wifi-card <tên mạng> --out <tệp.html> [--kind card\|tent\|a4] [--title x] [--clean]` | Thẻ Wi-Fi khách có mã QR (mật khẩu chỉ ghi vào tệp) |
+| `--expiry [--check] [--json] [--warn 30] [--ics <tệp.ics>] [--alert]` | Hạn dùng: chứng chỉ TLS, tên miền (RDAP), mục nhập tay; `--check` kiểm tra lại qua mạng |
+| `--expiry --add-tls <máy[:cổng]>` · `--add-domain <tên miền>` · `--add-manual <tên> --date <dd/mm/yyyy>` · `--del <id>` | Thêm / xoá mục (`--name`, `--category` tuỳ chọn; trên 10 mục là PRO) |
+| `--device-health [<ip>] [--community x] [--kind printer\|ups] [--add] [--del] [--json] [--alert]` | Máy in (mực, kẹt giấy, số trang) & UPS (pin, phút còn lại, tải) qua SNMP chỉ đọc; không IP = đọc mọi thiết bị đã thêm |
+| `--rogue [--approve] [--approve-ap <bssid>] [--ssid <tên>] [--no-wifi] [--json] [--alert]` | Máy chủ DHCP lạ & điểm phát Wi-Fi lạ / mạng giả (thụ động) |
+| `--switch-ports <ip> --traffic [giây]` | Tốc độ vào / ra, lỗi nhận từng cổng switch (bộ đếm IF-MIB, đọc 2 lần cách N giây – mặc định 10) |
+| `--flow-collector [--seconds 60] [--netflow-port 2055] [--sflow-port 6343] [--json]` | Nhận NetFlow v5 / v9, IPFIX, sFlow trong N giây rồi in máy / cặp / ứng dụng dùng nhiều nhất (nhiều thiết bị gửi: PRO) |
+| `--send-flow <ip[:cổng]>` | Gửi một gói NetFlow v5 thử |
+| `--bw-server [--port 8771] [--seconds N]` | Máy chủ đo băng thông LAN (TCP 8771) |
+| `--bw-client <ip[:cổng]> [--seconds 10] [--mode up\|down\|both] [--json]` | Đo băng thông LAN tới máy đang chạy máy chủ đo (Mb/s, từng giây) |
+| `--cfg-server [--tftp-port 69] [--http-port 8772] [--seconds N]` | Máy nhận sao lưu cấu hình: thiết bị tự gửi qua TFTP (chỉ nhận ghi) / HTTP PUT kèm mã `X-Tnk-Token`; lưu phiên bản mới khi nội dung đổi |
+| `--cfg-list [--json] [--changes]` | Thiết bị đã có bản sao lưu, số phiên bản, lần đổi gần nhất; `--changes` thêm phần thay đổi gần nhất (đã che mật khẩu) |
+| `--cfg-diff <ip\|tên> [--from n] [--to m]` | So sánh 2 phiên bản (1 = mới nhất; mặc định bản 2 → bản 1), luôn che mật khẩu / community / khoá |
+| `--cfg-import <ip\|tên> <tệp> [--name x]` | Nhập tay một bản sao lưu (trên 3 thiết bị là PRO) |
+| `--send-cfg <ip[:cổng]> <tệp> [--name x]` | Gửi tệp cấu hình tới máy nhận bằng TFTP (thử) |
+| `--cfg-howto [ip máy nhận]` | Lệnh mẫu cho Cisco, MikroTik, FortiGate, HPE / Aruba, curl |
+
+Máy chủ MCP có thêm 5 công cụ chỉ đọc: `wifi_profiles` (không mật khẩu), `expiry_list`, `device_health`, `rogue_check`, `config_backups`
+(che mật khẩu). `--expiry --check`, `--device-health`, `--rogue` trả **mã thoát 6** khi có mục cần xử lý.
+
 **Bản quyền Pro** (dùng thử 30 ngày từ lần chạy đầu – Hướng dẫn sử dụng mục 21):
 
 | Lệnh | Việc làm |
@@ -187,6 +212,7 @@ Quét định kỳ mỗi sáng 7:30 (Linux, cron):
 | 2 | Tham số sai / không tìm thấy máy · `--doctor` có bước lỗi |
 | 3 | Bị chặn vì ngoài phạm vi được phép |
 | 4 | Cần tính năng PRO (hết dùng thử, chưa kích hoạt) – xem `--license` |
+| 6 | Có mục cần xử lý: hạn dùng sắp / đã hết (`--expiry --check`), máy in / UPS lỗi (`--device-health`), DHCP / điểm phát lạ (`--rogue`) |
 
 ## 5. Docker / NAS – máy nhận chạy nền
 

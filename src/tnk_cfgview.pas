@@ -460,7 +460,8 @@ begin
     sT := f.Spin(_('Cổng TFTP (UDP)'), 0, 65535, FCfg.TftpPort);
     sH := f.Spin(_('Cổng HTTP (TCP)'), 0, 65535, FCfg.HttpPort);
     eTok := f.Edit(_('Mã X-Tnk-Token'), _('Thiết bị gửi qua HTTP phải kèm mã này'), FCfg.Token);
-    f.Lbl(_('TFTP chuẩn dùng cổng 69 – hầu hết router / switch không đổi được cổng đích. Trên Linux / macOS cổng dưới 1024 cần quyền quản trị: đặt cổng khác (VD 6969) rồi chuyển cổng, hoặc chỉ dùng HTTP. Đặt 0 để tắt một kiểu nhận.'), True);
+    f.Lbl(_('TFTP chuẩn dùng cổng 69 – hầu hết router / switch không đổi được cổng đích.') + ' ' +
+      _('Trên Linux / macOS cổng dưới 1024 cần quyền quản trị: đặt cổng khác (VD 6969) rồi chuyển cổng, hoặc chỉ dùng HTTP. Đặt 0 để tắt một kiểu nhận.'), True);
     f.Lbl(_('TFTP không mã hoá, không xác thực – chỉ bật trong mạng quản trị tin cậy. Máy nhận chỉ nhận ghi, không bao giờ phát tệp ra, và chỉ nhận từ địa chỉ trong phạm vi cho phép.'), True);
     if not f.Run(_('Lưu'), 'save') then
       Exit;

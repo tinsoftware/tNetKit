@@ -81,7 +81,14 @@ footer{margin-top:48px;padding-top:14px;border-top:1px solid var(--line);color:v
 <a href="#23-switch--cổng">23. Switch &amp; cổng</a>
 <a href="#24-địa-chỉ-ip">24. Địa chỉ IP</a>
 <a href="#25-wi-fi">25. Wi-Fi</a>
-<a href="#26-in-nhãn--hồ-sơ-bàn-giao">26. In nhãn &amp; hồ sơ bàn giao</a></nav>
+<a href="#26-in-nhãn--hồ-sơ-bàn-giao">26. In nhãn &amp; hồ sơ bàn giao</a>
+<a href="#27-wi-fi-đã-lưu">27. Wi-Fi đã lưu</a>
+<a href="#28-hạn-dùng">28. Hạn dùng</a>
+<a href="#29-máy-in--ups">29. Máy in &amp; UPS</a>
+<a href="#30-dhcp--điểm-phát-lạ">30. DHCP &amp; điểm phát lạ</a>
+<a href="#31-lưu-lượng">31. Lưu lượng</a>
+<a href="#32-băng-thông-lan">32. Băng thông LAN</a>
+<a href="#33-sao-lưu-cấu-hình-thiết-bị">33. Sao lưu cấu hình thiết bị</a></nav>
 <main><h1 id="hướng-dẫn-sử-dụng-tnetkit">Hướng dẫn sử dụng tNetKit</h1>
 <p><strong>tNetKit</strong> quét mạng nội bộ để biết <strong>có những thiết bị nào đang bật</strong>: địa chỉ IP, tên máy, địa chỉ MAC, nhà sản xuất, loại thiết bị (router, máy tính, máy in, camera, NAS…) và <strong>cổng dịch vụ đang mở</strong>. Mỗi lần quét được lưu lại để <strong>so sánh với lần trước</strong>: thiết bị mới xuất hiện, thiết bị biến mất, đổi IP, đổi cổng. Kết quả xuất ra <strong>báo cáo HTML tiếng Việt</strong> để in hoặc gửi quản lý.</p>
 <p>Không cần cài thêm trình điều khiển (Npcap, WinPcap), không cần quyền quản trị.</p>
@@ -399,6 +406,9 @@ footer{margin-top:48px;padding-top:14px;border-top:1px solid var(--line);color:v
 <tr><td>Đọc mọi switch một lượt &amp; nối dây đúng cổng trên sơ đồ (mục 23)</td><td>Đọc từng switch, tra một thiết bị</td></tr>
 <tr><td>Quản lý địa chỉ IP nhiều mạng / chi nhánh (mục 24)</td><td>Một mạng</td></tr>
 <tr><td>Hồ sơ mạng bàn giao (mục 26, <code>--handover</code>)</td><td>Báo cáo HTML thường</td></tr>
+<tr><td>Theo dõi hạn dùng trên 10 mục (mục 28)</td><td>Theo dõi 10 mục đầu; không thêm mục mới</td></tr>
+<tr><td>Lưu lượng nhiều thiết bị gửi + lưu tổng hợp từng giờ (mục 31)</td><td>Nhận từ 1 thiết bị gửi, xem trực tiếp</td></tr>
+<tr><td>Sao lưu cấu hình trên 3 thiết bị (mục 33)</td><td>Thiết bị đã có vẫn nhận bản mới; thiết bị thứ 4 bị từ chối</td></tr>
 </tbody></table></div>
 <p><strong>Kích hoạt:</strong> <strong>Giới thiệu › Kích hoạt Pro</strong> (hoặc Cài đặt › Chung › Bản quyền Pro):</p>
 <ul>
@@ -462,6 +472,65 @@ footer{margin-top:48px;padding-top:14px;border-top:1px solid var(--line);color:v
 </ul>
 <p><strong>Hồ sơ mạng bàn giao · PRO</strong> – định dạng mới trong hộp <strong>Xuất báo cáo</strong> (mục 10): một tài liệu cho người tiếp quản mạng gồm mọi phần của báo cáo + <strong>cấu trúc mạng</strong> (NAT, VPN, đường ra Internet – mục 17), <strong>địa chỉ IP</strong> (vùng DHCP, giữ chỗ, xung đột), <strong>switch &amp; cổng</strong>, <strong>Wi-Fi</strong> + khảo sát theo phòng, <strong>chất lượng đường truyền</strong> lần đo gần nhất, <strong>lịch sử quét</strong> và bảng <strong>Thông tin cần bàn giao</strong> để điền tay (nhà mạng, IP công cộng, trang quản trị, bản sao lưu cấu hình, bản quyền, người giao / nhận). Hồ sơ <strong>không chứa mật khẩu</strong> – chỉ ghi <em>(trình quản lý mật khẩu)</em> ở những dòng cần tài khoản.</p>
 <p>Dòng lệnh: <code>--labels --out f.html [--sheet tape|a4|wrap] [--tag TS-] [--no-qr] [--ip a,b] [--cable R1-PP1 --range 1-24 [--site T2] [--one-end]] [--clean]</code> · <code>--handover f.html [--target &lt;dải&gt;] [--title x] [--org x] [--author x] [--clean]</code> (PRO).</p>
+<h2 id="27-wi-fi-đã-lưu">27. Wi-Fi đã lưu</h2>
+<p><strong>Thẻ Máy này › Wi-Fi đã lưu</strong> liệt kê các mạng Wi-Fi <strong>máy này</strong> đã từng kết nối (hồ sơ Wi-Fi của Windows / NetworkManager): tên mạng, kiểu bảo mật (WPA3 / WPA2-Personal, 802.1X doanh nghiệp, mở, WEP), tự kết nối, mạng ẩn, MAC ngẫu nhiên, ngày lưu, <strong>lần cuối kết nối</strong>, số lần và tổng thời gian kết nối (Windows đọc nhật ký <em>WLAN-AutoConfig</em>), kèm <strong>đánh giá an toàn</strong> (mạng mở / WEP / WPA-TKIP, mạng mở tự kết nối…).</p>
+<ul>
+<li><strong>Hiện mật khẩu</strong> / <strong>Chép mật khẩu</strong> – mật khẩu che sẵn, hiện xong <strong>tự che lại sau 30 giây</strong>, khay nhớ tự xoá sau 30 giây. Hồ sơ dùng chung mọi người dùng trên Windows có thể cần quyền quản trị (hỏi từng lần). Mật khẩu <strong>không bao giờ</strong> ghi vào <code>audit.log</code>, JSON, báo cáo, dòng lệnh hay MCP.</li>
+<li><strong>In thẻ Wi-Fi…</strong> – thẻ Wi-Fi cho khách: tên mạng, mật khẩu và <strong>mã QR</strong> (chuẩn <code>WIFI:T:WPA;S:…;P:…;;</code> – camera điện thoại quét là vào mạng). Khổ thẻ, thẻ dựng bàn (gấp đôi) hoặc A4; tuỳ chọn báo cáo sạch (PRO).</li>
+<li><strong>Quên mạng</strong> – xoá hồ sơ khỏi máy (qua hộp xác nhận, hiện đúng lệnh <code>netsh wlan delete profile</code> / <code>nmcli connection delete</code>).</li>
+</ul>
+<p>Dòng lệnh: <code>--wifi-profiles [--json]</code> (không in mật khẩu) · <code>--wifi-card &lt;tên mạng&gt; --out thẻ.html [--kind card|tent|a4]</code>.</p>
+<h2 id="28-hạn-dùng">28. Hạn dùng</h2>
+<p><strong>Thẻ Giám sát › Hạn dùng</strong> nhắc trước khi thứ gì đó hết hạn:</p>
+<ul>
+<li><strong>Chứng chỉ TLS</strong> – nhập <code>máy[:cổng]</code> (VD <code>mail.example.com:443</code>, <code>192.168.1.20:8443</code>); tNetKit bắt tay TLS, đọc ngày hết hạn, nơi cấp. <strong>Từ lần quét</strong> thêm mọi thiết bị mở cổng 443 / 8443.</li>
+<li><strong>Tên miền</strong> – ngày hết hạn qua RDAP (RFC 9083). Tên miền <code>.vn</code> chưa có RDAP công khai → nhập tay.</li>
+<li><strong>Nhập tay</strong> – bảo hành thiết bị, giấy phép phần mềm, thuê bao Internet / hosting / tên miền…</li>
+</ul>
+<p>Trạng thái: còn hạn · sắp hết (trong số ngày cảnh báo, mặc định 30) · gấp (≤ 7 ngày) · đã hết hạn. App tự kiểm tra lại mỗi 12 giờ khi đang mở và tạo cảnh báo (gửi ra ngoài theo mục 14). <strong>Xuất lịch .ics</strong> (iCalendar RFC 5545) mở bằng tVietCalendar, Google Calendar, Outlook – có nhắc trước. Bản miễn phí theo dõi tới <strong>10 mục</strong>, nhiều hơn là PRO.</p>
+<p>Dòng lệnh: <code>--expiry [--check] [--json] [--warn 30] [--ics f.ics] [--alert]</code> · <code>--add-tls &lt;máy[:cổng]&gt;</code> · <code>--add-domain &lt;tên miền&gt;</code> · <code>--add-manual &lt;tên&gt; --date &lt;dd/mm/yyyy&gt;</code> · <code>--del &lt;id&gt;</code>. <code>--check</code> trả <strong>mã thoát 6</strong> khi có mục sắp / đã hết hạn.</p>
+<h2 id="29-máy-in--ups">29. Máy in &amp; UPS</h2>
+<p><strong>Thẻ Kho thiết bị › Máy in &amp; UPS</strong> đọc tình trạng qua <strong>SNMP chỉ đọc</strong> (community bạn nhập – không đoán, không ghi gì vào thiết bị):</p>
+<ul>
+<li><strong>Máy in</strong> (Printer MIB, RFC 3805): mức mực / trống / hộp mực thải (thanh %), số trang, lỗi đang có (hết giấy, kẹt giấy, mở nắp…).</li>
+<li><strong>UPS</strong> (UPS-MIB, RFC 1628; UPS APC đọc thêm PowerNet-MIB): đang chạy điện lưới / <strong>pin</strong> / bypass, % pin, <strong>phút còn lại</strong>, tải %, điện áp vào, nhiệt độ, cần thay pin.</li>
+</ul>
+<p><strong>Thêm</strong> (IP, loại, community – để trống dùng community chung ở Cài đặt › Quét) hoặc <strong>Từ lần quét</strong> (máy in và UPS của APC, Eaton, Vertiv, CyberPower… tìm thấy khi quét). App đọc lại mỗi 10 phút khi đang mở; mực dưới 10 %, kẹt giấy, UPS chạy pin, pin yếu tạo cảnh báo.</p>
+<p>Dòng lệnh: <code>--device-health [&lt;ip&gt;] [--community x] [--kind printer|ups] [--add] [--del] [--json] [--alert]</code> – mã thoát 6 khi có lỗi / cảnh báo, 2 khi không đọc được (sai community, SNMP tắt).</p>
+<h2 id="30-dhcp--điểm-phát-lạ">30. DHCP &amp; điểm phát lạ</h2>
+<p><strong>Thẻ An toàn › DHCP &amp; điểm phát lạ</strong> kiểm tra <strong>thụ động</strong> (không gửi gói lạ, không cần quyền quản trị):</p>
+<ul>
+<li><strong>Máy chủ DHCP lạ</strong> (rogue DHCP) – so máy chủ DHCP đã cấp IP cho máy này với danh sách đã duyệt. Thường do router Wi-Fi cắm nhầm cổng LAN, máy ảo bật NAT… làm máy khác nhận sai IP / gateway.</li>
+<li><strong>Điểm phát Wi-Fi lạ / mạng giả</strong> (evil twin) – điểm phát (BSSID) chưa duyệt phát đúng <strong>tên mạng của bạn</strong>; cùng tên mà bảo mật yếu hơn (mở / WEP / WPA) là dấu hiệu nghi mạng giả.</li>
+</ul>
+<p>Lần đầu, ở mạng đang bình thường, bấm <strong>Duyệt tất cả</strong> (coi máy chủ DHCP và mọi điểm phát đang thấy là của bạn); lắp AP mới thì chọn dòng rồi <strong>Duyệt điểm phát</strong>. <strong>Theo dõi…</strong> sửa tên mạng theo dõi, máy chủ DHCP hợp lệ, điểm phát đã duyệt. Sau khi đã duyệt, app tự kiểm tra mỗi 15 phút và cảnh báo khi có phát hiện mới.</p>
+<p>Dòng lệnh: <code>--rogue [--approve] [--approve-ap &lt;bssid&gt;] [--ssid &lt;tên&gt;] [--no-wifi] [--json] [--alert]</code> – mã thoát 6 khi có phát hiện nghiêm trọng.</p>
+<h2 id="31-lưu-lượng">31. Lưu lượng</h2>
+<p>Hai cách xem <strong>ai dùng băng thông</strong>, đều không bắt gói, không cần quyền quản trị:</p>
+<ul>
+<li><strong>Theo cổng switch (SNMP)</strong> – ở <strong>Kho thiết bị › Switch &amp; cổng</strong> bấm <strong>Lưu lượng</strong>: đọc bộ đếm IF-MIB (ifHCIn/OutOctets) mỗi 10 giây, cột <strong>Vào / ra</strong> hiện tốc độ từng cổng (kèm % khi ≥ 10 % tốc độ cổng) và lỗi nhận. Dòng lệnh <code>--switch-ports &lt;ip&gt; --traffic [giây]</code>.</li>
+<li><strong>Toàn mạng (NetFlow / IPFIX / sFlow)</strong> – <strong>Giám sát › Lưu lượng</strong>: router / switch / tường lửa gửi thống kê lưu lượng về máy này. Bấm <strong>Bật nhận</strong> (UDP 2055 cho NetFlow v5 / v9 và IPFIX, UDP 6343 cho sFlow – đổi ở <strong>Cài đặt…</strong>), <strong>Mở cổng tường lửa</strong> nếu cần, rồi cấu hình thiết bị gửi về IP máy này (Cisco <code>ip flow-export destination &lt;IP&gt; 2055</code>, MikroTik <em>IP › Traffic Flow</em>, pfSense / OPNsense softflowd, switch có sFlow). Trang hiện biểu đồ 60 phút, <strong>máy gửi / nhận nhiều nhất</strong>, <strong>cặp trao đổi</strong>, <strong>ứng dụng</strong> (giao thức / cổng), thiết bị gửi.</li>
+</ul>
+<p>Bản miễn phí nhận từ <strong>1 thiết bị gửi</strong>, xem trực tiếp; PRO nhận nhiều thiết bị và lưu tổng hợp từng giờ (<code>flows/flow-YYYY-MM-DD.jsonl</code>). Dòng lệnh: <code>--flow-collector [--seconds 60] [--netflow-port 2055] [--sflow-port 6343] [--json]</code> · <code>--send-flow &lt;ip[:cổng]&gt;</code> (gói thử).</p>
+<h2 id="32-băng-thông-lan">32. Băng thông LAN</h2>
+<p><strong>Công cụ › Băng thông LAN</strong> đo <strong>tốc độ thật</strong> giữa 2 máy cùng chạy tNetKit (card, cáp, switch, Wi-Fi – không qua Internet):</p>
+<ol>
+<li>Trên một máy (nên cắm dây vào switch gần router) bấm <strong>Bật máy chủ đo</strong> (TCP 8771; <strong>Mở cổng tường lửa</strong> nếu máy khác không tới được).</li>
+<li>Trên máy cần kiểm tra nhập IP máy chủ đo, chọn <strong>Cả hai chiều / Tải lên / Tải xuống</strong> và số giây, bấm <strong>Đo</strong>.</li>
+</ol>
+<p>Biểu đồ hiện Mb/s từng giây, bảng giữ các lần đo trong phiên. Máy chủ đo chỉ nhận máy trong phạm vi cho phép (mục 9), một phiên mỗi lúc, tối đa 30 giây mỗi chiều. Gợi ý: cổng 1 Gb/s đạt ~ 940 Mb/s; dưới 100 Mb/s thường là cáp / cổng chỉ chạy 100 Mb/s hoặc song công sai.</p>
+<p><strong>Khảo sát Wi-Fi theo phòng</strong> (mục 25) có ô <strong>Đo băng thông LAN tại phòng</strong> – ghi thêm Mb/s ↓ / ↑ cho từng phòng.</p>
+<p>Dòng lệnh: <code>--bw-server [--port 8771] [--seconds N]</code> · <code>--bw-client &lt;ip[:cổng]&gt; [--seconds 10] [--mode up|down|both] [--json]</code>.</p>
+<h2 id="33-sao-lưu-cấu-hình-thiết-bị">33. Sao lưu cấu hình thiết bị</h2>
+<p><strong>Thẻ Kho thiết bị › Sao lưu cấu hình</strong> giữ bản sao lưu cấu hình router / switch / tường lửa theo thời gian. <strong>Thiết bị tự gửi</strong> cấu hình về máy này – tNetKit <strong>không đăng nhập</strong> vào thiết bị và <strong>không lưu mật khẩu thiết bị</strong>.</p>
+<ol>
+<li>Bấm <strong>Bật nhận</strong> – máy nhận <strong>TFTP</strong> (UDP 69 – chỉ nhận ghi, không bao giờ phát tệp ra) và <strong>HTTP PUT</strong> (TCP 8772, kèm mã <code>X-Tnk-Token</code>). Đổi cổng / mã ở nút cài đặt; <strong>Mở cổng tường lửa</strong> nếu cần.</li>
+<li>Bấm <strong>Cách gửi từ thiết bị</strong> để lấy lệnh mẫu: Cisco <code>archive</code> (tự gửi mỗi lần <code>write memory</code>), MikroTik (<code>/export</code> + <code>/tool fetch</code> theo lịch), FortiGate <code>execute backup config tftp</code>, HPE / Aruba <code>copy running-config tftp</code>, Linux / OpenWrt <code>curl -T</code>.</li>
+<li>Thiết bị chỉ có giao diện web (pfSense, router gia đình…): tải bản sao lưu về rồi <strong>Nhập tệp…</strong>.</li>
+</ol>
+<p>Mỗi thiết bị (theo IP) giữ một <strong>phiên bản mới mỗi khi nội dung đổi</strong> – dòng tự đổi theo giờ (Cisco <em>Last configuration change</em>, RouterOS <em>by RouterOS</em>…) không tính. Chọn phiên bản để xem <strong>thay đổi so với bản trước</strong> (dòng <code>-</code> bỏ, <code>+</code> thêm) hoặc toàn bộ nội dung; <strong>Che mật khẩu / khoá</strong> bật sẵn (che mật khẩu, community SNMP, khoá chia sẻ trước). <strong>Lưu</strong> ghi bản gốc ra tệp để khôi phục lên thiết bị. Cấu hình đổi tạo cảnh báo (mục 14). Tệp nằm trong <code>configs/&lt;ip&gt;/</code> của thư mục dữ liệu – giữ thư mục này như tài liệu mật.</p>
+<p>TFTP không mã hoá, không xác thực: chỉ bật trong mạng quản trị tin cậy. Máy nhận chỉ nhận địa chỉ trong phạm vi cho phép (mục 9). Bản miễn phí giữ tới <strong>3 thiết bị</strong>, nhiều hơn là PRO.</p>
+<p>Dòng lệnh: <code>--cfg-server [--tftp-port 69] [--http-port 8772] [--seconds N]</code> · <code>--cfg-list [--json] [--changes]</code> · <code>--cfg-diff &lt;ip|tên&gt; [--from n] [--to m]</code> · <code>--cfg-import &lt;ip|tên&gt; &lt;tệp&gt; [--name x]</code> · <code>--send-cfg &lt;ip[:cổng]&gt; &lt;tệp&gt;</code> · <code>--cfg-howto [ip]</code>.</p>
 <footer>Phát triển bởi <b><span class="tin">tin</span><span class="sw">software</span></b> ·
 <a href="https://tinsoftware.net" class="ext" target="_blank">tinsoftware.net</a> · tinsoftware89@gmail.com</footer>
 </main></div><button class="top" title="↑">↑</button>
