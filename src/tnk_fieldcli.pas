@@ -17,7 +17,7 @@ procedure FieldHelp;
 implementation
 
 uses
-  StrUtils, Math, fpjson, tnk_sys, tnk_i18n, tnk_net, tnk_model, tnk_mcp, tnk_report, tnk_pro, tnk_linequal, tnk_swports, tnk_ipam;
+  StrUtils, Math, fpjson, tnk_sys, tnk_i18n, tnk_net, tnk_model, tnk_mcp, tnk_report, tnk_pro, tnk_linequal, tnk_swports, tnk_ipam, tnk_wifi;
 
 function HasOpt(const Name: string): Boolean;
 var
@@ -54,7 +54,7 @@ var
 
 function FieldCliMode: Boolean;
 begin
-  Result := HasOpt('--line-quality') or HasOpt('--switch-ports') or HasOpt('--ip-plan');  {noi18n}
+  Result := HasOpt('--line-quality') or HasOpt('--switch-ports') or HasOpt('--ip-plan') or HasOpt('--wifi');  {noi18n}
 end;
 
 procedure FieldHelp;
@@ -69,6 +69,7 @@ begin
   WriteLn('  --ip-plan [<mạng/CIDR>] [--name x]               ' + _('địa chỉ IP: đang dùng, offline, vùng DHCP, giữ chỗ, xung đột IP'));  {noi18n}
   WriteLn('      [--free [5]] [--near <ip>]                   ' + _('IP trống đề xuất, đã thử lại bằng ping + ARP'));  {noi18n}
   WriteLn('      [--dhcp <từ-đến>] [--reserve <ip> --note x] [--unreserve <ip>]   ' + _('khai báo vùng DHCP, giữ chỗ (từ mạng thứ 2: PRO)'));  {noi18n}
+  WriteLn('  --wifi [--json] [--room <tên phòng>] [--survey-clear]   ' + _('Wi-Fi xung quanh: kênh, độ rộng, dBm, nhiễu, gợi ý kênh; --room: ghi khảo sát phòng này'));  {noi18n}
 end;
 
 { ---------------------------------------------------------------- chất lượng đường truyền }
@@ -376,6 +377,56 @@ begin
   end;
 end;
 
+{ ---------------------------------------------------------------- Wi-Fi }
+
+function CmdWifi: Integer;
+var
+  aps: TWifiAps;
+  rooms: TWifiRooms;
+  room: TWifiRoom;
+  err, nm: string;
+  demo: Boolean;
+begin
+  Result := 0;
+  demo := GetEnvironmentVariable('TNK_DEMO') <> '';  {noi18n}
+  rooms := LoadRooms;
+  if (Length(rooms) = 0) and demo then
+    rooms := DemoRooms;
+  if HasOpt('--survey-clear') then  {noi18n}
+  begin
+    rooms := nil;
+    if not demo then
+      SaveRooms(rooms);
+    WriteLn(_('Đã xoá dữ liệu khảo sát theo phòng.'));
+    Exit;
+  end;
+  if demo then
+    aps := DemoWifi
+  else if not ScanWifi(aps, err) then
+  begin
+    WriteLn(StdErr, err);
+    Exit(1);
+  end;
+  AuditLog('wifi', Format('scan %d', [Length(aps)]));  {noi18n}
+  nm := OptVal('--room');  {noi18n}
+  if nm <> '' then
+  begin
+    if not MakeRoom(nm, aps, ConnectedSsid(aps), room) then
+    begin
+      WriteLn(StdErr, _('Máy này chưa kết nối Wi-Fi – kết nối vào mạng cần khảo sát rồi ghi lại.'));
+      Exit(2);
+    end;
+    SetLength(rooms, Length(rooms) + 1);
+    rooms[High(rooms)] := room;
+    if not demo then
+      SaveRooms(rooms);
+  end;
+  if HasOpt('--json') then  {noi18n}
+    WriteLn(WifiJson(aps, rooms))
+  else
+    Write(WifiText(aps, rooms));
+end;
+
 function RunFieldCli: Integer;
 begin
   Result := 0;
@@ -384,7 +435,9 @@ begin
   else if HasOpt('--switch-ports') then  {noi18n}
     Result := CmdSwitchPorts
   else if HasOpt('--ip-plan') then  {noi18n}
-    Result := CmdIpPlan;
+    Result := CmdIpPlan
+  else if HasOpt('--wifi') then  {noi18n}
+    Result := CmdWifi;
 end;
 
 { ---------------------------------------------------------------- MCP }
@@ -485,8 +538,34 @@ begin
   end;
 end;
 
+function TWifiTool(Args: TJSONObject; out IsError: Boolean): string;
+var
+  aps: TWifiAps;
+  rooms: TWifiRooms;
+  err: string;
+begin
+  IsError := False;
+  rooms := LoadRooms;
+  if GetEnvironmentVariable('TNK_DEMO') <> '' then  {noi18n}
+  begin
+    aps := DemoWifi;
+    if Length(rooms) = 0 then
+      rooms := DemoRooms;
+  end
+  else if not ScanWifi(aps, err) then
+  begin
+    IsError := True;
+    Exit(err);
+  end;
+  AuditLog('wifi', 'mcp');  {noi18n}
+  Result := WifiText(aps, rooms);
+end;
+
 initialization
   GOut := TOut.Create;
+  McpRegister('wifi_scan', 'Wi-Fi networks',
+    'Mạng Wi-Fi xung quanh máy này (chỉ đọc): SSID, BSSID, kênh, băng tần, độ rộng kênh, tín hiệu dBm, bảo mật; phân tích nhiễu cùng kênh / chồng lấn, gợi ý kênh (2.4 GHz: 1/6/11; 5 GHz: 36–48, 149–161) và kết quả khảo sát theo phòng đã ghi.',  {noi18n}
+    '{"type":"object","properties":{}}', True, @TWifiTool);  {noi18n}
   McpRegister('ip_plan', 'IP addresses',
     'Bảng địa chỉ IP của một mạng (IPAM): đang dùng, offline (đã biết), vùng cấp phát DHCP, giữ chỗ (ghi chú người dùng), xung đột IP (cùng IP, MAC khác qua các lần quét), IP trống đề xuất ngoài vùng DHCP. network=<CIDR>, mặc định mạng đầu tiên. Chỉ đọc.',  {noi18n}
     '{"type":"object","properties":{"network":{"type":"string","description":"VD 192.168.1.0/24"}}}', True, @TIpPlanTool);  {noi18n}

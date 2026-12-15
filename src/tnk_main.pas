@@ -4450,6 +4450,8 @@ begin
       ShowGuide(gkUser, '23')   { Kho thiết bị › Switch & cổng }
     else if (Pages.ActivePageIndex = 1) and (DevNav <> nil) and (DevNav.ActivePage = DevNav.PageAt(3)) then
       ShowGuide(gkUser, '24')   { Kho thiết bị › Địa chỉ IP }
+    else if (Pages.ActivePage = TsHost) and HostPanel.IsWifiPage then
+      ShowGuide(gkUser, '25')   { Máy này › Wi-Fi }
     else if Pages.ActivePageIndex in [0..8] then
       ShowGuide(gkUser, TabSec[Pages.ActivePageIndex])
     else
@@ -5288,7 +5290,7 @@ begin
     'logs': begin Pages.ActivePage := TsMonitor; MonNav.ActivePage := MonNav.PageAt(1); end;   {noi18n}
     'line-quality': begin Pages.ActivePage := TsMonitor; MonNav.ActivePage := MonNav.PageAt(2); end;   {noi18n}
     'security': Pages.ActivePage := TsAudit;   {noi18n}
-    'host', 'host-shares', 'host-nics':   {noi18n}
+    'host', 'host-shares', 'host-nics', 'wifi':   {noi18n}
       begin
         Pages.ActivePage := TsHost;
         HostPanel.RefreshHost;
@@ -5296,6 +5298,8 @@ begin
           HostPanel.ShowPage(3)
         else if pg = 'host-nics' then   {noi18n}
           HostPanel.ShowPage(1)
+        else if pg = 'wifi' then   {noi18n}
+          HostPanel.ShowPage(6)
         else
           HostPanel.ShowPage(0);
       end;

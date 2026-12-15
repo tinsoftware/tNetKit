@@ -13,7 +13,7 @@ interface
 
 uses
   Classes, SysUtils, Forms, Controls, Graphics, StdCtrls, ExtCtrls, ComCtrls, Dialogs, LCLIntf, Clipbrd, Math, StrUtils,
-  Menus, tnk_types, tnk_ui, tnk_field, tnk_combo, tnk_menu, tnk_subnav, tnk_net, tnk_host, tnk_doctor, tnk_admin;
+  Menus, tnk_types, tnk_ui, tnk_field, tnk_combo, tnk_menu, tnk_subnav, tnk_net, tnk_host, tnk_doctor, tnk_admin, tnk_wifiview;
 
 type
   THostTask = class(TThread)
@@ -153,7 +153,8 @@ type
     Demo: Boolean;
     OnStatus: TEmitProc;
     OnLineQuality: TNotifyEvent;   // "Đo dài hạn…" → thẻ Giám sát › Chất lượng đường truyền
-    PgDiag, PgNic, PgFlow, PgShare, PgProf, PgDrv: TPanel;
+    PgDiag, PgNic, PgFlow, PgShare, PgProf, PgDrv, PgWifi: TPanel;
+    WifiPanel: TWifiPanel;
     constructor CreatePanel(AOwner: TComponent; AParent: TWinControl);
     destructor Destroy; override;
     procedure Tick;
@@ -161,6 +162,7 @@ type
     procedure RefreshHost;
     procedure StartDiagnose;
     procedure ShowPage(I: Integer);
+    function IsWifiPage: Boolean;
     function Busy: Boolean;
     property Host: THostInfo read FHost;
   end;
@@ -932,6 +934,7 @@ begin
   PgShare := Nav.AddPage(_('Chia sẻ'), 'share-2');
   PgProf := Nav.AddPage(_('Hồ sơ IP'), 'bookmark');
   PgDrv := Nav.AddPage(_('Driver'), 'hard-drive-download');
+  PgWifi := Nav.AddPage('Wi-Fi', 'wifi');  {noi18n}
   Nav.SetHint(PgDiag, _('Kiểm tra 7 bước: card & cáp → IP → router → DNS → Internet → chất lượng → cấu hình; kèm nút xử lý.'));
   Nav.SetHint(PgNic, _('Mọi card mạng: trạng thái, tốc độ, IP, DNS, Wi-Fi, lưu lượng; đổi IP / DNS có tự hoàn tác.'));
   Nav.SetHint(PgFlow, _('Tiến trình nào đang kết nối đi đâu (như netstat / Resource Monitor).'));
@@ -944,6 +947,8 @@ begin
   BuildShare(PgShare);
   BuildProf(PgProf);
   BuildDrv(PgDrv);
+  Nav.SetHint(PgWifi, _('Mạng Wi-Fi xung quanh: kênh, độ rộng, tín hiệu dBm, nhiễu cùng kênh, gợi ý kênh, khảo sát theo phòng.'));
+  WifiPanel := TWifiPanel.CreatePanel(Self, PgWifi, GetEnvironmentVariable('TNK_DEMO') <> '');  {noi18n}
 end;
 
 destructor THostPanel.Destroy;
@@ -1244,6 +1249,11 @@ begin
   Result := (FDoc <> nil) or (FAdmin <> nil);
 end;
 
+function THostPanel.IsWifiPage: Boolean;
+begin
+  Result := Nav.ActivePage = PgWifi;
+end;
+
 procedure THostPanel.ShowPage(I: Integer);
 begin
   if (I >= 0) and (I < Nav.Count) then
@@ -1326,6 +1336,11 @@ procedure THostPanel.Tick;
 var
   h: THostInfo;
 begin
+  if (WifiPanel <> nil) and (Nav.ActivePage = PgWifi) and IsVisible then
+  begin
+    WifiPanel.OnStatus := OnStatus;
+    WifiPanel.EnsureScanned;
+  end;
   if (FHostTask <> nil) and FHostTask.Done then
   begin
     FHostTask.WaitFor;
