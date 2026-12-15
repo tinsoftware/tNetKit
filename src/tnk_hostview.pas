@@ -148,9 +148,11 @@ type
     procedure WuInstallClick(Sender: TObject);
     procedure RescanClick(Sender: TObject);
     procedure DevMgrClick(Sender: TObject);
+    procedure LongClick(Sender: TObject);
   public
     Demo: Boolean;
     OnStatus: TEmitProc;
+    OnLineQuality: TNotifyEvent;   // "Đo dài hạn…" → thẻ Giám sát › Chất lượng đường truyền
     PgDiag, PgNic, PgFlow, PgShare, PgProf, PgDrv: TPanel;
     constructor CreatePanel(AOwner: TComponent; AParent: TWinControl);
     destructor Destroy; override;
@@ -942,6 +944,12 @@ begin
   inherited Destroy;
 end;
 
+procedure THostPanel.LongClick(Sender: TObject);
+begin
+  if Assigned(OnLineQuality) then
+    OnLineQuality(Self);
+end;
+
 procedure THostPanel.BuildDiag(P: TPanel);
 var
   b: TPanel;
@@ -959,7 +967,10 @@ begin
   XOnline.Checked := True;
   XOnline.SetBounds(RightOf(BtnDiag) + S(8), S(15), S(190), S(24));
   bt := Btn(b, _('Báo cáo'), 'file-text', bkLight, XOnline.Left + XOnline.Width + S(6), @ReportClick);
-  Btn(b, _('Sao chép'), 'copy', bkLight, RightOf(bt), @CopyClick);
+  bt := Btn(b, _('Sao chép'), 'copy', bkLight, RightOf(bt), @CopyClick);
+  bt := Btn(b, _('Đo dài hạn…'), 'activity', bkLight, RightOf(bt), @LongClick);
+  bt.Hint := _('Mạng chập chờn lúc có lúc không? Đo liên tục tới router, nhà mạng và Internet để biết lỗi nằm ở đâu (Giám sát › Chất lượng đường truyền).');
+  bt.ShowHint := True;
   tp := Box(Self, P, alTop, S(150));
   tp.Top := b.Top + b.Height + 1;
   tp.Color := clWhite;

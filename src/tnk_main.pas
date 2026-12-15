@@ -13,7 +13,7 @@ uses
   Clipbrd, Math, StrUtils, Process, tnk_field, tnk_ui, tnk_combo, tnk_menu, tnk_subnav, tnk_promo, tnk_brand,
   tnk_i18n, tnk_sys, tnk_net, tnk_sock, tnk_ports, tnk_scan, tnk_model, tnk_oui, tnk_update, tnk_guideform,
   tnk_dialogs, tnk_types, tnk_watch, tnk_monitor, tnk_jobs, tnk_topo, tnk_secaudit, tnk_panels, tnk_mcp, tnk_serve,
-  tnk_netmap, tnk_mapview, tnk_exportform, tnk_report, tnk_admin, tnk_hostview, tnk_netview, tnk_logview, tnk_invview,
+  tnk_netmap, tnk_mapview, tnk_exportform, tnk_report, tnk_admin, tnk_hostview, tnk_netview, tnk_logview, tnk_lqview, tnk_invview,
   tnk_license, tnk_pro, tnk_proform, tnk_devinfo, tnk_tfaui, tkit_link, tnk_kitlink, tnk_refview, tnk_mcpclients;
 
 type
@@ -69,6 +69,7 @@ type
     MonPanel: TMonitorPanel;
     MonNav: TTnkSubNav;
     LogPanel: TDevLogPanel;
+    LqPanel: TLineQualPanel;
     DevNav: TTnkSubNav;
     InvPanel: TEndpointPanel;
     AuditPanel: TAuditPanel;
@@ -308,6 +309,7 @@ type
     // 0.2 → 0.6
     procedure BuildMapTab;
     procedure BuildMonitorTab;
+    procedure LineQualOpen(Sender: TObject);
     procedure BuildAuditTab;
     procedure BuildHostTab;
     procedure NetSumToggle(Sender: TObject);
@@ -4342,6 +4344,7 @@ begin
   HostPanel.Tick;
   NetSum.Tick;
   LogPanel.Tick;
+  LqPanel.Tick;
   InvPanel.Tick;
   if FTick mod 3 = 0 then
     MonPanel.Tick;
@@ -4372,6 +4375,8 @@ begin
     Key := 0;
     if (Pages.ActivePageIndex = 3) and (MonNav <> nil) and (MonNav.ActivePage = MonNav.PageAt(1)) then
       ShowGuide(gkUser, '19')   { Giám sát › Nhật ký thiết bị }
+    else if (Pages.ActivePageIndex = 3) and (MonNav <> nil) and (MonNav.ActivePage = MonNav.PageAt(2)) then
+      ShowGuide(gkUser, '22')   { Giám sát › Chất lượng đường truyền }
     else if (Pages.ActivePageIndex = 1) and (DevNav <> nil) and (DevNav.ActivePage = DevNav.PageAt(1)) then
       ShowGuide(gkUser, '20')   { Kho thiết bị › Máy trạm (agent) }
     else if Pages.ActivePageIndex in [0..8] then
@@ -4514,7 +4519,7 @@ end;
 
 procedure TMainForm.BuildMonitorTab;
 var
-  pg1, pg2: TPanel;
+  pg1, pg2, pg3: TPanel;
 begin
   TsMonitor := Pages.AddTabSheet;
   TsMonitor.Caption := _('Giám sát');
@@ -4524,12 +4529,25 @@ begin
   pg2 := MonNav.AddPage(_('Nhật ký thiết bị'), 'scroll-text');
   MonNav.SetHint(pg1, _('Ping / cổng TCP / trang web theo chu kỳ, báo khi mất kết nối.'));
   MonNav.SetHint(pg2, _('Nhận syslog & SNMP trap từ router, switch, tường lửa, NAS, UPS… – phân loại, gợi ý xử lý, cảnh báo.'));
+  pg3 := MonNav.AddPage(_('Chất lượng đường truyền'), 'gauge');
+  MonNav.SetHint(pg3, _('Đo cùng lúc mạng nội bộ · đường truy nhập nhà mạng · Internet: độ trễ, jitter, mất gói – khoanh vùng lỗi nằm ở đâu.'));
   MonPanel := TMonitorPanel.CreatePanel(Self, pg1);
   MonPanel.OnAlerts := @HandleAlerts;
   LogPanel := TDevLogPanel.CreatePanel(Self, pg2);
   LogPanel.OnStatus := @AuditStatus;
   LogPanel.Demo := EnvUtf8('TNK_DEMO') <> '';
   LogPanel.StartIfEnabled;
+  LqPanel := TLineQualPanel.CreatePanel(Self, pg3);
+  LqPanel.OnStatus := @AuditStatus;
+  if EnvUtf8('TNK_DEMO') <> '' then
+    LqPanel.LoadDemo;
+end;
+
+procedure TMainForm.LineQualOpen(Sender: TObject);
+begin
+  Pages.ActivePage := TsMonitor;
+  MonNav.ActivePage := MonNav.PageAt(2);
+  LqPanel.StartLong;
 end;
 
 procedure TMainForm.NetSumToggle(Sender: TObject);
@@ -4562,6 +4580,7 @@ begin
   TsHost.Caption := _('Máy này');
   HostPanel := THostPanel.CreatePanel(Self, TsHost);
   HostPanel.OnStatus := @AuditStatus;
+  HostPanel.OnLineQuality := @LineQualOpen;
   HostPanel.Demo := EnvUtf8('TNK_DEMO') <> '';
 end;
 
@@ -5194,6 +5213,7 @@ begin
     'map': Pages.ActivePage := TsMap;   {noi18n}
     'monitor': begin Pages.ActivePage := TsMonitor; MonNav.ActivePage := MonNav.PageAt(0); end;   {noi18n}
     'logs': begin Pages.ActivePage := TsMonitor; MonNav.ActivePage := MonNav.PageAt(1); end;   {noi18n}
+    'line-quality': begin Pages.ActivePage := TsMonitor; MonNav.ActivePage := MonNav.PageAt(2); end;   {noi18n}
     'security': Pages.ActivePage := TsAudit;   {noi18n}
     'host', 'host-shares', 'host-nics':   {noi18n}
       begin

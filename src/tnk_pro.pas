@@ -21,7 +21,11 @@ type
     pfEndpoints,   // máy nhận kiểm kê quá FREE_ENDPOINTS máy trạm
     pfMultiSite,   // nhiều chi nhánh: chuyển tiếp lên máy nhận trung tâm
     pfWebShare,    // bảng điều khiển web mở cho máy khác trong mạng (127.0.0.1 luôn miễn phí)
-    pfCleanReport        // báo cáo sạch: không ghi tên / logo / chân trang tNetKit (quy tắc chung tKit – docs/tGKIT.md)
+    pfCleanReport,       // báo cáo sạch: không ghi tên / logo / chân trang tNetKit (quy tắc chung tKit – docs/tGKIT.md)
+    pfLineLong,    // chất lượng đường truyền: đo dài hạn > 1 giờ / chạy nền liên tục nhiều ngày
+    pfSwitchAll,   // switch & cổng: đọc mọi switch một lượt + nối dây đúng cổng trên sơ đồ (tra một thiết bị luôn miễn phí)
+    pfIpamMulti,   // địa chỉ IP: nhiều mạng / chi nhánh (một mạng luôn miễn phí)
+    pfHandover     // hồ sơ mạng bàn giao (mẫu Xuất báo cáo)
   );
 
 { Được dùng tính năng F không (đã kích hoạt, hoặc còn dùng thử). TNK_PRO_TEST=locked: giả lập hết dùng thử (tnk_license). }
@@ -88,6 +92,10 @@ begin
     pfMultiSite: Result := _('Nhiều chi nhánh (chuyển tiếp lên máy nhận trung tâm)');
     pfWebShare: Result := _('Bảng điều khiển web cho máy khác trong mạng');
     pfCleanReport: Result := _('Báo cáo sạch (không ghi tên, logo tNetKit)');
+    pfLineLong: Result := _('Đo chất lượng đường truyền dài hạn (trên 1 giờ, chạy nền nhiều ngày)');
+    pfSwitchAll: Result := _('Đọc mọi switch một lượt & nối dây đúng cổng trên sơ đồ');
+    pfIpamMulti: Result := _('Quản lý địa chỉ IP nhiều mạng / chi nhánh');
+    pfHandover: Result := _('Hồ sơ mạng bàn giao');
   else
     Result := '';
   end;

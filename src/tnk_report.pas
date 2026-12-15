@@ -34,7 +34,7 @@ const
   RP_ALL = RP_OVERVIEW or RP_CHANGES or RP_DEVICES or RP_MACVENDOR or RP_SECURITY or RP_MAP;
 
 type
-  TRBlockKind = (rbKpis, rbHeading, rbPara, rbTable, rbMap);
+  TRBlockKind = (rbKpis, rbHeading, rbPara, rbTable, rbMap, rbSvg);   // rbSvg: hình SVG dựng sẵn ở Text (chỉ HTML)
 
   TRCell = record
     T, Sub: string;      // chữ chính · dòng phụ nhỏ (mờ)
@@ -82,6 +82,19 @@ procedure ExportReportHtml(const FileName, Target: string; When: TDateTime; cons
   const Diff: TDiffArray; Clean: Boolean = False; const Org: string = ''; const Author: string = '');
 function ReportPageCountHint(const D: TReportDoc): Integer;
 
+{ khối dựng dùng chung cho báo cáo của tính năng khác (chất lượng đường truyền, IP, Wi-Fi, hồ sơ mạng…) }
+function NewReportDoc(const Title, Target: string; When: TDateTime; Clean: Boolean; const Org: string = '';
+  const Author: string = ''; const Note: string = ''): TReportDoc;
+function Cell(const T: string; St: Integer = RS_NORMAL; const Sub: string = ''): TRCell;
+procedure AddBlock(var D: TReportDoc; const B: TRBlock);
+procedure AddHeading(var D: TReportDoc; const T: string);
+procedure AddPara(var D: TReportDoc; const T: string; St: Integer = RS_MUTED);
+procedure AddSvg(var D: TReportDoc; const Svg: string);
+procedure AddKpis(var D: TReportDoc; const Vals, Lbls: array of string; const Sts: array of Integer);
+procedure AddRow(var B: TRBlock; const R: array of TRCell);
+function NewTable(const Head: array of string; const W: array of Integer): TRBlock;
+function HE(const S: string): string;
+
 implementation
 
 uses
@@ -96,7 +109,7 @@ begin
   Result.Parts := RP_OVERVIEW or RP_CHANGES or RP_DEVICES or RP_MACVENDOR or RP_SECURITY or RP_MAP;
 end;
 
-function Cell(const T: string; St: Integer = RS_NORMAL; const Sub: string = ''): TRCell;
+function Cell(const T: string; St: Integer; const Sub: string): TRCell;
 begin
   Result.T := T;
   Result.St := St;
@@ -119,7 +132,7 @@ begin
   AddBlock(D, b);
 end;
 
-procedure AddPara(var D: TReportDoc; const T: string; St: Integer = RS_MUTED);
+procedure AddPara(var D: TReportDoc; const T: string; St: Integer);
 var
   b: TRBlock;
 begin
@@ -138,6 +151,51 @@ begin
   SetLength(B.Rows[High(B.Rows)], Length(R));
   for i := 0 to High(R) do
     B.Rows[High(B.Rows)][i] := R[i];
+end;
+
+procedure AddSvg(var D: TReportDoc; const Svg: string);
+var
+  b: TRBlock;
+begin
+  b := Default(TRBlock);
+  b.Kind := rbSvg;
+  b.Text := Svg;
+  AddBlock(D, b);
+end;
+
+procedure AddKpis(var D: TReportDoc; const Vals, Lbls: array of string; const Sts: array of Integer);
+var
+  b: TRBlock;
+  i: Integer;
+begin
+  b := Default(TRBlock);
+  b.Kind := rbKpis;
+  SetLength(b.Kpis, Length(Vals));
+  for i := 0 to High(Vals) do
+  begin
+    b.Kpis[i].Value := Vals[i];
+    b.Kpis[i].Lbl := Lbls[i];
+    b.Kpis[i].St := Sts[i];
+  end;
+  AddBlock(D, b);
+end;
+
+function NewReportDoc(const Title, Target: string; When: TDateTime; Clean: Boolean; const Org: string;
+  const Author: string; const Note: string): TReportDoc;
+begin
+  Result := Default(TReportDoc);
+  Result.Title := Title;
+  Result.Target := Target;
+  Result.When := When;
+  Result.Org := Trim(Org);
+  Result.Author := Trim(Author);
+  Result.Clean := ProClean(Clean);
+  Result.Footer := Note;
+  if Result.Clean then
+    Result.Footer := Trim(Result.Footer + ' ' + _('Lập lúc ') + FormatDateTime('dd"/"mm"/"yyyy hh:nn', Now) +
+      IfThen(Result.Author <> '', ' · ' + Result.Author) + IfThen(Result.Org <> '', ' · ' + Result.Org))
+  else
+    Result.Footer := Trim(Result.Footer + ' ' + Format(_('Tạo bởi %s %s'), [AppName, AppVersion]) + ' · tinsoftware.net');  {noi18n}
 end;
 
 function NewTable(const Head: array of string; const W: array of Integer): TRBlock;
@@ -502,6 +560,7 @@ begin
             sb.Add('</tbody></table>');
           end;
         rbMap: sb.Add('<div class="map">' + MapSvg(b.MapJson) + '</div>');
+        rbSvg: sb.Add('<div class="map">' + b.Text + '</div>');
       end;
     end;
     sb.Add('</main><footer>' + HE(D.Footer) + '</footer></div></body></html>');
