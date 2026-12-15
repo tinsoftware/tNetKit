@@ -13,7 +13,7 @@ uses
   Clipbrd, Math, StrUtils, Process, tnk_field, tnk_ui, tnk_combo, tnk_menu, tnk_subnav, tnk_promo, tnk_brand,
   tnk_i18n, tnk_sys, tnk_net, tnk_sock, tnk_ports, tnk_scan, tnk_model, tnk_oui, tnk_update, tnk_guideform,
   tnk_dialogs, tnk_types, tnk_watch, tnk_monitor, tnk_jobs, tnk_topo, tnk_secaudit, tnk_panels, tnk_mcp, tnk_serve,
-  tnk_netmap, tnk_mapview, tnk_exportform, tnk_report, tnk_admin, tnk_hostview, tnk_netview, tnk_logview, tnk_lqview, tnk_expview, tnk_healthview, tnk_rogueview, tnk_flowview, tnk_swview, tnk_ipamview, tnk_labels, tnk_labelform, tnk_swports, tnk_invview,
+  tnk_netmap, tnk_mapview, tnk_exportform, tnk_report, tnk_admin, tnk_hostview, tnk_netview, tnk_logview, tnk_lqview, tnk_expview, tnk_healthview, tnk_rogueview, tnk_flowview, tnk_bwview, tnk_swview, tnk_ipamview, tnk_labels, tnk_labelform, tnk_swports, tnk_invview,
   tnk_license, tnk_pro, tnk_proform, tnk_devinfo, tnk_tfaui, tkit_link, tnk_kitlink, tnk_refview, tnk_mcpclients;
 
 type
@@ -87,6 +87,7 @@ type
     FNetSumHidden: Boolean;
     ToolX: TToolPages;
     RefPanel: TRefPanel;   // Công cụ › Tra cứu
+    BwPanel: TBwPanel;     // Công cụ › Băng thông LAN
     Tray: TTrayIcon;
     FJob: TJobThread;
     FNextSched: TDateTime;
@@ -1191,7 +1192,11 @@ begin
 
   // công cụ chẩn đoán (0.4)
   ToolX := TToolPages.CreatePages(Self, ToolNav);
-  // Tra cứu hiện trường – trang cuối (giữ số TNK_TOOL 0..10 của các công cụ cũ)
+  // Băng thông LAN (TNK_TOOL=11)
+  pg := ToolNav.AddPage(_('Băng thông LAN'), 'gauge');
+  BwPanel := TBwPanel.CreatePanel(Self, pg, EnvUtf8('TNK_DEMO') <> '');
+  BwPanel.OnStatus := @AuditStatus;
+  // Tra cứu hiện trường – trang cuối (TNK_TOOL=12)
   pg := ToolNav.AddPage(_('Tra cứu'), 'book-open');
   RefPanel := TRefPanel.CreateRef(Self, pg);
   RefPanel.OnApp := @RefApp;
@@ -5309,8 +5314,8 @@ end;
 { link trong Tra cứu: 'tool:<công cụ>' (trang trong Công cụ) · 'page:<thẻ>' (như --page) }
 procedure TMainForm.RefApp(const Target: string);
 const
-  TOOLS: array[0..10] of string = ('ping', 'ports', 'subnet', 'wol', 'mac', 'trace', 'dns', 'tls', 'http', 'whois',
-    'discover');   {noi18n}
+  TOOLS: array[0..11] of string = ('ping', 'ports', 'subnet', 'wol', 'mac', 'trace', 'dns', 'tls', 'http', 'whois',
+    'discover', 'bw');   {noi18n}
 var
   i: Integer;
 begin

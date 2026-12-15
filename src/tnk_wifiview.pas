@@ -28,6 +28,9 @@ type
     FDemo: Boolean;
     FThread: TWifiThread;
     FRoomName: string;          // đang chờ quét để ghi phòng
+    FRoomBw: string;            // máy chủ đo băng thông cho phòng đang ghi ('' = không đo)
+    FBwTh: TThread;             // đo băng thông tại phòng (tải xuống rồi tải lên, 5 giây mỗi chiều)
+    FBwIdx: Integer;
     FScanned: Boolean;
     FTimer: TTimer;
     BtnScan: TTnkButton;
@@ -48,6 +51,7 @@ type
     procedure StartScan;
     procedure FillAll;
     procedure FillRooms;
+    procedure StartRoomBw(Idx: Integer);
     function Band: TWifiBand;
   public
     OnStatus: TEmitProc;
@@ -60,7 +64,24 @@ type
 implementation
 
 uses
-  tnk_i18n, tnk_model, tnk_panels;
+  tnk_i18n, tnk_net, tnk_model, tnk_panels, tnk_field, tnk_formkit, tnk_bw;
+
+type
+  TRoomBwThread = class(TThread)
+  protected
+    procedure Execute; override;
+  public
+    Ip: TIPv4;
+    Port: Integer;
+    Down, Up: TBwResult;
+  end;
+
+procedure TRoomBwThread.Execute;
+begin
+  Down := BwMeasure(Ip, Port, bmDown, 5);
+  if Down.Ok and not Terminated then
+    Up := BwMeasure(Ip, Port, bmUp, 5);
+end;
 
 const
   PALETTE: array[0..7] of string = ('#F59E0B', '#8B5CF6', '#EC4899', '#14B8A6', '#64748B', '#EF4444', '#0EA5E9', '#84CC16');  {noi18n}
@@ -127,7 +148,7 @@ begin
   rp.Width := S(400);
   rp.BevelOuter := bvNone;
   rp.Color := ClrBg;
-  LvRoom := MkLv(Self, rp, [_('Phòng'), 'dBm', _('Đánh giá'), _('Mạng / kênh'), _('Lúc')], [106, 44, 62, 118, 80]);  {noi18n}
+  LvRoom := MkLv(Self, rp, [_('Phòng'), 'dBm', _('Đánh giá'), 'Mb/s ↓/↑', _('Mạng / kênh'), _('Lúc')], [106, 44, 62, 78, 118, 80]);  {noi18n}
   LvRoom.Parent.Align := alBottom;
   LvRoom.Parent.Height := S(230);
   l := TLabel.Create(Self);
@@ -182,6 +203,12 @@ end;
 
 destructor TWifiPanel.Destroy;
 begin
+  if FBwTh <> nil then
+  begin
+    FBwTh.Terminate;
+    FBwTh.WaitFor;
+    FreeAndNil(FBwTh);
+  end;
   if FThread <> nil then
   begin
     FThread.WaitFor;
@@ -222,12 +249,36 @@ end;
 procedure TWifiPanel.TimerTick(Sender: TObject);
 var
   room: TWifiRoom;
+  bt: TRoomBwThread;
 begin
+  if (FBwTh <> nil) and FBwTh.Finished then
+  begin
+    bt := TRoomBwThread(FBwTh);
+    FBwTh := nil;
+    if (FBwIdx <= High(FRooms)) and bt.Down.Ok then
+    begin
+      FRooms[FBwIdx].DownMbps := bt.Down.Mbps;
+      FRooms[FBwIdx].UpMbps := bt.Up.Mbps;
+      SaveRooms(FRooms);
+      if Assigned(OnStatus) then
+        OnStatus(Format(_('Băng thông tại %s: ↓ %.0f / ↑ %.0f Mb/s.'), [FRooms[FBwIdx].Name, bt.Down.Mbps, bt.Up.Mbps]));
+    end
+    else if Assigned(OnStatus) then
+      OnStatus(bt.Down.Err);
+    bt.Free;
+    FillRooms;
+  end;
+  if (Sender = FTimer) and (FThread = nil) and (FRoomName = '') then
+  begin
+    if FBwTh = nil then
+      FTimer.Enabled := False;
+    Exit;
+  end;
   if FThread <> nil then
   begin
     if not FThread.Finished then
       Exit;
-    FTimer.Enabled := False;
+    FTimer.Enabled := FBwTh <> nil;
     BtnScan.Enabled := True;
     if FThread.Ok then
       FAps := FThread.Aps
@@ -248,6 +299,9 @@ begin
         SaveRooms(FRooms);
       if Assigned(OnStatus) then
         OnStatus(Format(_('Đã ghi %s: %d dBm (%s).'), [FRoomName, room.Rssi, RssiGradeName(room.Rssi)]));
+      StartRoomBw(High(FRooms));
+      if FBwTh <> nil then
+        FTimer.Enabled := True;
     end
     else
       MessageDlg(_('Máy này chưa kết nối Wi-Fi – kết nối vào mạng cần khảo sát rồi ghi lại.'), mtWarning, [mbOK], 0);
@@ -270,6 +324,12 @@ begin
       it.Caption := FRooms[i].Name;
       it.SubItems.Add(IntToStr(FRooms[i].Rssi));
       it.SubItems.Add(RssiGradeName(FRooms[i].Rssi));
+      if FRooms[i].DownMbps > 0 then
+        it.SubItems.Add(Format('%.0f / %.0f', [FRooms[i].DownMbps, FRooms[i].UpMbps]))  {noi18n}
+      else if (FBwTh <> nil) and (i = FBwIdx) then
+        it.SubItems.Add(_('đang đo…'))
+      else
+        it.SubItems.Add('');
       it.SubItems.Add(FRooms[i].Ssid + ' · ' + IntToStr(FRooms[i].Channel));
       it.SubItems.Add(FormatDateTime('dd"/"mm hh:nn', FRooms[i].When));
     end;
@@ -497,14 +557,67 @@ begin
   StartScan;
 end;
 
+procedure TWifiPanel.StartRoomBw(Idx: Integer);
+var
+  th: TRoomBwThread;
+  host: string;
+  port: Integer;
+  ip: TIPv4;
+begin
+  host := FRoomBw;
+  FRoomBw := '';
+  if (host = '') or (FBwTh <> nil) then
+    Exit;
+  if FDemo then
+  begin
+    FRooms[Idx].DownMbps := 287;
+    FRooms[Idx].UpMbps := 214;
+    Exit;
+  end;
+  port := BW_PORT;
+  if Pos(':', host) > 0 then
+  begin
+    port := StrToIntDef(Copy(host, Pos(':', host) + 1, 5), BW_PORT);
+    host := Copy(host, 1, Pos(':', host) - 1);
+  end;
+  if not StrToIp(host, ip) then
+    Exit;
+  th := TRoomBwThread.Create(True);
+  th.FreeOnTerminate := False;
+  th.Ip := ip;
+  th.Port := port;
+  FBwTh := th;
+  FBwIdx := Idx;
+  FTimer.Enabled := True;
+  th.Start;
+end;
+
 procedure TWifiPanel.RoomClick(Sender: TObject);
 var
   v: string;
+  f: TKitDlg;
+  eName, ePeer: TEdit;
+  cBw: tnk_field.TCheckBox;
 begin
-  v := '';
-  if not InputQuery(_('Khảo sát theo phòng'), _('Tên phòng / vị trí đang đứng (VD Phòng họp tầng 2):'), v) then
-    Exit;
-  v := Trim(v);
+  f := TKitDlg.Make(Self, _('Khảo sát theo phòng'), 560);
+  try
+    eName := f.Edit(_('Phòng / vị trí'), _('VD Phòng họp tầng 2'), '');
+    cBw := f.Chk(_('Đo băng thông LAN tại phòng (5 giây mỗi chiều)'), LoadBwPeer <> '');
+    ePeer := f.Edit(_('Máy chủ đo'), _('IP máy đang BẬT MÁY CHỦ ĐO (Công cụ › Băng thông LAN), nên cắm dây'), LoadBwPeer);
+    f.Lbl(_('Tín hiệu (dBm) cho biết sóng mạnh hay yếu; băng thông thật (Mb/s) cho biết mạng chạy nhanh đến đâu ở phòng này.'), True);
+    if not f.Run(_('Ghi'), 'map-pin') then
+      Exit;
+    v := Trim(eName.Text);
+    FRoomBw := '';
+    if cBw.Checked and (Trim(ePeer.Text) <> '') then
+    begin
+      FRoomBw := Trim(ePeer.Text);
+      if not FDemo then
+        SaveBwPeer(FRoomBw);
+    end;
+  finally
+    f.Free;
+  end;
   if v = '' then
     Exit;
   FRoomName := v;

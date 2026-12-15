@@ -78,6 +78,8 @@ function TcpListen(BindIp: TIPv4; Port: Word; out Err: string): TSock;
 function TcpAccept(L: TSock; TimeoutMs: Integer; out FromIp: TIPv4): TSock;
 { đọc phần dữ liệu đang có (chờ tối đa TimeoutMs). Closed = đầu kia đã đóng / lỗi }
 function SockRecvAvail(S: TSock; TimeoutMs: Integer; out Closed: Boolean): RawByteString;
+{ đọc & bỏ dữ liệu đang có (tối đa 64 KB, chờ tối đa TimeoutMs) – trả số byte (đo băng thông, không cấp phát chuỗi) }
+function SockDrain(S: TSock; TimeoutMs: Integer; out Closed: Boolean): Integer;
 
 implementation
 
@@ -1280,6 +1282,27 @@ begin
   end;
   SetLength(Result, n);
   Move(buf, Result[1], n);
+end;
+
+var
+  DrainBuf: array[0..65535] of Byte;   // chỉ dùng để bỏ dữ liệu – không cần riêng từng luồng
+
+function SockDrain(S: TSock; TimeoutMs: Integer; out Closed: Boolean): Integer;
+begin
+  Result := 0;
+  Closed := False;
+  if not WaitSock(S, False, TimeoutMs) then
+    Exit;
+  {$IFDEF WINDOWS}
+  Result := recv(S, DrainBuf, SizeOf(DrainBuf), 0);
+  {$ELSE}
+  Result := fpRecv(S, @DrainBuf, SizeOf(DrainBuf), 0);
+  {$ENDIF}
+  if Result <= 0 then
+  begin
+    Closed := True;
+    Result := 0;
+  end;
 end;
 
 end.

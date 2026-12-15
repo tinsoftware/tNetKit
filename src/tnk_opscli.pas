@@ -17,7 +17,7 @@ procedure OpsHelp;
 implementation
 
 uses
-  StrUtils, Math, fpjson, tnk_sys, tnk_i18n, tnk_host, tnk_wifi, tnk_rogue, tnk_model, tnk_mcp, tnk_pro, tnk_watch, tnk_wifiprof, tnk_expiry, tnk_net, tnk_devhealth, tnk_sock, tnk_flow;
+  StrUtils, Math, fpjson, tnk_sys, tnk_i18n, tnk_host, tnk_wifi, tnk_rogue, tnk_model, tnk_mcp, tnk_pro, tnk_watch, tnk_wifiprof, tnk_expiry, tnk_net, tnk_devhealth, tnk_sock, tnk_flow, tnk_bw;
 
 function HasOpt(const Name: string): Boolean;
 var
@@ -45,7 +45,7 @@ begin
 end;
 
 const
-  OPS_CMDS: array[0..6] of string = ('--wifi-profiles', '--wifi-card', '--expiry', '--device-health', '--rogue', '--flow-collector', '--send-flow');  {noi18n}
+  OPS_CMDS: array[0..8] of string = ('--wifi-profiles', '--wifi-card', '--expiry', '--device-health', '--rogue', '--flow-collector', '--send-flow', '--bw-server', '--bw-client');  {noi18n}
 
 function OpsCliMode: Boolean;
 var
@@ -69,6 +69,8 @@ begin
   WriteLn('  --rogue [--approve] [--approve-ap <bssid>] [--ssid <tên mạng>] [--no-wifi] [--json] [--alert]   ' + _('máy chủ DHCP lạ & điểm phát Wi-Fi lạ / mạng giả (thụ động); mã thoát 6 khi có phát hiện nghiêm trọng'));  {noi18n}
   WriteLn('  --flow-collector [--seconds 60] [--netflow-port 2055] [--sflow-port 6343] [--json]   ' + _('nhận NetFlow v5 / v9, IPFIX, sFlow từ router / switch trong N giây rồi in máy / ứng dụng dùng nhiều nhất'));  {noi18n}
   WriteLn('  --send-flow <ip[:cổng]>                           ' + _('gửi một gói NetFlow v5 thử tới máy nhận'));  {noi18n}
+  WriteLn('  --bw-server [--port 8771] [--seconds N]           ' + _('bật máy chủ đo băng thông LAN (TCP 8771) – máy khác chạy --bw-client tới máy này'));  {noi18n}
+  WriteLn('  --bw-client <ip[:cổng]> [--seconds 10] [--mode up|down|both] [--json]   ' + _('đo băng thông LAN tới máy đang bật máy chủ đo (Mb/s)'));  {noi18n}
 end;
 
 { ---------------------------------------------------------------- Wi-Fi đã lưu }
@@ -588,6 +590,90 @@ begin
   Result := 0;
 end;
 
+{ ---------------------------------------------------------------- băng thông LAN }
+
+function CmdBwServer: Integer;
+var
+  srv: TBwServer;
+  secs: Integer;
+  t0: QWord;
+begin
+  Result := 0;
+  srv := TBwServer.Create(StrToIntDef(OptVal('--port'), BW_PORT));  {noi18n}
+  try
+    if srv.Err <> '' then
+    begin
+      WriteLn(StdErr, srv.Err);
+      Exit(2);
+    end;
+    secs := StrToIntDef(OptVal('--seconds'), 0);  {noi18n}
+    WriteLn(Format(_('Máy chủ đo băng thông đang nghe TCP %d – Ctrl+C để dừng.'), [srv.Port]));
+    AuditLog('bw-server', 'on ' + IntToStr(srv.Port));  {noi18n}
+    srv.Start;
+    t0 := GetTickCount64;
+    while (secs <= 0) or (GetTickCount64 - t0 < QWord(secs) * 1000) do
+      Sleep(200);
+    srv.Terminate;
+    srv.WaitFor;
+    WriteLn(Format(_('%d phiên đo.'), [srv.Sessions]) + IfThen(srv.Last <> '', ' ' + srv.Last, ''));
+  finally
+    srv.Free;
+  end;
+end;
+
+function CmdBwClient: Integer;
+var
+  host, err: string;
+  port: Integer;
+  ip: TIPv4;
+  m: string;
+  r: array of TBwResult;
+begin
+  host := OptVal('--bw-client');  {noi18n}
+  port := BW_PORT;
+  if Pos(':', host) > 0 then
+  begin
+    port := StrToIntDef(Copy(host, Pos(':', host) + 1, 5), BW_PORT);
+    host := Copy(host, 1, Pos(':', host) - 1);
+  end;
+  if not StrToIp(host, ip) and not ResolveHost(host, ip) then
+  begin
+    WriteLn(StdErr, _('Địa chỉ không hợp lệ.'));
+    Exit(1);
+  end;
+  if not CheckScope(IpToStr(ip), Store.Settings, err) then
+  begin
+    WriteLn(StdErr, err);
+    Exit(3);
+  end;
+  m := LowerCase(OptVal('--mode', 'both'));  {noi18n}
+  r := nil;
+  if Demo then
+    r := DemoBw
+  else
+  begin
+    if (m = 'up') or (m = 'both') then  {noi18n}
+    begin
+      SetLength(r, Length(r) + 1);
+      r[High(r)] := BwMeasure(ip, port, bmUp, StrToIntDef(OptVal('--seconds'), 10));  {noi18n}
+    end;
+    if (m = 'down') or (m = 'both') then  {noi18n}
+    begin
+      SetLength(r, Length(r) + 1);
+      r[High(r)] := BwMeasure(ip, port, bmDown, StrToIntDef(OptVal('--seconds'), 10));  {noi18n}
+    end;
+  end;
+  Result := 0;
+  if HasOpt('--json') then  {noi18n}
+    WriteLn(BwJson(r))
+  else
+    for port := 0 to High(r) do
+      Write(BwText(r[port]));
+  for port := 0 to High(r) do
+    if not r[port].Ok then
+      Result := 2;
+end;
+
 function RunOpsCli: Integer;
 begin
   Result := 0;
@@ -604,7 +690,11 @@ begin
   else if HasOpt('--flow-collector') then  {noi18n}
     Result := CmdFlow
   else if HasOpt('--send-flow') then  {noi18n}
-    Result := CmdSendFlow;
+    Result := CmdSendFlow
+  else if HasOpt('--bw-server') then  {noi18n}
+    Result := CmdBwServer
+  else if HasOpt('--bw-client') then  {noi18n}
+    Result := CmdBwClient;
 end;
 
 { ---------------------------------------------------------------- MCP }
