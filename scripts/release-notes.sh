@@ -3,7 +3,7 @@
 # và trường notes của tNetKit-update.json → khung "Có gì mới" trong hộp Có bản mới của app.
 #   scripts/release-notes.sh <thẻ mới, VD v0.1.3> [thẻ trước]   (thẻ trước mặc định: thẻ v* gần nhất trước HEAD)
 # Mỗi commit (bỏ commit chỉ đổi bản web web/ hay CI) = một dòng; commit gộp PR (squash) thêm các dòng "* …"
-# trong thân làm mục con (bỏ dòng kỹ thuật Web: / i18n / CI / test). Bỏ dòng Co-Authored-By / Claude-Session, bỏ " (#n)".
+# trong thân làm mục con (bỏ dòng kỹ thuật Web: / i18n / CI / test / Lõi). Bỏ dòng Co-Authored-By / Claude-Session, bỏ " (#n)".
 set -euo pipefail
 tag="$1"
 prev="${2:-}"
@@ -28,7 +28,7 @@ while IFS= read -r h; do
   { git log -1 --format=%b "$h" | grep -E '^\* ' || true; } | sed -E 's/^\* +//; s/ \(#[0-9]+\)$//' | while IFS= read -r l; do
     [ "$l" = "$subj" ] && continue
     # dòng kỹ thuật không cần cho người dùng
-    echo "$l" | grep -qiE '^(web|i18n|ci|test|e2e|merge|sửa ci|docs?)\b' && continue
+    echo "$l" | grep -qiE '^(web|i18n|ci|test|e2e|merge|sửa ci|docs?|lõi|core)\b' && continue
     echo "  · $l"
   done
 done < <(git log --no-merges --format=%H "$range" -- . ':(exclude)web' ':(exclude).github' | head -40)
