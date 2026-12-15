@@ -17,7 +17,7 @@ procedure OpsHelp;
 implementation
 
 uses
-  StrUtils, Math, fpjson, tnk_sys, tnk_i18n, tnk_host, tnk_wifi, tnk_rogue, tnk_model, tnk_mcp, tnk_pro, tnk_watch, tnk_wifiprof, tnk_expiry, tnk_net, tnk_devhealth;
+  StrUtils, Math, fpjson, tnk_sys, tnk_i18n, tnk_host, tnk_wifi, tnk_rogue, tnk_model, tnk_mcp, tnk_pro, tnk_watch, tnk_wifiprof, tnk_expiry, tnk_net, tnk_devhealth, tnk_sock, tnk_flow;
 
 function HasOpt(const Name: string): Boolean;
 var
@@ -45,7 +45,7 @@ begin
 end;
 
 const
-  OPS_CMDS: array[0..4] of string = ('--wifi-profiles', '--wifi-card', '--expiry', '--device-health', '--rogue');  {noi18n}
+  OPS_CMDS: array[0..6] of string = ('--wifi-profiles', '--wifi-card', '--expiry', '--device-health', '--rogue', '--flow-collector', '--send-flow');  {noi18n}
 
 function OpsCliMode: Boolean;
 var
@@ -67,6 +67,8 @@ begin
   WriteLn('      [--add-tls <máy[:cổng]>] [--add-domain <tên miền>] [--add-manual <tên> --date <dd/mm/yyyy>] [--name x] [--category x] [--del <id>]');  {noi18n}
   WriteLn('  --device-health [<ip>] [--community x] [--kind printer|ups] [--add] [--del] [--json] [--alert]   ' + _('máy in (mực, kẹt giấy, số trang) & UPS (pin, phút còn lại, tải) qua SNMP chỉ đọc; không IP = đọc mọi thiết bị đã thêm'));  {noi18n}
   WriteLn('  --rogue [--approve] [--approve-ap <bssid>] [--ssid <tên mạng>] [--no-wifi] [--json] [--alert]   ' + _('máy chủ DHCP lạ & điểm phát Wi-Fi lạ / mạng giả (thụ động); mã thoát 6 khi có phát hiện nghiêm trọng'));  {noi18n}
+  WriteLn('  --flow-collector [--seconds 60] [--netflow-port 2055] [--sflow-port 6343] [--json]   ' + _('nhận NetFlow v5 / v9, IPFIX, sFlow từ router / switch trong N giây rồi in máy / ứng dụng dùng nhiều nhất'));  {noi18n}
+  WriteLn('  --send-flow <ip[:cổng]>                           ' + _('gửi một gói NetFlow v5 thử tới máy nhận'));  {noi18n}
 end;
 
 { ---------------------------------------------------------------- Wi-Fi đã lưu }
@@ -490,6 +492,102 @@ begin
   end;
 end;
 
+{ ---------------------------------------------------------------- lưu lượng (flow) }
+
+function CmdFlow: Integer;
+var
+  cfg: TFlowCfg;
+  c: TFlowCollector;
+  snap: TFlowSnapshot;
+  secs: Integer;
+  t0: QWord;
+  pro: Boolean;
+begin
+  Result := 0;
+  if Demo then
+  begin
+    snap := DemoFlow;
+    if HasOpt('--json') then  {noi18n}
+      WriteLn(FlowJson(snap))
+    else
+      Write(FlowText(snap));
+    Exit;
+  end;
+  cfg := LoadFlowCfg;
+  cfg.NfPort := StrToIntDef(OptVal('--netflow-port'), cfg.NfPort);  {noi18n}
+  cfg.SfPort := StrToIntDef(OptVal('--sflow-port'), cfg.SfPort);  {noi18n}
+  secs := EnsureRange(StrToIntDef(OptVal('--seconds'), 60), 1, 86400);  {noi18n}
+  pro := ProAllowed(pfFlow);
+  c := TFlowCollector.Create(cfg, pro, pro);
+  try
+    snap := c.Snapshot;
+    if snap.Listening = '' then
+    begin
+      WriteLn(StdErr, snap.Errors);
+      Exit(2);
+    end;
+    WriteLn(StdErr, _('Đang nghe: ') + snap.Listening + Format(_(' – %d giây'), [secs]));
+    if not pro then
+      WriteLn(StdErr, ProLockedMsg(pfFlow));
+    AuditLog('flow-collector', snap.Listening);  {noi18n}
+    c.Start;
+    t0 := GetTickCount64;
+    while GetTickCount64 - t0 < QWord(secs) * 1000 do
+      Sleep(200);
+    snap := c.Snapshot;
+    c.Terminate;
+    c.WaitFor;
+  finally
+    c.Free;
+  end;
+  if HasOpt('--json') then  {noi18n}
+    WriteLn(FlowJson(snap))
+  else
+    Write(FlowText(snap));
+end;
+
+function CmdSendFlow: Integer;
+var
+  host: string;
+  port: Word;
+  ip: TIPv4;
+  r: TFlowRecs;
+  sk: TSock;
+begin
+  host := OptVal('--send-flow');  {noi18n}
+  port := FLOW_NF_PORT;
+  if Pos(':', host) > 0 then
+  begin
+    port := StrToIntDef(Copy(host, Pos(':', host) + 1, 5), FLOW_NF_PORT);
+    host := Copy(host, 1, Pos(':', host) - 1);
+  end;
+  if not StrToIp(host, ip) then
+  begin
+    WriteLn(StdErr, _('Địa chỉ không hợp lệ.'));
+    Exit(1);
+  end;
+  SetLength(r, 3);
+  StrToIp('192.168.1.60', r[0].Src);  {noi18n}
+  StrToIp('203.0.113.10', r[0].Dst);  {noi18n}
+  r[0].SPort := 51000; r[0].DPort := 443; r[0].Proto := 6; r[0].Bytes := 5000000; r[0].Pkts := 4000;
+  StrToIp('192.168.1.10', r[1].Src);  {noi18n}
+  StrToIp('198.51.100.7', r[1].Dst);  {noi18n}
+  r[1].SPort := 53211; r[1].DPort := 53; r[1].Proto := 17; r[1].Bytes := 12000; r[1].Pkts := 100;
+  StrToIp('192.168.1.32', r[2].Src);  {noi18n}
+  StrToIp('192.168.1.10', r[2].Dst);  {noi18n}
+  r[2].SPort := 49800; r[2].DPort := 445; r[2].Proto := 6; r[2].Bytes := 2000000; r[2].Pkts := 1500;
+  sk := UdpOpen;
+  try
+    if not UdpSendTo(sk, ip, port, BuildNf5(r)) then
+      Exit(1);
+  finally
+    SockClose(sk);
+  end;
+  AuditLog('send-flow', IpToStr(ip) + ':' + IntToStr(port));  {noi18n}
+  WriteLn(_('Đã gửi gói NetFlow v5 thử (3 bản ghi).'));
+  Result := 0;
+end;
+
 function RunOpsCli: Integer;
 begin
   Result := 0;
@@ -502,7 +600,11 @@ begin
   else if HasOpt('--device-health') then  {noi18n}
     Result := CmdDeviceHealth
   else if HasOpt('--rogue') then  {noi18n}
-    Result := CmdRogue;
+    Result := CmdRogue
+  else if HasOpt('--flow-collector') then  {noi18n}
+    Result := CmdFlow
+  else if HasOpt('--send-flow') then  {noi18n}
+    Result := CmdSendFlow;
 end;
 
 { ---------------------------------------------------------------- MCP }

@@ -100,6 +100,10 @@ function ActWuInstall(const Ids: TStringArray): TAdminAction;
 function ActLogPorts(SyslogPort, TrapPort: Integer; Tcp: Boolean): TAdminAction;
 { mở cổng TCP cho máy nhận kiểm kê từ agent (chỉ Domain + Private, chỉ cho chương trình tNetKit) }
 function ActInvPort(Port: Integer): TAdminAction;
+{ mở cổng tường lửa chung (chỉ Domain + Private, chỉ cho chương trình tNetKit): Proto 'UDP' / 'TCP' }
+function ActFwPorts(const Id, Rule, Title, Proto: string; const Ports: array of Integer): TAdminAction;
+{ máy nhận lưu lượng NetFlow / IPFIX + sFlow (UDP) }
+function ActFlowPorts(NfPort, SfPort: Integer): TAdminAction;
 { quên một hồ sơ Wi-Fi đã lưu (AllUsers: hồ sơ dùng chung mọi người dùng – Windows cần quyền quản trị) }
 function ActWifiForget(const Name: string; AllUsers: Boolean): TAdminAction;
 { đọc khoá Wi-Fi khi Windows / NetworkManager chỉ cho quản trị viên – đầu ra có dòng "KEY=<khoá>" (không ghi nhật ký) }
@@ -911,6 +915,42 @@ begin
     'elif command -v firewall-cmd >/dev/null 2>&1 && firewall-cmd --state >/dev/null 2>&1; then firewall-cmd --add-port=$P --permanent; firewall-cmd --reload' + LineEnding +  {noi18n}
     'else echo "no active ufw / firewalld"; fi' + LineEnding + 'echo OK';  {noi18n}
   {$ENDIF}
+end;
+
+function ActFwPorts(const Id, Rule, Title, Proto: string; const Ports: array of Integer): TAdminAction;
+var
+  i: Integer;
+  lst, unixp: string;
+begin
+  Result := NewAct(Id, Title);
+  lst := '';
+  unixp := '';
+  for i := 0 to High(Ports) do
+    if Ports[i] > 0 then
+    begin
+      lst := lst + IfThen(lst <> '', ',', '') + IntToStr(Ports[i]);
+      unixp := unixp + IfThen(unixp <> '', ' ', '') + IntToStr(Ports[i]) + '/' + LowerCase(Proto);
+    end;
+  {$IFDEF WINDOWS}
+  Result.Preview := Format('New-NetFirewallRule -DisplayName "%s" -Direction Inbound -Action Allow ' +  {noi18n}
+    '-Protocol %s -LocalPort %s -Program "%s" -Profile Domain,Private', [Rule, Proto, lst, ParamStr(0)]);  {noi18n}
+  Result.Script := Format('Get-NetFirewallRule -DisplayName ''%s'' -ErrorAction SilentlyContinue | Remove-NetFirewallRule', [Rule]) + LineEnding +  {noi18n}
+    Format('New-NetFirewallRule -DisplayName ''%s'' -Direction Inbound -Action Allow -Protocol %s -LocalPort %s -Program ''%s'' -Profile Domain,Private | Out-Null',  {noi18n}
+      [Rule, Proto, lst, ParamStr(0)]) + LineEnding + 'L "OK"';  {noi18n}
+  Result.Note := _('Chỉ mở cho mạng Domain / Riêng tư, không mở khi máy ở mạng Công cộng.');
+  {$ELSE}
+  Result.Preview := 'ufw allow <port> | firewall-cmd --add-port=<port> --permanent: ' + unixp;  {noi18n}
+  Result.Script := 'P="' + unixp + '"' + LineEnding +  {noi18n}
+    'if command -v ufw >/dev/null 2>&1 && ufw status | grep -q "Status: active"; then for p in $P; do ufw allow $p; done' + LineEnding +  {noi18n}
+    'elif command -v firewall-cmd >/dev/null 2>&1 && firewall-cmd --state >/dev/null 2>&1; then for p in $P; do firewall-cmd --add-port=$p --permanent; done; firewall-cmd --reload' + LineEnding +  {noi18n}
+    'else echo "no active ufw / firewalld"; fi' + LineEnding + 'echo OK';  {noi18n}
+  {$ENDIF}
+end;
+
+function ActFlowPorts(NfPort, SfPort: Integer): TAdminAction;
+begin
+  Result := ActFwPorts('fw_flow', 'tNetKit flow collector', Format(_('Mở cổng tường lửa cho máy nhận lưu lượng (NetFlow / IPFIX %d, sFlow %d)'),  {noi18n}
+    [NfPort, SfPort]), 'UDP', [NfPort, SfPort]);  {noi18n}
 end;
 
 function ActWifiForget(const Name: string; AllUsers: Boolean): TAdminAction;
