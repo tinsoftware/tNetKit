@@ -13,7 +13,7 @@ uses
   Clipbrd, Math, StrUtils, Process, tnk_field, tnk_ui, tnk_combo, tnk_menu, tnk_subnav, tnk_promo, tnk_brand,
   tnk_i18n, tnk_sys, tnk_net, tnk_sock, tnk_ports, tnk_scan, tnk_model, tnk_oui, tnk_update, tnk_guideform,
   tnk_dialogs, tnk_types, tnk_watch, tnk_monitor, tnk_jobs, tnk_topo, tnk_secaudit, tnk_panels, tnk_mcp, tnk_serve,
-  tnk_netmap, tnk_mapview, tnk_exportform, tnk_report, tnk_admin, tnk_hostview, tnk_netview, tnk_logview, tnk_lqview, tnk_invview,
+  tnk_netmap, tnk_mapview, tnk_exportform, tnk_report, tnk_admin, tnk_hostview, tnk_netview, tnk_logview, tnk_lqview, tnk_swview, tnk_swports, tnk_invview,
   tnk_license, tnk_pro, tnk_proform, tnk_devinfo, tnk_tfaui, tkit_link, tnk_kitlink, tnk_refview, tnk_mcpclients;
 
 type
@@ -70,6 +70,7 @@ type
     MonNav: TTnkSubNav;
     LogPanel: TDevLogPanel;
     LqPanel: TLineQualPanel;
+    SwPanel: TSwitchPanel;
     DevNav: TTnkSubNav;
     InvPanel: TEndpointPanel;
     AuditPanel: TAuditPanel;
@@ -310,6 +311,8 @@ type
     procedure BuildMapTab;
     procedure BuildMonitorTab;
     procedure LineQualOpen(Sender: TObject);
+    procedure SwApplyMap(Sender: TObject);
+    procedure SwChanged(Sender: TObject);
     procedure BuildAuditTab;
     procedure BuildHostTab;
     procedure NetSumToggle(Sender: TObject);
@@ -350,7 +353,7 @@ implementation
 
 const
   COL_IP = 1; COL_NAME = 2; COL_HOST = 3; COL_GROUP = 4; COL_MAC = 5; COL_VENDOR = 6; COL_KIND = 7; COL_PORTS = 8;
-  COL_USER = 9; COL_NOTE = 10; COL_RTT = 11; COL_NET = 12; COL_SEEN = 13;
+  COL_USER = 9; COL_NOTE = 10; COL_RTT = 11; COL_NET = 12; COL_SEEN = 13; COL_SWPORT = 14;
   KIND_OFF = Ord(High(TDevKind)) + 1;   // biểu tượng loại thiết bị bản xám (Offline) trong KindImages
 
 { dung lượng dễ đọc: 512 B · 3,4 MB }
@@ -906,8 +909,8 @@ begin
   SpNetSum.Align := alRight;
   SpNetSum.Visible := False;
   LvScan := MkList(PgScanRes, ['', _('Địa chỉ IP'), _('Tên'), _('Tên máy'), _('Nhóm NetBIOS'), 'MAC', _('Nhà sản xuất'),
-    _('Loại thiết bị'), _('Cổng mở'), _('Người dùng'), _('Ghi chú'), _('Độ trễ'), _('Mạng'), _('Lần cuối thấy')],
-    [30, 120, 150, 150, 110, 140, 170, 130, 190, 100, 160, 80, 0, 130]);
+    _('Loại thiết bị'), _('Cổng mở'), _('Người dùng'), _('Ghi chú'), _('Độ trễ'), _('Mạng'), _('Lần cuối thấy'),
+    _('Cổng switch')], [30, 120, 150, 150, 110, 140, 170, 130, 190, 100, 160, 80, 0, 130, 0]);
   LvScan.SmallImages := KindImages;
   LvScan.AutoSort := False;
   LvScan.OnDblClick := @ScanDblClick;
@@ -980,7 +983,7 @@ end;
 
 procedure TMainForm.BuildDevicesTab;
 var
-  bar, pg1, pg2: TPanel;
+  bar, pg1, pg2, pg3: TPanel;
 begin
   TsDevices := Pages.AddTabSheet;
   TsDevices.Caption := _('Kho thiết bị');
@@ -1012,6 +1015,30 @@ begin
   InvPanel.OnStatus := @AuditStatus;
   InvPanel.Demo := EnvUtf8('TNK_DEMO') <> '';
   InvPanel.StartIfEnabled;
+  pg3 := DevNav.AddPage(_('Switch & cổng'), 'cable');
+  DevNav.SetHint(pg3, _('Đọc switch qua SNMP: thiết bị nào cắm cổng nào, cổng truy nhập / nối lên, hàng xóm LLDP.'));
+  SwBook := TSwitchBook.Create;
+  SwBook.Load(SwitchesFile);
+  if (SwBook.Count = 0) and (EnvUtf8('TNK_DEMO') <> '') then
+    DemoSwitches(SwBook);
+  SwPanel := TSwitchPanel.CreatePanel(Self, pg3, SwBook, EnvUtf8('TNK_DEMO') <> '');
+  SwPanel.OnStatus := @AuditStatus;
+  SwPanel.OnApplyMap := @SwApplyMap;
+  SwPanel.OnChanged := @SwChanged;
+end;
+
+procedure TMainForm.SwApplyMap(Sender: TObject);
+var
+  n: Integer;
+begin
+  Pages.ActivePage := TsMap;
+  n := MapPanel.ApplySwitchPorts(SwBook);
+  SetStatus(Format(_('Sơ đồ mạng: nối %d dây theo cổng switch.'), [n]));
+end;
+
+procedure TMainForm.SwChanged(Sender: TObject);
+begin
+  RefreshScanList;
 end;
 
 procedure TMainForm.BuildToolsTab;
@@ -2055,6 +2082,7 @@ begin
     COL_NOTE: Result := Txt(KnownOf(a, True), KnownOf(b, True));
     COL_RTT: Result := a.RttMs - b.RttMs;
     COL_SEEN: Result := CompareValue(SeenOf(a), SeenOf(b));
+    COL_SWPORT: Result := Txt(SwPortOf(a.Mac), SwPortOf(b.Mac));
   else
     Result := 0;
   end;
@@ -2168,7 +2196,7 @@ var
     li.Caption := '';
     li.ImageIndex := Img;
     li.Data := Data;
-    for c := 1 to COL_SEEN do
+    for c := 1 to COL_SWPORT do
       if c - 1 <= High(Cells) then
         li.SubItems.Add(Cells[c - 1])
       else
@@ -2201,7 +2229,7 @@ var
       pt := '';
     AddRow([D.IpText, nm, D.DisplayName, D.NbGroup, D.Mac, D.Vendor, KindName(D.Kind), pt, D.NbUser, nt,
       IfThen(D.RttMs >= 0, IntToStr(D.RttMs) + ' ms', IfThen(D.Alive, '', OffText)),
-      IfThen(multi, NetName(D), ''), SeenText(D)], Ord(D.Kind) + IfThen(D.Alive, 0, KIND_OFF), D, '');
+      IfThen(multi, NetName(D), ''), SeenText(D), SwPortOf(D.Mac)], Ord(D.Kind) + IfThen(D.Alive, 0, KIND_OFF), D, '');
     if D.IpText = selIp then
       LvScan.Items[LvScan.Items.Count - 1].Selected := True;
     Inc(shown);
@@ -2234,6 +2262,9 @@ begin
   multi := Length(nets) > 1;
   if multi <> (LvScan.Columns[COL_NET].Width > 0) then
     LvScan.Columns[COL_NET].Width := IfThen(multi, S(130), 0);
+  { cột Cổng switch chỉ hiện khi đã đọc ít nhất một switch (Kho thiết bị › Switch & cổng) }
+  if (SwBook <> nil) and (SwBook.Count > 0) <> (LvScan.Columns[COL_SWPORT].Width > 0) then
+    LvScan.Columns[COL_SWPORT].Width := IfThen((SwBook <> nil) and (SwBook.Count > 0), S(190), 0);
   GSortCol := FSortCol;
   GSortDesc := FSortDesc;
   GScanWhen := FScanWhen;
@@ -4345,6 +4376,7 @@ begin
   NetSum.Tick;
   LogPanel.Tick;
   LqPanel.Tick;
+  SwPanel.Tick;
   InvPanel.Tick;
   if FTick mod 3 = 0 then
     MonPanel.Tick;
@@ -4379,6 +4411,8 @@ begin
       ShowGuide(gkUser, '22')   { Giám sát › Chất lượng đường truyền }
     else if (Pages.ActivePageIndex = 1) and (DevNav <> nil) and (DevNav.ActivePage = DevNav.PageAt(1)) then
       ShowGuide(gkUser, '20')   { Kho thiết bị › Máy trạm (agent) }
+    else if (Pages.ActivePageIndex = 1) and (DevNav <> nil) and (DevNav.ActivePage = DevNav.PageAt(2)) then
+      ShowGuide(gkUser, '23')   { Kho thiết bị › Switch & cổng }
     else if Pages.ActivePageIndex in [0..8] then
       ShowGuide(gkUser, TabSec[Pages.ActivePageIndex])
     else
@@ -5210,6 +5244,7 @@ begin
       end;
     'inventory': begin Pages.ActivePage := TsDevices; DevNav.ActivePage := DevNav.PageAt(0); end;   {noi18n}
     'endpoints': begin Pages.ActivePage := TsDevices; DevNav.ActivePage := DevNav.PageAt(1); end;   {noi18n}
+    'switches': begin Pages.ActivePage := TsDevices; DevNav.ActivePage := DevNav.PageAt(2); end;   {noi18n}
     'map': Pages.ActivePage := TsMap;   {noi18n}
     'monitor': begin Pages.ActivePage := TsMonitor; MonNav.ActivePage := MonNav.PageAt(0); end;   {noi18n}
     'logs': begin Pages.ActivePage := TsMonitor; MonNav.ActivePage := MonNav.PageAt(1); end;   {noi18n}

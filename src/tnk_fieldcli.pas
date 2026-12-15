@@ -17,7 +17,7 @@ procedure FieldHelp;
 implementation
 
 uses
-  StrUtils, Math, fpjson, tnk_sys, tnk_i18n, tnk_net, tnk_model, tnk_mcp, tnk_report, tnk_pro, tnk_linequal;
+  StrUtils, Math, fpjson, tnk_sys, tnk_i18n, tnk_net, tnk_model, tnk_mcp, tnk_report, tnk_pro, tnk_linequal, tnk_swports;
 
 function HasOpt(const Name: string): Boolean;
 var
@@ -54,7 +54,7 @@ var
 
 function FieldCliMode: Boolean;
 begin
-  Result := HasOpt('--line-quality');  {noi18n}
+  Result := HasOpt('--line-quality') or HasOpt('--switch-ports');  {noi18n}
 end;
 
 procedure FieldHelp;
@@ -64,6 +64,8 @@ begin
   WriteLn('  --line-quality [--duration 60] [--interval 1]     ' + _('chất lượng đường truyền 3 chặng: mạng nội bộ · nhà mạng · Internet'));  {noi18n}
   WriteLn('      [--lan <ip>] [--isp <ip>] [--internet <ip[:cổng]>] [--label <ghi chú>] [--json] [--report <file.html>] [--clean]');  {noi18n}
   WriteLn('                                                    ' + Format(_('đo trên %d phút / liên tục (--duration 0) là PRO'), [LQ_FREE_SEC div 60]));  {noi18n}
+  WriteLn('  --switch-ports [<ip switch>] [--community x]       ' + _('đọc switch qua SNMP: cổng, MAC từng cổng (FDB), LLDP, access / uplink'));  {noi18n}
+  WriteLn('      [--mac <MAC>] [--all] [--add <ip>] [--del <ip>] [--json]   ' + _('--mac: thiết bị cắm cổng nào · --all: đọc mọi switch (PRO)'));  {noi18n}
 end;
 
 { ---------------------------------------------------------------- chất lượng đường truyền }
@@ -129,11 +131,128 @@ begin
   end;
 end;
 
+{ ---------------------------------------------------------------- switch & cổng }
+
+function LoadBook: TSwitchBook;
+begin
+  Result := TSwitchBook.Create;
+  Result.Load(SwitchesFile);
+  if (Result.Count = 0) and (GetEnvironmentVariable('TNK_DEMO') <> '') then  {noi18n}
+    DemoSwitches(Result);
+end;
+
+function CmdSwitchPorts: Integer;
+var
+  bk: TSwitchBook;
+  sw: TSwitch;
+  ip, comm, mac: string;
+  i, bad: Integer;
+  l: TSwLoc;
+  demo: Boolean;
+begin
+  Result := 0;
+  demo := GetEnvironmentVariable('TNK_DEMO') <> '';  {noi18n}
+  bk := LoadBook;
+  try
+    comm := OptVal('--community', Store.Settings.SnmpCommunity);  {noi18n}
+    if OptVal('--add') <> '' then  {noi18n}
+    begin
+      bk.Add(OptVal('--add'));  {noi18n}
+      if HasOpt('--community') then  {noi18n}
+        bk.Find(OptVal('--add')).Community := OptVal('--community');  {noi18n}
+      if not demo then
+        bk.Save(SwitchesFile);
+      WriteLn(_('Đã thêm switch: ') + OptVal('--add'));  {noi18n}
+      Exit;
+    end;
+    if OptVal('--del') <> '' then  {noi18n}
+    begin
+      for i := bk.Count - 1 downto 0 do
+        if bk[i].Ip = OptVal('--del') then  {noi18n}
+          bk.Delete(i);
+      if not demo then
+        bk.Save(SwitchesFile);
+      Exit;
+    end;
+    ip := OptVal('--switch-ports');  {noi18n}
+    if StartsStr('--', ip) then
+      ip := '';
+    mac := NormMac(OptVal('--mac'));  {noi18n}
+    if (OptVal('--mac') <> '') and (mac = '') then  {noi18n}
+    begin
+      WriteLn(Format(_('MAC không hợp lệ: %s'), [OptVal('--mac')]));  {noi18n}
+      Exit(1);
+    end;
+    if ip <> '' then
+    begin
+      { đọc một switch – miễn phí }
+      sw := bk.Add(ip);
+      if HasOpt('--community') then  {noi18n}
+        sw.Community := OptVal('--community');  {noi18n}
+      AuditLog('switch-ports', ip);  {noi18n}
+      if not ReadSwitch(sw, comm, 1500) then
+      begin
+        WriteLn(sw.Err);
+        if not demo then
+          bk.Save(SwitchesFile);
+        Exit(1);
+      end;
+      if not demo then
+        bk.Save(SwitchesFile);
+    end
+    else if HasOpt('--all') or ((mac <> '') and HasOpt('--refresh')) then  {noi18n}
+    begin
+      if HasOpt('--all') and not ProAllowed(pfSwitchAll) then  {noi18n}
+      begin
+        WriteLn(ProLockedMsg(pfSwitchAll));
+        Exit(4);
+      end;
+      AuditLog('switch-ports', 'all');  {noi18n}
+      bad := 0;
+      if not demo then
+        for i := 0 to bk.Count - 1 do
+          if not ReadSwitch(bk[i], comm, 1500) then
+            Inc(bad);
+      if not demo then
+        bk.Save(SwitchesFile);
+      if bad > 0 then
+        Result := 1;
+    end;
+    if bk.Count = 0 then
+    begin
+      WriteLn(_('Chưa có switch nào. Thêm: --switch-ports <ip switch> --community <chuỗi đọc>.'));
+      Exit(1);
+    end;
+    if mac <> '' then
+    begin
+      l := bk.Locate(mac);
+      if l.Sw = nil then
+      begin
+        WriteLn(Format(_('Không thấy %s trong bảng MAC của switch nào (thiết bị tắt lâu, cắm qua Wi-Fi / switch không quản lý, hoặc chưa đọc switch).'), [mac]));
+        Exit(2);
+      end;
+      WriteLn(mac + ' → ' + bk.LocText(mac));
+      WriteLn('  ' + RoleName(l.Sw.Role(l.Port)) + IfThen(l.Sw.Ports[l.Port].Alias <> '', ' · "' + l.Sw.Ports[l.Port].Alias + '"'));
+      Exit;
+    end;
+    if HasOpt('--json') then  {noi18n}
+      WriteLn(bk.ToJsonText)
+    else if ip <> '' then
+      Write(bk.ToText(bk.Find(ip)))
+    else
+      Write(bk.ToText);
+  finally
+    bk.Free;
+  end;
+end;
+
 function RunFieldCli: Integer;
 begin
   Result := 0;
   if HasOpt('--line-quality') then  {noi18n}
-    Result := CmdLineQuality;
+    Result := CmdLineQuality
+  else if HasOpt('--switch-ports') then  {noi18n}
+    Result := CmdSwitchPorts;
 end;
 
 { ---------------------------------------------------------------- MCP }
@@ -163,8 +282,36 @@ begin
   end;
 end;
 
+function TSwitchTool(Args: TJSONObject; out IsError: Boolean): string;
+var
+  bk: TSwitchBook;
+  mac: string;
+begin
+  IsError := False;
+  bk := LoadBook;
+  try
+    mac := NormMac(ArgStr(Args, 'mac'));  {noi18n}
+    if bk.Count = 0 then
+      Exit(_('Chưa có switch nào. Thêm: --switch-ports <ip switch> --community <chuỗi đọc>.'));
+    if mac <> '' then
+    begin
+      if bk.LocText(mac) = '' then
+        Result := Format(_('Không thấy %s trong bảng MAC của switch nào (thiết bị tắt lâu, cắm qua Wi-Fi / switch không quản lý, hoặc chưa đọc switch).'), [mac])
+      else
+        Result := mac + ' → ' + bk.LocText(mac);
+    end
+    else
+      Result := bk.ToText;
+  finally
+    bk.Free;
+  end;
+end;
+
 initialization
   GOut := TOut.Create;
+  McpRegister('switch_ports', 'Switches & ports',
+    'Kết quả đọc switch gần nhất (SNMP, chỉ đọc): từng cổng (tên, up/down, tốc độ, mô tả), MAC thấy trên cổng (bảng FDB – BRIDGE-MIB / Q-BRIDGE-MIB), hàng xóm LLDP, cổng truy nhập (access) hay nối lên (uplink / trunk). mac=<MAC>: thiết bị đó cắm switch nào, cổng nào.',  {noi18n}
+    '{"type":"object","properties":{"mac":{"type":"string","description":"MAC thiết bị cần tìm cổng"}}}', True, @TSwitchTool);  {noi18n}
   McpRegister('line_quality', 'Connection quality',
     'Đo chất lượng đường truyền 3 chặng cùng lúc: mạng nội bộ (tới router) · đường truy nhập nhà mạng (hop đầu của nhà mạng) · Internet (1.1.1.1 hoặc internet=<ip>): độ trễ, jitter (RFC 3550), mất gói, khoanh vùng lỗi theo thời gian + khuyến nghị. seconds 5–120 (mặc định 20). Chỉ ping / bắt tay TCP.',  {noi18n}
     '{"type":"object","properties":{"seconds":{"type":"integer","default":20,"minimum":5,"maximum":120},"internet":{"type":"string","description":"đích Internet, VD 8.8.8.8"}}}', True, @TLineQualTool);  {noi18n}

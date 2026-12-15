@@ -13,7 +13,7 @@ interface
 
 uses
   Classes, SysUtils, Forms, Controls, Graphics, StdCtrls, ExtCtrls, Menus, Dialogs, LCLIntf, LCLType, Math,
-  tnk_types, tnk_ui, tnk_menu, tnk_scan, tnk_netmap, tnk_maplib;
+  tnk_types, tnk_ui, tnk_menu, tnk_scan, tnk_netmap, tnk_maplib, tnk_swports;
 
 type
   TDevsGet = function(out Target: string): TDeviceArray of object;
@@ -129,6 +129,8 @@ type
     { danh sách sơ đồ ở cột trái (đọc lại maps/) }
     procedure RefreshList;
     procedure OpenMap(const FN: string);
+    { Switch & cổng: nối thiết bị vào đúng cổng switch (nhãn dây = tên cổng), switch ↔ switch theo LLDP }
+    function ApplySwitchPorts(Book: TSwitchBook): Integer;
     { dữ liệu mẫu (TNK_DEMO + TNK_DATA): lưu sơ đồ đang có + thêm vài sơ đồ từ mẫu cho danh sách }
     procedure DemoList;
     { Sơ đồ mới (hộp chọn trống / từ lần quét / mẫu) }
@@ -807,6 +809,16 @@ begin
     for i := 0 to High(devs) do
       devs[i].Free;
   end;
+end;
+
+function TMapPanel.ApplySwitchPorts(Book: TSwitchBook): Integer;
+begin
+  if FUndo.Count = 0 then
+    Snapshot;
+  Result := ApplyPortsToMap(FMap, Book);
+  Changed(True);
+  if Result > 0 then
+    Fit;
 end;
 
 procedure TMapPanel.AddClick(Sender: TObject);
