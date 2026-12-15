@@ -13,6 +13,7 @@ const
   FREE_MONITORS = 5;     // giám sát kết nối: số mục
   FREE_ENDPOINTS = 10;   // máy nhận kiểm kê: số máy trạm
   FREE_EXPIRY = 10;      // hạn dùng: số mục theo dõi
+  FREE_CFGDEVS = 3;      // sao lưu cấu hình: số thiết bị
 
 type
   TProFeat = (
@@ -29,7 +30,7 @@ type
     pfHandover,    // hồ sơ mạng bàn giao (mẫu Xuất báo cáo)
     pfExpiry,      // hạn dùng: theo dõi quá FREE_EXPIRY mục
     pfFlow,        // lưu lượng toàn mạng: máy nhận NetFlow / IPFIX / sFlow
-    pfConfigBackup // sao lưu cấu hình thiết bị (máy nhận + lịch sử phiên bản)
+    pfConfigBackup // sao lưu cấu hình quá FREE_CFGDEVS thiết bị
   );
 
 { Được dùng tính năng F không (đã kích hoạt, hoặc còn dùng thử). TNK_PRO_TEST=locked: giả lập hết dùng thử (tnk_license). }
@@ -102,7 +103,7 @@ begin
     pfHandover: Result := _('Hồ sơ mạng bàn giao');
     pfExpiry: Result := Format(_('Theo dõi hạn dùng trên %d mục'), [FREE_EXPIRY]);
     pfFlow: Result := _('Lưu lượng toàn mạng (NetFlow / IPFIX / sFlow)');
-    pfConfigBackup: Result := _('Sao lưu cấu hình thiết bị');
+    pfConfigBackup: Result := Format(_('Sao lưu cấu hình trên %d thiết bị'), [FREE_CFGDEVS]);
   else
     Result := '';
   end;

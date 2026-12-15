@@ -104,6 +104,8 @@ function ActInvPort(Port: Integer): TAdminAction;
 function ActFwPorts(const Id, Rule, Title, Proto: string; const Ports: array of Integer): TAdminAction;
 { máy nhận lưu lượng NetFlow / IPFIX + sFlow (UDP) }
 function ActFlowPorts(NfPort, SfPort: Integer): TAdminAction;
+{ máy nhận sao lưu cấu hình: TFTP (UDP) + HTTP (TCP); cổng 0 = bỏ }
+function ActCfgPorts(TftpPort, HttpPort: Integer): TAdminAction;
 { quên một hồ sơ Wi-Fi đã lưu (AllUsers: hồ sơ dùng chung mọi người dùng – Windows cần quyền quản trị) }
 function ActWifiForget(const Name: string; AllUsers: Boolean): TAdminAction;
 { đọc khoá Wi-Fi khi Windows / NetworkManager chỉ cho quản trị viên – đầu ra có dòng "KEY=<khoá>" (không ghi nhật ký) }
@@ -951,6 +953,23 @@ function ActFlowPorts(NfPort, SfPort: Integer): TAdminAction;
 begin
   Result := ActFwPorts('fw_flow', 'tNetKit flow collector', Format(_('Mở cổng tường lửa cho máy nhận lưu lượng (NetFlow / IPFIX %d, sFlow %d)'),  {noi18n}
     [NfPort, SfPort]), 'UDP', [NfPort, SfPort]);  {noi18n}
+end;
+
+function ActCfgPorts(TftpPort, HttpPort: Integer): TAdminAction;
+var
+  b: TAdminAction;
+  title: string;
+begin
+  title := Format(_('Mở cổng tường lửa cho máy nhận sao lưu cấu hình (TFTP UDP %d, HTTP TCP %d)'), [TftpPort, HttpPort]);
+  if TftpPort <= 0 then
+    Exit(ActFwPorts('fw_cfg', 'tNetKit config backup HTTP', title, 'TCP', [HttpPort]));  {noi18n}
+  Result := ActFwPorts('fw_cfg', 'tNetKit config backup TFTP', title, 'UDP', [TftpPort]);  {noi18n}
+  if HttpPort > 0 then
+  begin
+    b := ActFwPorts('fw_cfg', 'tNetKit config backup HTTP', title, 'TCP', [HttpPort]);  {noi18n}
+    Result.Preview := Result.Preview + LineEnding + b.Preview;
+    Result.Script := Result.Script + LineEnding + b.Script;
+  end;
 end;
 
 function ActWifiForget(const Name: string; AllUsers: Boolean): TAdminAction;

@@ -17,7 +17,7 @@ procedure OpsHelp;
 implementation
 
 uses
-  StrUtils, Math, fpjson, tnk_sys, tnk_i18n, tnk_host, tnk_wifi, tnk_rogue, tnk_model, tnk_mcp, tnk_pro, tnk_watch, tnk_wifiprof, tnk_expiry, tnk_net, tnk_devhealth, tnk_sock, tnk_flow, tnk_bw;
+  StrUtils, Math, fpjson, tnk_sys, tnk_i18n, tnk_host, tnk_wifi, tnk_rogue, tnk_model, tnk_mcp, tnk_pro, tnk_watch, tnk_wifiprof, tnk_expiry, tnk_net, tnk_devhealth, tnk_sock, tnk_flow, tnk_bw, tnk_cfgbak;
 
 function HasOpt(const Name: string): Boolean;
 var
@@ -45,7 +45,8 @@ begin
 end;
 
 const
-  OPS_CMDS: array[0..8] of string = ('--wifi-profiles', '--wifi-card', '--expiry', '--device-health', '--rogue', '--flow-collector', '--send-flow', '--bw-server', '--bw-client');  {noi18n}
+  OPS_CMDS: array[0..14] of string = ('--wifi-profiles', '--wifi-card', '--expiry', '--device-health', '--rogue', '--flow-collector', '--send-flow', '--bw-server', '--bw-client',
+    '--cfg-server', '--cfg-list', '--cfg-diff', '--cfg-import', '--send-cfg', '--cfg-howto');  {noi18n}
 
 function OpsCliMode: Boolean;
 var
@@ -71,6 +72,12 @@ begin
   WriteLn('  --send-flow <ip[:cổng]>                           ' + _('gửi một gói NetFlow v5 thử tới máy nhận'));  {noi18n}
   WriteLn('  --bw-server [--port 8771] [--seconds N]           ' + _('bật máy chủ đo băng thông LAN (TCP 8771) – máy khác chạy --bw-client tới máy này'));  {noi18n}
   WriteLn('  --bw-client <ip[:cổng]> [--seconds 10] [--mode up|down|both] [--json]   ' + _('đo băng thông LAN tới máy đang bật máy chủ đo (Mb/s)'));  {noi18n}
+  WriteLn('  --cfg-server [--tftp-port 69] [--http-port 8772] [--seconds N]   ' + _('bật máy nhận sao lưu cấu hình: thiết bị tự gửi qua TFTP / HTTP PUT, lưu từng phiên bản khi nội dung đổi'));  {noi18n}
+  WriteLn('  --cfg-list [--json] [--changes]                   ' + _('thiết bị đã có bản sao lưu cấu hình, số phiên bản, lần đổi gần nhất'));  {noi18n}
+  WriteLn('  --cfg-diff <ip|tên> [--from n] [--to m]           ' + _('so sánh 2 phiên bản (mặc định bản trước → bản mới nhất), luôn che mật khẩu / community / khoá'));  {noi18n}
+  WriteLn('  --cfg-import <ip|tên> <tệp> [--name x]           ' + _('nhập tay một bản sao lưu (tải từ giao diện web của thiết bị)'));  {noi18n}
+  WriteLn('  --send-cfg <ip[:cổng]> <tệp> [--name x]           ' + _('gửi một tệp cấu hình tới máy nhận bằng TFTP (thử)'));  {noi18n}
+  WriteLn('  --cfg-howto [ip máy nhận]                         ' + _('lệnh mẫu để router / switch tự gửi cấu hình về'));  {noi18n}
 end;
 
 { ---------------------------------------------------------------- Wi-Fi đã lưu }
@@ -674,6 +681,173 @@ begin
       Result := 2;
 end;
 
+{ ---------------------------------------------------------------- sao lưu cấu hình }
+
+function CfgDevsOrDemo: TCfgDevs;
+begin
+  Result := LoadCfgDevs;
+  if (Length(Result) = 0) and Demo then
+    Result := DemoCfgDevs;
+end;
+
+{ đối số thứ N sau cờ (VD --cfg-import <ip> <tệp>) }
+function ArgAfter(const Flag: string; N: Integer): string;
+var
+  i: Integer;
+begin
+  Result := '';
+  for i := 1 to ParamCount - N do
+    if ParamStr(i) = Flag then
+      Exit(ParamStr(i + N));
+end;
+
+function CmdCfgServer: Integer;
+var
+  srv: TCfgServer;
+  c: TCfgCfg;
+  secs, ver, i: Integer;
+  t0: QWord;
+  ev: TCfgEvents;
+begin
+  Result := 0;
+  c := LoadCfgCfg;
+  if OptVal('--tftp-port') <> '' then  {noi18n}
+    c.TftpPort := StrToIntDef(OptVal('--tftp-port'), CFG_TFTP_PORT);  {noi18n}
+  if OptVal('--http-port') <> '' then  {noi18n}
+    c.HttpPort := StrToIntDef(OptVal('--http-port'), CFG_HTTP_PORT);  {noi18n}
+  srv := TCfgServer.Create(c);
+  try
+    if srv.Err <> '' then
+    begin
+      WriteLn(StdErr, srv.Err);
+      if ((c.TftpPort > 0) and (c.HttpPort > 0)) = False then
+        Exit(2);
+    end;
+    secs := StrToIntDef(OptVal('--seconds'), 0);  {noi18n}
+    WriteLn(Format(_('Máy nhận sao lưu cấu hình: TFTP UDP %d · HTTP TCP %d – Ctrl+C để dừng.'), [c.TftpPort, c.HttpPort]));
+    AuditLog('cfg-backup', Format('cli on tftp %d http %d', [c.TftpPort, c.HttpPort]));  {noi18n}
+    srv.Start;
+    t0 := GetTickCount64;
+    ver := 0;
+    while (secs <= 0) or (GetTickCount64 - t0 < QWord(secs) * 1000) do
+    begin
+      Sleep(200);
+      if srv.Version <> ver then
+      begin
+        ev := srv.Events;
+        for i := Min(High(ev), srv.Version - ver - 1) downto 0 do
+          WriteLn(Format('%s  %-15s %-5s %-20s %7d B  %s', [FormatDateTime('hh:nn:ss', ev[i].When), ev[i].Ip,  {noi18n}
+            UpperCase(ev[i].Via), ev[i].Name, ev[i].Bytes, ev[i].Note]));
+        ver := srv.Version;
+      end;
+    end;
+    srv.Terminate;
+    srv.WaitFor;
+  finally
+    srv.Free;
+  end;
+end;
+
+function CmdCfgList: Integer;
+var
+  d: TCfgDevs;
+begin
+  d := CfgDevsOrDemo;
+  if HasOpt('--json') then  {noi18n}
+    WriteLn(CfgJson(d, HasOpt('--changes')))  {noi18n}
+  else
+    Write(CfgListText(d));
+  Result := 0;
+end;
+
+function CmdCfgDiff: Integer;
+var
+  d: TCfgDevs;
+  k, a, b, ad, rm: Integer;
+begin
+  d := CfgDevsOrDemo;
+  k := FindCfgDev(d, OptVal('--cfg-diff'));  {noi18n}
+  if k < 0 then
+  begin
+    WriteLn(StdErr, _('Không thấy thiết bị này trong bản sao lưu cấu hình.'));
+    Exit(1);
+  end;
+  // phiên bản: 1 = mới nhất
+  b := StrToIntDef(OptVal('--to'), 1) - 1;  {noi18n}
+  a := StrToIntDef(OptVal('--from'), b + 2) - 1;  {noi18n}
+  if (a < 0) or (b < 0) or (a > High(d[k].Vers)) or (b > High(d[k].Vers)) then
+  begin
+    WriteLn(StdErr, Format(_('Thiết bị có %d phiên bản – chọn --from / --to trong khoảng 1..%d (1 = mới nhất).'),
+      [Length(d[k].Vers), Length(d[k].Vers)]));
+    Exit(1);
+  end;
+  LoadVer(d[k].Vers[a]);
+  LoadVer(d[k].Vers[b]);
+  WriteLn(Format('%s (%s): %s → %s', [d[k].Name, d[k].Ip, FormatDateTime('yyyy-mm-dd hh:nn', d[k].Vers[a].When),  {noi18n}
+    FormatDateTime('yyyy-mm-dd hh:nn', d[k].Vers[b].When)]));  {noi18n}
+  Write(CfgDiff(d[k].Vers[a].Data, d[k].Vers[b].Data, True, ad, rm));
+  WriteLn(Format('+%d / −%d', [ad, rm]));  {noi18n}
+  Result := 0;
+end;
+
+function CmdCfgImport: Integer;
+var
+  dev, fn, msg: string;
+  ad, rm: Integer;
+  r: TCfgStore;
+begin
+  dev := ArgAfter('--cfg-import', 1);  {noi18n}
+  fn := ArgAfter('--cfg-import', 2);  {noi18n}
+  if (dev = '') or not FileExists(fn) then
+  begin
+    WriteLn(StdErr, _('Cần: --cfg-import <ip|tên> <tệp>'));
+    Exit(1);
+  end;
+  r := StoreConfig(dev, OptVal('--name'), 'file', ReadText(fn), ad, rm, msg);  {noi18n}
+  AuditLog('cfg-backup', 'import ' + dev + ' ' + ExtractFileName(fn) + ': ' + CfgStoreName(r));  {noi18n}
+  WriteLn(msg);
+  if r = csRefused then
+    Result := 4
+  else
+    Result := 0;
+end;
+
+function CmdSendCfg: Integer;
+var
+  host, fn, err: string;
+  port: Integer;
+  ip: TIPv4;
+begin
+  host := ArgAfter('--send-cfg', 1);  {noi18n}
+  fn := ArgAfter('--send-cfg', 2);  {noi18n}
+  port := CFG_TFTP_PORT;
+  if Pos(':', host) > 0 then
+  begin
+    port := StrToIntDef(Copy(host, Pos(':', host) + 1, 5), CFG_TFTP_PORT);
+    host := Copy(host, 1, Pos(':', host) - 1);
+  end;
+  if not StrToIp(host, ip) or not FileExists(fn) then
+  begin
+    WriteLn(StdErr, _('Cần: --send-cfg <ip[:cổng]> <tệp>'));
+    Exit(1);
+  end;
+  if not TftpPut(ip, port, OptVal('--name', ExtractFileName(fn)), ReadText(fn), err) then  {noi18n}
+  begin
+    WriteLn(StdErr, _('Gửi TFTP lỗi: ') + err);
+    Exit(2);
+  end;
+  AuditLog('send-cfg', IpToStr(ip) + ':' + IntToStr(port));  {noi18n}
+  WriteLn(_('Đã gửi cấu hình qua TFTP.'));
+  Result := 0;
+end;
+
+function CmdCfgHowTo: Integer;
+begin
+  Write(CfgHowTo(OptVal('--cfg-howto'), LoadCfgCfg));  {noi18n}
+  WriteLn;
+  Result := 0;
+end;
+
 function RunOpsCli: Integer;
 begin
   Result := 0;
@@ -694,7 +868,19 @@ begin
   else if HasOpt('--bw-server') then  {noi18n}
     Result := CmdBwServer
   else if HasOpt('--bw-client') then  {noi18n}
-    Result := CmdBwClient;
+    Result := CmdBwClient
+  else if HasOpt('--cfg-server') then  {noi18n}
+    Result := CmdCfgServer
+  else if HasOpt('--cfg-list') then  {noi18n}
+    Result := CmdCfgList
+  else if HasOpt('--cfg-diff') then  {noi18n}
+    Result := CmdCfgDiff
+  else if HasOpt('--cfg-import') then  {noi18n}
+    Result := CmdCfgImport
+  else if HasOpt('--send-cfg') then  {noi18n}
+    Result := CmdSendCfg
+  else if HasOpt('--cfg-howto') then  {noi18n}
+    Result := CmdCfgHowTo;
 end;
 
 { ---------------------------------------------------------------- MCP }
@@ -779,6 +965,33 @@ begin
   end;
 end;
 
+function TCfgTool(Args: TJSONObject; out IsError: Boolean): string;
+var
+  d: TCfgDevs;
+  k, ad, rm: Integer;
+  dev: string;
+begin
+  IsError := False;
+  d := CfgDevsOrDemo;
+  dev := '';
+  if Args <> nil then
+    dev := Args.Get('device', '');  {noi18n}
+  if dev = '' then
+    Exit(CfgListText(d));
+  k := FindCfgDev(d, dev);
+  if k < 0 then
+  begin
+    IsError := True;
+    Exit(_('Không thấy thiết bị này trong bản sao lưu cấu hình.'));
+  end;
+  if Length(d[k].Vers) < 2 then
+    Exit(_('Thiết bị mới có một phiên bản – chưa có gì để so sánh.'));
+  LoadVer(d[k].Vers[0]);
+  LoadVer(d[k].Vers[1]);
+  AuditLog('cfg-backup', 'mcp diff ' + dev);  {noi18n}
+  Result := CfgDiff(d[k].Vers[1].Data, d[k].Vers[0].Data, True, ad, rm) + Format('+%d / −%d', [ad, rm]);  {noi18n}
+end;
+
 initialization
   McpRegister('wifi_profiles', 'Saved Wi-Fi networks',
     'Hồ sơ Wi-Fi đã lưu trên máy này (chỉ đọc, KHÔNG có mật khẩu): tên mạng, kiểu bảo mật (WPA2/WPA3-Personal, 802.1X, mở, WEP), tự kết nối, mạng ẩn, MAC ngẫu nhiên, ngày lưu, lần cuối kết nối, số lần / tổng thời gian kết nối, đánh giá an toàn.',  {noi18n}
@@ -792,5 +1005,8 @@ initialization
   McpRegister('rogue_check', 'Rogue DHCP & Wi-Fi',
     'Kiểm tra thụ động máy chủ DHCP lạ (so máy chủ DHCP đã cấp IP cho máy này với danh sách đã duyệt) và điểm phát Wi-Fi lạ / mạng giả (evil twin: điểm phát chưa duyệt phát tên mạng của bạn, mạng mở hoặc bảo mật yếu hơn). Chỉ đọc, không duyệt / thay đổi gì.',  {noi18n}
     '{"type":"object","properties":{}}', True, @TRogueTool);  {noi18n}
+  McpRegister('config_backups', 'Device config backups',
+    'Bản sao lưu cấu hình router / switch / tường lửa mà thiết bị tự gửi về tNetKit (TFTP / HTTP): danh sách thiết bị, số phiên bản, lần đổi gần nhất; có device (IP hoặc tên) thì trả phần thay đổi giữa 2 phiên bản mới nhất. Mật khẩu, community, khoá luôn được che. Chỉ đọc.',  {noi18n}
+    '{"type":"object","properties":{"device":{"type":"string","description":"IP hoặc tên thiết bị"}}}', True, @TCfgTool);  {noi18n}
 
 end.

@@ -13,7 +13,7 @@ uses
   Clipbrd, Math, StrUtils, Process, tnk_field, tnk_ui, tnk_combo, tnk_menu, tnk_subnav, tnk_promo, tnk_brand,
   tnk_i18n, tnk_sys, tnk_net, tnk_sock, tnk_ports, tnk_scan, tnk_model, tnk_oui, tnk_update, tnk_guideform,
   tnk_dialogs, tnk_types, tnk_watch, tnk_monitor, tnk_jobs, tnk_topo, tnk_secaudit, tnk_panels, tnk_mcp, tnk_serve,
-  tnk_netmap, tnk_mapview, tnk_exportform, tnk_report, tnk_admin, tnk_hostview, tnk_netview, tnk_logview, tnk_lqview, tnk_expview, tnk_healthview, tnk_rogueview, tnk_flowview, tnk_bwview, tnk_swview, tnk_ipamview, tnk_labels, tnk_labelform, tnk_swports, tnk_invview,
+  tnk_netmap, tnk_mapview, tnk_exportform, tnk_report, tnk_admin, tnk_hostview, tnk_netview, tnk_logview, tnk_lqview, tnk_expview, tnk_healthview, tnk_cfgview, tnk_rogueview, tnk_flowview, tnk_bwview, tnk_swview, tnk_ipamview, tnk_labels, tnk_labelform, tnk_swports, tnk_invview,
   tnk_license, tnk_pro, tnk_proform, tnk_devinfo, tnk_tfaui, tkit_link, tnk_kitlink, tnk_refview, tnk_mcpclients;
 
 type
@@ -74,6 +74,7 @@ type
     SwPanel: TSwitchPanel;
     IpamPanel: TIpamPanel;
     HealthPanel: THealthPanel;
+    CfgPanel: TCfgPanel;   // Kho thiết bị › Sao lưu cấu hình
     FlowPanel: TFlowPanel;
     DevNav: TTnkSubNav;
     InvPanel: TEndpointPanel;
@@ -1052,6 +1053,11 @@ begin
   HealthPanel.OnStatus := @AuditStatus;
   HealthPanel.OnAlerts := @HandleAlerts;
   HealthPanel.GetDevs := @IpamDevs;
+  pg3 := DevNav.AddPage(_('Sao lưu cấu hình'), 'hard-drive-download');
+  DevNav.SetHint(pg3, _('Router / switch / tường lửa tự gửi cấu hình về máy này (TFTP / HTTP): giữ từng phiên bản, xem ai đổi gì, khôi phục khi hỏng.'));
+  CfgPanel := TCfgPanel.CreatePanel(Self, pg3, EnvUtf8('TNK_DEMO') <> '');
+  CfgPanel.OnStatus := @AuditStatus;
+  CfgPanel.OnAlerts := @HandleAlerts;
 end;
 
 function TMainForm.IpamDevs(out Target: string): TDeviceArray;
