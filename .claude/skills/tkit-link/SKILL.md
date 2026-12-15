@@ -79,6 +79,7 @@ Gọi sớm lúc khởi động, ở **cả bản giao diện lẫn bản dòng 
 | tCleanKit | `page` | `--page clean\|details\|ai\|apps\|software\|history\|settings\|scan` | mở thẳng thẻ (`scan` = thẻ Dọn dẹp và quét rác ngay – chỉ đọc) |
 | tCleanKit | `scan` | (dòng lệnh) `--scan [--rules <id,…>] [--json]` | quét rác chỉ đọc: dung lượng theo quy tắc, mức an toàn |
 | tCleanKit | `mcp`, `mcp-clients` | (dòng lệnh) `--mcp` · `--mcp-clients` / `--mcp-install <key\|all>` / `--mcp-uninstall <key\|all>` | máy chủ MCP cho trợ lý AI · tự thêm vào trợ lý AI (mục 7a) |
+| tFolderAudit → tCleanKit | `page` | Ổ đĩa & chia sẻ › Thùng rác › **Dọn rác khác…** → `--page clean` · chuột phải thư mục rác / cache trong cây (`CleanKitPageFor`: Temp, Cache, Logs… → `clean`; `.ollama`, `huggingface`, `node_modules`, `.npm`, `pip`, `.gradle`, `.nuget`, `.cache`… → `ai`; `Zalo`, `ZaloPC` → `apps`) › **Dọn bằng tCleanKit…** · không có cap → mở thường | tFA chỉ chỉ chỗ – không tự xoá thay tCleanKit |
 | tVideoAuto → tFolderAudit | – | Thư viện › *Tìm nâng cao*: `--source-file <csv> --name tVideoAuto` (các thư mục quét) · không có cap → `"<thư mục>" --page types` · không có cả hai → mở thường | |
 
 ## 6. Khi app kia chưa có trên máy
@@ -236,7 +237,7 @@ gốc, giữ số thực; Cursor / Codex được thêm; `--mcp-clients` báo *�
 | App | Việc cần làm | Trạng thái |
 |---|---|---|
 | tFolderAudit (`tfa`) | Bản gốc – nút Thêm vào mọi trợ lý AI, `--mcp-clients/--mcp-install/--mcp-uninstall`, CI | ✔ từ 1.0.15 |
-| tVideoAuto (`tva`) | Có / thêm máy chủ MCP `--mcp` → chép lõi mục 7a (`tva_mcpclients.pas`, tên `tvideoauto`), trang Cài đặt › Trợ lý AI (MCP) đúng bố cục, 4 tham số dòng lệnh, test CI HOME giả, i18n EN, hướng dẫn vi + en | ☐ lần build sau |
+| tVideoAuto (`tva`) | Có / thêm máy chủ MCP `--mcp` → chép lõi mục 7a (`tva_mcpclients.pas`, tên `tvideoauto`), trang Cài đặt › Trợ lý AI (MCP) đúng bố cục, 4 tham số dòng lệnh, test CI HOME giả, i18n EN, hướng dẫn vi + en | ✔ từ 1.0.19 (`tva_mcpclients.pas`, e2e mục 7) |
 | tNetKit (`tnk`) | Đã có `--mcp` → chép lõi mục 7a (`tnk_mcpclients.pas`, tên `tnetkit`), trang Cài đặt › Trợ lý AI (MCP), 4 tham số dòng lệnh, test CI, i18n, hướng dẫn | ☐ lần build sau |
 | tCleanKit (`tck`) | Có `--mcp` → `tck_mcpclients.pas` (tên `tcleankit`), Cài đặt › Trợ lý AI (MCP), 4 tham số dòng lệnh, test CI HOME giả, i18n, hướng dẫn; đã thêm vào bảng mục 2 + `KIT_APPS` | ✔ từ 0.1.1 |
 
