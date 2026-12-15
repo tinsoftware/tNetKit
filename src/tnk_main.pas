@@ -13,7 +13,7 @@ uses
   Clipbrd, Math, StrUtils, Process, tnk_field, tnk_ui, tnk_combo, tnk_menu, tnk_subnav, tnk_promo, tnk_brand,
   tnk_i18n, tnk_sys, tnk_net, tnk_sock, tnk_ports, tnk_scan, tnk_model, tnk_oui, tnk_update, tnk_guideform,
   tnk_dialogs, tnk_types, tnk_watch, tnk_monitor, tnk_jobs, tnk_topo, tnk_secaudit, tnk_panels, tnk_mcp, tnk_serve,
-  tnk_netmap, tnk_mapview, tnk_exportform, tnk_report, tnk_admin, tnk_hostview, tnk_netview, tnk_logview, tnk_lqview, tnk_expview, tnk_swview, tnk_ipamview, tnk_labels, tnk_labelform, tnk_swports, tnk_invview,
+  tnk_netmap, tnk_mapview, tnk_exportform, tnk_report, tnk_admin, tnk_hostview, tnk_netview, tnk_logview, tnk_lqview, tnk_expview, tnk_healthview, tnk_swview, tnk_ipamview, tnk_labels, tnk_labelform, tnk_swports, tnk_invview,
   tnk_license, tnk_pro, tnk_proform, tnk_devinfo, tnk_tfaui, tkit_link, tnk_kitlink, tnk_refview, tnk_mcpclients;
 
 type
@@ -73,6 +73,7 @@ type
     LqPanel: TLineQualPanel;
     SwPanel: TSwitchPanel;
     IpamPanel: TIpamPanel;
+    HealthPanel: THealthPanel;
     DevNav: TTnkSubNav;
     InvPanel: TEndpointPanel;
     AuditPanel: TAuditPanel;
@@ -1041,6 +1042,12 @@ begin
   IpamPanel.OnStatus := @AuditStatus;
   IpamPanel.GetDevs := @IpamDevs;
   IpamPanel.Recalc;
+  pg3 := DevNav.AddPage(_('Máy in & UPS'), 'printer');
+  DevNav.SetHint(pg3, _('Tình trạng máy in (mực, trống, kẹt giấy, số trang) và UPS (chạy pin, % pin, phút còn lại) qua SNMP chỉ đọc.'));
+  HealthPanel := THealthPanel.CreatePanel(Self, pg3, EnvUtf8('TNK_DEMO') <> '');
+  HealthPanel.OnStatus := @AuditStatus;
+  HealthPanel.OnAlerts := @HandleAlerts;
+  HealthPanel.GetDevs := @IpamDevs;
 end;
 
 function TMainForm.IpamDevs(out Target: string): TDeviceArray;

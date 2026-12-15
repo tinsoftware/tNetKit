@@ -17,7 +17,7 @@ procedure OpsHelp;
 implementation
 
 uses
-  StrUtils, Math, fpjson, tnk_sys, tnk_i18n, tnk_model, tnk_mcp, tnk_pro, tnk_watch, tnk_wifiprof, tnk_expiry;
+  StrUtils, Math, fpjson, tnk_sys, tnk_i18n, tnk_model, tnk_mcp, tnk_pro, tnk_watch, tnk_wifiprof, tnk_expiry, tnk_net, tnk_devhealth;
 
 function HasOpt(const Name: string): Boolean;
 var
@@ -45,7 +45,7 @@ begin
 end;
 
 const
-  OPS_CMDS: array[0..2] of string = ('--wifi-profiles', '--wifi-card', '--expiry');  {noi18n}
+  OPS_CMDS: array[0..3] of string = ('--wifi-profiles', '--wifi-card', '--expiry', '--device-health');  {noi18n}
 
 function OpsCliMode: Boolean;
 var
@@ -65,6 +65,7 @@ begin
   WriteLn('  --wifi-card <tên mạng> --out <file.html> [--kind card|tent|a4] [--title x] [--clean]   ' + _('in thẻ Wi-Fi khách có mã QR (mật khẩu chỉ ghi vào tệp)'));  {noi18n}
   WriteLn('  --expiry [--check] [--json] [--warn 30] [--ics <file.ics>] [--alert]   ' + _('hạn dùng: chứng chỉ TLS, tên miền, bảo hành / giấy phép; --check: kiểm tra lại qua mạng, mã thoát 6 khi có mục sắp / đã hết hạn'));  {noi18n}
   WriteLn('      [--add-tls <máy[:cổng]>] [--add-domain <tên miền>] [--add-manual <tên> --date <dd/mm/yyyy>] [--name x] [--category x] [--del <id>]');  {noi18n}
+  WriteLn('  --device-health [<ip>] [--community x] [--kind printer|ups] [--add] [--del] [--json] [--alert]   ' + _('máy in (mực, kẹt giấy, số trang) & UPS (pin, phút còn lại, tải) qua SNMP chỉ đọc; không IP = đọc mọi thiết bị đã thêm'));  {noi18n}
 end;
 
 { ---------------------------------------------------------------- Wi-Fi đã lưu }
@@ -289,6 +290,143 @@ begin
   end;
 end;
 
+{ ---------------------------------------------------------------- máy in & UPS }
+
+function CmdDeviceHealth: Integer;
+var
+  d: THealthDevs;
+  ipS, comm, k, err: string;
+  ip: TIPv4;
+  i, idx, worst: Integer;
+  want: THealthKind;
+  h: TDevHealth;
+  al: TAlertArray;
+  port: Word;
+begin
+  Result := 0;
+  d := LoadHealthDevs;
+  if (Length(d) = 0) and Demo then
+    d := DemoHealthDevs;
+  ipS := OptVal('--device-health');  {noi18n}
+  if AnsiStartsStr('--', ipS) then
+    ipS := '';
+  k := LowerCase(OptVal('--kind'));  {noi18n}
+  want := hkUnknown;
+  if k = 'printer' then  {noi18n}
+    want := hkPrinter
+  else if k = 'ups' then  {noi18n}
+    want := hkUps;
+  port := StrToIntDef(OptVal('--port', '161'), 161);  {noi18n}
+  idx := -1;
+  if ipS <> '' then
+  begin
+    if not StrToIp(ipS, ip) then
+    begin
+      WriteLn(StdErr, Format(_('Không hiểu địa chỉ IP: %s'), [ipS]));
+      Exit(1);
+    end;
+    if not CheckScope(ipS, Store.Settings, err) then
+    begin
+      WriteLn(StdErr, err);
+      Exit(3);
+    end;
+    for i := 0 to High(d) do
+      if d[i].Ip = ipS then
+        idx := i;
+    if HasOpt('--del') then  {noi18n}
+    begin
+      if idx >= 0 then
+      begin
+        for i := idx to High(d) - 1 do
+          d[i] := d[i + 1];
+        SetLength(d, Length(d) - 1);
+        if not Demo then
+          SaveHealthDevs(d);
+        AuditLog('device-health', 'delete ' + ipS);  {noi18n}
+      end;
+      WriteLn(_('Đã xoá.'));
+      Exit;
+    end;
+    comm := OptVal('--community');  {noi18n}
+    if (comm = '') and (idx >= 0) then
+      comm := d[idx].Community;
+    if comm = '' then
+      comm := Store.Settings.SnmpCommunity;
+    if comm = '' then
+    begin
+      WriteLn(StdErr, _('Cần community SNMP chỉ đọc (--community hoặc Cài đặt › Quét). tNetKit không đoán community.'));
+      Exit(1);
+    end;
+    AuditLog('device-health', ipS);  {noi18n}
+    if not ReadDevHealth(ip, comm, want, 3000, h, port) then
+    begin
+      Write(HealthText(h));
+      Exit(2);
+    end;
+    if HasOpt('--add') and (idx < 0) then  {noi18n}
+    begin
+      SetLength(d, Length(d) + 1);
+      idx := High(d);
+      d[idx].Ip := ipS;
+      if OptVal('--community') <> '' then  {noi18n}
+        d[idx].Community := OptVal('--community');  {noi18n}
+      d[idx].Name := OptVal('--name');  {noi18n}
+      d[idx].Port := port;
+    end;
+    if idx >= 0 then
+    begin
+      d[idx].Kind := h.Kind;
+      d[idx].Last := h;
+    end;
+    if HasOpt('--json') then  {noi18n}
+    begin
+      SetLength(d, Length(d) + 1);
+      d[High(d)].Ip := ipS;
+      d[High(d)].Last := h;
+      WriteLn(HealthJson(Copy(d, High(d), 1)));
+      SetLength(d, Length(d) - 1);
+    end
+    else
+      Write(HealthText(h));
+    worst := HealthLevel(h);
+  end
+  else
+  begin
+    worst := 0;
+    for i := 0 to High(d) do
+    begin
+      if not Demo and StrToIp(d[i].Ip, ip) then
+      begin
+        comm := IfThen(d[i].Community <> '', d[i].Community, Store.Settings.SnmpCommunity);
+        ReadDevHealth(ip, comm, d[i].Kind, 3000, d[i].Last, IfThen(d[i].Port > 0, d[i].Port, port));
+      end;
+      worst := Max(worst, HealthLevel(d[i].Last));
+    end;
+    AuditLog('device-health', Format('all %d', [Length(d)]));  {noi18n}
+    if HasOpt('--json') then  {noi18n}
+      WriteLn(HealthJson(d))
+    else
+      for i := 0 to High(d) do
+      begin
+        if d[i].Name <> '' then
+          WriteLn('# ' + d[i].Name);
+        Write(HealthText(d[i].Last));
+        WriteLn;
+      end;
+  end;
+  if HasOpt('--alert') then  {noi18n}
+  begin
+    al := BuildHealthAlerts(d);
+    if Length(al) > 0 then
+      if not SendAlerts(al, _('Máy in & UPS'), Store.Settings, err) then
+        WriteLn(StdErr, err);
+  end;
+  if not Demo then
+    SaveHealthDevs(d);
+  if worst >= 2 then
+    Result := 6;
+end;
+
 function RunOpsCli: Integer;
 begin
   Result := 0;
@@ -297,7 +435,9 @@ begin
   else if HasOpt('--wifi-card') then  {noi18n}
     Result := CmdWifiCard
   else if HasOpt('--expiry') then  {noi18n}
-    Result := CmdExpiry;
+    Result := CmdExpiry
+  else if HasOpt('--device-health') then  {noi18n}
+    Result := CmdDeviceHealth;
 end;
 
 { ---------------------------------------------------------------- MCP }
@@ -333,6 +473,22 @@ begin
   end;
 end;
 
+function THealthTool(Args: TJSONObject; out IsError: Boolean): string;
+var
+  d: THealthDevs;
+  i: Integer;
+begin
+  IsError := False;
+  d := LoadHealthDevs;
+  if (Length(d) = 0) and Demo then
+    d := DemoHealthDevs;
+  Result := '';
+  for i := 0 to High(d) do
+    Result := Result + IfThen(d[i].Name <> '', '# ' + d[i].Name + LineEnding, '') + HealthText(d[i].Last) + LineEnding;
+  if Result = '' then
+    Result := _('Chưa thêm máy in / UPS nào (Kho thiết bị › Máy in & UPS).');
+end;
+
 initialization
   McpRegister('wifi_profiles', 'Saved Wi-Fi networks',
     'Hồ sơ Wi-Fi đã lưu trên máy này (chỉ đọc, KHÔNG có mật khẩu): tên mạng, kiểu bảo mật (WPA2/WPA3-Personal, 802.1X, mở, WEP), tự kết nối, mạng ẩn, MAC ngẫu nhiên, ngày lưu, lần cuối kết nối, số lần / tổng thời gian kết nối, đánh giá an toàn.',  {noi18n}
@@ -340,5 +496,8 @@ initialization
   McpRegister('expiry_list', 'Expiry dates',
     'Danh sách hạn dùng đang theo dõi (chỉ đọc): chứng chỉ TLS, tên miền, bảo hành / giấy phép / thuê bao nhập tay – ngày hết hạn, số ngày còn lại, trạng thái (còn hạn / sắp / gấp / đã hết hạn), nơi cấp / nhà đăng ký, lỗi kiểm tra gần nhất.',  {noi18n}
     '{"type":"object","properties":{}}', True, @TExpiryTool);  {noi18n}
+  McpRegister('device_health', 'Printers & UPS',
+    'Tình trạng máy in & UPS đã thêm vào tNetKit (lần đọc SNMP gần nhất, chỉ đọc): máy in – mức mực / trống / hộp mực thải (%), số trang, lỗi (hết giấy, kẹt giấy, mở nắp…); UPS – nguồn đang cấp (điện lưới / pin / bypass), % pin, phút còn lại, tải %, điện áp vào, nhiệt độ, cần thay pin.',  {noi18n}
+    '{"type":"object","properties":{}}', True, @THealthTool);  {noi18n}
 
 end.
