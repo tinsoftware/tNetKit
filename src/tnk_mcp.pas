@@ -31,6 +31,8 @@ function RunMcpServer: Integer;
 { xử lý một thông điệp (dùng cho kiểm thử); '' nếu là thông báo không cần trả lời }
 function McpHandleLine(const Line: string): string;
 { đoạn cấu hình mẫu cho Claude Desktop (claude_desktop_config.json) }
+{ đường dẫn bản dòng lệnh để trợ lý AI chạy --mcp: tNetKit-cli cạnh exe (bản phát hành) → tnkcli → chính exe này }
+function McpCliExe: string;
 function McpConfigSnippet: string;
 
 { tiện ích cho handler }
@@ -689,13 +691,20 @@ begin
   end;
 end;
 
+function McpCliExe: string;
+begin
+  Result := ExeDir + ExeName('tNetKit-cli');
+  if not FileExists(Result) then
+    Result := ExeDir + ExeName('tnkcli');
+  if not FileExists(Result) then
+    Result := ExpandFileName(ParamStr(0));
+end;
+
 function McpConfigSnippet: string;
 var
   exe: string;
 begin
-  exe := ExeDir + ExeName('tNetKit-cli');
-  if not FileExists(exe) then
-    exe := ParamStr(0);
+  exe := McpCliExe;
   Result := '{' + LineEnding + '  "mcpServers": {' + LineEnding + '    "tnetkit": {' + LineEnding +
     '      "command": "' + StringReplace(exe, '\', '\\', [rfReplaceAll]) + '",' + LineEnding +
     '      "args": ["--mcp"]' + LineEnding + '    }' + LineEnding + '  }' + LineEnding + '}';  {noi18n}

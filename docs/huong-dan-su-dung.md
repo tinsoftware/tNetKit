@@ -334,8 +334,17 @@ Phát hiện mức Cao được gửi như cảnh báo (nếu đã bật kênh g
   để dán vào ChatGPT, Claude, Gemini… và hỏi tiếp. Xem lại trước khi gửi nếu có tên máy nội bộ.
 - **MCP** (Cài đặt › Trợ lý AI & máy chủ): tNetKit là máy chủ **MCP** (Model Context Protocol) để trợ lý AI trên máy bạn (Claude
   Desktop, Cursor, VS Code…) tự hỏi tNetKit: kho thiết bị, lần quét gần nhất, so sánh, tra DNS, kiểm tra TLS, kiểm tra an toàn…
-  Bấm **Sao chép** cấu hình mẫu rồi dán vào cấu hình MCP của trợ lý. Công cụ quét chỉ bật khi tích **Cho trợ lý AI quét mạng**,
-  và vẫn theo phạm vi được phép (mục 9), ghi nhật ký. tNetKit không tự gửi dữ liệu cho dịch vụ AI nào.
+  Công cụ quét chỉ bật khi tích **Cho trợ lý AI quét mạng**, và vẫn theo phạm vi được phép (mục 9), ghi nhật ký. tNetKit không tự
+  gửi dữ liệu cho dịch vụ AI nào.
+- **Thêm vào mọi trợ lý AI có trên máy** (nút chính, cùng trang): tNetKit tự ghi máy chủ `tnetkit` vào đúng tệp cấu hình của
+  từng trợ lý AI tìm thấy – Claude Desktop (cả bản Microsoft Store), Claude Code, Cursor, Windsurf, Antigravity, Gemini CLI,
+  VS Code (Copilot), Cline, Codex, LM Studio. Trước khi sửa, tệp cũ được **sao lưu** (`<tệp>.bak-tnk-<thời gian>`); các mục
+  khác giữ nguyên. Tệp hỏng vì dán thêm khối `{ }` thứ hai (Claude báo *Unexpected non-whitespace character after JSON*) hoặc
+  `mcpServers` dán nhầm vào trong `preferences` được tự sửa; lỗi kiểu khác thì không đụng và báo rõ tệp. Mỗi trợ lý một dòng
+  trạng thái (*không thấy trên máy* · *có trên máy, chưa thêm* · **đã thêm** · *cấu hình lỗi*) với nút **Thêm / sửa** · **Gỡ**.
+  Xong thì **thoát hẳn** trợ lý AI (Claude Desktop: chuột phải biểu tượng ở khay hệ thống › Quit) rồi mở lại, và hỏi thử:
+  *"Mạng của tôi có thiết bị lạ nào không?"*. Muốn tự sửa tay: mục *Hoặc tự sửa tay* có cấu hình mẫu (**Sao chép cấu hình**)
+  và lệnh cho Claude Code. Dòng lệnh: `--mcp-clients`, `--mcp-install <tên|all>`, `--mcp-uninstall <tên|all>`.
 - **Bảng điều khiển web** (chỉ xem): `tNetKit-cli --serve` mở trang tại `http://127.0.0.1:8765` – giám sát, cảnh báo gần đây,
   lần quét gần nhất, sơ đồ mạng. Mở cho máy khác (`--bind 0.0.0.0`) thì bắt buộc **mã truy cập** (Cài đặt › Trợ lý AI & máy chủ ›
   Tạo mã mới; mở `…/?token=<mã>` một lần).

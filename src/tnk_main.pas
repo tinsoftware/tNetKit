@@ -14,7 +14,7 @@ uses
   tnk_i18n, tnk_sys, tnk_net, tnk_sock, tnk_ports, tnk_scan, tnk_model, tnk_oui, tnk_update, tnk_guideform,
   tnk_dialogs, tnk_types, tnk_watch, tnk_monitor, tnk_jobs, tnk_topo, tnk_secaudit, tnk_panels, tnk_mcp, tnk_serve,
   tnk_netmap, tnk_mapview, tnk_exportform, tnk_report, tnk_admin, tnk_hostview, tnk_netview, tnk_logview, tnk_invview,
-  tnk_license, tnk_pro, tnk_proform, tnk_devinfo, tnk_tfaui, tkit_link, tnk_kitlink, tnk_refview;
+  tnk_license, tnk_pro, tnk_proform, tnk_devinfo, tnk_tfaui, tkit_link, tnk_kitlink, tnk_refview, tnk_mcpclients;
 
 type
   { TUpdTask – kiểm tra / tải bản mới }
@@ -86,6 +86,7 @@ type
     FSends: TList;
     FQuit: Boolean;
     // cài đặt cảnh báo, lịch quét, AI
+    LblMcpCli: array of TLabel;   // Cài đặt › Trợ lý AI: trạng thái từng trợ lý AI (tnk_mcpclients)
     XAlertOn, XAlertNew, XAlertArp, XAlertPorts, XAlertGone, XSchedOn, XTrayClose, XMcpScan, XDeep: TCheckBox;
     ETgToken, ETgChat, ESmtpHost, ESmtpUser, ESmtpPass, ESmtpFrom, ESmtpTo, EWebhook, ESchedTarget, ESnmpComm: TEdit;
     SSmtpPort, SSchedEvery, SServePort: TTnkSpin;
@@ -320,6 +321,8 @@ type
     procedure SchedTick;
     procedure TestAlertClick(Sender: TObject);
     procedure CopyMcpClick(Sender: TObject);
+    procedure McpCliClick(Sender: TObject);
+    procedure McpCliRefresh;
     procedure NewTokenClick(Sender: TObject);
     procedure DevImportClick(Sender: TObject);
     procedure MTls(Sender: TObject);
@@ -1504,19 +1507,39 @@ begin
 
   Page(_('Trợ lý AI & máy chủ'), 'bot');
   Sec(_('Trợ lý AI qua MCP'));
-  Lb('');
-  with TLabel.Create(Self) do
+  KitNote(_('tNetKit có máy chủ MCP (Model Context Protocol): Claude Desktop, VS Code, Cursor… đọc kho thiết bị, lịch sử, cảnh báo và chạy công cụ ngay trong cuộc trò chuyện.') +
+    ' ' + _('Trợ lý AI tự chạy tNetKit-cli --mcp – không cần mở app.') + ' ' +
+    _('Dữ liệu chỉ đi tới trợ lý AI bạn dùng, không qua tinsoftware.'), 58);
+  XMcpScan := Cb(_('Cho trợ lý AI quét mạng (vẫn chỉ trong phạm vi được phép, ghi nhật ký)'),
+    _('Tắt = trợ lý chỉ đọc kết quả có sẵn và dùng công cụ chẩn đoán.'));
+  { thêm nhanh: tự ghi đúng tệp cấu hình của từng trợ lý AI (tnk_mcpclients – skill tkit-link mục 7a, giống tFolderAudit) }
+  Sec(_('Thêm nhanh vào trợ lý AI trên máy này'));
+  KitNote(_('tNetKit tự ghi đúng tệp cấu hình (cả Claude Desktop bản Microsoft Store): sao lưu tệp cũ, giữ nguyên mục khác,') + ' ' +
+    _('tự sửa tệp lỗi do dán thêm khối { } hoặc dán nhầm vào "preferences". Xong thì thoát hẳn trợ lý AI rồi mở lại.'), 62);
+  b := MkBtnAt(box, _('Thêm vào mọi trợ lý AI có trên máy'), 'plug', bkPrimary, @McpCliClick, lx, y);
+  b.Tag := 9999;
+  Inc(y, S(46));
+  SetLength(LblMcpCli, Length(MCP_CLIENTS));
+  for i := 0 to High(MCP_CLIENTS) do
   begin
-    Parent := box;
-    AutoSize := False;
-    WordWrap := True;
-    ShowAccelChar := False;
-    Caption := _('tNetKit có máy chủ MCP (Model Context Protocol): Claude Desktop, VS Code, Cursor… đọc kho thiết bị, lịch sử, cảnh báo và chạy công cụ ngay trong cuộc trò chuyện.') +
-      ' ' + _('Dữ liệu chỉ đi tới trợ lý AI bạn dùng, không qua tinsoftware.');
-    Font.Color := ClrText;
-    SetBounds(lx, y, fx + fw - lx, S(60));
+    LblMcpCli[i] := TLabel.Create(Self);
+    LblMcpCli[i].Parent := box;
+    LblMcpCli[i].ShowAccelChar := False;
+    LblMcpCli[i].AutoSize := False;
+    LblMcpCli[i].Layout := tlCenter;
+    LblMcpCli[i].SetBounds(lx, y, S(480), S(30));
+    b := MkBtnAt(box, _('Thêm / sửa'), 'plus', bkLight, @McpCliClick, lx + S(490), y);
+    b.Height := S(30);
+    b.Tag := i * 10;
+    b := MkBtnAt(box, _('Gỡ'), 'trash-2', bkLight, @McpCliClick, b.Left + b.Width + S(8), y);
+    b.Height := S(30);
+    b.Tag := i * 10 + 1;
+    Inc(y, S(36));
   end;
-  Inc(y, S(64));
+  McpCliRefresh;
+  Inc(y, S(6));
+  Sec(_('Hoặc tự sửa tay'));
+  KitNote(_('Claude Desktop › Settings › Developer › Edit Config. Tệp đã có nội dung: chỉ chép phần "mcpServers": {…} vào bên trong cặp { } ngoài cùng – không dán thêm khối { } thứ hai.'), 40);
   Lb(_('Cấu hình mẫu (claude_desktop_config.json)'));
   MMcpCfg := TMemo.Create(Self);
   MMcpCfg.Parent := box;
@@ -1534,8 +1557,14 @@ begin
   b.SetBounds(fx, y, b.Width, S(32));
   b.OnClick := @CopyMcpClick;
   Inc(y, S(44));
-  XMcpScan := Cb(_('Cho trợ lý AI quét mạng (vẫn chỉ trong phạm vi được phép, ghi nhật ký)'),
-    _('Tắt = trợ lý chỉ đọc kết quả có sẵn và dùng công cụ chẩn đoán.'));
+  KitNote(_('Claude Code (cấu hình riêng) – chạy trong cửa sổ lệnh, rồi kiểm tra bằng claude mcp list:') + LineEnding +
+    'claude mcp add --scope user tnetkit -- "' + McpCliExe + '" --mcp', 44);  {noi18n}
+  Sec(_('Kết nối xong – dùng thế nào?'));
+  KitNote(_('Hỏi bằng lời trong khung chat, trợ lý AI tự gọi tnetkit. Lần đầu trợ lý hỏi quyền chạy công cụ: chọn Allow / Always allow. Ví dụ:') +
+    LineEnding + '• ' + _('Mạng của tôi có thiết bị lạ nào không? Liệt kê theo IP, MAC, nhà sản xuất.') +
+    LineEnding + '• ' + _('So sánh hai lần quét gần nhất – máy nào mới, máy nào mất?') +
+    LineEnding + '• ' + _('Máy nào đang mở Telnet, FTP hay RDP? Nên xử lý thế nào?') +
+    LineEnding + '• ' + _('Chẩn đoán vì sao máy này không vào được Internet.'), 110);
   Sec(_('Bảng điều khiển web (chỉ xem)'));
   SServePort := Sp(_('Cổng web'), 1024, 65535,
     _('Chạy trên máy chủ: tNetKit-cli --agent --serve --bind 0.0.0.0 – xem kho thiết bị, cảnh báo, giám sát từ trình duyệt trong mạng nội bộ.'));
@@ -4732,6 +4761,86 @@ begin
   finally
     st.Free;
   end;
+end;
+
+procedure TMainForm.McpCliRefresh;
+var
+  i: Integer;
+  st: TMcpClientState;
+begin
+  for i := 0 to High(LblMcpCli) do
+    if LblMcpCli[i] <> nil then
+    begin
+      st := McpClientState(i);
+      if st.Broken then
+      begin
+        LblMcpCli[i].Caption := MCP_CLIENTS[i].Name + ' – ' + _('cấu hình lỗi / đặt sai chỗ – bấm Thêm / sửa');
+        LblMcpCli[i].Font.Color := ClrDanger;
+      end
+      else if st.Configured then
+      begin
+        LblMcpCli[i].Caption := MCP_CLIENTS[i].Name + ' – ' + _('đã thêm');
+        LblMcpCli[i].Font.Color := ClrOk;
+      end
+      else if st.Installed then
+      begin
+        LblMcpCli[i].Caption := MCP_CLIENTS[i].Name + ' – ' + _('có trên máy, chưa thêm');
+        LblMcpCli[i].Font.Color := ClrInk;
+      end
+      else
+      begin
+        LblMcpCli[i].Caption := MCP_CLIENTS[i].Name + ' – ' + _('không thấy trên máy');
+        LblMcpCli[i].Font.Color := ClrMuted;
+      end;
+    end;
+end;
+
+{ Tag = chỉ số trợ lý AI × 10 + thao tác (0 thêm / sửa · 1 gỡ); 9999 = thêm vào mọi trợ lý AI có trên máy }
+procedure TMainForm.McpCliClick(Sender: TObject);
+var
+  k, a, i: Integer;
+  msg, all: string;
+  ok, done: Boolean;
+begin
+  k := TComponent(Sender).Tag;
+  all := '';
+  done := False;
+  Screen.Cursor := crHourGlass;
+  try
+    if k = 9999 then
+    begin
+      for i := 0 to High(MCP_CLIENTS) do
+        if McpClientState(i).Installed then
+        begin
+          ok := McpClientInstall(i, McpCliExe, [], msg);
+          all := all + IfThen(ok, '✓ ', '✗ ') + MCP_CLIENTS[i].Name + LineEnding + IfThen(msg <> '', msg + LineEnding);
+          done := True;
+        end;
+      if not done then
+        all := _('Không thấy trợ lý AI nào trên máy này – cài Claude Desktop (claude.ai/download) hoặc chọn từng dòng ở dưới để tạo cấu hình.');
+    end
+    else
+    begin
+      a := k mod 10;
+      k := k div 10;
+      if (k < 0) or (k > High(MCP_CLIENTS)) then
+        Exit;
+      if a = 1 then
+        ok := McpClientUninstall(k, msg)
+      else
+        ok := McpClientInstall(k, McpCliExe, [], msg);
+      all := IfThen(ok, IfThen(a = 1, _('Đã gỡ khỏi '), _('Đã thêm vào ')), _('Lỗi – ')) + MCP_CLIENTS[k].Name + LineEnding + msg;
+      done := ok and (a = 0);
+    end;
+  finally
+    Screen.Cursor := crDefault;
+  end;
+  AuditLog('mcp-clients', IfThen(TComponent(Sender).Tag = 9999, 'all', IntToStr(TComponent(Sender).Tag)));  {noi18n}
+  McpCliRefresh;
+  if done then
+    all := all + LineEnding + _('Bước cuối: thoát hẳn trợ lý AI (Claude Desktop: chuột phải biểu tượng ở khay hệ thống › Quit) rồi mở lại.') +
+      ' ' + _('Trong chat mới hỏi: "Dùng tnetkit liệt kê thiết bị lạ trong mạng."');
+  MessageDlg(AppName, all, mtInformation, [mbOK], 0);
 end;
 
 procedure TMainForm.CopyMcpClick(Sender: TObject);

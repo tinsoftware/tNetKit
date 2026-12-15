@@ -14,7 +14,7 @@ implementation
 uses
   {$IFDEF UNIX}BaseUnix,{$ENDIF} Classes, SysUtils, StrUtils, Math, tnk_brand, tnk_sys, tnk_i18n, tnk_types, tnk_net,
   tnk_sock, tnk_ports, tnk_scan, tnk_model, tnk_oui, tnk_update, tnk_watch, tnk_jobs, tnk_monitor, tnk_topo, tnk_mcp,
-  tnk_serve, tnk_clitools, tnk_hostcli, tnk_logcli, tnk_logrecv, tnk_invcli, tnk_invsrv, tnk_report, tnk_maplib, tnk_license, tnk_pro, tkit_link, tnk_kitlink;
+  tnk_serve, tnk_clitools, tnk_hostcli, tnk_logcli, tnk_logrecv, tnk_invcli, tnk_invsrv, tnk_report, tnk_maplib, tnk_license, tnk_pro, tkit_link, tnk_kitlink, tnk_mcpclients;
 
 function HasOpt(const Name: string): Boolean;
 var
@@ -44,7 +44,8 @@ begin
     HasOpt('--mcp-config') or HasOpt('--test-alert') or HasOpt('--monitor') or HasOpt('--agent') or HasOpt('--serve') or
     HasOpt('--topology') or HasOpt('--export-inventory') or HasOpt('--import-inventory') or HasOpt('--serve-token') or
     HasOpt('--alerts') or HasOpt('--license') or HasOpt('--machine-id') or HasOpt('--activate') or HasOpt('--deactivate') or
-    HasOpt('--capabilities') or HasOpt('--find-app') or
+    HasOpt('--capabilities') or HasOpt('--find-app') or HasOpt('--mcp-clients') or HasOpt('--mcp-install') or
+    HasOpt('--mcp-uninstall') or
     ExtraCliMode or HostCliMode or LogCliMode or InvCliMode;
 end;
 
@@ -74,6 +75,9 @@ begin
   WriteLn('  --serve [--port 8765] [--bind 127.0.0.1]  ' + _('bảng điều khiển web chỉ xem (kèm --agent được)'));  {noi18n}
   WriteLn('  --serve-token                             ' + _('mã truy cập khi mở bảng điều khiển ra mạng'));  {noi18n}
   WriteLn('  --mcp  |  --mcp-config                    ' + _('máy chủ MCP cho trợ lý AI (stdio) / cấu hình mẫu'));  {noi18n}
+  WriteLn('  --mcp-clients                           ' + _('liệt kê trợ lý AI trên máy (Claude Desktop, Claude Code, Cursor, Windsurf, Antigravity, Gemini CLI, VS Code…)'));  {noi18n}
+  WriteLn('  --mcp-install <key|all>                 ' + _('tự thêm tnetkit vào cấu hình trợ lý AI (sao lưu tệp cũ)'));  {noi18n}
+  WriteLn('  --mcp-uninstall <key|all>               ' + _('gỡ tnetkit khỏi cấu hình trợ lý AI'));  {noi18n}
   WriteLn('  --topology <file.html> [--target <dải>]   ' + _('sơ đồ mạng từ lần quét gần nhất'));  {noi18n}
   WriteLn('  --export-inventory <file.csv> | --import-inventory <file.csv>  ' + _('xuất / nhập kho thiết bị'));  {noi18n}
   ExtraHelp;
@@ -928,6 +932,62 @@ begin
   Result := 0;
 end;
 
+{ --mcp-clients · --mcp-install <tên|all> · --mcp-uninstall <tên|all> (skill tkit-link mục 7a – giống tFolderAudit) }
+function CmdMcpClients: Integer;
+var
+  v, msg, f: string;
+  i: Integer;
+  st: TMcpClientState;
+  remove, ok, any: Boolean;
+begin
+  Result := 0;
+  if HasOpt('--mcp-clients') then
+  begin
+    for i := 0 to High(MCP_CLIENTS) do
+    begin
+      st := McpClientState(i);
+      WriteLn(Format('%-16s %-20s %s', [MCP_CLIENTS[i].Key, MCP_CLIENTS[i].Name,
+        IfThen(st.Broken, _('cấu hình lỗi / đặt sai chỗ – chạy --mcp-install để sửa'), IfThen(st.Configured, _('đã thêm'),
+        IfThen(st.Installed, _('có trên máy – chưa thêm'), _('không thấy trên máy'))))]));
+      if st.Installed or st.Configured then
+        for f in st.Files do
+          WriteLn('                 ' + f);
+    end;
+    Exit(0);
+  end;
+  remove := HasOpt('--mcp-uninstall');
+  v := OptVal(IfThen(remove, '--mcp-uninstall', '--mcp-install'));
+  any := False;
+  for i := 0 to High(MCP_CLIENTS) do
+  begin
+    if SameText(v, 'all') then   {noi18n}
+    begin
+      st := McpClientState(i);
+      if not (st.Installed or (remove and st.Configured)) then
+        Continue;
+    end
+    else if not SameText(v, MCP_CLIENTS[i].Key) then
+      Continue;
+    any := True;
+    if remove then
+      ok := McpClientUninstall(i, msg)
+    else
+      ok := McpClientInstall(i, McpCliExe, [], msg);
+    WriteLn(MCP_CLIENTS[i].Name + ': ' + IfThen(ok, IfThen(remove, _('đã gỡ'), _('đã thêm')), _('lỗi')));
+    if msg <> '' then
+      WriteLn('  ' + StringReplace(msg, LineEnding, LineEnding + '  ', [rfReplaceAll]));
+    if not ok then
+      Result := 1;
+  end;
+  if not any then
+  begin
+    WriteLn(_('Lỗi: cần tên trợ lý AI hoặc all – xem --mcp-clients'));
+    Exit(2);
+  end;
+  if not remove then
+    WriteLn(_('Thoát hẳn trợ lý AI (Claude Desktop: chuột phải biểu tượng ở khay hệ thống › Quit) rồi mở lại để nhận máy chủ MCP.'));
+end;
+
 function CmdInventory: Integer;
 var
   i: Integer;
@@ -991,6 +1051,8 @@ begin
     Result := CmdDiff
   else if HasOpt('--inventory') then
     Result := CmdInventory
+  else if HasOpt('--mcp-clients') or HasOpt('--mcp-install') or HasOpt('--mcp-uninstall') then
+    Result := CmdMcpClients
   else if HasOpt('--mcp-config') then
     WriteLn(McpConfigSnippet)
   else if HasOpt('--mcp') then

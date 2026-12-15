@@ -343,8 +343,18 @@ High findings are sent as alerts (when a channel is enabled).
   findings) to paste into ChatGPT, Claude, Gemini… and keep asking. Review it first if it contains internal host names.
 - **MCP** (Settings › AI assistant & server): tNetKit is an **MCP** (Model Context Protocol) server so an AI assistant on your
   computer (Claude Desktop, Cursor, VS Code…) can ask tNetKit: inventory, latest scan, diff, DNS lookup, TLS check, security
-  check… Press **Copy** for the sample config and paste it into the assistant's MCP config. Scan tools are only enabled with
-  **Allow the AI assistant to scan**, still within the allowed scope (section 9) and logged. tNetKit never sends data to any AI service itself.
+  check… Scan tools are only enabled with **Allow the AI assistant to scan**, still within the allowed scope (section 9) and
+  logged. tNetKit never sends data to any AI service itself.
+- **Add to every AI assistant on this computer** (main button, same page): tNetKit writes the `tnetkit` server into the right
+  config file of every AI assistant it finds – Claude Desktop (including the Microsoft Store version), Claude Code, Cursor,
+  Windsurf, Antigravity, Gemini CLI, VS Code (Copilot), Cline, Codex, LM Studio. The old file is **backed up** first
+  (`<file>.bak-tnk-<time>`); other entries are kept. Files broken by a second pasted `{ }` block (Claude reports *Unexpected
+  non-whitespace character after JSON*) or by `mcpServers` pasted inside `preferences` are repaired; other errors are left
+  untouched and the file is named. Each assistant has a status line (*not found on this computer* · *found, not added* ·
+  **added** · *config broken*) with **Add / fix** · **Remove**. Then **quit** the AI assistant completely (Claude Desktop:
+  right-click the tray icon › Quit), reopen it and try: *"Are there unknown devices on my network?"*. To do it by hand,
+  *Or edit it yourself* has the sample config (**Copy config**) and the Claude Code command. Command line: `--mcp-clients`,
+  `--mcp-install <name|all>`, `--mcp-uninstall <name|all>`.
 - **Web dashboard** (read-only): `tNetKit-cli --serve` serves `http://127.0.0.1:8765` – monitors, recent alerts, latest scan,
   network map. Exposing it to other hosts (`--bind 0.0.0.0`) requires an **access token** (Settings › AI assistant & server ›
   New token; open `…/?token=<token>` once).

@@ -298,5 +298,22 @@ TNK_DEMO=1 TNK_TFA=/khong-co $CLI --shares --tfa > $T/o.txt; rc=$?
 [ $rc -eq 2 ] && ok "--shares --tfa khi chưa có tFolderAudit (2)" || bad "--shares --tfa trả $rc"
 check "--shares --tfa chỉ trang tải" "tinsoftware.net/app/tfolderaudit" $T/o.txt
 
+echo "== trợ lý AI: tự thêm tnetkit vào cấu hình (HOME giả – skill tkit-link mục 7a)"
+H=$T/mcphome; mkdir -p $H/.config/Claude $H/.cursor $H/.codex
+printf '{"preferences":{"z":1.25,"mcpServers":{"tnetkit":{}}}}\n{"mcpServers":{"x":{"command":"y"}}}\n' > $H/.config/Claude/claude_desktop_config.json
+MH="env HOME=$H XDG_CONFIG_HOME= PATH=/usr/bin:/bin TNK_LANG=vi"
+$MH $CLI --mcp-install all > $T/o.txt; rc=$?
+[ $rc -eq 0 ] && ok "--mcp-install all (0)" || bad "--mcp-install all trả $rc"
+python3 -c "import json,sys; d=json.load(open(sys.argv[1])); assert d['mcpServers']['tnetkit']['args']==['--mcp'] and 'x' in d['mcpServers'] and 'mcpServers' not in d['preferences'] and d['preferences']['z']==1.25, d" $H/.config/Claude/claude_desktop_config.json \
+  && ok "Claude Desktop: gộp 2 khối, dời mcpServers ra gốc, giữ số thực" || bad "--mcp-install Claude Desktop sai"
+ls $H/.config/Claude/ | grep -q 'bak-tnk-' && ok "sao lưu tệp cấu hình cũ" || bad "thiếu tệp .bak-tnk-"
+python3 -c "import json,sys; assert 'tnetkit' in json.load(open(sys.argv[1]))['mcpServers']" $H/.cursor/mcp.json && grep -q '^\[mcp_servers.tnetkit\]' $H/.codex/config.toml \
+  && ok "Cursor / Codex được thêm" || bad "--mcp-install Cursor / Codex sai"
+$MH $CLI --mcp-clients > $T/o.txt
+check "--mcp-clients báo đã thêm" "^claude-desktop .*đã thêm" $T/o.txt
+$MH $CLI --mcp-uninstall cursor > /dev/null && ! grep -q tnetkit $H/.cursor/mcp.json && ok "--mcp-uninstall cursor gỡ sạch" || bad "--mcp-uninstall sai"
+$MH $CLI --mcp-install khong-co > /dev/null; rc=$?
+[ $rc -eq 2 ] && ok "--mcp-install tên lạ (2)" || bad "--mcp-install tên lạ trả $rc"
+
 [ $fail -eq 0 ] && echo "== TẤT CẢ ĐẠT" || echo "== CÓ LỖI"
 exit $fail
