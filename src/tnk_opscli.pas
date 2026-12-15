@@ -17,7 +17,7 @@ procedure OpsHelp;
 implementation
 
 uses
-  StrUtils, Math, fpjson, tnk_sys, tnk_i18n, tnk_model, tnk_mcp, tnk_pro, tnk_wifiprof;
+  StrUtils, Math, fpjson, tnk_sys, tnk_i18n, tnk_model, tnk_mcp, tnk_pro, tnk_watch, tnk_wifiprof, tnk_expiry;
 
 function HasOpt(const Name: string): Boolean;
 var
@@ -45,7 +45,7 @@ begin
 end;
 
 const
-  OPS_CMDS: array[0..1] of string = ('--wifi-profiles', '--wifi-card');  {noi18n}
+  OPS_CMDS: array[0..2] of string = ('--wifi-profiles', '--wifi-card', '--expiry');  {noi18n}
 
 function OpsCliMode: Boolean;
 var
@@ -63,6 +63,8 @@ begin
   WriteLn(_('Vận hành:'));
   WriteLn('  --wifi-profiles [--json]                          ' + _('hồ sơ Wi-Fi đã lưu trên máy này: bảo mật, lịch sử kết nối, đánh giá (không in mật khẩu)'));  {noi18n}
   WriteLn('  --wifi-card <tên mạng> --out <file.html> [--kind card|tent|a4] [--title x] [--clean]   ' + _('in thẻ Wi-Fi khách có mã QR (mật khẩu chỉ ghi vào tệp)'));  {noi18n}
+  WriteLn('  --expiry [--check] [--json] [--warn 30] [--ics <file.ics>] [--alert]   ' + _('hạn dùng: chứng chỉ TLS, tên miền, bảo hành / giấy phép; --check: kiểm tra lại qua mạng, mã thoát 6 khi có mục sắp / đã hết hạn'));  {noi18n}
+  WriteLn('      [--add-tls <máy[:cổng]>] [--add-domain <tên miền>] [--add-manual <tên> --date <dd/mm/yyyy>] [--name x] [--category x] [--del <id>]');  {noi18n}
 end;
 
 { ---------------------------------------------------------------- Wi-Fi đã lưu }
@@ -177,13 +179,125 @@ begin
   Result := 0;
 end;
 
+{ ---------------------------------------------------------------- hạn dùng }
+
+function CmdExpiry: Integer;
+var
+  b: TExpBook;
+  it: TExpItem;
+  i, k, soon: Integer;
+  al: TAlertArray;
+  err: string;
+  add: Boolean;
+begin
+  Result := 0;
+  b := TExpBook.Create;
+  try
+    b.Load(ExpiryFile);
+    if (b.Count = 0) and Demo then
+      DemoExpiry(b);
+    if OptVal('--warn') <> '' then  {noi18n}
+      b.WarnDays := EnsureRange(StrToIntDef(OptVal('--warn'), b.WarnDays), 1, 365);  {noi18n}
+    it := Default(TExpItem);
+    add := False;
+    if OptVal('--add-tls') <> '' then  {noi18n}
+    begin
+      it.Kind := ekTls;
+      it.Target := OptVal('--add-tls');  {noi18n}
+      add := True;
+    end
+    else if OptVal('--add-domain') <> '' then  {noi18n}
+    begin
+      it.Kind := ekDomain;
+      it.Target := OptVal('--add-domain');  {noi18n}
+      add := True;
+    end
+    else if OptVal('--add-manual') <> '' then  {noi18n}
+    begin
+      it.Kind := ekManual;
+      it.Name := OptVal('--add-manual');  {noi18n}
+      it.Expires := ParseDay(OptVal('--date'));  {noi18n}
+      if it.Expires = 0 then
+      begin
+        WriteLn(StdErr, _('Nhập ngày hết hạn dạng ngày/tháng/năm, VD 31/12/2027.'));
+        Exit(1);
+      end;
+      add := True;
+    end;
+    if add then
+    begin
+      if (b.Count >= FREE_EXPIRY) and not ProAllowed(pfExpiry) then
+      begin
+        WriteLn(ProLockedMsg(pfExpiry));
+        Exit(4);
+      end;
+      if OptVal('--name') <> '' then  {noi18n}
+        it.Name := OptVal('--name');  {noi18n}
+      it.Category := OptVal('--category');  {noi18n}
+      k := b.Add(it);
+      if it.Kind <> ekManual then
+        CheckExpItem(b.Items[k]);
+      AuditLog('expiry', 'add ' + KindName(it.Kind) + ' ' + it.Target);  {noi18n}
+      WriteLn(Format(_('Đã thêm: %s (id %s)'), [IfThen(it.Name <> '', it.Name, it.Target), b.Items[k].Id]));
+      if b.Items[k].Err <> '' then
+        WriteLn(StdErr, _('lỗi: ') + b.Items[k].Err);
+    end;
+    if OptVal('--del') <> '' then  {noi18n}
+    begin
+      k := b.IndexOf(OptVal('--del'));  {noi18n}
+      if k < 0 then
+      begin
+        WriteLn(StdErr, _('Không có mục này.'));
+        Exit(2);
+      end;
+      AuditLog('expiry', 'delete ' + b.Items[k].Target);  {noi18n}
+      b.Delete(k);
+    end;
+    if HasOpt('--check') and not Demo then  {noi18n}
+    begin
+      AuditLog('expiry', 'check');  {noi18n}
+      for i := 0 to b.Count - 1 do
+        if b.Items[i].Kind <> ekManual then
+          CheckExpItem(b.Items[i]);
+    end;
+    if HasOpt('--alert') then  {noi18n}
+    begin
+      al := BuildExpiryAlerts(b);
+      if Length(al) > 0 then
+        if not SendAlerts(al, _('Hạn dùng'), Store.Settings, err) then
+          WriteLn(StdErr, err);
+    end;
+    if not Demo then
+      b.Save(ExpiryFile);
+    if OptVal('--ics') <> '' then  {noi18n}
+    begin
+      WriteText(OptVal('--ics'), ExpiryIcs(b));  {noi18n}
+      WriteLn(_('Đã xuất lịch: ') + OptVal('--ics'));  {noi18n}
+    end;
+    if HasOpt('--json') then  {noi18n}
+      WriteLn(ExpiryJson(b))
+    else
+      Write(ExpiryText(b));
+    soon := 0;
+    for i := 0 to b.Count - 1 do
+      if ExpState(b.Items[i], b.WarnDays) >= 1 then
+        Inc(soon);
+    if HasOpt('--check') and (soon > 0) then  {noi18n}
+      Result := 6;
+  finally
+    b.Free;
+  end;
+end;
+
 function RunOpsCli: Integer;
 begin
   Result := 0;
   if HasOpt('--wifi-profiles') then  {noi18n}
     Result := CmdWifiProfiles
   else if HasOpt('--wifi-card') then  {noi18n}
-    Result := CmdWifiCard;
+    Result := CmdWifiCard
+  else if HasOpt('--expiry') then  {noi18n}
+    Result := CmdExpiry;
 end;
 
 { ---------------------------------------------------------------- MCP }
@@ -203,9 +317,28 @@ begin
   Result := WifiProfilesText(p);
 end;
 
+function TExpiryTool(Args: TJSONObject; out IsError: Boolean): string;
+var
+  b: TExpBook;
+begin
+  IsError := False;
+  b := TExpBook.Create;
+  try
+    b.Load(ExpiryFile);
+    if (b.Count = 0) and Demo then
+      DemoExpiry(b);
+    Result := ExpiryText(b);
+  finally
+    b.Free;
+  end;
+end;
+
 initialization
   McpRegister('wifi_profiles', 'Saved Wi-Fi networks',
     'Hồ sơ Wi-Fi đã lưu trên máy này (chỉ đọc, KHÔNG có mật khẩu): tên mạng, kiểu bảo mật (WPA2/WPA3-Personal, 802.1X, mở, WEP), tự kết nối, mạng ẩn, MAC ngẫu nhiên, ngày lưu, lần cuối kết nối, số lần / tổng thời gian kết nối, đánh giá an toàn.',  {noi18n}
     '{"type":"object","properties":{}}', True, @TWifiProfTool);  {noi18n}
+  McpRegister('expiry_list', 'Expiry dates',
+    'Danh sách hạn dùng đang theo dõi (chỉ đọc): chứng chỉ TLS, tên miền, bảo hành / giấy phép / thuê bao nhập tay – ngày hết hạn, số ngày còn lại, trạng thái (còn hạn / sắp / gấp / đã hết hạn), nơi cấp / nhà đăng ký, lỗi kiểm tra gần nhất.',  {noi18n}
+    '{"type":"object","properties":{}}', True, @TExpiryTool);  {noi18n}
 
 end.

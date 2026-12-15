@@ -12,6 +12,7 @@ const
   { phần miễn phí của tính năng có giới hạn }
   FREE_MONITORS = 5;     // giám sát kết nối: số mục
   FREE_ENDPOINTS = 10;   // máy nhận kiểm kê: số máy trạm
+  FREE_EXPIRY = 10;      // hạn dùng: số mục theo dõi
 
 type
   TProFeat = (
@@ -25,7 +26,10 @@ type
     pfLineLong,    // chất lượng đường truyền: đo dài hạn > 1 giờ / chạy nền liên tục nhiều ngày
     pfSwitchAll,   // switch & cổng: đọc mọi switch một lượt + nối dây đúng cổng trên sơ đồ (tra một thiết bị luôn miễn phí)
     pfIpamMulti,   // địa chỉ IP: nhiều mạng / chi nhánh (một mạng luôn miễn phí)
-    pfHandover     // hồ sơ mạng bàn giao (mẫu Xuất báo cáo)
+    pfHandover,    // hồ sơ mạng bàn giao (mẫu Xuất báo cáo)
+    pfExpiry,      // hạn dùng: theo dõi quá FREE_EXPIRY mục
+    pfFlow,        // lưu lượng toàn mạng: máy nhận NetFlow / IPFIX / sFlow
+    pfConfigBackup // sao lưu cấu hình thiết bị (máy nhận + lịch sử phiên bản)
   );
 
 { Được dùng tính năng F không (đã kích hoạt, hoặc còn dùng thử). TNK_PRO_TEST=locked: giả lập hết dùng thử (tnk_license). }
@@ -96,6 +100,9 @@ begin
     pfSwitchAll: Result := _('Đọc mọi switch một lượt & nối dây đúng cổng trên sơ đồ');
     pfIpamMulti: Result := _('Quản lý địa chỉ IP nhiều mạng / chi nhánh');
     pfHandover: Result := _('Hồ sơ mạng bàn giao');
+    pfExpiry: Result := Format(_('Theo dõi hạn dùng trên %d mục'), [FREE_EXPIRY]);
+    pfFlow: Result := _('Lưu lượng toàn mạng (NetFlow / IPFIX / sFlow)');
+    pfConfigBackup: Result := _('Sao lưu cấu hình thiết bị');
   else
     Result := '';
   end;

@@ -10,7 +10,7 @@ unit tnk_webtools;
 interface
 
 uses
-  Classes, SysUtils, tnk_types;
+  Classes, SysUtils, fpjson, tnk_types;
 
 type
   THttpHead = record
@@ -34,13 +34,17 @@ procedure RunPublicIp(Emit: TEmitProc);
 procedure RunWhois(const Query: string; Emit: TEmitProc);
 { phân tích JSON RDAP thành các dòng "Nhãn: giá trị" (tách riêng để kiểm thử) }
 function RdapSummary(const Json: string): TStringList;
+{ tên người / tổ chức từ vcardArray của một entity RDAP }
+function VcardName(E: TJSONObject): string;
+{ chạy curl (thêm -sS, giới hạn thời gian) – 0 khi được }
+function Curl(const Args: array of string; out Output: string; TimeoutMs: Integer = 20000): Integer;
 
 implementation
 
 uses
-  StrUtils, Math, fpjson, jsonparser, tnk_sys, tnk_i18n, tnk_net, tnk_model;
+  StrUtils, Math, jsonparser, tnk_sys, tnk_i18n, tnk_net, tnk_model;
 
-function Curl(const Args: array of string; out Output: string; TimeoutMs: Integer = 20000): Integer;
+function Curl(const Args: array of string; out Output: string; TimeoutMs: Integer): Integer;
 var
   c: string;
   a: array of string;

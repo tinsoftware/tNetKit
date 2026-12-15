@@ -13,7 +13,7 @@ uses
   Clipbrd, Math, StrUtils, Process, tnk_field, tnk_ui, tnk_combo, tnk_menu, tnk_subnav, tnk_promo, tnk_brand,
   tnk_i18n, tnk_sys, tnk_net, tnk_sock, tnk_ports, tnk_scan, tnk_model, tnk_oui, tnk_update, tnk_guideform,
   tnk_dialogs, tnk_types, tnk_watch, tnk_monitor, tnk_jobs, tnk_topo, tnk_secaudit, tnk_panels, tnk_mcp, tnk_serve,
-  tnk_netmap, tnk_mapview, tnk_exportform, tnk_report, tnk_admin, tnk_hostview, tnk_netview, tnk_logview, tnk_lqview, tnk_swview, tnk_ipamview, tnk_labels, tnk_labelform, tnk_swports, tnk_invview,
+  tnk_netmap, tnk_mapview, tnk_exportform, tnk_report, tnk_admin, tnk_hostview, tnk_netview, tnk_logview, tnk_lqview, tnk_expview, tnk_swview, tnk_ipamview, tnk_labels, tnk_labelform, tnk_swports, tnk_invview,
   tnk_license, tnk_pro, tnk_proform, tnk_devinfo, tnk_tfaui, tkit_link, tnk_kitlink, tnk_refview, tnk_mcpclients;
 
 type
@@ -68,6 +68,7 @@ type
     MapPanel: TMapPanel;
     MonPanel: TMonitorPanel;
     MonNav: TTnkSubNav;
+    ExpPanel: TExpiryPanel;
     LogPanel: TDevLogPanel;
     LqPanel: TLineQualPanel;
     SwPanel: TSwitchPanel;
@@ -4660,7 +4661,7 @@ end;
 
 procedure TMainForm.BuildMonitorTab;
 var
-  pg1, pg2, pg3: TPanel;
+  pg1, pg2, pg3, pg4: TPanel;
 begin
   TsMonitor := Pages.AddTabSheet;
   TsMonitor.Caption := _('Giám sát');
@@ -4672,6 +4673,8 @@ begin
   MonNav.SetHint(pg2, _('Nhận syslog & SNMP trap từ router, switch, tường lửa, NAS, UPS… – phân loại, gợi ý xử lý, cảnh báo.'));
   pg3 := MonNav.AddPage(_('Chất lượng đường truyền'), 'gauge');
   MonNav.SetHint(pg3, _('Đo cùng lúc mạng nội bộ · đường truy nhập nhà mạng · Internet: độ trễ, jitter, mất gói – khoanh vùng lỗi nằm ở đâu.'));
+  pg4 := MonNav.AddPage(_('Hạn dùng'), 'calendar-clock');
+  MonNav.SetHint(pg4, _('Ngày hết hạn chứng chỉ TLS, tên miền, bảo hành, giấy phép, thuê bao – nhắc trước, xuất lịch .ics.'));
   MonPanel := TMonitorPanel.CreatePanel(Self, pg1);
   MonPanel.OnAlerts := @HandleAlerts;
   LogPanel := TDevLogPanel.CreatePanel(Self, pg2);
@@ -4682,6 +4685,10 @@ begin
   LqPanel.OnStatus := @AuditStatus;
   if EnvUtf8('TNK_DEMO') <> '' then
     LqPanel.LoadDemo;
+  ExpPanel := TExpiryPanel.CreatePanel(Self, pg4, EnvUtf8('TNK_DEMO') <> '');
+  ExpPanel.OnStatus := @AuditStatus;
+  ExpPanel.OnAlerts := @HandleAlerts;
+  ExpPanel.GetDevs := @IpamDevs;
 end;
 
 procedure TMainForm.LineQualOpen(Sender: TObject);
