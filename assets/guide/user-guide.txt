@@ -255,7 +255,7 @@ TR	Inventory collector beyond 10 endpoints	Existing endpoints keep reporting; ne
 TR	Multiple sites (relay to a central collector)	No relaying; reports stay at the site
 TR	Web dashboard for other computers on the network (`--serve --bind`)	View on this computer only
 TR	Unbranded report (no tNetKit name / logo – section 10, `--clean`)	Reports still export in full, with tNetKit in the header and footer
-TR	Line quality tests over 1 hour / continuous (section 22)	Manual tests up to 1 hour
+TR	Connection quality tests over 1 hour / continuous (section 22)	Manual tests up to 1 hour
 TR	Read all switches at once & wire the right ports on the map (section 23)	Read one switch at a time, look up one device
 TR	IP address management for multiple networks / branches (section 24)	One network
 TR	Network handover pack (section 26, `--handover`)	Regular HTML report
@@ -267,8 +267,8 @@ LI	No Internet on this computer: click *No Internet on this computer?* to open t
 LI	**Remove key from this computer** – an online key gives the seat back for another computer.
 LI	**Buy / renew Pro** opens the purchase page on tinsoftware.net. Annual plans lock PRO features when they expire; perpetual plans keep working and get new versions up to the date on the key.
 P	Command line: `--license` (status, exit code 2 when locked) · `--activate <key | file.lic>` · `--deactivate`. Commands that need a PRO feature while locked return **exit code 4**. Activating / removing a key is written to `audit.log`. The key is stored in `license.lic` in the data folder (environment variable `TNK_LICENSE` = key or file path – handy on servers).
-H2	22-line-quality	22. Line quality
-P	**Monitoring › Line quality** answers the most common question: *is the flaky connection our network or the ISP?* tNetKit measures **three segments at once**, once per second:
+H2	22-connection-quality	22. Connection quality
+P	**Monitoring › Connection quality** answers the most common question: *is the flaky connection our network or the ISP?* tNetKit measures **three segments at once**, once per second:
 TR	Segment	Auto target	A fault here means
 TR	**Local network**	this computer's router (gateway)	weak Wi-Fi / channel overlap, cabling, switch port, overloaded router
 TR	**ISP access link**	the ISP's first hop (found by traceroute)	modem / ONT, fiber, access link
@@ -308,5 +308,5 @@ P	**Print labels** (**Print labels…** in Inventory, a device's context menu in
 LI	**Device labels** – name (your inventory name), IP, MAC, vendor, switch port (section 23), **asset tag** (e.g. `TS-0001`) and a **QR code** holding that information – scan it with a phone to identify the device.
 LI	**Cable & port labels (TIA-606)** – cable ID = *location – rack – patch panel – port* (e.g. `F2-R1-PP1-07`), 2 labels per cable (**End A** at the patch panel, **End B** at the wall outlet / device) to trace back from the outlet to the rack.
 LI	**Label size**: 62 × 29 mm tape (label printer), A4 sheet 3 × 8 labels 70 × 37 mm, 38 × 25 mm cable wrap. **SAVE & PRINT** creates an HTML page; print from the browser at 100% scale, no margins, headers / footers off.
-P	**Network handover pack · PRO** – a new format in the **Export report** dialog (section 10): one document for whoever takes over the network, with every report section + **network structure** (NAT, VPN, path to the Internet – section 17), **IP addresses** (DHCP scope, reservations, conflicts), **switches & ports**, **Wi-Fi** + room survey, the latest **line quality** test, **scan history** and a **Handover information** table to fill in by hand (ISP, public IP, admin pages, config backups, licenses, handed over / received by). The pack **contains no passwords** – rows that need an account just say *(password manager)*.
+P	**Network handover pack · PRO** – a new format in the **Export report** dialog (section 10): one document for whoever takes over the network, with every report section + **network structure** (NAT, VPN, path to the Internet – section 17), **IP addresses** (DHCP scope, reservations, conflicts), **switches & ports**, **Wi-Fi** + room survey, the latest **connection quality** test, **scan history** and a **Handover information** table to fill in by hand (ISP, public IP, admin pages, config backups, licenses, handed over / received by). The pack **contains no passwords** – rows that need an account just say *(password manager)*.
 P	Command line: `--labels --out f.html [--sheet tape|a4|wrap] [--tag TS-] [--no-qr] [--ip a,b] [--cable R1-PP1 --range 1-24 [--site F2] [--one-end]] [--clean]` · `--handover f.html [--target <range>] [--title x] [--org x] [--author x] [--clean]` (PRO).

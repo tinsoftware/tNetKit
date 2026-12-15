@@ -2015,7 +2015,7 @@ msgstr "An HTML page with the network map only (your drawn map, or one built fro
 
 #: src/tnk_exportform.pas:122
 msgid "Đủ mọi phần + cấu trúc mạng, địa chỉ IP, switch, Wi-Fi, đường truyền, lịch sử và danh mục bàn giao. Không chứa mật khẩu."
-msgstr "All sections + network structure, IP addresses, switches, Wi-Fi, line quality, history and the handover checklist. Contains no passwords."
+msgstr "All sections + network structure, IP addresses, switches, Wi-Fi, connection quality, history and the handover checklist. Contains no passwords."
 
 #: src/tnk_exportform.pas:124
 msgid "Không lưu tệp: sao chép vào bộ nhớ tạm để dán vào trợ lý AI (Claude, ChatGPT…)."
@@ -2147,7 +2147,7 @@ msgstr "Field toolkit:"
 
 #: src/tnk_fieldcli.pas:64
 msgid "chất lượng đường truyền 3 chặng: mạng nội bộ · nhà mạng · Internet"
-msgstr "line quality over 3 segments: local network · ISP access · Internet"
+msgstr "connection quality over 3 segments: local network · ISP access · Internet"
 
 #: src/tnk_fieldcli.pas:66
 msgid "đo trên %d phút / liên tục (--duration 0) là PRO"
@@ -2443,7 +2443,7 @@ msgstr "Time"
 
 #: src/tnk_handover.pas:250
 msgid "Chất lượng đường truyền (lần đo gần nhất)"
-msgstr "Line quality (latest measurement)"
+msgstr "Connection quality (latest measurement)"
 
 #: src/tnk_handover.pas:270
 msgid "Lịch sử quét gần đây"
@@ -3043,7 +3043,7 @@ msgstr "Long-term test…"
 
 #: src/tnk_hostview.pas:1003
 msgid "Mạng chập chờn lúc có lúc không? Đo liên tục tới router, nhà mạng và Internet để biết lỗi nằm ở đâu (Giám sát › Chất lượng đường truyền)."
-msgstr "Network dropping in and out? Measure continuously to the router, the ISP and the Internet to find where the fault is (Monitoring › Line quality)."
+msgstr "Network dropping in and out? Measure continuously to the router, the ISP and the Internet to find where the fault is (Monitoring › Connection quality)."
 
 #: src/tnk_hostview.pas:1017
 msgid "Bấm CHẨN ĐOÁN MẠNG để kiểm tra từng lớp từ card mạng đến Internet."
@@ -3359,7 +3359,7 @@ msgstr "On this computer"
 
 #: src/tnk_hostview.pas:2218 src/tnk_linequal.pas:155 src/tnk_maplib.pas:416 src/tnk_netmap.pas:556
 msgid "Mạng nội bộ"
-msgstr "Internal network"
+msgstr "Local network"
 
 #: src/tnk_hostview.pas:2269
 msgid "%d kết nối TCP đang mở · %d cổng đang lắng nghe · %d tiến trình"
@@ -4951,11 +4951,11 @@ msgstr "Poor Internet quality although the link to the ISP is fine."
 
 #: src/tnk_linequal.pas:819
 msgid "Đường truyền tốt: trễ thấp, ổn định, không mất gói đáng kể."
-msgstr "Good line: low latency, stable, no significant packet loss."
+msgstr "Good connection: low latency, stable, no significant packet loss."
 
 #: src/tnk_linequal.pas:821
 msgid "Đường truyền dùng được, có lúc trễ / dao động cao."
-msgstr "Usable line, with occasional high latency / jitter."
+msgstr "Usable connection, with occasional high latency / jitter."
 
 #: src/tnk_linequal.pas:825
 msgid "Hop nhà mạng không trả lời một số lần ping trong khi Internet vẫn tốt: router nhà mạng ưu tiên chuyển gói hơn trả lời ping (giới hạn ICMP) – không phải lỗi."
@@ -5007,7 +5007,7 @@ msgstr "Note: the system does not allow sending pings – measured by TCP handsh
 
 #: src/tnk_linequal.pas:997
 msgid "Không phải tệp kết quả đo chất lượng đường truyền."
-msgstr "Not a line quality result file."
+msgstr "Not a connection quality result file."
 
 #: src/tnk_linequal.pas:1079 src/tnk_lqview.pas:520 src/tnk_model.pas:1399
 msgid "Độ trễ (ms)"
@@ -5015,7 +5015,7 @@ msgstr "Latency (ms)"
 
 #: src/tnk_linequal.pas:1113
 msgid "Báo cáo chất lượng đường truyền"
-msgstr "Line quality report"
+msgstr "Connection quality report"
 
 #: src/tnk_linequal.pas:1115
 msgid "Jitter theo bộ ước lượng RFC 3550; ngưỡng tham khảo ITU-T G.114 (thoại ≤ 150 ms một chiều)."
@@ -5667,7 +5667,7 @@ msgstr "Fault location – what to do"
 
 #: src/tnk_lqview.pas:300
 msgid "Đo chất lượng đường truyền xong."
-msgstr "Line quality test finished."
+msgstr "Connection quality test finished."
 
 #: src/tnk_lqview.pas:335
 msgid "Đo đồng thời tới router, hop đầu của nhà mạng và Internet để biết lỗi nằm ở đâu."
@@ -9315,7 +9315,7 @@ msgstr "Unbranded report (no tNetKit name or logo)"
 
 #: src/tnk_pro.pas:95
 msgid "Đo chất lượng đường truyền dài hạn (trên 1 giờ, chạy nền nhiều ngày)"
-msgstr "Long-term line quality testing (over 1 hour, runs in the background for days)"
+msgstr "Long-term connection quality testing (over 1 hour, runs in the background for days)"
 
 #: src/tnk_pro.pas:96
 msgid "Đọc mọi switch một lượt & nối dây đúng cổng trên sơ đồ"

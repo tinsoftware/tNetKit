@@ -137,10 +137,10 @@ begin
     l.AutoSize := False;
     l.Alignment := taRightJustify;
     l.Layout := tlCenter;
-    l.SetBounds(x, S(4), S(96), S(28));
+    l.SetBounds(x, S(4), S(110), S(28));
     ETg[sg] := TEdit.Create(Self);
     ETg[sg].Parent := tb;
-    ETg[sg].SetBounds(x + S(104), S(4), S(150), S(28));
+    ETg[sg].SetBounds(x + S(118), S(4), S(140), S(28));
     if sg = lsNet then
       ETg[sg].TextHint := '1.1.1.1'  {noi18n}
     else

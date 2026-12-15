@@ -622,7 +622,7 @@ collector for up to 10 endpoints, connection monitoring for up to 5 targets, age
 | Multiple sites (relay to a central collector) | No relaying; reports stay at the site |
 | Web dashboard for other computers on the network (`--serve --bind`) | View on this computer only |
 | Unbranded report (no tNetKit name / logo – section 10, `--clean`) | Reports still export in full, with tNetKit in the header and footer |
-| Line quality tests over 1 hour / continuous (section 22) | Manual tests up to 1 hour |
+| Connection quality tests over 1 hour / continuous (section 22) | Manual tests up to 1 hour |
 | Read all switches at once & wire the right ports on the map (section 23) | Read one switch at a time, look up one device |
 | IP address management for multiple networks / branches (section 24) | One network |
 | Network handover pack (section 26, `--handover`) | Regular HTML report |
@@ -641,9 +641,9 @@ Command line: `--license` (status, exit code 2 when locked) · `--activate <key 
 PRO feature while locked return **exit code 4**. Activating / removing a key is written to `audit.log`. The key is stored in
 `license.lic` in the data folder (environment variable `TNK_LICENSE` = key or file path – handy on servers).
 
-## 22. Line quality
+## 22. Connection quality
 
-**Monitoring › Line quality** answers the most common question: *is the flaky connection our network or the ISP?*
+**Monitoring › Connection quality** answers the most common question: *is the flaky connection our network or the ISP?*
 tNetKit measures **three segments at once**, once per second:
 
 | Segment | Auto target | A fault here means |
@@ -736,7 +736,7 @@ Command line: `--wifi [--json] [--room <room name>] [--survey-clear]`.
 
 **Network handover pack · PRO** – a new format in the **Export report** dialog (section 10): one document for whoever takes over
 the network, with every report section + **network structure** (NAT, VPN, path to the Internet – section 17), **IP addresses**
-(DHCP scope, reservations, conflicts), **switches & ports**, **Wi-Fi** + room survey, the latest **line quality** test, **scan
+(DHCP scope, reservations, conflicts), **switches & ports**, **Wi-Fi** + room survey, the latest **connection quality** test, **scan
 history** and a **Handover information** table to fill in by hand (ISP, public IP, admin pages, config backups, licenses, handed
 over / received by). The pack **contains no passwords** – rows that need an account just say *(password manager)*.
 

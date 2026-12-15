@@ -59,7 +59,7 @@ trong tài liệu / chú thích.
 | Bảng điều khiển web | Web dashboard | |
 | Mã truy cập | Access token | |
 | Khay hệ thống | System tray | |
-| Chất lượng đường truyền | Line quality | đo 3 chặng; không dùng "speed test" |
+| Chất lượng đường truyền | Connection quality | đo 3 chặng; không dùng "speed test" |
 | Mạng nội bộ · Đường truy nhập nhà mạng · Internet | Local network · ISP access link · Internet | 3 chặng đo |
 | Độ trễ · Jitter · Mất gói | Latency · Jitter · Packet loss | jitter theo RFC 3550, giữ chữ "jitter" |
 | Gián đoạn · Trễ tăng vọt | Outage · Latency spike | sự cố trong dòng thời gian |

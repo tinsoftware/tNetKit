@@ -77,7 +77,7 @@ footer{margin-top:48px;padding-top:14px;border-top:1px solid var(--line);color:v
 <a href="#19-device-logs-syslog--snmp-trap">19. Device logs (syslog / SNMP trap)</a>
 <a href="#20-endpoints-inventory-agent">20. Endpoints (inventory agent)</a>
 <a href="#21-pro-license">21. Pro license</a>
-<a href="#22-line-quality">22. Line quality</a>
+<a href="#22-connection-quality">22. Connection quality</a>
 <a href="#23-switches--ports">23. Switches &amp; ports</a>
 <a href="#24-ip-addresses">24. IP addresses</a>
 <a href="#25-wi-fi">25. Wi-Fi</a>
@@ -395,7 +395,7 @@ footer{margin-top:48px;padding-top:14px;border-top:1px solid var(--line);color:v
 <tr><td>Multiple sites (relay to a central collector)</td><td>No relaying; reports stay at the site</td></tr>
 <tr><td>Web dashboard for other computers on the network (<code>--serve --bind</code>)</td><td>View on this computer only</td></tr>
 <tr><td>Unbranded report (no tNetKit name / logo – section 10, <code>--clean</code>)</td><td>Reports still export in full, with tNetKit in the header and footer</td></tr>
-<tr><td>Line quality tests over 1 hour / continuous (section 22)</td><td>Manual tests up to 1 hour</td></tr>
+<tr><td>Connection quality tests over 1 hour / continuous (section 22)</td><td>Manual tests up to 1 hour</td></tr>
 <tr><td>Read all switches at once &amp; wire the right ports on the map (section 23)</td><td>Read one switch at a time, look up one device</td></tr>
 <tr><td>IP address management for multiple networks / branches (section 24)</td><td>One network</td></tr>
 <tr><td>Network handover pack (section 26, <code>--handover</code>)</td><td>Regular HTML report</td></tr>
@@ -409,8 +409,8 @@ footer{margin-top:48px;padding-top:14px;border-top:1px solid var(--line);color:v
 <li><strong>Buy / renew Pro</strong> opens the purchase page on tinsoftware.net. Annual plans lock PRO features when they expire; perpetual plans keep working and get new versions up to the date on the key.</li>
 </ul>
 <p>Command line: <code>--license</code> (status, exit code 2 when locked) · <code>--activate &lt;key | file.lic&gt;</code> · <code>--deactivate</code>. Commands that need a PRO feature while locked return <strong>exit code 4</strong>. Activating / removing a key is written to <code>audit.log</code>. The key is stored in <code>license.lic</code> in the data folder (environment variable <code>TNK_LICENSE</code> = key or file path – handy on servers).</p>
-<h2 id="22-line-quality">22. Line quality</h2>
-<p><strong>Monitoring › Line quality</strong> answers the most common question: <em>is the flaky connection our network or the ISP?</em> tNetKit measures <strong>three segments at once</strong>, once per second:</p>
+<h2 id="22-connection-quality">22. Connection quality</h2>
+<p><strong>Monitoring › Connection quality</strong> answers the most common question: <em>is the flaky connection our network or the ISP?</em> tNetKit measures <strong>three segments at once</strong>, once per second:</p>
 <div class="tbl"><table><thead><tr><th>Segment</th><th>Auto target</th><th>A fault here means</th></tr></thead><tbody>
 <tr><td><strong>Local network</strong></td><td>this computer's router (gateway)</td><td>weak Wi-Fi / channel overlap, cabling, switch port, overloaded router</td></tr>
 <tr><td><strong>ISP access link</strong></td><td>the ISP's first hop (found by traceroute)</td><td>modem / ONT, fiber, access link</td></tr>
@@ -460,7 +460,7 @@ footer{margin-top:48px;padding-top:14px;border-top:1px solid var(--line);color:v
 <li><strong>Cable &amp; port labels (TIA-606)</strong> – cable ID = <em>location – rack – patch panel – port</em> (e.g. <code>F2-R1-PP1-07</code>), 2 labels per cable (<strong>End A</strong> at the patch panel, <strong>End B</strong> at the wall outlet / device) to trace back from the outlet to the rack.</li>
 <li><strong>Label size</strong>: 62 × 29 mm tape (label printer), A4 sheet 3 × 8 labels 70 × 37 mm, 38 × 25 mm cable wrap. <strong>SAVE &amp; PRINT</strong> creates an HTML page; print from the browser at 100% scale, no margins, headers / footers off.</li>
 </ul>
-<p><strong>Network handover pack · PRO</strong> – a new format in the <strong>Export report</strong> dialog (section 10): one document for whoever takes over the network, with every report section + <strong>network structure</strong> (NAT, VPN, path to the Internet – section 17), <strong>IP addresses</strong> (DHCP scope, reservations, conflicts), <strong>switches &amp; ports</strong>, <strong>Wi-Fi</strong> + room survey, the latest <strong>line quality</strong> test, <strong>scan history</strong> and a <strong>Handover information</strong> table to fill in by hand (ISP, public IP, admin pages, config backups, licenses, handed over / received by). The pack <strong>contains no passwords</strong> – rows that need an account just say <em>(password manager)</em>.</p>
+<p><strong>Network handover pack · PRO</strong> – a new format in the <strong>Export report</strong> dialog (section 10): one document for whoever takes over the network, with every report section + <strong>network structure</strong> (NAT, VPN, path to the Internet – section 17), <strong>IP addresses</strong> (DHCP scope, reservations, conflicts), <strong>switches &amp; ports</strong>, <strong>Wi-Fi</strong> + room survey, the latest <strong>connection quality</strong> test, <strong>scan history</strong> and a <strong>Handover information</strong> table to fill in by hand (ISP, public IP, admin pages, config backups, licenses, handed over / received by). The pack <strong>contains no passwords</strong> – rows that need an account just say <em>(password manager)</em>.</p>
 <p>Command line: <code>--labels --out f.html [--sheet tape|a4|wrap] [--tag TS-] [--no-qr] [--ip a,b] [--cable R1-PP1 --range 1-24 [--site F2] [--one-end]] [--clean]</code> · <code>--handover f.html [--target &lt;range&gt;] [--title x] [--org x] [--author x] [--clean]</code> (PRO).</p>
 <footer>Developed by <b><span class="tin">tin</span><span class="sw">software</span></b> ·
 <a href="https://tinsoftware.net" class="ext" target="_blank">tinsoftware.net</a> · tinsoftware89@gmail.com</footer>
