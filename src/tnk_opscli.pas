@@ -17,7 +17,7 @@ procedure OpsHelp;
 implementation
 
 uses
-  StrUtils, Math, fpjson, tnk_sys, tnk_i18n, tnk_model, tnk_mcp, tnk_pro, tnk_watch, tnk_wifiprof, tnk_expiry, tnk_net, tnk_devhealth;
+  StrUtils, Math, fpjson, tnk_sys, tnk_i18n, tnk_host, tnk_wifi, tnk_rogue, tnk_model, tnk_mcp, tnk_pro, tnk_watch, tnk_wifiprof, tnk_expiry, tnk_net, tnk_devhealth;
 
 function HasOpt(const Name: string): Boolean;
 var
@@ -45,7 +45,7 @@ begin
 end;
 
 const
-  OPS_CMDS: array[0..3] of string = ('--wifi-profiles', '--wifi-card', '--expiry', '--device-health');  {noi18n}
+  OPS_CMDS: array[0..4] of string = ('--wifi-profiles', '--wifi-card', '--expiry', '--device-health', '--rogue');  {noi18n}
 
 function OpsCliMode: Boolean;
 var
@@ -66,6 +66,7 @@ begin
   WriteLn('  --expiry [--check] [--json] [--warn 30] [--ics <file.ics>] [--alert]   ' + _('hạn dùng: chứng chỉ TLS, tên miền, bảo hành / giấy phép; --check: kiểm tra lại qua mạng, mã thoát 6 khi có mục sắp / đã hết hạn'));  {noi18n}
   WriteLn('      [--add-tls <máy[:cổng]>] [--add-domain <tên miền>] [--add-manual <tên> --date <dd/mm/yyyy>] [--name x] [--category x] [--del <id>]');  {noi18n}
   WriteLn('  --device-health [<ip>] [--community x] [--kind printer|ups] [--add] [--del] [--json] [--alert]   ' + _('máy in (mực, kẹt giấy, số trang) & UPS (pin, phút còn lại, tải) qua SNMP chỉ đọc; không IP = đọc mọi thiết bị đã thêm'));  {noi18n}
+  WriteLn('  --rogue [--approve] [--approve-ap <bssid>] [--ssid <tên mạng>] [--no-wifi] [--json] [--alert]   ' + _('máy chủ DHCP lạ & điểm phát Wi-Fi lạ / mạng giả (thụ động); mã thoát 6 khi có phát hiện nghiêm trọng'));  {noi18n}
 end;
 
 { ---------------------------------------------------------------- Wi-Fi đã lưu }
@@ -427,6 +428,68 @@ begin
     Result := 6;
 end;
 
+{ ---------------------------------------------------------------- DHCP & điểm phát lạ }
+
+function CmdRogue: Integer;
+var
+  cfg: TRogueCfg;
+  h: THostInfo;
+  obs: TDhcpObsArray;
+  aps: TWifiAps;
+  f: TRogueFindings;
+  al: TAlertArray;
+  err: string;
+begin
+  Result := 0;
+  cfg := TRogueCfg.Create;
+  try
+    cfg.Load(RogueFile);
+    aps := nil;
+    if Demo then
+      DemoRogue(cfg, obs, aps)
+    else
+    begin
+      h := CollectHost;
+      try
+        obs := DhcpObsOf(h);
+      finally
+        h.Free;
+      end;
+      if not HasOpt('--no-wifi') then  {noi18n}
+        if not ScanWifi(aps, err) then
+        begin
+          aps := nil;
+          WriteLn(StdErr, _('Wi-Fi: ') + err);
+        end;
+    end;
+    if OptVal('--ssid') <> '' then  {noi18n}
+      if cfg.Ssids.IndexOf(OptVal('--ssid')) < 0 then  {noi18n}
+        cfg.Ssids.Add(OptVal('--ssid'));  {noi18n}
+    if OptVal('--approve-ap') <> '' then  {noi18n}
+      cfg.ApproveAp(OptVal('--approve-ap'));  {noi18n}
+    if HasOpt('--approve') then  {noi18n}
+      cfg.ApproveAll(obs, aps);
+    cfg.NoteDhcp(obs);
+    cfg.LastCheck := Now;
+    f := CheckRogue(cfg, obs, aps);
+    AuditLog('rogue', Format('dhcp %d ap %d findings %d', [Length(obs), Length(aps), Length(f)]));  {noi18n}
+    if HasOpt('--json') then  {noi18n}
+      WriteLn(RogueJson(cfg, obs, f))
+    else
+      Write(RogueText(cfg, obs, aps, f));
+    al := BuildRogueAlerts(cfg, f);
+    if HasOpt('--alert') and (Length(al) > 0) then  {noi18n}
+      if not SendAlerts(al, _('DHCP & điểm phát lạ'), Store.Settings, err) then
+        WriteLn(StdErr, err);
+    if not Demo then
+      cfg.Save(RogueFile);
+    if RogueLevel(f) >= 2 then
+      Result := 6;
+  finally
+    cfg.Free;
+  end;
+end;
+
 function RunOpsCli: Integer;
 begin
   Result := 0;
@@ -437,7 +500,9 @@ begin
   else if HasOpt('--expiry') then  {noi18n}
     Result := CmdExpiry
   else if HasOpt('--device-health') then  {noi18n}
-    Result := CmdDeviceHealth;
+    Result := CmdDeviceHealth
+  else if HasOpt('--rogue') then  {noi18n}
+    Result := CmdRogue;
 end;
 
 { ---------------------------------------------------------------- MCP }
@@ -489,6 +554,39 @@ begin
     Result := _('Chưa thêm máy in / UPS nào (Kho thiết bị › Máy in & UPS).');
 end;
 
+function TRogueTool(Args: TJSONObject; out IsError: Boolean): string;
+var
+  cfg: TRogueCfg;
+  h: THostInfo;
+  obs: TDhcpObsArray;
+  aps: TWifiAps;
+  err: string;
+begin
+  IsError := False;
+  cfg := TRogueCfg.Create;
+  try
+    cfg.Load(RogueFile);
+    aps := nil;
+    if Demo then
+      DemoRogue(cfg, obs, aps)
+    else
+    begin
+      h := CollectHost;
+      try
+        obs := DhcpObsOf(h);
+      finally
+        h.Free;
+      end;
+      if not ScanWifi(aps, err) then
+        aps := nil;
+    end;
+    AuditLog('rogue', 'mcp');  {noi18n}
+    Result := RogueText(cfg, obs, aps, CheckRogue(cfg, obs, aps));
+  finally
+    cfg.Free;
+  end;
+end;
+
 initialization
   McpRegister('wifi_profiles', 'Saved Wi-Fi networks',
     'Hồ sơ Wi-Fi đã lưu trên máy này (chỉ đọc, KHÔNG có mật khẩu): tên mạng, kiểu bảo mật (WPA2/WPA3-Personal, 802.1X, mở, WEP), tự kết nối, mạng ẩn, MAC ngẫu nhiên, ngày lưu, lần cuối kết nối, số lần / tổng thời gian kết nối, đánh giá an toàn.',  {noi18n}
@@ -499,5 +597,8 @@ initialization
   McpRegister('device_health', 'Printers & UPS',
     'Tình trạng máy in & UPS đã thêm vào tNetKit (lần đọc SNMP gần nhất, chỉ đọc): máy in – mức mực / trống / hộp mực thải (%), số trang, lỗi (hết giấy, kẹt giấy, mở nắp…); UPS – nguồn đang cấp (điện lưới / pin / bypass), % pin, phút còn lại, tải %, điện áp vào, nhiệt độ, cần thay pin.',  {noi18n}
     '{"type":"object","properties":{}}', True, @THealthTool);  {noi18n}
+  McpRegister('rogue_check', 'Rogue DHCP & Wi-Fi',
+    'Kiểm tra thụ động máy chủ DHCP lạ (so máy chủ DHCP đã cấp IP cho máy này với danh sách đã duyệt) và điểm phát Wi-Fi lạ / mạng giả (evil twin: điểm phát chưa duyệt phát tên mạng của bạn, mạng mở hoặc bảo mật yếu hơn). Chỉ đọc, không duyệt / thay đổi gì.',  {noi18n}
+    '{"type":"object","properties":{}}', True, @TRogueTool);  {noi18n}
 
 end.
