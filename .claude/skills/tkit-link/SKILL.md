@@ -1,12 +1,12 @@
 ---
 name: tkit-link
-description: Quy ước liên kết giữa các app máy tính tinsoftware (tKit – tFolderAudit, tNetKit, tVideoAuto…) – app tự ghi danh, tìm nhau trên máy, gọi nhau bằng tham số, xử lý khi app kia chưa cài (tự cài từ Release chính thức có SHA-256, chọn đường dẫn, mở trang tải). Dùng khi làm tính năng gọi sang / nhận lệnh từ app tinsoftware khác, khi thêm app tKit mới, hoặc khi người dùng nhắc tKit Link, tnk_tfa, "mở bằng tFolderAudit / tNetKit / tVideoAuto".
+description: Quy ước liên kết giữa các app máy tính tinsoftware (tKit – tFolderAudit, tNetKit, tVideoAuto, tCleanKit…) – app tự ghi danh, tìm nhau trên máy, gọi nhau bằng tham số, xử lý khi app kia chưa cài (tự cài từ Release chính thức có SHA-256, chọn đường dẫn, mở trang tải); nút Thêm vào mọi trợ lý AI (MCP) có trên máy (Claude Desktop cả bản Store, Claude Code, Cursor, Windsurf, Antigravity, Gemini CLI, VS Code, Cline, Codex, LM Studio). Dùng khi làm tính năng gọi sang / nhận lệnh từ app tinsoftware khác, khi thêm app tKit mới, hoặc khi người dùng nhắc tKit Link, tnk_tfa, "mở bằng tFolderAudit / tNetKit / tVideoAuto / tCleanKit".
 ---
 
 # tKit Link – liên kết các app máy tính tinsoftware
 
 > **Bản gốc:** `tinsoftware/tFolderAudit` – skill này (`.claude/skills/tkit-link/SKILL.md`) + unit `src/tkit_link.pas`.
-> Chép **nguyên văn** cả hai sang từng app tKit (tNetKit, tVideoAuto, app sau này). Sửa quy ước thì sửa bản gốc trước, rồi chép.
+> Chép **nguyên văn** cả hai sang từng app tKit (tNetKit, tVideoAuto, tCleanKit, app sau này). Sửa quy ước thì sửa bản gốc trước, rồi chép.
 > Áp dụng cùng TS-SKILL (thương hiệu, tên thật) và tGKIT (giao diện app PC).
 
 ## 1. Mục tiêu
@@ -23,6 +23,7 @@ description: Quy ước liên kết giữa các app máy tính tinsoftware (tKit
 | `tfa` | tFolderAudit | `tFolderAudit(.exe)` | `tFolderAudit-cli.exe` · `tfolderaudit-cli` | `tinsoftware/tFolderAudit-releases` | tinsoftware.net/app/tfolderaudit |
 | `tnk` | tNetKit | `tNetKit(.exe)` | `tNetKit-cli.exe` · `tnkcli` | `tinsoftware/tNetKit` | tinsoftware.net/app/tnetkit |
 | `tva` | tVideoAuto | `tVideoAuto(.exe)` | `tVideoAuto-cli(.exe)` | `tinsoftware/tVideoAuto-releases` | tinsoftware.net/app/tvideoauto |
+| `tck` | tCleanKit | `tCleanKit(.exe)` | `tCleanKit-cli.exe` · `tckcli` | `tinsoftware/tCleanKit-releases` | tinsoftware.net/app/tcleankit |
 
 App mới: thêm một dòng vào bảng này + `KIT_APPS` (bản gốc) rồi chép sang mọi app. Exe đổi tên / thêm bản dòng lệnh → sửa ở đây.
 
@@ -75,6 +76,9 @@ Gọi sớm lúc khởi động, ở **cả bản giao diện lẫn bản dòng 
 | tVideoAuto | `find-videos` | (dòng lệnh) `--find-videos ["<thư mục>"] [--csv <tệp>]` | liệt kê video trên máy (Thư viện) |
 | tVideoAuto | `process` | (dòng lệnh) `--process <chuỗi \| mẫu> <file…> [--out <thư mục>]` | xử lý video (cắt, đổi khung, tốc độ…) |
 | tVideoAuto | `mcp` | (dòng lệnh) `--mcp` | máy chủ MCP cho trợ lý AI |
+| tCleanKit | `page` | `--page clean\|details\|ai\|apps\|software\|history\|settings\|scan` | mở thẳng thẻ (`scan` = thẻ Dọn dẹp và quét rác ngay – chỉ đọc) |
+| tCleanKit | `scan` | (dòng lệnh) `--scan [--rules <id,…>] [--json]` | quét rác chỉ đọc: dung lượng theo quy tắc, mức an toàn |
+| tCleanKit | `mcp`, `mcp-clients` | (dòng lệnh) `--mcp` · `--mcp-clients` / `--mcp-install <key\|all>` / `--mcp-uninstall <key\|all>` | máy chủ MCP cho trợ lý AI · tự thêm vào trợ lý AI (mục 7a) |
 | tVideoAuto → tFolderAudit | – | Thư viện › *Tìm nâng cao*: `--source-file <csv> --name tVideoAuto` (các thư mục quét) · không có cap → `"<thư mục>" --page types` · không có cả hai → mở thường | |
 
 ## 6. Khi app kia chưa có trên máy
@@ -106,7 +110,7 @@ Nút / menu **vẫn hiện** (đừng ẩn – người dùng không biết có 
 | Mục trong menu Cài đặt | `KitLinkTitle` + biểu tượng Lucide `KIT_LINK_ICON` (`link`) | đứng **ngay trước** *Bản quyền & cập nhật* (không có thì cuối danh sách) |
 | Tiêu đề trang | `KitLinkTitle` | |
 | Đoạn giới thiệu | `KitLinkIntro` | chữ phụ (màu chữ mờ), đủ 3 dòng – không cắt |
-| Từng app | duyệt `KIT_APPS` **theo thứ tự**, **bỏ app đang chạy** | tFA thấy tNK, tVA · tNK thấy tFA, tVA · tVA thấy tFA, tNK |
+| Từng app | duyệt `KIT_APPS` **theo thứ tự**, **bỏ app đang chạy** | tFA thấy tNK, tVA, tCleanKit · tNK thấy tFA, tVA, tCleanKit · tVA thấy tFA, tNK, tCleanKit · tCleanKit thấy tFA, tNK, tVA |
 | ↳ Tiêu đề nhóm | `KIT_APPS[i].Name` | kiểu tiêu đề mục (Sec) màu xanh thương hiệu |
 | ↳ Dòng mô tả | `KitAppDesc(key)` | chữ phụ, cho phép 2 dòng |
 | ↳ Dòng trạng thái | `KitStatusText(key)` | *Đã có · phiên bản X · đường dẫn* · *(đường dẫn tự chọn)* · *Chưa có trên máy này.* – **tính lại mỗi lần mở trang & sau mỗi nút** |
@@ -130,6 +134,7 @@ Bản dịch tiếng Anh (thêm vào `lang/en.po` của app – giữ đúng nh�
 | Kiểm kê dung lượng & phân quyền thư mục, file trùng lặp, báo cáo cho IT. | Audits folder size & permissions, duplicate files, reports for IT. |
 | Quét mạng nội bộ, kho thiết bị, giám sát – tìm thư mục chia sẻ rồi gửi sang tFolderAudit kiểm kê. | Local network scan, device inventory, monitoring – finds shared folders and sends them to tFolderAudit for auditing. |
 | Tải video / playlist theo quy tắc, quản lý thư viện video và xử lý hàng loạt (cắt, đổi khung, tốc độ…). | Downloads videos / playlists by rules, manages a video library and batch-processes videos (trim, reframe, speed…). |
+| Dọn rác máy tính an toàn: tệp tạm, bộ nhớ đệm trình duyệt, Zalo, kho model AI & cache lập trình – xem trước, cách ly, hoàn tác. | Safely cleans PC junk: temporary files, browser caches, Zalo, AI model stores & developer caches – preview, quarantine, undo. |
 | Đã có · phiên bản %s · %s | Installed · version %s · %s |
 | Đã có · %s | Installed · %s |
 | (đường dẫn tự chọn) | (custom path) |
@@ -174,6 +179,69 @@ else
 - Chuỗi tiếng Việt trong unit bọc `_()` để script i18n của app gom được – nhớ dịch trong `lang/en.po` của app.
 - Bản dòng lệnh nên có `--capabilities` (JSON một dòng) và `--find-app <key>` (chẩn đoán: đường dẫn, phiên bản, nguồn tìm thấy).
 
+## 7a. Trợ lý AI (MCP) – nút **Thêm vào mọi trợ lý AI có trên máy** (GIỐNG HỆT ở mọi app có `--mcp`)
+
+App tKit nào có máy chủ MCP (`<cli> --mcp`, stdio) thì **không bắt người dùng tự sửa JSON**: trang **Cài đặt › Trợ lý AI (MCP)** có nút
+chính **Thêm vào mọi trợ lý AI có trên máy** – app tự ghi đúng tệp cấu hình của từng trợ lý AI. Mẫu chuẩn: tFolderAudit
+(`src/tfa_mcpclients.pas` + trang `PgSetAi` trong `tfa_main.pas`, dòng lệnh trong `tfa_cli.pas`).
+
+**Lõi (không LCL)** – chép `tfa_mcpclients.pas` thành `<app>_mcpclients.pas`, đổi `MCP_SERVER_NAME` (= key MCP viết thường: `tfolderaudit`,
+`tnetkit`, `tvideoauto`…) và đường dẫn exe dòng lệnh của app. Danh sách trợ lý AI & tệp cấu hình (giữ đúng thứ tự, thêm mới thì sửa
+bản gốc rồi chép):
+
+| Key | Trợ lý AI | Tệp cấu hình (Windows · macOS / Linux) | Kiểu |
+|---|---|---|---|
+| `claude-desktop` | Claude Desktop | `%APPDATA%\Claude\claude_desktop_config.json` **và** bản Microsoft Store `%LOCALAPPDATA%\Packages\Claude_*\LocalCache\Roaming\Claude\claude_desktop_config.json` (+ `%LOCALAPPDATA%\Claude-Data\*\`) · `~/Library/Application Support/Claude/` · `~/.config/Claude/` | `mcpServers` |
+| `claude-code` | Claude Code | `~/.claude.json` (mục `mcpServers` gốc – phạm vi user) | `mcpServers` |
+| `cursor` | Cursor | `~/.cursor/mcp.json` | `mcpServers` |
+| `windsurf` | Windsurf | `~/.codeium/windsurf/mcp_config.json` | `mcpServers` |
+| `antigravity` | Antigravity | `~/.gemini/config/mcp_config.json` (bản cũ `~/.gemini/antigravity/mcp_config.json`) | `mcpServers` |
+| `gemini-cli` | Gemini CLI | `~/.gemini/settings.json` | `mcpServers` |
+| `vscode` | VS Code (Copilot) | `<AppData>/Code/User/mcp.json` | `servers` + `"type": "stdio"` |
+| `cline` | Cline (VS Code) | `<AppData>/Code/User/globalStorage/saoudrizwan.claude-dev/settings/cline_mcp_settings.json` | `mcpServers` |
+| `codex` | Codex (OpenAI) | `~/.codex/config.toml` | TOML `[mcp_servers.<tên>]` |
+| `lmstudio` | LM Studio | `~/.lmstudio/mcp.json` | `mcpServers` |
+
+Mục ghi vào: `"<tên>": { "command": "<đường dẫn exe dòng lệnh>", "args": ["--mcp", …] }`.
+
+**Quy tắc ghi (bắt buộc):**
+- Ghi vào **mọi** tệp cấu hình tìm thấy của trợ lý đó (Claude Desktop hay có 2–3 bản – app chỉ đọc một, không biết bản nào).
+- **Sao lưu** trước khi sửa: `<tệp>.bak-<app>-<thời gian>`. Giữ nguyên mọi mục khác (số thực giữ dạng thập phân, không đổi thứ tự lạ);
+  chỉ đặt / cập nhật `mcpServers.<tên>`.
+- **Tự sửa lỗi hay gặp:** tệp có hai khối `{ }` liền nhau (người dùng dán thêm ở cuối – Claude báo *Unexpected non-whitespace character
+  after JSON*) → gộp lại (`McpRepairJson`; **fpjson `GetJSON` chỉ đọc khối đầu và im lặng bỏ phần sau – luôn chạy sửa trước khi đọc**);
+  `mcpServers` dán nhầm vào trong `preferences` → dời ra gốc. Lỗi kiểu khác: **không đụng**, báo rõ tệp & dòng.
+- Trạng thái mỗi dòng: *chưa cài* · *có trên máy – chưa thêm* · **đã thêm** · *tệp lỗi – bấm Thêm / sửa để sửa*.
+
+**Giao diện (Cài đặt › Trợ lý AI (MCP))** – cùng bố cục ở mọi app:
+1. Đoạn giới thiệu (hỏi bằng lời, trợ lý AI tự chạy `<cli> --mcp`, không cần mở app; mặc định chỉ đọc).
+2. Mục **Thêm nhanh vào trợ lý AI trên máy này**: nút chính **Thêm vào mọi trợ lý AI có trên máy** (biểu tượng `plug`) – chỉ ghi vào trợ
+   lý **có trên máy**; không thấy cái nào → báo cài Claude Desktop (claude.ai/download) hoặc chọn từng dòng.
+3. Mỗi trợ lý một dòng: tên + trạng thái + **Thêm / sửa** · **Gỡ**.
+4. Xong → hộp thoại liệt kê ✓ / ✗ từng trợ lý + **Bước cuối**: *thoát hẳn trợ lý AI (Claude Desktop: chuột phải biểu tượng ở khay hệ thống
+   › Quit) rồi mở lại* + một câu hỏi mẫu của app.
+5. Dưới cùng giữ phần **tự sửa tay** từng bước (Claude Desktop › Settings › Developer › Edit Config; Claude Code
+   `claude mcp add --scope user <tên> -- "<cli>" --mcp` rồi `claude mcp list`; VS Code `.vscode/mcp.json`) và **câu hỏi mẫu**.
+- MCP là PRO thì nút cũng qua cổng PRO (tFolderAudit: `pfMcp`).
+
+**Dòng lệnh** (giống nhau mọi app): `--mcp-clients` (liệt kê + trạng thái) · `--mcp-install <key|all> [--mcp-roots …] [--mcp-allow-write]`
+· `--mcp-uninstall <key|all>` · `--mcp-config` (in đoạn cấu hình).
+
+**CI:** HOME giả (Linux) – tệp Claude Desktop có hai khối `{ }` + `mcpServers` trong `preferences` → `--mcp-install all` phải gộp, dời ra
+gốc, giữ số thực; Cursor / Codex được thêm; `--mcp-clients` báo *đã thêm*; `--mcp-uninstall cursor` gỡ sạch (mẫu trong
+`.github/workflows/build.yml` của tFolderAudit).
+
+## 7b. Kế hoạch áp dụng cho các app tKit (làm ở lần build kế tiếp của từng app)
+
+| App | Việc cần làm | Trạng thái |
+|---|---|---|
+| tFolderAudit (`tfa`) | Bản gốc – nút Thêm vào mọi trợ lý AI, `--mcp-clients/--mcp-install/--mcp-uninstall`, CI | ✔ từ 1.0.15 |
+| tVideoAuto (`tva`) | Có / thêm máy chủ MCP `--mcp` → chép lõi mục 7a (`tva_mcpclients.pas`, tên `tvideoauto`), trang Cài đặt › Trợ lý AI (MCP) đúng bố cục, 4 tham số dòng lệnh, test CI HOME giả, i18n EN, hướng dẫn vi + en | ☐ lần build sau |
+| tNetKit (`tnk`) | Đã có `--mcp` → chép lõi mục 7a (`tnk_mcpclients.pas`, tên `tnetkit`), trang Cài đặt › Trợ lý AI (MCP), 4 tham số dòng lệnh, test CI, i18n, hướng dẫn | ☐ lần build sau |
+| tCleanKit (`tck`) | Có `--mcp` → `tck_mcpclients.pas` (tên `tcleankit`), Cài đặt › Trợ lý AI (MCP), 4 tham số dòng lệnh, test CI HOME giả, i18n, hướng dẫn; đã thêm vào bảng mục 2 + `KIT_APPS` | ✔ từ 0.1.1 |
+
+Mỗi app làm xong: đánh ✔ + số phiên bản ở bảng này **trong bản gốc** (tFolderAudit) rồi chép skill sang các app.
+
 ## 8. Kiểm tra trước khi commit
 
 - [ ] Bản giao diện **và** dòng lệnh gọi `KitRegisterSelf` với `Caps` đúng bảng mục 5.
@@ -183,4 +251,5 @@ else
 - [ ] App kia bản cũ (không `Caps`) → chỉ mở thường, không truyền tham số lạ.
 - [ ] Trang **Cài đặt › Ứng dụng liên kết** đúng mục 6a (so với ảnh mẫu), cả tiếng Việt & tiếng Anh.
 - [ ] Biên dịch chéo Windows (unit dùng `Registry` / `ShellApi` – chỉ có trên Windows).
+- [ ] App có `--mcp`: trang **Cài đặt › Trợ lý AI (MCP)** có nút **Thêm vào mọi trợ lý AI có trên máy** đúng mục 7a; `--mcp-install all` qua test HOME giả.
 - [ ] Đổi hợp đồng tham số → sửa bảng mục 5 ở **bản gốc** rồi chép skill + unit sang các app.

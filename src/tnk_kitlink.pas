@@ -71,7 +71,7 @@ begin
   if i < 0 then
   begin
     Code := 2;
-    Exit(Format(_('Không biết app "%s" – dùng một trong: tfa, tnk, tva.'), [Key]));
+    Exit(Format(_('Không biết app "%s" – dùng một trong: tfa, tnk, tva, tck.'), [Key]));
   end;
   f := KitFind(Key);
   if not f.Ok then

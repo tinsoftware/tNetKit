@@ -3,7 +3,7 @@
 const
   EMB_LANGS = 'en';
 
-  EMB_EN: array[0..4591] of string = (
+  EMB_EN: array[0..4593] of string = (
     '  (portable – cạnh file exe)',
     '  (portable – next to the exe)',
     ' (+%d mục)',
@@ -1114,6 +1114,8 @@ const
     'Services & shares (%d)',
     'Dọn dẹp bản cũ',
     'Clean up old versions',
+    'Dọn rác máy tính an toàn: tệp tạm, bộ nhớ đệm trình duyệt, Zalo, kho model AI & cache lập trình – xem trước, cách ly, hoàn tác.',
+    'Safely cleans PC junk: temporary files, browser caches, Zalo, AI model stores & developer caches – preview, quarantine, undo.',
     'Dừng',
     'Stop',
     'Dừng: %d hop liên tiếp không trả lời.',
@@ -1418,8 +1420,8 @@ const
     'Guests',
     'Không NAT (IP công cộng trên máy)',
     'No NAT (public IP on the computer)',
-    'Không biết app "%s" – dùng một trong: tfa, tnk, tva.',
-    'Unknown app "%s" – use one of: tfa, tnk, tva.',
+    'Không biết app "%s" – dùng một trong: tfa, tnk, tva, tck.',
+    'Unknown app "%s" – use one of: tfa, tnk, tva, tck.',
     'Không bắt buộc',
     'Optional',
     'Không bắt tay TLS được (cổng không phải TLS, máy chủ từ chối hoặc hết thời gian)',

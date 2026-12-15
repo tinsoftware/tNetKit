@@ -73,7 +73,7 @@ Scheduler), hoặc ghép vào script. Dữ liệu (kho thiết bị, lịch sử
 | Lệnh | Việc |
 |---|---|
 | `--capabilities` | JSON khả năng tNetKit nhận khi app khác gọi (`page`, `net-structure`, `shares`, `mcp`…); đồng thời ghi chỗ cài của tNetKit cho app khác tìm (Windows `HKCU\Software\tinsoftware\Apps\tNetKit`, Linux / macOS `~/.config/tinsoftware/apps.ini`) |
-| `--find-app <tfa\|tnk\|tva>` | Tìm app tinsoftware: `path=`, `cli=`, `version=`, `caps=`, `source=` (manual · registry · sibling · installed); mã thoát 1 = chưa có, 2 = khoá sai |
+| `--find-app <tfa\|tnk\|tva\|tck>` | Tìm app tinsoftware: `path=`, `cli=`, `version=`, `caps=`, `source=` (manual · registry · sibling · installed); mã thoát 1 = chưa có, 2 = khoá sai |
 | `tNetKit --page <trang> [--for <app>]` | (bản giao diện) mở thẳng: `scan` · `shares` · `inventory` · `endpoints` · `map` · `monitor` · `logs` · `security` · `host` · `host-shares` · `tools` · `history` · `settings` |
 
 Máy chủ MCP (`--mcp`) có thêm 5 công cụ chỉ đọc: `host_info`, `diagnose_network`, `connections`, `net_summary`, `net_structure`.

@@ -83,7 +83,7 @@ begin
   WriteLn;
   WriteLn(_('Ứng dụng liên kết (tKit Link – app tinsoftware trên máy này):'));
   WriteLn('  --capabilities                            ' + _('khả năng tNetKit nhận khi app khác gọi (JSON)'));  {noi18n}
-  WriteLn('  --find-app tfa|tva                        ' + _('tìm app tinsoftware khác: đường dẫn, phiên bản, nguồn (mã thoát 1 = chưa có)'));  {noi18n}
+  WriteLn('  --find-app tfa|tva|tck                    ' + _('tìm app tinsoftware khác: đường dẫn, phiên bản, nguồn (mã thoát 1 = chưa có)'));  {noi18n}
   WriteLn('  tNetKit --page shares|scan|map|…          ' + _('(bản giao diện) mở thẳng thẻ / trang – app khác gọi sang'));  {noi18n}
   WriteLn;
   WriteLn(_('Bản quyền Pro (dùng thử 30 ngày; mã thoát 4 = tính năng PRO đang khoá):'));
