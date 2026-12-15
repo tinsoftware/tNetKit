@@ -17,7 +17,7 @@ procedure FieldHelp;
 implementation
 
 uses
-  StrUtils, Math, fpjson, tnk_sys, tnk_i18n, tnk_net, tnk_model, tnk_mcp, tnk_report, tnk_pro, tnk_linequal, tnk_swports, tnk_ipam, tnk_wifi;
+  StrUtils, Math, fpjson, tnk_sys, tnk_i18n, tnk_net, tnk_model, tnk_mcp, tnk_report, tnk_pro, tnk_linequal, tnk_swports, tnk_ipam, tnk_wifi, tnk_labels, tnk_scan, tnk_jobs;
 
 function HasOpt(const Name: string): Boolean;
 var
@@ -54,7 +54,7 @@ var
 
 function FieldCliMode: Boolean;
 begin
-  Result := HasOpt('--line-quality') or HasOpt('--switch-ports') or HasOpt('--ip-plan') or HasOpt('--wifi');  {noi18n}
+  Result := HasOpt('--line-quality') or HasOpt('--switch-ports') or HasOpt('--ip-plan') or HasOpt('--wifi') or HasOpt('--labels');  {noi18n}
 end;
 
 procedure FieldHelp;
@@ -69,6 +69,8 @@ begin
   WriteLn('  --ip-plan [<mạng/CIDR>] [--name x]               ' + _('địa chỉ IP: đang dùng, offline, vùng DHCP, giữ chỗ, xung đột IP'));  {noi18n}
   WriteLn('      [--free [5]] [--near <ip>]                   ' + _('IP trống đề xuất, đã thử lại bằng ping + ARP'));  {noi18n}
   WriteLn('      [--dhcp <từ-đến>] [--reserve <ip> --note x] [--unreserve <ip>]   ' + _('khai báo vùng DHCP, giữ chỗ (từ mạng thứ 2: PRO)'));  {noi18n}
+  WriteLn('  --labels --out <file.html> [--sheet tape|a4|wrap] [--tag TS-] [--no-qr] [--ip <ip,ip…>]   ' + _('nhãn thiết bị (lần quét gần nhất)'));  {noi18n}
+  WriteLn('      [--cable R1-PP1 --range 1-24 [--site T2] [--one-end]] [--clean]   ' + _('nhãn cáp TIA-606 · --clean: không ghi tNetKit (PRO)'));  {noi18n}
   WriteLn('  --wifi [--json] [--room <tên phòng>] [--survey-clear]   ' + _('Wi-Fi xung quanh: kênh, độ rộng, dBm, nhiễu, gợi ý kênh; --room: ghi khảo sát phòng này'));  {noi18n}
 end;
 
@@ -427,6 +429,113 @@ begin
     Write(WifiText(aps, rooms));
 end;
 
+{ ---------------------------------------------------------------- in nhãn }
+
+function CmdLabels: Integer;
+var
+  o: TLabelOpts;
+  devs: TDeviceArray;
+  ld: TLabelDevs;
+  tg, fn, v, cab: string;
+  when: TDateTime;
+  i, k: Integer;
+  ips: TStringList;
+  items: TLabelItems;
+begin
+  Result := 0;
+  o := DefaultLabelOpts;
+  fn := OptVal('--out');  {noi18n}
+  if fn = '' then
+  begin
+    WriteLn(StdErr, _('Thiếu --out <tệp.html>.'));
+    Exit(2);
+  end;
+  v := LowerCase(OptVal('--sheet', 'tape'));  {noi18n}
+  if v = 'a4' then  {noi18n}
+    o.Sheet := lsA4
+  else if v = 'wrap' then  {noi18n}
+    o.Sheet := lsWrap;
+  o.ShowQr := not HasOpt('--no-qr');  {noi18n}
+  o.TagPrefix := OptVal('--tag');  {noi18n}
+  if HasOpt('--clean') then  {noi18n}
+  begin
+    if not ProAllowed(pfCleanReport) then
+    begin
+      WriteLn(StdErr, ProLockedMsg(pfCleanReport));
+      Exit(4);
+    end;
+    o.Clean := True;
+  end;
+  cab := OptVal('--cable');  {noi18n}
+  ld := nil;
+  if HasOpt('--cable') then  {noi18n}
+  begin
+    o.Kind := lkCable;
+    k := Pos('-', cab);
+    if k > 0 then
+    begin
+      o.Rack := Copy(cab, 1, k - 1);
+      o.Panel := Copy(cab, k + 1, 50);
+    end
+    else
+    begin
+      o.Rack := cab;
+      o.Panel := '';
+    end;
+    o.Site := OptVal('--site');  {noi18n}
+    v := OptVal('--range', '1-24');  {noi18n}
+    k := Pos('-', v);
+    if k > 0 then
+    begin
+      o.PortFrom := StrToIntDef(Copy(v, 1, k - 1), 1);
+      o.PortTo := StrToIntDef(Copy(v, k + 1, 9), o.PortFrom);
+    end
+    else
+    begin
+      o.PortFrom := StrToIntDef(v, 1);
+      o.PortTo := o.PortFrom;
+    end;
+    o.PortTo := Min(o.PortTo, o.PortFrom + 575);
+    o.BothEnds := not HasOpt('--one-end');  {noi18n}
+  end
+  else if GetEnvironmentVariable('TNK_DEMO') <> '' then  {noi18n}
+    ld := DemoLabelDevs
+  else
+  begin
+    devs := LoadLastScan('', tg, when);
+    if Length(devs) = 0 then
+    begin
+      WriteLn(StdErr, _('Chưa có lần quét nào – quét trước (--scan) rồi in nhãn.'));
+      Exit(2);
+    end;
+    ips := TStringList.Create;
+    try
+      ips.Delimiter := ',';
+      ips.StrictDelimiter := True;
+      ips.DelimitedText := OptVal('--ip');  {noi18n}
+      for i := 0 to High(devs) do
+        if (ips.Count = 0) or (ips.IndexOf(IpToStr(devs[i].Ip)) >= 0) then
+        begin
+          SetLength(ld, Length(ld) + 1);
+          ld[High(ld)] := LabelDevOf(devs[i]);
+        end;
+    finally
+      ips.Free;
+      for i := 0 to High(devs) do
+        devs[i].Free;
+    end;
+  end;
+  items := BuildLabels(o, ld);
+  if Length(items) = 0 then
+  begin
+    WriteLn(StdErr, _('Không có nhãn nào để in.'));
+    Exit(2);
+  end;
+  WriteText(fn, LabelsHtml(o, items));
+  AuditLog('labels', Format('%d -> %s', [Length(items), ExtractFileName(fn)]));  {noi18n}
+  WriteLn(Format(_('Đã ghi %d nhãn: %s'), [Length(items), fn]));
+end;
+
 function RunFieldCli: Integer;
 begin
   Result := 0;
@@ -437,7 +546,9 @@ begin
   else if HasOpt('--ip-plan') then  {noi18n}
     Result := CmdIpPlan
   else if HasOpt('--wifi') then  {noi18n}
-    Result := CmdWifi;
+    Result := CmdWifi
+  else if HasOpt('--labels') then  {noi18n}
+    Result := CmdLabels;
 end;
 
 { ---------------------------------------------------------------- MCP }

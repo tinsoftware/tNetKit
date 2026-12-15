@@ -13,7 +13,7 @@ uses
   Clipbrd, Math, StrUtils, Process, tnk_field, tnk_ui, tnk_combo, tnk_menu, tnk_subnav, tnk_promo, tnk_brand,
   tnk_i18n, tnk_sys, tnk_net, tnk_sock, tnk_ports, tnk_scan, tnk_model, tnk_oui, tnk_update, tnk_guideform,
   tnk_dialogs, tnk_types, tnk_watch, tnk_monitor, tnk_jobs, tnk_topo, tnk_secaudit, tnk_panels, tnk_mcp, tnk_serve,
-  tnk_netmap, tnk_mapview, tnk_exportform, tnk_report, tnk_admin, tnk_hostview, tnk_netview, tnk_logview, tnk_lqview, tnk_swview, tnk_ipamview, tnk_swports, tnk_invview,
+  tnk_netmap, tnk_mapview, tnk_exportform, tnk_report, tnk_admin, tnk_hostview, tnk_netview, tnk_logview, tnk_lqview, tnk_swview, tnk_ipamview, tnk_labels, tnk_labelform, tnk_swports, tnk_invview,
   tnk_license, tnk_pro, tnk_proform, tnk_devinfo, tnk_tfaui, tkit_link, tnk_kitlink, tnk_refview, tnk_mcpclients;
 
 type
@@ -207,6 +207,9 @@ type
     procedure MPingHost(Sender: TObject);
     procedure MWake(Sender: TObject);
     procedure MFreeIp(Sender: TObject);
+    procedure MLabels(Sender: TObject);
+    procedure DevLabelsClick(Sender: TObject);
+    procedure OpenLabels(const Devs: TLabelDevs; const Checked: array of Boolean; Kind: TLabelKind);
     procedure MRename(Sender: TObject);
     procedure MCopyIp(Sender: TObject);
     procedure MCopyMac(Sender: TObject);
@@ -962,6 +965,7 @@ begin
   MiWake := mi;
   Item(_('Thêm vào giám sát'), @MMonitor);
   Item(_('Tìm IP trống cạnh thiết bị này'), @MFreeIp);
+  Item(_('In nhãn…'), @MLabels);
   Item('-', nil);
   // đánh dấu
   Item(_('Thêm vào Yêu thích'), @MFav);
@@ -978,7 +982,7 @@ begin
   Item(_('Sao chép cả dòng'), @MCopyRow);
   Item(_('Sao chép cả bảng (dán vào Excel)'), @MCopyAll);
   ScanMenu.SetIcons(['globe', 'monitor', 'terminal', 'folder-open', 'folder-search', '',
-    'refresh-cw', 'scan-search', 'activity', 'route', 'lock', 'search', 'power', 'bell', 'layout-grid', '',
+    'refresh-cw', 'scan-search', 'activity', 'route', 'lock', 'search', 'power', 'bell', 'layout-grid', 'tag', '',
     'star', 'pencil', 'chevrons-up-down', '',
     'copy', 'copy', 'copy', 'copy', 'clipboard-copy']);
   LvScan.PopupMenu := ScanMenu;
@@ -1008,6 +1012,7 @@ begin
   MkBtn(bar, _('Xóa khỏi kho'), 'trash-2', bkLight, @DevDeleteClick);
   MkBtn(bar, _('Xuất CSV'), 'file-down', bkLight, @DevExportClick);
   MkBtn(bar, _('Nhập CSV'), 'upload', bkLight, @DevImportClick);
+  MkBtn(bar, _('In nhãn…'), 'tag', bkLight, @DevLabelsClick);
   LblDevCount := MkLabel(bar, '', bar.Tag + S(12), S(16));
   LblDevCount.Font.Color := ClrMuted;
   LvDev := MkList(pg1, ['', _('Tên'), _('IP gần nhất'), 'MAC', _('Nhà sản xuất'), _('Nhóm'), _('Ghi chú'),
@@ -3171,6 +3176,69 @@ begin
   ToolNav.ActivePage := PgMac;
   EMacLookup.Text := d.Mac;
   MacLookupClick(nil);
+end;
+
+procedure TMainForm.OpenLabels(const Devs: TLabelDevs; const Checked: array of Boolean; Kind: TLabelKind);
+var
+  msg: string;
+begin
+  if (Kind = lkDevice) and (Length(Devs) = 0) then
+  begin
+    MessageDlg(AppName, _('Chưa có thiết bị nào – quét mạng trước, hoặc chọn In nhãn cáp.'), mtInformation, [mbOK], 0);
+    Kind := lkCable;
+  end;
+  if ShowLabelsDialog(Self, Devs, Checked, Kind, msg) then
+    SetStatus(msg);
+end;
+
+procedure TMainForm.MLabels(Sender: TObject);
+var
+  d: TDevice;
+  ld: TLabelDevs;
+  ck: array of Boolean;
+  i: Integer;
+begin
+  d := SelDevice;
+  ld := nil;
+  ck := nil;
+  SetLength(ld, Length(FDevs));
+  SetLength(ck, Length(FDevs));
+  for i := 0 to High(FDevs) do
+  begin
+    ld[i] := LabelDevOf(FDevs[i]);
+    ck[i] := (d = nil) or (FDevs[i] = d);
+  end;
+  OpenLabels(ld, ck, lkDevice);
+end;
+
+procedure TMainForm.DevLabelsClick(Sender: TObject);
+var
+  ld: TLabelDevs;
+  ck: array of Boolean;
+  i, n: Integer;
+  k: TKnown;
+  anySel: Boolean;
+begin
+  ld := nil;
+  ck := nil;
+  anySel := LvDev.SelCount > 0;
+  n := 0;
+  for i := 0 to LvDev.Items.Count - 1 do
+    if LvDev.Items[i].Data <> nil then
+    begin
+      k := TKnown(LvDev.Items[i].Data);
+      SetLength(ld, n + 1);
+      SetLength(ck, n + 1);
+      ld[n] := Default(TLabelDev);
+      ld[n].Name := IfThen(k.Name <> '', k.Name, IfThen(k.LastName <> '', k.LastName, k.LastIp));
+      ld[n].Ip := k.LastIp;
+      ld[n].Mac := k.Mac;
+      ld[n].Vendor := k.LastVendor;
+      ld[n].Location := SwPortOf(k.Mac);
+      ck[n] := not anySel or LvDev.Items[i].Selected;
+      Inc(n);
+    end;
+  OpenLabels(ld, ck, lkDevice);
 end;
 
 procedure TMainForm.MFreeIp(Sender: TObject);
@@ -5419,6 +5487,10 @@ begin
   end
   else if v = 'export' then
     OpenExport(StrToIntDef(EnvUtf8('TNK_EXPORT'), EF_HTML))
+  else if v = 'labels' then
+    OpenLabels(DemoLabelDevs, [], lkDevice)
+  else if v = 'labels-cable' then
+    OpenLabels(DemoLabelDevs, [], lkCable)
   else if (v = 'hostip') and (HostPanel.Host <> nil) and (HostPanel.Host.Primary <> nil) then
   begin
     cfg := AdapterConfig(HostPanel.Host.Primary);

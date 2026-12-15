@@ -93,6 +93,7 @@ type
     procedure MEdit(Sender: TObject);
     procedure MLinkFrom(Sender: TObject);
     procedure MOpenWeb(Sender: TObject);
+    procedure MLabels(Sender: TObject);
     procedure MDelNode(Sender: TObject);
     procedure MLinkKind(Sender: TObject);
     procedure MDelLink(Sender: TObject);
@@ -148,7 +149,7 @@ type
 implementation
 
 uses
-  StrUtils, Clipbrd, tnk_i18n, tnk_model, tnk_dialogs, tnk_brand, tnk_reportview, tnk_net, tnk_netplan, tnk_netplanview;
+  StrUtils, Clipbrd, tnk_i18n, tnk_model, tnk_dialogs, tnk_brand, tnk_reportview, tnk_net, tnk_netplan, tnk_netplanview, tnk_labels, tnk_labelform;
 
 const
   AUTO_FILE = 'netmap-auto.txt';   {noi18n}
@@ -562,7 +563,8 @@ begin
   ExpMenu := MkMenu([_('Ảnh PNG…'), _('Ảnh SVG…'), _('Trang HTML (in / PDF)…'), _('Tệp JSON (mở bằng bản web)…'),
     _('Sao chép JSON')], ['file-down', 'file-down', 'file-text', 'download', 'copy'], @ExportItemClick);
   NodeMenu := MkMenu([_('Sửa… (nhấp đúp)'), _('Nối dây từ thiết bị này'), _('Mở trang quản trị (web)'), '-',
-    _('Xóa (Delete)')], ['pencil', 'cable', 'globe', '', 'trash-2'], nil);
+    _('Xóa (Delete)'), _('In nhãn…')], ['pencil', 'cable', 'globe', '', 'trash-2', 'tag'], nil);
+  NodeMenu.Items[5].OnClick := @MLabels;
   NodeMenu.Items[0].OnClick := @MEdit;
   NodeMenu.Items[1].OnClick := @MLinkFrom;
   NodeMenu.Items[2].OnClick := @MOpenWeb;
@@ -1821,6 +1823,38 @@ begin
   nd := FMap.Find(FSelNode);
   if (nd <> nil) and (nd.Ip <> '') then
     OpenURL('http://' + nd.Ip + '/');   {noi18n}
+end;
+
+{ nhãn cho mọi thiết bị trên sơ đồ (bỏ Internet / mạng con), chọn sẵn thiết bị đang chọn }
+procedure TMapPanel.MLabels(Sender: TObject);
+var
+  ld: TLabelDevs;
+  ck: array of Boolean;
+  i, n: Integer;
+  nd: TMapNode;
+  msg: string;
+begin
+  ld := nil;
+  ck := nil;
+  n := 0;
+  for i := 0 to FMap.Count - 1 do
+  begin
+    nd := FMap.Nodes[i];
+    if (nd.Typ = 'internet') or (nd.Typ = 'subnet') or ((nd.Ip = '') and (nd.Mac = '')) then  {noi18n}
+      Continue;
+    SetLength(ld, n + 1);
+    SetLength(ck, n + 1);
+    ld[n] := Default(TLabelDev);
+    ld[n].Name := IfThen(nd.Lbl <> '', nd.Lbl, nd.Ip);
+    ld[n].Ip := nd.Ip;
+    ld[n].Mac := nd.Mac;
+    ld[n].Vendor := nd.Vendor;
+    ld[n].Location := SwPortOf(nd.Mac);
+    ck[n] := nd.Id = FSelNode;
+    Inc(n);
+  end;
+  if ShowLabelsDialog(Self, ld, ck, lkDevice, msg) and Assigned(OnStatus) then
+    OnStatus(msg);
 end;
 
 procedure TMapPanel.MDelNode(Sender: TObject);
