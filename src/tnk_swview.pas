@@ -312,13 +312,13 @@ procedure TSwitchPanel.PortDraw(Sender: TCustomListView; Item: TListItem; SubIte
   var DefaultDraw: Boolean);
 begin
   DefaultDraw := True;
-  case TPortRole(PtrInt(Item.Data)) of
+  case TPortRole(PtrUInt(Item.Data)) of
     prUplink: Sender.Canvas.Font.Color := ClrPrimary;
     prEmpty: Sender.Canvas.Font.Color := ClrMuted;
   else
     Sender.Canvas.Font.Color := ClrInk;
   end;
-  if (SubItem = 5) and (TPortRole(PtrInt(Item.Data)) = prAccess) then
+  if (SubItem = 5) and (TPortRole(PtrUInt(Item.Data)) = prAccess) then
     Sender.Canvas.Font.Color := HexToColor('#3E8C66');   // tên người dùng đặt – xanh lá  {noi18n}
 end;
 
