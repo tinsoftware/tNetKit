@@ -175,7 +175,7 @@ function ConfirmAction(AOwner: TComponent; const A: TAdminAction): Boolean;
 implementation
 
 uses
-  tnk_brand, tnk_i18n, tnk_sys, tnk_model, tnk_oui, tnk_report, tnk_dialogs, tnk_panels, tnk_netinfo, tnk_tfaui;
+  tnk_brand, tnk_i18n, tnk_sys, tnk_model, tnk_oui, tnk_report, tnk_dialogs, tnk_panels, tnk_netinfo, tnk_tfaui, tnk_ipamview;
 
 { ---------- luồng đọc thông tin máy ---------- }
 
@@ -510,6 +510,7 @@ type
     procedure ModeChange(Sender: TObject);
     procedure PresetChange(Sender: TObject);
     procedure CheckClick(Sender: TObject);
+    procedure PickClick(Sender: TObject);
     procedure ApplyClick(Sender: TObject);
     function Collect(out C: TIpConfig; out Err: string): Boolean;
   end;
@@ -595,6 +596,26 @@ begin
   end;
 end;
 
+{ gợi ý IP trống (ngoài vùng DHCP, chưa giữ chỗ, đã thử ping + ARP) gần IP đang nhập / gateway }
+procedure TIpDlg.PickClick(Sender: TObject);
+var
+  ip: TIPv4;
+  pre: Integer;
+  nr, v: string;
+begin
+  nr := EGw.Text;
+  pre := 24;
+  if ParseIpInput(EIp.Text, ip, pre) then
+    nr := IpToStr(ip);
+  v := PickFreeIp(Self, Trim(nr), GetEnvironmentVariable('TNK_DEMO') <> '');  {noi18n}
+  if v = '' then
+    Exit;
+  RStatic.Checked := True;
+  EIp.Text := v + '/' + IntToStr(pre);
+  LblChk.Font.Color := ClrOk;
+  LblChk.Caption := Format(_('%s đang trống (không có máy trả lời).'), [v]);
+end;
+
 procedure TIpDlg.ApplyClick(Sender: TObject);
 var
   c: TIpConfig;
@@ -671,12 +692,17 @@ begin
     b := DlgButton(f, f, _('Kiểm tra IP trùng'), 'search', bkLight, x, @f.CheckClick);
     b.Top := f.Y;
     b.Height := S(30);
+    b := DlgButton(f, f, _('Chọn IP trống…'), 'layout-grid', bkLight, b.Left + b.Width + S(6), @f.PickClick);
+    b.Top := f.Y;
+    b.Height := S(30);
+    b.Hint := _('Gợi ý IP chưa ai dùng, ngoài vùng DHCP, chưa giữ chỗ (Kho thiết bị › Địa chỉ IP).');
+    b.ShowHint := True;
     f.LblChk := TLabel.Create(f);
     f.LblChk.Parent := f;
     f.LblChk.ShowAccelChar := False;
     f.LblChk.AutoSize := False;
     f.LblChk.WordWrap := True;
-    f.LblChk.SetBounds(b.Left + b.Width + S(10), f.Y + S(2), f.W - b.Width - S(60), S(36));
+    f.LblChk.SetBounds(b.Left + b.Width + S(10), f.Y - S(2), f.W - b.Left - b.Width - S(34), S(40));
     f.LblChk.Font.Color := ClrMuted;
     f.LblChk.Caption := _('Chọn IP ngoài dải cấp phát DHCP của router để tránh trùng.');
     Inc(f.Y, S(44));

@@ -13,7 +13,7 @@ uses
   Clipbrd, Math, StrUtils, Process, tnk_field, tnk_ui, tnk_combo, tnk_menu, tnk_subnav, tnk_promo, tnk_brand,
   tnk_i18n, tnk_sys, tnk_net, tnk_sock, tnk_ports, tnk_scan, tnk_model, tnk_oui, tnk_update, tnk_guideform,
   tnk_dialogs, tnk_types, tnk_watch, tnk_monitor, tnk_jobs, tnk_topo, tnk_secaudit, tnk_panels, tnk_mcp, tnk_serve,
-  tnk_netmap, tnk_mapview, tnk_exportform, tnk_report, tnk_admin, tnk_hostview, tnk_netview, tnk_logview, tnk_lqview, tnk_swview, tnk_swports, tnk_invview,
+  tnk_netmap, tnk_mapview, tnk_exportform, tnk_report, tnk_admin, tnk_hostview, tnk_netview, tnk_logview, tnk_lqview, tnk_swview, tnk_ipamview, tnk_swports, tnk_invview,
   tnk_license, tnk_pro, tnk_proform, tnk_devinfo, tnk_tfaui, tkit_link, tnk_kitlink, tnk_refview, tnk_mcpclients;
 
 type
@@ -71,6 +71,7 @@ type
     LogPanel: TDevLogPanel;
     LqPanel: TLineQualPanel;
     SwPanel: TSwitchPanel;
+    IpamPanel: TIpamPanel;
     DevNav: TTnkSubNav;
     InvPanel: TEndpointPanel;
     AuditPanel: TAuditPanel;
@@ -205,6 +206,7 @@ type
     procedure MPortScan(Sender: TObject);
     procedure MPingHost(Sender: TObject);
     procedure MWake(Sender: TObject);
+    procedure MFreeIp(Sender: TObject);
     procedure MRename(Sender: TObject);
     procedure MCopyIp(Sender: TObject);
     procedure MCopyMac(Sender: TObject);
@@ -313,6 +315,7 @@ type
     procedure LineQualOpen(Sender: TObject);
     procedure SwApplyMap(Sender: TObject);
     procedure SwChanged(Sender: TObject);
+    function IpamDevs(out Target: string): TDeviceArray;
     procedure BuildAuditTab;
     procedure BuildHostTab;
     procedure NetSumToggle(Sender: TObject);
@@ -958,6 +961,7 @@ begin
   Item(_('Bật máy từ xa (Wake-on-LAN)'), @MWake);
   MiWake := mi;
   Item(_('Thêm vào giám sát'), @MMonitor);
+  Item(_('Tìm IP trống cạnh thiết bị này'), @MFreeIp);
   Item('-', nil);
   // đánh dấu
   Item(_('Thêm vào Yêu thích'), @MFav);
@@ -974,7 +978,7 @@ begin
   Item(_('Sao chép cả dòng'), @MCopyRow);
   Item(_('Sao chép cả bảng (dán vào Excel)'), @MCopyAll);
   ScanMenu.SetIcons(['globe', 'monitor', 'terminal', 'folder-open', 'folder-search', '',
-    'refresh-cw', 'scan-search', 'activity', 'route', 'lock', 'search', 'power', 'bell', '',
+    'refresh-cw', 'scan-search', 'activity', 'route', 'lock', 'search', 'power', 'bell', 'layout-grid', '',
     'star', 'pencil', 'chevrons-up-down', '',
     'copy', 'copy', 'copy', 'copy', 'clipboard-copy']);
   LvScan.PopupMenu := ScanMenu;
@@ -1025,6 +1029,18 @@ begin
   SwPanel.OnStatus := @AuditStatus;
   SwPanel.OnApplyMap := @SwApplyMap;
   SwPanel.OnChanged := @SwChanged;
+  pg3 := DevNav.AddPage(_('Địa chỉ IP'), 'layout-grid');
+  DevNav.SetHint(pg3, _('Bảng địa chỉ IP: đang dùng, offline, vùng DHCP, giữ chỗ, trống – tìm IP trống để đặt IP tĩnh.'));
+  IpamPanel := TIpamPanel.CreatePanel(Self, pg3, EnvUtf8('TNK_DEMO') <> '');
+  IpamPanel.OnStatus := @AuditStatus;
+  IpamPanel.GetDevs := @IpamDevs;
+  IpamPanel.Recalc;
+end;
+
+function TMainForm.IpamDevs(out Target: string): TDeviceArray;
+begin
+  Target := '';
+  Result := FDevs;
 end;
 
 procedure TMainForm.SwApplyMap(Sender: TObject);
@@ -1976,6 +1992,7 @@ begin
   if not cancelled then
   begin
     MapPanel.ScanDone(FDevs, FRoutes);
+    IpamPanel.Recalc;
     // tổng quan mạng sau khi quét (chỉ trong mạng nội bộ; Internet khi bấm)
     if not FNetSumHidden and not DevInfo.Visible then
     begin
@@ -3154,6 +3171,24 @@ begin
   ToolNav.ActivePage := PgMac;
   EMacLookup.Text := d.Mac;
   MacLookupClick(nil);
+end;
+
+procedure TMainForm.MFreeIp(Sender: TObject);
+var
+  d: TDevice;
+  v: string;
+begin
+  d := SelDevice;
+  if d = nil then
+    Exit;
+  v := PickFreeIp(Self, IpToStr(d.Ip), EnvUtf8('TNK_DEMO') <> '');
+  if v <> '' then
+  begin
+    Pages.ActivePage := TsDevices;
+    DevNav.ActivePage := DevNav.PageAt(3);
+    IpamPanel.SelectIp(v);
+    SetStatus(Format(_('Đã chép %s – dán vào thiết bị cần đặt IP tĩnh.'), [v]));
+  end;
 end;
 
 procedure TMainForm.MWake(Sender: TObject);
@@ -4413,6 +4448,8 @@ begin
       ShowGuide(gkUser, '20')   { Kho thiết bị › Máy trạm (agent) }
     else if (Pages.ActivePageIndex = 1) and (DevNav <> nil) and (DevNav.ActivePage = DevNav.PageAt(2)) then
       ShowGuide(gkUser, '23')   { Kho thiết bị › Switch & cổng }
+    else if (Pages.ActivePageIndex = 1) and (DevNav <> nil) and (DevNav.ActivePage = DevNav.PageAt(3)) then
+      ShowGuide(gkUser, '24')   { Kho thiết bị › Địa chỉ IP }
     else if Pages.ActivePageIndex in [0..8] then
       ShowGuide(gkUser, TabSec[Pages.ActivePageIndex])
     else
@@ -5245,6 +5282,7 @@ begin
     'inventory': begin Pages.ActivePage := TsDevices; DevNav.ActivePage := DevNav.PageAt(0); end;   {noi18n}
     'endpoints': begin Pages.ActivePage := TsDevices; DevNav.ActivePage := DevNav.PageAt(1); end;   {noi18n}
     'switches': begin Pages.ActivePage := TsDevices; DevNav.ActivePage := DevNav.PageAt(2); end;   {noi18n}
+    'ip-plan': begin Pages.ActivePage := TsDevices; DevNav.ActivePage := DevNav.PageAt(3); end;   {noi18n}
     'map': Pages.ActivePage := TsMap;   {noi18n}
     'monitor': begin Pages.ActivePage := TsMonitor; MonNav.ActivePage := MonNav.PageAt(0); end;   {noi18n}
     'logs': begin Pages.ActivePage := TsMonitor; MonNav.ActivePage := MonNav.PageAt(1); end;   {noi18n}
@@ -5314,6 +5352,7 @@ begin
     else if Length(FDevs) > 1 then
       DevInfo.ShowDevice(FDevs[1], '');
   end;
+  IpamPanel.Recalc;
   v := EnvUtf8('TNK_DEVPAGE');
   if (v <> '') and (StrToIntDef(v, 0) >= 0) and (StrToIntDef(v, 0) < DevNav.Count) then
     DevNav.ActivePage := DevNav.PageAt(StrToIntDef(v, 0));

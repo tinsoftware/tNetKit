@@ -17,7 +17,7 @@ procedure FieldHelp;
 implementation
 
 uses
-  StrUtils, Math, fpjson, tnk_sys, tnk_i18n, tnk_net, tnk_model, tnk_mcp, tnk_report, tnk_pro, tnk_linequal, tnk_swports;
+  StrUtils, Math, fpjson, tnk_sys, tnk_i18n, tnk_net, tnk_model, tnk_mcp, tnk_report, tnk_pro, tnk_linequal, tnk_swports, tnk_ipam;
 
 function HasOpt(const Name: string): Boolean;
 var
@@ -54,7 +54,7 @@ var
 
 function FieldCliMode: Boolean;
 begin
-  Result := HasOpt('--line-quality') or HasOpt('--switch-ports');  {noi18n}
+  Result := HasOpt('--line-quality') or HasOpt('--switch-ports') or HasOpt('--ip-plan');  {noi18n}
 end;
 
 procedure FieldHelp;
@@ -66,6 +66,9 @@ begin
   WriteLn('                                                    ' + Format(_('đo trên %d phút / liên tục (--duration 0) là PRO'), [LQ_FREE_SEC div 60]));  {noi18n}
   WriteLn('  --switch-ports [<ip switch>] [--community x]       ' + _('đọc switch qua SNMP: cổng, MAC từng cổng (FDB), LLDP, access / uplink'));  {noi18n}
   WriteLn('      [--mac <MAC>] [--all] [--add <ip>] [--del <ip>] [--json]   ' + _('--mac: thiết bị cắm cổng nào · --all: đọc mọi switch (PRO)'));  {noi18n}
+  WriteLn('  --ip-plan [<mạng/CIDR>] [--name x]               ' + _('địa chỉ IP: đang dùng, offline, vùng DHCP, giữ chỗ, xung đột IP'));  {noi18n}
+  WriteLn('      [--free [5]] [--near <ip>]                   ' + _('IP trống đề xuất, đã thử lại bằng ping + ARP'));  {noi18n}
+  WriteLn('      [--dhcp <từ-đến>] [--reserve <ip> --note x] [--unreserve <ip>]   ' + _('khai báo vùng DHCP, giữ chỗ (từ mạng thứ 2: PRO)'));  {noi18n}
 end;
 
 { ---------------------------------------------------------------- chất lượng đường truyền }
@@ -246,13 +249,142 @@ begin
   end;
 end;
 
+{ ---------------------------------------------------------------- địa chỉ IP }
+
+function CmdIpPlan: Integer;
+var
+  plan: TIpPlan;
+  n: TIpNet;
+  f: TIpFacts;
+  cidr, err, v: string;
+  demo, changed: Boolean;
+  a, b, nearIp: TIPv4;
+  fr: TIpArray;
+  i, cnt: Integer;
+  nets: TStringArray;
+begin
+  Result := 0;
+  demo := GetEnvironmentVariable('TNK_DEMO') <> '';  {noi18n}
+  plan := TIpPlan.Create;
+  f := TIpFacts.Create;
+  try
+    plan.Load(IpPlanFile);
+    if (plan.Count = 0) and demo then
+      DemoIpPlan(plan);
+    cidr := OptVal('--ip-plan');  {noi18n}
+    if StartsStr('--', cidr) then
+      cidr := '';
+    if cidr = '' then
+    begin
+      if plan.Count > 0 then
+        cidr := plan[0].Cidr
+      else
+      begin
+        nets := LocalSubnets(0);
+        if Length(nets) = 0 then
+        begin
+          WriteLn(_('Không tìm thấy mạng của máy này – ghi rõ: --ip-plan 192.168.1.0/24'));
+          Exit(1);
+        end;
+        cidr := nets[0];
+      end;
+    end;
+    n := nil;
+    if StrToIp(Copy(cidr, 1, Pos('/', cidr + '/') - 1), a) then
+      n := plan.NetOf(a);
+    if (n <> nil) and (Pos('/', cidr) > 0) and (n.Cidr <> cidr) then
+      n := nil;
+    changed := False;
+    if n = nil then
+    begin
+      if not IpamMultiAllowed(plan.Count) then
+      begin
+        WriteLn(ProLockedMsg(pfIpamMulti));
+        Exit(4);
+      end;
+      n := plan.Add(cidr, err);
+      if n = nil then
+      begin
+        WriteLn(err);
+        Exit(1);
+      end;
+      changed := True;
+    end;
+    if HasOpt('--name') then  {noi18n}
+    begin
+      n.Name := OptVal('--name');  {noi18n}
+      changed := True;
+    end;
+    v := OptVal('--dhcp');  {noi18n}
+    if v <> '' then
+    begin
+      if not StrToIp(Copy(v, 1, Pos('-', v) - 1), a) or not StrToIp(Copy(v, Pos('-', v) + 1, 99), b) or
+        not n.Contains(a) or not n.Contains(b) then
+      begin
+        WriteLn(Format(_('Vùng DHCP không hợp lệ: %s (VD 192.168.1.100-192.168.1.199, trong mạng %s)'), [v, n.Cidr]));
+        Exit(1);
+      end;
+      SetLength(n.Dhcp, 1);
+      n.Dhcp[0].Lo := Min(a, b);
+      n.Dhcp[0].Hi := Max(a, b);
+      changed := True;
+    end;
+    v := OptVal('--reserve');  {noi18n}
+    if v <> '' then
+    begin
+      if not StrToIp(v, a) or not n.Contains(a) then
+      begin
+        WriteLn(Format(_('IP không thuộc mạng %s: %s'), [n.Cidr, v]));
+        Exit(1);
+      end;
+      n.SetReserve(a, IfThen(OptVal('--note') <> '', OptVal('--note'), _('giữ chỗ')));  {noi18n}
+      changed := True;
+    end;
+    v := OptVal('--unreserve');  {noi18n}
+    if (v <> '') and StrToIp(v, a) then
+    begin
+      n.SetReserve(a, '');
+      changed := True;
+    end;
+    if changed and not demo then
+      plan.Save(IpPlanFile);
+    f.Collect(nil);
+    if HasOpt('--free') then  {noi18n}
+    begin
+      cnt := StrToIntDef(OptVal('--free', '5'), 5);  {noi18n}
+      if cnt < 1 then
+        cnt := 5;
+      nearIp := 0;
+      if OptVal('--near') <> '' then  {noi18n}
+        StrToIp(OptVal('--near'), nearIp);  {noi18n}
+      AuditLog('ip-plan', 'free ' + n.Cidr);  {noi18n}
+      fr := SuggestFree(n, f, nearIp, cnt, not demo);
+      if Length(fr) = 0 then
+      begin
+        WriteLn(_('Không còn IP trống ngoài vùng DHCP.'));
+        Exit(2);
+      end;
+      WriteLn(Format(_('IP trống trong %s (đã thử ping + ARP, ngoài vùng DHCP, chưa giữ chỗ, chưa từng thấy):'), [n.Cidr]));
+      for i := 0 to High(fr) do
+        WriteLn('  ' + IpToStr(fr[i]));
+      Exit;
+    end;
+    Write(PlanText(n, f));
+  finally
+    f.Free;
+    plan.Free;
+  end;
+end;
+
 function RunFieldCli: Integer;
 begin
   Result := 0;
   if HasOpt('--line-quality') then  {noi18n}
     Result := CmdLineQuality
   else if HasOpt('--switch-ports') then  {noi18n}
-    Result := CmdSwitchPorts;
+    Result := CmdSwitchPorts
+  else if HasOpt('--ip-plan') then  {noi18n}
+    Result := CmdIpPlan;
 end;
 
 { ---------------------------------------------------------------- MCP }
@@ -307,8 +439,57 @@ begin
   end;
 end;
 
+function TIpPlanTool(Args: TJSONObject; out IsError: Boolean): string;
+var
+  plan: TIpPlan;
+  f: TIpFacts;
+  n: TIpNet;
+  a: TIPv4;
+  cidr: string;
+  nets: TStringArray;
+  err: string;
+begin
+  IsError := False;
+  plan := TIpPlan.Create;
+  f := TIpFacts.Create;
+  try
+    plan.Load(IpPlanFile);
+    if (plan.Count = 0) and (GetEnvironmentVariable('TNK_DEMO') <> '') then  {noi18n}
+      DemoIpPlan(plan);
+    cidr := ArgStr(Args, 'network');  {noi18n}
+    n := nil;
+    if (cidr <> '') and StrToIp(Copy(cidr, 1, Pos('/', cidr + '/') - 1), a) then
+      n := plan.NetOf(a)
+    else if plan.Count > 0 then
+      n := plan[0];
+    if n = nil then
+    begin
+      if cidr = '' then
+      begin
+        nets := LocalSubnets(0);
+        if Length(nets) > 0 then
+          cidr := nets[0];
+      end;
+      n := plan.Add(cidr, err);
+      if n = nil then
+      begin
+        IsError := True;
+        Exit(err);
+      end;
+    end;
+    f.Collect(nil);
+    Result := PlanText(n, f);
+  finally
+    f.Free;
+    plan.Free;
+  end;
+end;
+
 initialization
   GOut := TOut.Create;
+  McpRegister('ip_plan', 'IP addresses',
+    'Bảng địa chỉ IP của một mạng (IPAM): đang dùng, offline (đã biết), vùng cấp phát DHCP, giữ chỗ (ghi chú người dùng), xung đột IP (cùng IP, MAC khác qua các lần quét), IP trống đề xuất ngoài vùng DHCP. network=<CIDR>, mặc định mạng đầu tiên. Chỉ đọc.',  {noi18n}
+    '{"type":"object","properties":{"network":{"type":"string","description":"VD 192.168.1.0/24"}}}', True, @TIpPlanTool);  {noi18n}
   McpRegister('switch_ports', 'Switches & ports',
     'Kết quả đọc switch gần nhất (SNMP, chỉ đọc): từng cổng (tên, up/down, tốc độ, mô tả), MAC thấy trên cổng (bảng FDB – BRIDGE-MIB / Q-BRIDGE-MIB), hàng xóm LLDP, cổng truy nhập (access) hay nối lên (uplink / trunk). mac=<MAC>: thiết bị đó cắm switch nào, cổng nào.',  {noi18n}
     '{"type":"object","properties":{"mac":{"type":"string","description":"MAC thiết bị cần tìm cổng"}}}', True, @TSwitchTool);  {noi18n}
