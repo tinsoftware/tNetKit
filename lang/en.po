@@ -9,123 +9,127 @@ msgstr ""
 "Content-Transfer-Encoding: 8bit\n"
 "X-Source-Language: vi\n"
 
-#: src/tkit_link.pas:520
+#: src/tkit_link.pas:522
 msgid "Ứng dụng liên kết"
 msgstr "Linked apps"
 
-#: src/tkit_link.pas:526
+#: src/tkit_link.pas:528
 msgid "Các app máy tính của tinsoftware tự tìm thấy nhau trên máy này (mỗi app tự ghi danh khi mở – không cần cài đặt, không cần quyền quản trị) để gửi việc qua lại."
 msgstr "tinsoftware desktop apps find each other on this machine (each app registers itself when opened – no installer, no admin rights) to hand work to one another."
 
-#: src/tkit_link.pas:527
+#: src/tkit_link.pas:529
 msgid "App chưa có thì cài tự động từ trang phát hành chính thức (kiểm tra SHA-256)."
 msgstr "Missing apps can be installed automatically from the official release page (SHA-256 checked)."
 
-#: src/tkit_link.pas:533
+#: src/tkit_link.pas:535
 msgid "Kiểm kê dung lượng & phân quyền thư mục, file trùng lặp, báo cáo cho IT."
 msgstr "Audits folder size & permissions, duplicate files, reports for IT."
 
-#: src/tkit_link.pas:535
+#: src/tkit_link.pas:537
 msgid "Quét mạng nội bộ, kho thiết bị, giám sát – tìm thư mục chia sẻ rồi gửi sang tFolderAudit kiểm kê."
 msgstr "Local network scan, device inventory, monitoring – finds shared folders and sends them to tFolderAudit for auditing."
 
-#: src/tkit_link.pas:537
+#: src/tkit_link.pas:539
 msgid "Tải video / playlist theo quy tắc, quản lý thư viện video và xử lý hàng loạt (cắt, đổi khung, tốc độ…)."
 msgstr "Downloads videos / playlists by rules, manages a video library and batch-processes videos (trim, reframe, speed…)."
 
-#: src/tkit_link.pas:549
+#: src/tkit_link.pas:541
+msgid "Dọn rác hệ thống, trình duyệt, Zalo, cache AI & lập trình an toàn – xem trước, cách ly, hoàn tác."
+msgstr "Safely cleans system, browser, Zalo, AI & developer caches – preview, quarantine, undo."
+
+#: src/tkit_link.pas:553
 msgid "Chưa có trên máy này."
 msgstr "Not on this machine."
 
-#: src/tkit_link.pas:554
+#: src/tkit_link.pas:558
 msgid "Đã có · phiên bản %s · %s"
 msgstr "Installed · version %s · %s"
 
-#: src/tkit_link.pas:556
+#: src/tkit_link.pas:560
 msgid "Đã có · %s"
 msgstr "Installed · %s"
 
-#: src/tkit_link.pas:558
+#: src/tkit_link.pas:562
 msgid "(đường dẫn tự chọn)"
 msgstr "(custom path)"
 
-#: src/tkit_link.pas:564 src/tnk_doctor.pas:482
+#: src/tkit_link.pas:568 src/tnk_doctor.pas:482
 msgid "Mở"
 msgstr "Open"
 
-#: src/tkit_link.pas:565
+#: src/tkit_link.pas:569
 msgid "Cài / cài lại…"
 msgstr "Install / reinstall…"
 
-#: src/tkit_link.pas:566 src/tkit_link.pas:598
+#: src/tkit_link.pas:570 src/tkit_link.pas:602
 msgid "Chọn đường dẫn…"
 msgstr "Choose path…"
 
-#: src/tkit_link.pas:568
+#: src/tkit_link.pas:572
 msgid "Giới thiệu"
 msgstr "About"
 
-#: src/tkit_link.pas:583 src/tnk_kitlink.pas:80
+#: src/tkit_link.pas:587 src/tnk_kitlink.pas:80
 msgid "%s chưa có trên máy này."
 msgstr "%s is not on this machine."
 
-#: src/tkit_link.pas:587
+#: src/tkit_link.pas:591
 msgid "Linux: cài gói .deb hoặc .tar.gz ở trang tải, rồi mở lại."
 msgstr "Linux: install the .deb or .tar.gz package from the download page, then try again."
 
-#: src/tkit_link.pas:589
+#: src/tkit_link.pas:593
 msgid "Tải & cài tự động: tải bản mới nhất từ trang phát hành chính thức (kiểm tra SHA-256), giải nén vào %s – không cần quyền quản trị."
 msgstr "Download & install automatically: gets the latest version from the official release page (SHA-256 checked) and extracts it to %s – no admin rights needed."
 
-#: src/tkit_link.pas:597
+#: src/tkit_link.pas:601
 msgid "Tải & cài tự động"
 msgstr "Download & install"
 
-#: src/tkit_link.pas:599 src/tnk_dialogs.pas:702
+#: src/tkit_link.pas:603 src/tnk_dialogs.pas:702
 msgid "Mở trang tải"
 msgstr "Open download page"
 
-#: src/tkit_link.pas:601 src/tnk_cfgview.pas:532 src/tnk_dialogs.pas:256 src/tnk_invview.pas:529
+#: src/tkit_link.pas:605 src/tnk_cfgview.pas:532 src/tnk_dialogs.pas:256 src/tnk_invview.pas:529
 msgid "Đóng"
 msgstr "Close"
 
-#: src/tkit_link.pas:677
+#: src/tkit_link.pas:681
 msgid "Linux: cài bằng gói .deb / .tar.gz ở trang tải (%s)"
 msgstr "Linux: install the .deb / .tar.gz package from the download page (%s)"
 
-#: src/tkit_link.pas:681
+#: src/tkit_link.pas:685
 msgid "Đang hỏi bản phát hành mới nhất…"
 msgstr "Checking the latest release…"
 
-#: src/tkit_link.pas:727
+#: src/tkit_link.pas:731
 msgid "Bản phát hành %s không có %s"
 msgstr "Release %s has no %s"
 
-#: src/tkit_link.pas:750
+#: src/tkit_link.pas:754
 msgid "Bản phát hành %s không có mã SHA-256 – không cài"
 msgstr "Release %s has no SHA-256 checksum – not installing"
 
-#: src/tkit_link.pas:756
+#: src/tkit_link.pas:760
 msgid "Đang tải %s %s…"
 msgstr "Downloading %s %s…"
 
-#: src/tkit_link.pas:766
+#: src/tkit_link.pas:770
 msgid "SHA-256 không khớp – gói tải về bị hỏng hoặc bị sửa, đã huỷ"
 msgstr "SHA-256 mismatch – the download is corrupted or tampered with, cancelled"
 
-#: src/tkit_link.pas:771
+#: src/tkit_link.pas:775
 msgid "Đang giải nén vào %s…"
 msgstr "Extracting to %s…"
 
-#: src/tkit_link.pas:782
+#: src/tkit_link.pas:786
 msgid "Giải nén: "
 msgstr "Unzip: "
 
-#: src/tkit_link.pas:800
+#: src/tkit_link.pas:804
 msgid "Gói %s không có %s"
 msgstr "Package %s does not contain %s"
 
-#: src/tkit_link.pas:826
+#: src/tkit_link.pas:830
 msgid "Ứng dụng khác của tinsoftware – đã có trên máy thì bấm để mở, chưa có thì mở trang giới thiệu"
 msgstr "Another tinsoftware app – click to open it if installed, otherwise its web page"
 
@@ -11085,11 +11089,15 @@ msgstr "Folder sizes & permissions"
 msgid "Tải video HD & tự ghi livestream"
 msgstr "HD video downloader & livestream recorder"
 
-#: src/tnk_promo.pas:99 src/tnk_ui.pas:664
+#: src/tnk_promo.pas:33
+msgid "Dọn rác máy tính, rác AI & ứng dụng an toàn"
+msgstr "Safe cleanup of PC, AI & app junk"
+
+#: src/tnk_promo.pas:103 src/tnk_ui.pas:664
 msgid "Ẩn ô giới thiệu app"
 msgstr "Hide app spotlight"
 
-#: src/tnk_promo.pas:145 src/tnk_ui.pas:683
+#: src/tnk_promo.pas:149 src/tnk_ui.pas:683
 msgid "%s – %s"
 msgstr "%s – %s"
 

@@ -3,7 +3,7 @@
 const
   EMB_LANGS = 'en';
 
-  EMB_EN: array[0..6483] of string = (
+  EMB_EN: array[0..6487] of string = (
     '  (portable – cạnh file exe)',
     '  (portable – next to the exe)',
     ' (+%d mục)',
@@ -1522,6 +1522,10 @@ const
     'The WLAN AutoConfig service is not running (services.msc › WLAN AutoConfig).',
     'Dọn dẹp bản cũ',
     'Clean up old versions',
+    'Dọn rác hệ thống, trình duyệt, Zalo, cache AI & lập trình an toàn – xem trước, cách ly, hoàn tác.',
+    'Safely cleans system, browser, Zalo, AI & developer caches – preview, quarantine, undo.',
+    'Dọn rác máy tính, rác AI & ứng dụng an toàn',
+    'Safe cleanup of PC, AI & app junk',
     'Dừng',
     'Stop',
     'Dừng theo dõi',

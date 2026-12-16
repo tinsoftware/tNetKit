@@ -229,7 +229,7 @@ Nút **Mở kết quả** đưa lần quét đó về thẻ Quét mạng; **Báo
 - **Phạm vi & nhật ký:** xem mục 9.
 - **Cảnh báo & lịch quét:** xem mục 14.
 - **Trợ lý AI & máy chủ:** MCP, cổng bảng điều khiển web, mã truy cập, hỏi tên mDNS (.local) khi quét, SNMP community – xem mục 16.
-- **Ứng dụng liên kết** (tKit Link): app tinsoftware khác trên máy này (tFolderAudit, tVideoAuto) – trạng thái (phiên bản,
+- **Ứng dụng liên kết** (tKit Link): app tinsoftware khác trên máy này (tFolderAudit, tVideoAuto, tCleanKit) – trạng thái (phiên bản,
   nơi tìm thấy), **Mở**, **Cài / cài lại…** (Windows / macOS: tải bản mới nhất từ trang phát hành chính thức, kiểm tra SHA-256,
   giải nén vào thư mục người dùng – không cần quyền quản trị; Linux: mở trang tải), **Chọn đường dẫn…** (khi cài ở chỗ lạ),
   **Giới thiệu**. tNetKit tự tìm theo thứ tự: đường dẫn bạn chọn → app đã từng mở (mỗi app tinsoftware tự ghi chỗ của mình khi chạy)
