@@ -59,6 +59,7 @@ type
     procedure Fill;
     procedure FillDetail;
     function Sel: Integer;
+    procedure SelectProf(I: Integer);
     function GetKey(I: Integer; out Key: string): Boolean;
     procedure HideKey;
     procedure Say(const Msg: string);
@@ -302,8 +303,28 @@ begin
           k := Copy(k, 1, p - 1);
         k := TrimRight(k);
       end;
+      if k = '' then
+      begin
+        // lý do (không bao giờ chứa khoá – chỉ đến đây khi không có KEY=)
+        if Pos('NOKEY', outp) > 0 then  {noi18n}
+          outp := _('Hồ sơ này không lưu khoá dùng chung (mạng mở hoặc mạng doanh nghiệp 802.1X đăng nhập bằng tài khoản).')
+        else if Trim(outp) = '' then
+          outp := _('Không nhận được kết quả.')
+        else
+          outp := Copy(Trim(outp), 1, 300);
+        MessageDlg(Format(_('Không đọc được mật khẩu Wi-Fi "%s".'), [FAdminFor]) + LineEnding + LineEnding + outp,
+          mtWarning, [mbOK], 0);
+      end;
       outp := '';
       i := Sel;
+      if (k <> '') and ((i < 0) or (FProfs[i].Name <> FAdminFor)) then
+        for p := 0 to High(FProfs) do   // danh sách đã nạp lại / đổi dòng chọn – tìm lại theo tên
+          if FProfs[p].Name = FAdminFor then
+          begin
+            SelectProf(p);
+            i := p;
+            Break;
+          end;
       if (k <> '') and (i >= 0) and (FProfs[i].Name = FAdminFor) then
       begin
         FKey := k;
@@ -318,7 +339,7 @@ begin
         end;
         FillDetail;
       end
-      else
+      else if k <> '' then
         Say(_('Không đọc được mật khẩu.'));
       k := '';
     end;
@@ -355,6 +376,19 @@ begin
     Result := Integer(PtrUInt(Lv.Selected.Data)) - 1;
   if (Result < 0) or (Result > High(FProfs)) then
     Result := -1;
+end;
+
+procedure TWifiProfPanel.SelectProf(I: Integer);
+var
+  j: Integer;
+begin
+  for j := 0 to Lv.Items.Count - 1 do
+    if Integer(PtrUInt(Lv.Items[j].Data)) - 1 = I then
+    begin
+      Lv.Selected := Lv.Items[j];
+      Lv.Items[j].MakeVisible(False);
+      Exit;
+    end;
 end;
 
 function RiskWord(Lv: Integer): string;

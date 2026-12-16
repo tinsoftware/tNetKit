@@ -65,7 +65,7 @@ begin
   WriteLn('  --wifi-profiles [--json]                          ' + _('hồ sơ Wi-Fi đã lưu trên máy này: bảo mật, lịch sử kết nối, đánh giá (không in mật khẩu)'));  {noi18n}
   WriteLn('  --wifi-card <tên mạng> --out <file.html> [--kind card|tent|a4] [--title x] [--clean]   ' + _('in thẻ Wi-Fi khách có mã QR (mật khẩu chỉ ghi vào tệp)'));  {noi18n}
   WriteLn('  --expiry [--check] [--json] [--warn 30] [--ics <file.ics>] [--alert]   ' + _('hạn dùng: chứng chỉ TLS, tên miền, bảo hành / giấy phép; --check: kiểm tra lại qua mạng, mã thoát 6 khi có mục sắp / đã hết hạn'));  {noi18n}
-  WriteLn('      [--add-tls <máy[:cổng]>] [--add-domain <tên miền>] [--add-manual <tên> --date <dd/mm/yyyy>] [--name x] [--category x] [--del <id>]');  {noi18n}
+  WriteLn('      [--add <tên miền|địa chỉ>] [--add-tls <máy[:cổng]>] [--add-domain <tên miền>] [--add-manual <tên> --date <dd/mm/yyyy>] [--name x] [--category x] [--del <id>]');  {noi18n}
   WriteLn('  --device-health [<ip[:cổng]>] [--community x] [--kind printer|ups] [--add] [--del] [--json] [--alert]   ' + _('máy in (mực, kẹt giấy, số trang) & UPS (pin, phút còn lại, tải) qua SNMP chỉ đọc; không IP = đọc mọi thiết bị đã thêm'));  {noi18n}
   WriteLn('  --rogue [--approve] [--approve-ap <bssid>] [--ssid <tên mạng>] [--no-wifi] [--json] [--alert]   ' + _('máy chủ DHCP lạ & điểm phát Wi-Fi lạ / mạng giả (thụ động); mã thoát 6 khi có phát hiện nghiêm trọng'));  {noi18n}
   WriteLn('  --flow-collector [--seconds 60] [--netflow-port 2055] [--sflow-port 6343] [--json]   ' + _('nhận NetFlow v5 / v9, IPFIX, sFlow từ router / switch trong N giây rồi in máy / ứng dụng dùng nhiều nhất'));  {noi18n}
@@ -198,7 +198,8 @@ function CmdExpiry: Integer;
 var
   b: TExpBook;
   it: TExpItem;
-  i, k, soon: Integer;
+  i, k, kk, soon: Integer;
+  tlsT, domT, note, tg: string;
   al: TAlertArray;
   err: string;
   add: Boolean;
@@ -213,7 +214,41 @@ begin
       b.WarnDays := EnsureRange(StrToIntDef(OptVal('--warn'), b.WarnDays), 1, 365);  {noi18n}
     it := Default(TExpItem);
     add := False;
-    if OptVal('--add-tls') <> '' then  {noi18n}
+    if OptVal('--add') <> '' then  {noi18n}
+    begin
+      // một ô: tên miền / địa chỉ → chứng chỉ TLS + đăng ký tên miền (nếu là tên miền có RDAP)
+      SplitWatchTarget(OptVal('--add'), tlsT, domT, note);  {noi18n}
+      if note <> '' then
+        WriteLn(StdErr, note);
+      for kk := 0 to 1 do
+      begin
+        if kk = 0 then
+          tg := tlsT
+        else
+          tg := domT;
+        if (tg = '') or ExpHasTarget(b, TExpKind(kk), tg) then
+          Continue;
+        if (b.Count >= FREE_EXPIRY) and not ProAllowed(pfExpiry) then
+        begin
+          WriteLn(ProLockedMsg(pfExpiry));
+          if not Demo then
+            b.Save(ExpiryFile);
+          Exit(4);
+        end;
+        it := Default(TExpItem);
+        it.Kind := TExpKind(kk);
+        it.Target := tg;
+        it.Name := OptVal('--name');  {noi18n}
+        k := b.Add(it);
+        CheckExpItem(b.Items[k]);
+        AuditLog('expiry', 'add ' + KindName(it.Kind) + ' ' + it.Target);  {noi18n}
+        WriteLn(Format(_('Đã thêm: %s (id %s)'), [KindName(it.Kind) + ' ' + it.Target, b.Items[k].Id]));
+        if b.Items[k].Err <> '' then
+          WriteLn(StdErr, _('lỗi: ') + b.Items[k].Err);
+      end;
+      it := Default(TExpItem);
+    end
+    else if OptVal('--add-tls') <> '' then  {noi18n}
     begin
       it.Kind := ekTls;
       it.Target := OptVal('--add-tls');  {noi18n}

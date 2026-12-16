@@ -67,6 +67,10 @@ procedure SockClose(S: TSock);
 function UdpOpen(Broadcast: Boolean = False): TSock;
 function UdpSendTo(S: TSock; Ip: TIPv4; Port: Word; const Data: RawByteString): Boolean;
 function UdpRecvFrom(S: TSock; TimeoutMs: Integer; out FromIp: TIPv4; out FromPort: Word): RawByteString;
+{ gửi một gói UDP qua socket "connect" để nhận được báo lỗi ICMP: 1 = có trả lời (Reply), 0 = im lặng (hết giờ –
+  gói bị bỏ: sai community, danh sách IP được phép, tường lửa), -1 = cổng đóng (ICMP port unreachable – dịch vụ chưa bật).
+  Gửi lại 1 lần ở nửa thời gian chờ. }
+function UdpProbe(Ip: TIPv4; Port: Word; const Data: RawByteString; TimeoutMs: Integer; out Reply: RawByteString): Integer;
 { TTL gói multicast (mặc định hệ thống 1) }
 procedure UdpSetMulticastTtl(S: TSock; Ttl: Integer);
 
@@ -1120,6 +1124,83 @@ begin
     Move(buf, Result[1], n);
     FromIp := BEtoN(LongWord(a.sin_addr.s_addr));
     FromPort := BEtoN(a.sin_port);
+  end;
+end;
+
+function LastSockErr: Integer; forward;
+
+function UdpProbe(Ip: TIPv4; Port: Word; const Data: RawByteString; TimeoutMs: Integer; out Reply: RawByteString): Integer;
+var
+  sk: TSock;
+  a: TSockAddrIn;
+  buf: array[0..8191] of Byte;
+  n, e, half: Integer;
+  t0: QWord;
+  resent: Boolean;
+
+  function Send1: Boolean;
+  begin
+    {$IFDEF WINDOWS}
+    Result := send(sk, Data[1], Length(Data), 0) = Length(Data);
+    {$ELSE}
+    Result := fpSend(sk, @Data[1], Length(Data), 0) = Length(Data);
+    {$ENDIF}
+  end;
+
+begin
+  Result := 0;
+  Reply := '';
+  if Data = '' then
+    Exit;
+  sk := UdpSock;
+  if sk = BAD_SOCK then
+    Exit;
+  try
+    a := MakeAddr(Ip, Port);
+    {$IFDEF WINDOWS}
+    if connect(sk, PSockAddr(@a)^, SizeOf(a)) <> 0 then
+      Exit;
+    {$ELSE}
+    if fpConnect(sk, @a, SizeOf(a)) <> 0 then
+      Exit;
+    {$ENDIF}
+    if not Send1 then
+      Exit;
+    resent := False;
+    half := Max(100, TimeoutMs div 2);
+    t0 := GetTickCount64;
+    while GetTickCount64 - t0 < QWord(TimeoutMs) do
+    begin
+      if not resent and (GetTickCount64 - t0 >= QWord(half)) then
+      begin
+        Send1;
+        resent := True;
+      end;
+      if not WaitSock(sk, False, 100) then
+        Continue;
+      {$IFDEF WINDOWS}
+      n := recv(sk, buf, SizeOf(buf), 0);
+      {$ELSE}
+      n := fpRecv(sk, @buf, SizeOf(buf), 0);
+      {$ENDIF}
+      if n > 0 then
+      begin
+        SetLength(Reply, n);
+        Move(buf, Reply[1], n);
+        Exit(1);
+      end;
+      e := LastSockErr;
+      {$IFDEF WINDOWS}
+      if (e = WSAECONNRESET) or (e = WSAECONNREFUSED) then
+        Exit(-1);
+      {$ELSE}
+      if e = ESysECONNREFUSED then
+        Exit(-1);
+      {$ENDIF}
+      Sleep(20);
+    end;
+  finally
+    SockClose(sk);
   end;
 end;
 

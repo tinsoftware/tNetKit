@@ -6,7 +6,7 @@ trong tài liệu / chú thích.
 **Quy ước chung**
 - Dấu thanh thống nhất với tVideoAuto: *Tùy, Xóa, Hủy, mã hóa, khóa*.
 - Viết **file**, **link** (không "tệp", "liên kết"); giữ nguyên **IP, MAC, DNS, NetBIOS, SSH, RDP, SMB, Wake-on-LAN, subnet, gateway**.
-- Đường dẫn cài đặt: *Cài đặt › Chung · Quét · Phạm vi & nhật ký* (EN: *Settings › General · Scan · Scope & audit*).
+- Đường dẫn cài đặt: *Cài đặt › Chung · Quét · Phạm vi & nhật ký · … · Bản quyền & cập nhật* (EN: *Settings › General · Scan · Scope & audit · … · License & updates*).
 
 | Tiếng Việt (nguồn) | English | Ghi chú |
 |---|---|---|
@@ -59,7 +59,7 @@ trong tài liệu / chú thích.
 | Bảng điều khiển web | Web dashboard | |
 | Mã truy cập | Access token | |
 | Khay hệ thống | System tray | |
-| Chất lượng đường truyền | Connection quality | đo 3 chặng; không dùng "speed test" |
+| Đường truyền (chất lượng đường truyền) | Connection quality | trang Giám sát › Đường truyền; đo 3 chặng; không dùng "speed test" |
 | Mạng nội bộ · Đường truy nhập nhà mạng · Internet | Local network · ISP access link · Internet | 3 chặng đo |
 | Độ trễ · Jitter · Mất gói | Latency · Jitter · Packet loss | jitter theo RFC 3550, giữ chữ "jitter" |
 | Gián đoạn · Trễ tăng vọt | Outage · Latency spike | sự cố trong dòng thời gian |
@@ -86,7 +86,11 @@ trong tài liệu / chú thích.
 | Mã cáp (TIA-606) | Cable ID (TIA-606) | vị trí – tủ – patch panel – cổng |
 | Đầu A · Đầu B | End A · End B | patch panel · ổ mạng / thiết bị |
 | Hồ sơ mạng bàn giao | Network handover pack | tài liệu hiện trạng (as-built), không chứa mật khẩu |
-| Wi-Fi đã lưu (hồ sơ Wi-Fi) | Saved Wi-Fi (Wi-Fi profiles) | mạng máy này từng kết nối |
+| Wi-Fi đã lưu (hồ sơ Wi-Fi) | Saved Wi-Fi (Wi-Fi profiles) | mạng máy này từng kết nối – trang Máy này › Wi-Fi › Đã lưu (Xung quanh = Nearby) |
+| Quyền quản trị · Chạy quyền quản trị | Administrator · Run as administrator | nút trên thanh đầu; app không bao giờ tự nâng quyền |
+| Cấu hình IP | IP configuration | Máy này › Card mạng › Cấu hình IP (hồ sơ IP) |
+| Kết nối (luồng mạng) | Connections | Máy này › Kết nối – chương trình nào đang nối đi đâu |
+| Switch không quản lý | Unmanaged switch | nút suy ra trên sơ đồ từ cổng uplink không có LLDP |
 | Thẻ Wi-Fi khách | Guest Wi-Fi card | mã QR `WIFI:` |
 | Hạn dùng | Expiry | chứng chỉ TLS, tên miền, bảo hành / giấy phép |
 | Sắp hết hạn · Gấp · Đã hết hạn | Expiring · Urgent · Expired | |
@@ -98,7 +102,7 @@ trong tài liệu / chú thích.
 | Lưu lượng | Traffic | trang Giám sát; nút trên Switch & cổng |
 | Máy nhận lưu lượng · Thiết bị gửi | Flow collector · Exporter | NetFlow / IPFIX / sFlow |
 | Cặp trao đổi | Conversation | nguồn ↔ đích |
-| Băng thông LAN · Máy chủ đo | LAN bandwidth · Test server | đo giữa 2 máy tNetKit |
+| Đo tốc độ LAN · Máy chủ đo | LAN speed test · Test server | đo băng thông thực (throughput) giữa 2 máy tNetKit; khác Lưu lượng (quan sát ai dùng mạng) |
 | Tải lên · Tải xuống | Upload · Download | chiều đo |
 | Sao lưu cấu hình (thiết bị) | Config backup | thiết bị tự gửi, không lưu mật khẩu thiết bị |
 | Máy nhận (sao lưu cấu hình) | Receiver | TFTP / HTTP PUT |

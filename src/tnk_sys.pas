@@ -67,6 +67,11 @@ function AcquireInstanceLock: Boolean;
 procedure ReleaseInstanceLock;
 { chạy lại chính app (đổi ngôn ngữ / cỡ chữ / sau khi cập nhật) – phiên mới chờ phiên này thoát }
 procedure RelaunchSelf;
+{ đang chạy với quyền quản trị (Windows: token elevated; Unix: root) }
+function IsElevated: Boolean;
+{ mở lại app với quyền quản trị – CHỈ khi người dùng bấm nút (Windows UAC "runas"); False nếu bị huỷ / không chạy được.
+  Phiên mới (--relaunch) chờ phiên này thoát (khoá 1 phiên) rồi mới chạy. Unix: không hỗ trợ (False). }
+function RelaunchAsAdmin: Boolean;
 { dung lượng trống / tổng của ổ chứa Dir (byte); -1 nếu không đọc được }
 function DiskFreeOf(const Dir: string; out Total: Int64): Int64;
 { curl có sẵn (Windows 10+ / macOS / Linux) }
@@ -607,6 +612,52 @@ begin
     p.Free;
   end;
 end;
+
+function IsElevated: Boolean;
+{$IFDEF WINDOWS}
+type
+  TTokElev = record
+    TokenIsElevated: DWORD;
+  end;
+var
+  tok: THandle;
+  el: TTokElev;
+  len: DWORD;
+begin
+  Result := False;
+  if not OpenProcessToken(GetCurrentProcess, TOKEN_QUERY, tok) then
+    Exit;
+  try
+    len := 0;
+    if GetTokenInformation(tok, TTokenInformationClass(20), @el, SizeOf(el), len) then   // 20 = TokenElevation
+      Result := el.TokenIsElevated <> 0;
+  finally
+    CloseHandle(tok);
+  end;
+end;
+{$ELSE}
+begin
+  {$IFDEF UNIX}
+  Result := fpgeteuid = 0;
+  {$ELSE}
+  Result := False;
+  {$ENDIF}
+end;
+{$ENDIF}
+
+function RelaunchAsAdmin: Boolean;
+{$IFDEF WINDOWS}
+var
+  exe: UnicodeString;
+begin
+  exe := UnicodeString(ParamStr(0));
+  Result := ShellExecuteW(0, 'runas', PWideChar(exe), '--relaunch', nil, SW_SHOWNORMAL) > 32;  {noi18n}
+end;
+{$ELSE}
+begin
+  Result := False;
+end;
+{$ENDIF}
 
 procedure OpenInShell(const PathOrUrl: string);
 var

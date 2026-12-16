@@ -40,6 +40,7 @@ type
     Err: string;
     Ports: TSwPorts;
     CntAt: TDateTime;           // lúc đọc bộ đếm lưu lượng
+    IsRouter: Boolean;          // không có bảng MAC của switch (BRIDGE-MIB) → router / tường lửa: MAC lấy từ bảng ARP theo cổng
     function Role(I: Integer): TPortRole;
     function MacCount: Integer;
     function Title: string;
@@ -89,7 +90,9 @@ function RateText(Bps: Int64): string;
 function PortUtil(const P: TSwPort): Integer;
 { nối dây đúng cổng trên sơ đồ: nút switch (khoá sw:<ip>), thiết bị ở cổng truy nhập → dây nhãn tên cổng, switch ↔ switch
   theo LLDP. Trả số dây đã thêm / sửa. }
-function ApplyPortsToMap(Map: TNetMap; Book: TSwitchBook): Integer;
+function ApplyPortsToMap(Map: TNetMap; Book: TSwitchBook; MaxSwitches: Integer = 0): Integer;
+{ số switch (không tính router) đã đọc – để báo giới hạn bản miễn phí (1 switch) }
+function SwitchesForMap(Book: TSwitchBook): Integer;
 { bản mẫu TNK_DEMO: 2 switch khớp thiết bị mẫu }
 procedure DemoSwitches(Book: TSwitchBook);
 
@@ -117,6 +120,7 @@ const
   OID_IFIN = '1.3.6.1.2.1.2.2.1.10';                   {noi18n}
   OID_IFOUT = '1.3.6.1.2.1.2.2.1.16';                  {noi18n}
   OID_IFINERR = '1.3.6.1.2.1.2.2.1.14';                {noi18n}
+  OID_ARP_MAC = '1.3.6.1.2.1.4.22.1.2';                {noi18n}  // ipNetToMediaPhysAddress.<ifIndex>.<ip>
 
 function RateText(Bps: Int64): string;
 begin
@@ -185,6 +189,8 @@ function TSwitch.Title: string;
 begin
   if Name <> '' then
     Result := Name + ' (' + Ip + ')'
+  else if IsRouter then
+    Result := 'Router (' + Ip + ')'  {noi18n}
   else
     Result := Ip;
 end;
@@ -274,6 +280,7 @@ begin
       sw.Name := jo.Get('name', '');  {noi18n}
       sw.Descr := jo.Get('descr', '');  {noi18n}
       sw.Err := jo.Get('err', '');  {noi18n}
+      sw.IsRouter := jo.Get('router', False);  {noi18n}
       sw.ReadAt := 0;
       if jo.Get('readAt', '') <> '' then  {noi18n}
         sw.ReadAt := ScanDateTime('yyyy"-"mm"-"dd"T"hh":"nn":"ss', jo.Get('readAt', ''));  {noi18n}
@@ -334,6 +341,8 @@ begin
       so.Add('name', sw.Name);  {noi18n}
       so.Add('descr', sw.Descr);  {noi18n}
       so.Add('err', sw.Err);  {noi18n}
+      if sw.IsRouter then
+        so.Add('router', True);  {noi18n}
       if sw.CntAt > 0 then
         so.Add('cntAt', FormatDateTime('yyyy"-"mm"-"dd"T"hh":"nn":"ss', sw.CntAt));  {noi18n}
       if sw.ReadAt > 0 then
@@ -631,7 +640,7 @@ var
   comm, sfx, nm, host: string;
   port: Word;
   v: TSnmpVars;
-  i, k, idx, bp, lp: Integer;
+  i, k, idx, bp, lp, rc: Integer;
   info: TSnmpSystem;
   bpIf: array of Integer;          // bridge port → ifIndex
   p: TSwPort;
@@ -689,9 +698,10 @@ begin
     Sw.Err := _('Không hiểu địa chỉ switch.');
     Exit;
   end;
-  if not SnmpGetSystem(ip, comm, TimeoutMs, info, port) then
+  rc := SnmpProbeSystem(ip, comm, Max(TimeoutMs, 3000), info, port);
+  if rc <> 1 then
   begin
-    Sw.Err := _('Switch không trả lời SNMP (sai community, chưa bật SNMP v2c hoặc tường lửa chặn UDP 161).');
+    Sw.Err := SnmpProbeAdvice(rc);
     Exit;
   end;
   Sw.Name := info.Name;
@@ -766,6 +776,25 @@ begin
   { bảng MAC: Q-BRIDGE (có VLAN) trước, không có thì BRIDGE-MIB }
   if not SnmpWalk(ip, comm, OID_QFDB_PORT, TimeoutMs, v, 20000, port) or (Length(v) = 0) then
     SnmpWalk(ip, comm, OID_FDB_PORT, TimeoutMs, v, 20000, port);
+  Sw.IsRouter := (Length(v) = 0) and (Length(bpIf) = 0);
+  if Sw.IsRouter then
+  begin
+    { router / tường lửa: không có bảng MAC theo cổng → bảng ARP (IP-MIB ipNetToMediaTable) cho biết MAC thấy trên cổng nào }
+    if SnmpWalk(ip, comm, OID_ARP_MAC, TimeoutMs, v, 20000, port) then
+      for i := 0 to High(v) do
+      begin
+        sp := OidSuffix(v[i].Oid, OID_ARP_MAC).Split(['.']);
+        if Length(sp) < 5 then
+          Continue;
+        nm := '';
+        if Length(v[i].Raw) = 6 then
+          nm := Format('%.2X:%.2X:%.2X:%.2X:%.2X:%.2X', [Ord(v[i].Raw[1]), Ord(v[i].Raw[2]), Ord(v[i].Raw[3]),  {noi18n}
+            Ord(v[i].Raw[4]), Ord(v[i].Raw[5]), Ord(v[i].Raw[6])]);
+        if nm <> '' then
+          AddMac(PortOfIf(StrToIntDef(sp[0], 0)), nm);
+      end;
+    v := nil;
+  end;
   for i := 0 to High(v) do
   begin
     if v[i].Int <= 0 then
@@ -817,12 +846,13 @@ end;
 
 { ---------------------------------------------------------------- sơ đồ }
 
-function ApplyPortsToMap(Map: TNetMap; Book: TSwitchBook): Integer;
+function ApplyPortsToMap(Map: TNetMap; Book: TSwitchBook; MaxSwitches: Integer): Integer;
 var
-  i, k, m, j, li: Integer;
+  i, k, m, j, li, done: Integer;
   sw: TSwitch;
-  sn, dn, on: TMapNode;
-  key: string;
+  sn, dn, on, un: TMapNode;
+  key, lbl: string;
+  cnt: Integer;
 
   function NodeOfMac(const Mac: string): TMapNode;
   var
@@ -848,43 +878,108 @@ var
       Result.Lbl := S.Name;
   end;
 
+  { MAC này cắm trực tiếp vào cổng truy nhập của một switch đã đọc → thuộc về switch đó, không phải switch phía sau cổng nối lên }
+  function OnAccessPort(const Mac: string): Boolean;
+  var
+    q, r, t: Integer;
+  begin
+    for q := 0 to Book.Count - 1 do
+      if (Book[q].ReadAt > 0) and not Book[q].IsRouter then
+        for r := 0 to High(Book[q].Ports) do
+          if Book[q].Role(r) = prAccess then
+            for t := 0 to High(Book[q].Ports[r].Macs) do
+              if Book[q].Ports[r].Macs[t] = Mac then
+                Exit(True);
+    Result := False;
+  end;
+
+  function IsUpstream(N: TMapNode): Boolean;
+  begin
+    Result := (N.Typ = 'router') or (N.Typ = 'firewall') or (N.Typ = 'internet') or (N.Typ = 'subnet') or  {noi18n}
+      (N.Typ = 'cloud') or (N.Typ = 'switch');  {noi18n}
+  end;
+
+  { gỡ dây tự tạo từ thiết bị tới mạng con / switch khác rồi nối vào Parent }
+  procedure Hang(Parent, Child: TMapNode; const PortLbl: string);
+  var
+    q: Integer;
+    o: TMapNode;
+  begin
+    for q := High(Map.Links) downto 0 do
+      if (Map.Links[q].A = Child.Id) or (Map.Links[q].B = Child.Id) then
+      begin
+        if Map.Links[q].A = Child.Id then
+          o := Map.Find(Map.Links[q].B)
+        else
+          o := Map.Find(Map.Links[q].A);
+        if (o <> nil) and (o <> Parent) and ((o.Typ = 'subnet') or (o.Typ = 'switch')) then  {noi18n}
+          Map.DeleteLink(q);
+      end;
+    if Map.LinkIndex(Parent.Id, Child.Id) < 0 then
+      Map.AddLink(Parent.Id, Child.Id, 'lan');  {noi18n}
+    q := Map.LinkIndex(Parent.Id, Child.Id);
+    if q >= 0 then
+    begin
+      if PortLbl <> '' then
+        Map.Links[q].Lbl := PortLbl;
+      Inc(cnt);
+    end;
+  end;
+
+  { cổng nối lên có router / switch đã quản lý phía sau → không phải switch không quản lý }
+  function PortHasUpstream(const P: TSwPort): Boolean;
+  var
+    q: Integer;
+    n: TMapNode;
+  begin
+    for q := 0 to High(P.Macs) do
+    begin
+      n := NodeOfMac(P.Macs[q]);
+      if (n <> nil) and (n <> sn) and IsUpstream(n) then
+        Exit(True);
+    end;
+    Result := False;
+  end;
+
 begin
   Result := 0;
+  cnt := 0;
+  done := 0;
   for i := 0 to Book.Count - 1 do
   begin
     sw := Book[i];
-    if sw.ReadAt = 0 then
-      Continue;
+    if (sw.ReadAt = 0) or sw.IsRouter then
+      Continue;   // router: MAC theo bảng ARP (lớp 3) – không phải dây cắm thật
+    if (MaxSwitches > 0) and (done >= MaxSwitches) then
+      Break;
+    Inc(done);
     sn := SwNode(sw);
     for k := 0 to High(sw.Ports) do
     begin
+      lbl := sw.Ports[k].Name;
       if sw.Role(k) = prAccess then
+      begin
         for m := 0 to High(sw.Ports[k].Macs) do
         begin
           dn := NodeOfMac(sw.Ports[k].Macs[m]);
           if (dn = nil) or (dn = sn) then
             Continue;
-          { bỏ dây tự tạo từ thiết bị tới mạng con / switch khác rồi nối đúng cổng }
-          for j := High(Map.Links) downto 0 do
-            if (Map.Links[j].A = dn.Id) or (Map.Links[j].B = dn.Id) then
-            begin
-              if Map.Links[j].A = dn.Id then
-                on := Map.Find(Map.Links[j].B)
-              else
-                on := Map.Find(Map.Links[j].A);
-              if (on <> nil) and ((on.Typ = 'subnet') or (on.Typ = 'switch')) and (on <> sn) then  {noi18n}
-                Map.DeleteLink(j);
-            end;
-          if Map.LinkIndex(sn.Id, dn.Id) < 0 then
-            Map.AddLink(sn.Id, dn.Id, 'lan');  {noi18n}
-          li := Map.LinkIndex(sn.Id, dn.Id);
-          if li >= 0 then
+          if IsUpstream(dn) and (dn.Typ <> 'switch') then  {noi18n}
           begin
-            Map.Links[li].Lbl := sw.Ports[k].Name;
-            Inc(Result);
+            { cổng đi lên router: giữ router ở trên, chỉ ghi tên cổng lên dây router ↔ switch nếu có }
+            li := Map.LinkIndex(sn.Id, dn.Id);
+            if (li >= 0) and (Map.Links[li].Lbl = '') then
+              Map.Links[li].Lbl := lbl;
+            Continue;
           end;
-        end
-      else if sw.Ports[k].LldpName <> '' then
+          Hang(sn, dn, lbl);
+        end;
+        Continue;
+      end;
+      if sw.Role(k) <> prUplink then
+        Continue;
+      if sw.Ports[k].LldpName <> '' then
+      begin
         for j := 0 to Book.Count - 1 do
           if (Book[j] <> sw) and SameText(Book[j].Name, sw.Ports[k].LldpName) and (Book[j].ReadAt > 0) then
           begin
@@ -892,20 +987,58 @@ begin
             if Map.LinkIndex(sn.Id, on.Id) < 0 then
               Map.AddLink(sn.Id, on.Id, 'lan');  {noi18n}
             li := Map.LinkIndex(sn.Id, on.Id);
-            key := sw.Ports[k].Name + IfThen(sw.Ports[k].LldpPort <> '', ' – ' + sw.Ports[k].LldpPort);
+            key := lbl + IfThen(sw.Ports[k].LldpPort <> '', ' – ' + sw.Ports[k].LldpPort);
             if (li >= 0) and (Map.Links[li].Lbl = '') then
             begin
               Map.Links[li].Lbl := key;
               Inc(Result);
             end;
           end;
+        Continue;
+      end;
+      if PortHasUpstream(sw.Ports[k]) then
+        Continue;   // cổng đi lên router / switch khác đã có trên sơ đồ
+      { nhiều MAC sau một cổng, không có LLDP → switch không quản lý (hoặc chưa đọc SNMP) cắm ở cổng này }
+      key := 'usw:' + sw.Ip + ':' + IntToStr(sw.Ports[k].IfIndex);  {noi18n}
+      un := Map.FindKey(key);
+      if un = nil then
+      begin
+        un := Map.AddNode('switch', Format(_('Switch · %s'), [IfThen(sw.Ports[k].Alias <> '', sw.Ports[k].Alias, lbl)]), -1, -1);  {noi18n}
+        un.Key := key;
+        un.Note := Format(_('Switch không quản lý (hoặc chưa đọc SNMP) cắm ở cổng %s của %s – tNetKit thấy %d MAC phía sau cổng này.'),
+          [lbl, sw.Title, Length(sw.Ports[k].Macs)]);
+      end;
+      if Map.LinkIndex(sn.Id, un.Id) < 0 then
+        Map.AddLink(sn.Id, un.Id, 'lan');  {noi18n}
+      li := Map.LinkIndex(sn.Id, un.Id);
+      if li >= 0 then
+        Map.Links[li].Lbl := lbl;
+      Inc(Result);
+      for m := 0 to High(sw.Ports[k].Macs) do
+      begin
+        dn := NodeOfMac(sw.Ports[k].Macs[m]);
+        if (dn = nil) or (dn = sn) or (dn = un) or IsUpstream(dn) or OnAccessPort(sw.Ports[k].Macs[m]) then
+          Continue;
+        Hang(un, dn, '');
+      end;
     end;
   end;
+  Inc(Result, cnt);
   if Result > 0 then
   begin
     Map.Modified := True;
     Map.AutoLayout(True);
   end;
+end;
+
+function SwitchesForMap(Book: TSwitchBook): Integer;
+var
+  i: Integer;
+begin
+  Result := 0;
+  for i := 0 to Book.Count - 1 do
+    if (Book[i].ReadAt > 0) and not Book[i].IsRouter then
+      Inc(Result);
 end;
 
 { ---------------------------------------------------------------- bản mẫu }

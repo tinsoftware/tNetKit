@@ -336,6 +336,14 @@ check "--switch-ports --mac tìm cổng" "ge-0/0/2" $T/o.txt
 TNK_PRO_TEST=locked $FC --switch-ports --all > /dev/null 2>&1; rc=$?
 [ $rc -eq 4 ] && ok "--switch-ports --all khi khoá Pro (4)" || bad "--switch-ports --all khi khoá trả $rc"
 kill $PS 2>/dev/null
+$FC --switch-ports 127.0.0.1:16998 --community e2epub > $T/o.txt 2>&1
+check "--switch-ports cổng 161 đóng ≠ im lặng" "UDP 161 đóng" $T/o.txt
+python3 tests/snmp_fake.py 16173 e2ert router & PS=$!
+sleep 0.5
+$FC --switch-ports 127.0.0.1:16173 --community e2ert > $T/o.txt 2>&1
+check "--switch-ports nhận router (bảng ARP)" "Router (127.0.0.1:16173)" $T/o.txt
+check "--switch-ports router: MAC theo cổng LAN" "02:00:00:00:00:31" $T/o.txt
+kill $PS 2>/dev/null
 $FC --ip-plan 127.0.0.0/24 --dhcp 127.0.0.100-127.0.0.199 > /dev/null 2>&1
 $FC --ip-plan 127.0.0.0/24 --reserve 127.0.0.50 --note "May in" > /dev/null 2>&1
 $FC --ip-plan 127.0.0.0/24 > $T/o.txt 2>&1
@@ -370,6 +378,10 @@ OC="env TNK_DATA=$O TNK_LANG=vi $CLI"
 TNK_DEMO=1 $OC --wifi-profiles > $T/o.txt 2>&1
 check "--wifi-profiles (dữ liệu mẫu)" "WPA" $T/o.txt
 grep -qi "Demo12345\|matkhau" $T/o.txt && bad "--wifi-profiles lộ mật khẩu" || ok "--wifi-profiles không in mật khẩu"
+O2=$T/ops2; mkdir -p $O2
+env TNK_DATA=$O2 TNK_LANG=vi $CLI --expiry --add https://vpn.example.com:8443/login > $T/o.txt 2>&1
+check "--expiry --add tạo mục chứng chỉ" "Chứng chỉ TLS vpn.example.com:8443" $T/o.txt
+check "--expiry --add tạo mục tên miền" "Tên miền example.com" $T/o.txt
 $OC --expiry --add-manual "Bao hanh switch" --date 01/01/2020 > /dev/null 2>&1
 $OC --expiry --check > $T/o.txt 2>&1; rc=$?
 [ $rc -eq 6 ] && ok "--expiry --check có mục đã hết hạn (6)" || bad "--expiry --check trả $rc"

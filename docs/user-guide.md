@@ -46,7 +46,7 @@ Product page: https://tinsoftware.net/app/tnetkit · Support: tinsoftware89@gmai
 29. [Printers & UPS](#29-printers--ups)
 30. [Rogue DHCP & access points](#30-rogue-dhcp--access-points)
 31. [Traffic](#31-traffic)
-32. [LAN bandwidth](#32-lan-bandwidth)
+32. [LAN speed test](#32-lan-speed-test)
 33. [Device config backup](#33-device-config-backup)
 
 ## 1. Install & first run
@@ -224,7 +224,7 @@ range**:
 
 ## 8. Settings
 
-- **General:** language, text size, tinsoftware app promo, automatic update check, proxy, **Pro license** (see section 21).
+- **General:** language, text size, tinsoftware app promo.
 - **Scan:** threads (default 64), timeout (default 700 ms), DNS names, NetBIOS names, banners, trace routes
   (traceroute – draws the right edge router / VPN gateway / subnets on the map, section 17), save history. Weak Wi-Fi: use 32
   threads; VPN / remote branches: raise the timeout to 1500–3000 ms.
@@ -239,13 +239,15 @@ range**:
   command-line arguments, never read each other's data, and send nothing out.
   Other apps open tNetKit with `tNetKit --page <page>` – e.g. tFolderAudit uses `--page shares --for tfa` (Network scan tab, latest
   results, shared folders expanded → right-click › Open in tFolderAudit).
+- **License & updates** (last page, same as tFolderAudit): Pro status, **Activate Pro…**, **Buy a license** (see section 21);
+  auto-update, **Check for updates**, **Clean up old versions**, proxy, current version.
 
 Press **SAVE SETTINGS** to apply. Changing language or text size asks to restart the app.
 
-**Automatic updates** (Settings › General › tNetKit updates):
+**Automatic updates** (Settings › License & updates › Updates):
 
 - **Check for updates at startup** – at most once every 6 hours.
-- **Download & install updates automatically** (Windows / macOS): a new version is downloaded in the background and verified
+- **Auto-update: download new versions and restart** (Windows / macOS): a new version is downloaded in the background and verified
   with SHA-256; when no scan is running, tNetKit counts down 10 seconds and restarts on the new version. **Later** installs it
   when you quit. With this option off, only the **Update available** button appears in the header – click it to read
   *What's new* and choose **UPDATE NOW** · **Later** · **Skip this version**.
@@ -464,16 +466,23 @@ automatically) – it is never sent anywhere. The tNetKit web version has the sa
 
 ## 18. This computer
 
-The **This computer** tab gathers tasks on the PC running tNetKit, in 6 pages (left column). The **Network adapters** button on
-the scan bar opens the Adapters page. Every **read** needs no admin rights; every **change** asks first, shows the exact command,
-then requests elevation (Windows: UAC; Linux: pkexec) – per action, the app itself never runs as admin. Each action is written to
+The **This computer** tab gathers tasks on the PC running tNetKit, in 5 pages (left column): **Overview & diagnosis** ·
+**Adapters** (top bar: *Details* · *IP configuration* · *Driver*) · **Wi-Fi** (*Nearby* · *Saved*) · **Connections** · **Sharing**.
+The **Network adapters** button on the scan bar opens the Adapters page. Every **read** needs no admin rights; every **change** asks
+first, shows the exact command, then requests elevation (Windows: UAC; Linux: pkexec) – per action. Each action is written to
 `audit.log`.
+
+**Administrator (header button, as in tFolderAudit):** tNetKit **never** elevates by itself. The yellow **Run as administrator**
+button restarts the app through UAC – *only when you click it*. While elevated the button turns green (**Administrator**): showing
+Wi-Fi passwords, setting IP / DNS, opening firewall ports… run directly without a UAC prompt each time (still confirmed, still
+auto-reverted, still written to `audit.log`). Without it nothing changes (elevation per action). Linux / macOS: the button only
+shows when the app runs as root.
 
 - **Overview & diagnosis** – layer-by-layer troubleshooting like a technician: adapter (physical / link) → IP & DHCP → gateway →
   DNS → Internet → captive portal → public IP. A path diagram *this computer → adapter → router → Internet → services* is colored
   by result with latency. Select a step to see details and **how to fix it**; steps with a safe fix show a button (e.g. *Use DNS
   1.1.1.1*, *Renew IP*). Untick **Also check the Internet** to test the local network only. **Report** saves an HTML page.
-- **Adapters** – every adapter: status, speed, duplex, IP / gateway / DNS, MAC, Wi-Fi (SSID, band, channel, signal, security),
+- **Adapters › Details** – every adapter: status, speed, duplex, IP / gateway / DNS, MAC, Wi-Fi (SSID, band, channel, signal, security),
   driver; the adapter reaching the Internet is marked ★. A 90-second throughput graph. Buttons **Set IP / DNS…**, **Disable /
   Enable adapter**, **More actions** (restart adapter, renew IP, flush DNS cache, switch Public / Private profile, advanced
   properties, reset TCP/IP).
@@ -481,14 +490,14 @@ then requests elevation (Windows: UAC; Linux: pkexec) – per action, the app it
   applying. Automatic or preset DNS (Cloudflare, Google, Quad9, AdGuard…). **Auto-revert after 60 seconds** (recommended): after
   applying, test the network and click **KEEP CHANGES**; if the network drops or you do not click, the old settings come back (like
   *commit confirmed* on network gear).
-- **Network flows** – which program connects where: a band diagram (top 7 programs → top 7 destinations, the rest grouped as
+- **Connections** – which program connects where: a band diagram (top 7 programs → top 7 destinations, the rest grouped as
   *Other*) and the connection table (protocol, addresses, state, process). Band width = **number of connections**, not bytes.
 - **Sharing** – this computer's shared folders and permissions (warns on *Everyone – Full*), mapped drives, SMBv1 / SMB signing /
   encryption, network discovery per profile. Buttons to turn on discovery & sharing and to list SMB sessions and open files.
   **Open in tFolderAudit** (button or right-click): scans the selected share on the Permissions / Largest files tab (section 20).
-- **IP profiles** – save several IP configurations (office, home, a device needing a static IP) and apply them quickly, also
+- **Adapters › IP configuration** – IP profiles: save several IP configurations (office, home, a device needing a static IP) and apply them quickly, also
   with auto-revert.
-- **Driver** – adapter driver version, device errors, vendor page link; **Search Windows Update**, **Install selected**, **Rescan
+- **Adapters › Driver** – adapter driver version, device errors, vendor page link; **Search Windows Update**, **Install selected**, **Rescan
   hardware**. Recommended order: Windows Update → PC maker's page → chip maker's page; never download drivers from unknown sites.
 
 > Change actions run through PowerShell on Windows 10+; on Linux `nmcli` / `ip` are used when present. The demo mode
@@ -635,14 +644,14 @@ collector for up to 10 endpoints, connection monitoring for up to 5 targets, age
 | Web dashboard for other computers on the network (`--serve --bind`) | View on this computer only |
 | Unbranded report (no tNetKit name / logo – section 10, `--clean`) | Reports still export in full, with tNetKit in the header and footer |
 | Connection quality tests over 1 hour / continuous (section 22) | Manual tests up to 1 hour |
-| Read all switches at once & wire the right ports on the map (section 23) | Read one switch at a time, look up one device |
+| Read all switches at once & wire the map by several switches (section 23) | Read one switch at a time, look up one device, wire the map by 1 switch |
 | IP address management for multiple networks / branches (section 24) | One network |
 | Network handover pack (section 26, `--handover`) | Regular HTML report |
 | Expiry tracking above 10 items (section 28) | First 10 items tracked; no new items |
 | Traffic from many exporters + hourly summaries (section 31) | 1 exporter, live view |
 | Config backup above 3 devices (section 33) | Existing devices still get new versions; the 4th device is refused |
 
-**Activation:** **About › Activate Pro** (or Settings › General › Pro license):
+**Activation:** **About › Activate Pro** (or Settings › License & updates › Activate Pro…; **Buy a license** opens the plans & pricing page):
 
 - **Short key** `TNK-XXXX-XXXX-XXXX-XXXX` → **Activate** (needs Internet; the server counts seats for your plan).
 - **Long code** `TNK1-…` or **Open .lic file…** – activates without Internet.
@@ -698,8 +707,22 @@ tNetKit reads switches over **read-only SNMP v2c**: the port list (name, descrip
 switch – devices behind it sit on another switch. The location found shows in the **Switch port** column of the results table and
 the **Connection point** row of the Device details pane.
 
-**Wire on the map** connects each device to its switch port (link label = port name) and switches to each other via LLDP.
-Reading one switch and looking up one device is always free; **Read all switches** at once + wiring the map is **PRO**.
+**Map by switch port:** every **Update from last scan** / **Redraw** on the Network map tab uses the switch data already read (the
+**Wire on the map** button does it now): Router → subnet → **switch** → the device on each port (link label = port name), switches
+linked via LLDP. **An uplink port with many MACs and no LLDP** → a **Switch · <port name>** node (an unmanaged switch or one not read
+via SNMP, e.g. a floor switch) with the devices behind it hung below. One switch is always **free**; reading every switch at once
+and wiring by several switches is **PRO**.
+
+**Router / firewall:** a device with no switch MAC table (BRIDGE-MIB) is treated as a **Router** – tNetKit reads its ARP table
+(IP-MIB) to see which interface each device is on; routers are not used to wire the map (ARP is layer 3, not a cable).
+
+**Can't read it?** tNetKit asks twice (waits up to 3 seconds) and reports the actual cause:
+- *The device reports UDP port 161 closed* – SNMP is off, or only enabled on another network / VLAN.
+- *No answer (silent)* – wrong community, the device **only allows certain manager IPs** (e.g. DrayTek: *Manager Host IP* /
+  *Default Host IP/Mask*, *Access Control*; Cisco: community ACL), SNMP v2c off, or a firewall blocks UDP 161. Add the IP / range
+  of the computer running tNetKit to the allowed list.
+- Change the default `public` community, **remove / disable the write community** (*Set / private*) and turn off SNMPv1 –
+  tNetKit only needs read access.
 
 Command line: `--switch-ports <switch ip> [--community x]` · `--switch-ports --mac <MAC>` (which port a device is on) ·
 `--add <ip>` / `--del <ip>` · `--all` (PRO) · `--json`.
@@ -725,7 +748,7 @@ Command line: `--ip-plan [<CIDR>]` (summary) · `--free [5] [--near <ip>]` · `-
 
 ## 25. Wi-Fi
 
-**This computer › Wi-Fi** reads nearby Wi-Fi networks through this computer's Wi-Fi adapter (a **passive** survey – listen only,
+**This computer › Wi-Fi › Nearby** reads nearby Wi-Fi networks through this computer's Wi-Fi adapter (a **passive** survey – listen only,
 no connecting, no admin rights): SSID, BSSID, **channel**, **band** 2.4 / 5 / 6 GHz, **channel width**, **signal in dBm**, security.
 
 - **Channel chart**: each access point is a trapezoid covering its exact spectrum; the dashed **-67 dBm** line is enough for video calls.
@@ -760,13 +783,15 @@ Command line: `--labels --out f.html [--sheet tape|a4|wrap] [--tag TS-] [--no-qr
 
 ## 27. Saved Wi-Fi
 
-**This computer › Saved Wi-Fi** lists the Wi-Fi networks **this computer** has joined (Windows / NetworkManager Wi-Fi profiles):
+**This computer › Wi-Fi › Saved** lists the Wi-Fi networks **this computer** has joined (Windows / NetworkManager Wi-Fi profiles):
 network name, security (WPA3 / WPA2-Personal, 802.1X enterprise, open, WEP), auto-connect, hidden network, random MAC, date saved,
 **last connected**, number and total time of connections (Windows reads the *WLAN-AutoConfig* event log), plus a **security rating**
 (open / WEP / WPA-TKIP network, open network set to auto-connect…).
 
 - **Show password** / **Copy password** – the password is masked, **re-masked after 30 seconds**, and the clipboard is cleared after
-  30 seconds. All-user profiles on Windows may need admin rights (asked each time). The password is **never** written to `audit.log`,
+  30 seconds. All-user profiles on Windows may need admin rights (UAC each time – or click **Run as administrator** in the header
+  to stop the prompts). If it can't be read, a dialog explains why (e.g. an 802.1X network that signs in with an account has no
+  shared key). The password is **never** written to `audit.log`,
   JSON, reports, the command line or MCP.
 - **Print Wi-Fi card…** – a guest Wi-Fi card: network name, password and a **QR code** (standard `WIFI:T:WPA;S:…;P:…;;` – a phone
   camera joins the network). Card, table tent (folded) or A4; clean report option (PRO).
@@ -778,16 +803,20 @@ Command line: `--wifi-profiles [--json]` (no passwords) · `--wifi-card <network
 
 **Monitoring › Expiry** reminds you before things expire:
 
-- **TLS certificates** – enter `host[:port]` (e.g. `mail.example.com:443`, `192.168.1.20:8443`); tNetKit does a TLS handshake and reads
-  the expiry date and issuer. **From last scan** adds every device with port 443 / 8443 open.
-- **Domains** – expiry date via RDAP (RFC 9083). `.vn` domains have no public RDAP yet → enter manually.
-- **Manual** – device warranty, software licences, Internet / hosting / domain subscriptions…
+- **ADD** – a single **Domain / address** box; tNetKit **reads the expiry dates itself**, no dates to type. E.g. `vpn.example.com` →
+  two items: the **TLS certificate** of `vpn.example.com` (TLS handshake, expiry date, issuer) and the **domain registration**
+  `example.com` (RDAP – RFC 9083). An IP (`192.168.1.20:8443`) only has a certificate. `.vn` domains have no public RDAP yet →
+  add them with **Manual…**.
+- **Manual…** – device warranty, software licences, Internet / hosting subscriptions, `.vn` domains… (you enter the date).
+- **From last scan** adds the certificate of every device with port 443 / 8443 open.
+- The **View details** button (magnifier) opens **Tools › SSL/TLS** or **WHOIS** for the selected item; the other way round, both
+  tools have a **Track expiry** button that adds the item here.
 
 Status: valid · expiring (within the warning days, default 30) · urgent (≤ 7 days) · expired. The app re-checks every 12 hours while
 open and raises alerts (sent out as in section 14). **Export .ics** (iCalendar RFC 5545) opens in tVietCalendar, Google Calendar,
 Outlook – with reminders. The free edition tracks up to **10 items**; more is PRO.
 
-Command line: `--expiry [--check] [--json] [--warn 30] [--ics f.ics] [--alert]` · `--add-tls <host[:port]>` · `--add-domain <domain>` ·
+Command line: `--expiry [--check] [--json] [--warn 30] [--ics f.ics] [--alert]` · `--add <domain|address>` (certificate + domain) · `--add-tls <host[:port]>` · `--add-domain <domain>` ·
 `--add-manual <name> --date <dd/mm/yyyy>` · `--del <id>`. `--check` returns **exit code 6** when an item is expiring / expired.
 
 ## 29. Printers & UPS
@@ -838,9 +867,9 @@ Two ways to see **who uses the bandwidth**, neither captures packets nor needs a
 The free edition accepts **1 exporter** with a live view; PRO accepts many and keeps hourly summaries (`flows/flow-YYYY-MM-DD.jsonl`).
 Command line: `--flow-collector [--seconds 60] [--netflow-port 2055] [--sflow-port 6343] [--json]` · `--send-flow <ip[:port]>` (test packet).
 
-## 32. LAN bandwidth
+## 32. LAN speed test
 
-**Tools › LAN bandwidth** measures the **real throughput** between two computers running tNetKit (NIC, cable, switch, Wi-Fi – not the Internet):
+**Tools › LAN speed test** measures the **real throughput** between two computers running tNetKit (NIC, cable, switch, Wi-Fi – not the Internet):
 
 1. On one computer (ideally wired to a switch near the router) click **Start test server** (TCP 8771; **Open firewall port** if other
    computers cannot reach it).

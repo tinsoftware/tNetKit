@@ -41,6 +41,12 @@ function MdnsHostName(Ip: TIPv4; TimeoutMs: Integer): string;
 { SNMP v2c GET nhóm system (sysDescr, sysObjectID, sysUpTime, sysContact, sysName, sysLocation) }
 function SnmpGetSystem(Ip: TIPv4; const Community: string; TimeoutMs: Integer; out Info: TSnmpSystem;
   Port: Word = 161): Boolean;
+{ như SnmpGetSystem nhưng cho biết lý do khi lỗi: 1 = trả lời · 0 = im lặng (sai community / giới hạn IP quản lý /
+  tường lửa) · -1 = cổng đóng (thiết bị báo ICMP port unreachable – chưa bật SNMP hoặc SNMP không nghe trên mạng này) }
+function SnmpProbeSystem(Ip: TIPv4; const Community: string; TimeoutMs: Integer; out Info: TSnmpSystem;
+  Port: Word = 161): Integer;
+{ lời giải thích cho kết quả SnmpProbeSystem (0 / -1) }
+function SnmpProbeAdvice(Code: Integer): string;
 { chạy SSDP + mDNS, in danh sách thiết bị theo IP }
 procedure RunDiscovery(WaitMs: Integer; Emit: TEmitProc; Stop: PBoolean);
 { Host có thể ghi "ip:cổng" (mặc định 161) }
@@ -1022,6 +1028,35 @@ begin
   finally
     SockClose(sk);
   end;
+end;
+
+function SnmpProbeSystem(Ip: TIPv4; const Community: string; TimeoutMs: Integer; out Info: TSnmpSystem;
+  Port: Word): Integer;
+var
+  q, r: RawByteString;
+  rid: LongInt;
+  err: string;
+begin
+  Info := Default(TSnmpSystem);
+  Info.UpTicks := -1;
+  Result := 0;
+  if Community = '' then
+    Exit;
+  SockInit;
+  rid := Random($7FFFFFF0) + 1;
+  q := SnmpBuildGet(rid, Community);
+  Result := UdpProbe(Ip, Port, q, TimeoutMs, r);
+  if Result = 1 then
+    if not SnmpParseSystem(r, rid, Info, err) then
+      Result := 0;
+end;
+
+function SnmpProbeAdvice(Code: Integer): string;
+begin
+  if Code < 0 then
+    Result := _('Thiết bị báo cổng UDP 161 đóng: SNMP chưa bật, hoặc chỉ bật trên mạng / VLAN khác (kiểm tra mục SNMP và danh sách quản trị / Access Control của thiết bị).')
+  else
+    Result := _('Thiết bị không trả lời SNMP (im lặng): sai community, thiết bị chỉ cho một số IP quản lý (Manager / Host IP), tắt SNMP v2c, hoặc tường lửa chặn UDP 161.');
 end;
 
 { ====================================================================== in kết quả }

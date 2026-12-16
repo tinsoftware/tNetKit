@@ -43,6 +43,8 @@ type
 
   TAlertsEvent = procedure(const A: TAlertArray; const Context: string) of object;
   TDevsFunc = function(out Target: string): TDeviceArray of object;
+  { nút "Theo dõi hạn dùng" ở Công cụ › SSL/TLS (IsDomain = False) và WHOIS (True) → Giám sát › Hạn dùng }
+  TWatchExpiryEvent = procedure(IsDomain: Boolean; const Target: string) of object;
 
   { trang Công cụ mới, thêm vào thanh trang con có sẵn }
   TToolPages = class(TComponent)
@@ -68,9 +70,12 @@ type
     procedure PubIpClick(Sender: TObject);
     procedure DiscClick(Sender: TObject);
     procedure SnmpClick(Sender: TObject);
+    procedure WatchTlsClick(Sender: TObject);
+    procedure WatchWhoisClick(Sender: TObject);
     procedure ResetBtn;
   public
     PgTrace, PgDns, PgTls, PgHttp, PgWhois, PgDisc: TPanel;
+    OnWatchExpiry: TWatchExpiryEvent;
     constructor CreatePages(AOwner: TComponent; Nav: TTnkSubNav);
     destructor Destroy; override;
     procedure Tick;
@@ -78,6 +83,7 @@ type
     { mở trang & điền sẵn máy (từ menu chuột phải ở thẻ Quét mạng) }
     procedure OpenTls(Nav: TTnkSubNav; const Target: string);
     procedure OpenTrace(Nav: TTnkSubNav; const Host: string);
+    procedure OpenWhois(Nav: TTnkSubNav; const Target: string);
   end;
 
   { thẻ Giám sát }
@@ -325,6 +331,11 @@ begin
   b := Bar(PgTls);
   ETls := Ed(b, _('Máy[:cổng] hoặc https://…, VD 192.168.1.1:443'), S(14), S(340));
   BTls := Btn(b, _('Kiểm tra'), 'lock', ETls.Left + ETls.Width + S(10), @TlsClick);
+  with Btn(b, _('Theo dõi hạn dùng'), 'calendar-clock', BTls.Left + BTls.Width + S(8), @WatchTlsClick, False) do
+  begin
+    Hint := _('Thêm chứng chỉ này vào Giám sát › Hạn dùng – tự kiểm tra lại và cảnh báo trước khi hết hạn.');
+    ShowHint := True;
+  end;
   MTls := OutBox(PgTls);
   MTls.Lines.Text := _('Phiên bản TLS hỗ trợ, bộ mã, chứng chỉ: tên, nơi cấp, hạn dùng, tự ký, có khớp tên máy không.');
 
@@ -341,6 +352,11 @@ begin
   EWhois := Ed(b, _('IP, tên miền hoặc AS, VD 1.1.1.1'), S(14), S(280));
   BWhois := Btn(b, _('Tra'), 'search', EWhois.Left + EWhois.Width + S(10), @WhoisClick);
   BPubIp := Btn(b, _('IP công cộng của tôi'), 'globe', BWhois.Left + BWhois.Width + S(8), @PubIpClick, False);
+  with Btn(b, _('Theo dõi hạn dùng'), 'calendar-clock', BPubIp.Left + BPubIp.Width + S(8), @WatchWhoisClick, False) do
+  begin
+    Hint := _('Thêm tên miền này vào Giám sát › Hạn dùng – tự tra lại ngày hết hạn đăng ký và cảnh báo trước.');
+    ShowHint := True;
+  end;
   MWhois := OutBox(PgWhois);
   MWhois.Lines.Text := _('Tra qua RDAP (rdap.org) – cần Internet; chỉ gửi đúng địa chỉ / tên miền bạn nhập.');
 
@@ -491,6 +507,47 @@ begin
   end;
   AuditLog('snmp', h);
   Run(tbSnmp, MDisc, BSnmp, h, Trim(ESnmpComm.Text), '');
+end;
+
+procedure TToolPages.WatchTlsClick(Sender: TObject);
+begin
+  if Trim(ETls.Text) = '' then
+  begin
+    MessageDlg(AppName, _('Nhập máy / địa chỉ cần theo dõi trước.'), mtInformation, [mbOK], 0);
+    Exit;
+  end;
+  if Assigned(OnWatchExpiry) then
+    OnWatchExpiry(False, Trim(ETls.Text));
+end;
+
+procedure TToolPages.WatchWhoisClick(Sender: TObject);
+var
+  t: string;
+  i: Integer;
+  dom: Boolean;
+begin
+  t := Trim(EWhois.Text);
+  dom := (t <> '') and (Pos('.', t) > 0);
+  for i := 1 to Length(t) do   // IP / AS không có ngày hết hạn đăng ký
+    if not (t[i] in ['0'..'9', '.', ':']) then
+      Break
+    else if i = Length(t) then
+      dom := False;
+  if not dom then
+  begin
+    MessageDlg(AppName, _('Chỉ theo dõi được hạn của tên miền (VD congty.com) – địa chỉ IP / AS không có ngày hết hạn đăng ký.'),
+      mtInformation, [mbOK], 0);
+    Exit;
+  end;
+  if Assigned(OnWatchExpiry) then
+    OnWatchExpiry(True, t);
+end;
+
+procedure TToolPages.OpenWhois(Nav: TTnkSubNav; const Target: string);
+begin
+  Nav.ActivePage := PgWhois;
+  EWhois.Text := Target;
+  WhoisClick(nil);
 end;
 
 procedure TToolPages.OpenTls(Nav: TTnkSubNav; const Target: string);

@@ -141,8 +141,9 @@ begin
   x := BtnRead.Left + BtnRead.Width + S(6);
   BtnAll := MkBtn(Self, bar, _('Đọc mọi switch') + ProSuffix, 'refresh-cw', bkLight, x, @AllClick);
   x := BtnAll.Left + BtnAll.Width + S(6);
-  BtnMap := MkBtn(Self, bar, _('Nối dây trên sơ đồ') + ProSuffix, 'cable', bkLight, x, @MapClick);
-  BtnMap.Hint := _('Sơ đồ mạng: nối từng thiết bị vào đúng cổng switch (nhãn dây = tên cổng), nối switch với nhau theo LLDP.');
+  BtnMap := MkBtn(Self, bar, _('Nối dây trên sơ đồ'), 'cable', bkLight, x, @MapClick);
+  BtnMap.Hint := _('Sơ đồ mạng: nối từng thiết bị vào đúng cổng switch (nhãn dây = tên cổng), nối switch với nhau theo LLDP.') + LineEnding +
+    _('Cổng có nhiều MAC → switch không quản lý. Tự làm khi cập nhật sơ đồ từ lần quét. Miễn phí 1 switch.');
   BtnMap.ShowHint := True;
   x := BtnMap.Left + BtnMap.Width + S(6);
   BtnTraffic := MkBtn(Self, bar, _('Lưu lượng'), 'activity', bkLight, x, @TrafficClick);
@@ -473,13 +474,11 @@ end;
 
 procedure TSwitchPanel.MapClick(Sender: TObject);
 begin
-  if not ProAllowed(pfSwitchAll) then
-  begin
-    ProLockedDlg(pfSwitchAll);
-    Exit;
-  end;
   if Assigned(OnApplyMap) then
     OnApplyMap(Self);
+  { bản miễn phí nối dây theo 1 switch; nhiều switch là PRO (cùng "Đọc mọi switch") }
+  if (SwitchesForMap(SwBook) > 1) and not ProAllowed(pfSwitchAll) then
+    ProLockedDlg(pfSwitchAll);
 end;
 
 procedure TSwitchPanel.Tick;
