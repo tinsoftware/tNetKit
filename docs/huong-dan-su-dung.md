@@ -222,7 +222,7 @@ Nút **Mở kết quả** đưa lần quét đó về thẻ Quét mạng; **Báo
 
 ## 8. Cài đặt
 
-- **Chung:** ngôn ngữ, cỡ chữ, ô giới thiệu app tinsoftware, tự kiểm tra bản mới, proxy, **Bản quyền Pro** (xem mục 21).
+- **Chung:** ngôn ngữ, cỡ chữ, ô giới thiệu app tinsoftware.
 - **Quét:** số luồng (mặc định 64), thời gian chờ (mặc định 700 ms), tra tên DNS, hỏi tên NetBIOS, đọc banner, dò đường
   (traceroute – vẽ sơ đồ đúng router biên / cổng VPN / mạng con, mục 17), lưu lịch sử.
   Mạng Wi-Fi yếu nên giảm còn 32 luồng; quét qua VPN / chi nhánh xa nên tăng thời gian chờ lên 1500–3000 ms.
@@ -236,16 +236,18 @@ Nút **Mở kết quả** đưa lần quét đó về thẻ Quét mạng; **Báo
   → thư mục bên cạnh → chỗ cài quen thuộc. Chỉ gọi app kia bằng tham số, không đọc dữ liệu của nhau, không gửi gì ra ngoài.
   App khác gọi sang tNetKit bằng `tNetKit --page <trang>` – VD tFolderAudit mở `--page shares --for tfa` (thẻ Quét mạng, kết quả
   gần nhất, mở sẵn các thư mục chia sẻ → chuột phải › Mở bằng tFolderAudit).
+- **Bản quyền & cập nhật** (trang cuối, giống tFolderAudit): trạng thái Pro, **Kích hoạt Pro…**, **Mua bản quyền**
+  (xem mục 21); tự cập nhật, **Kiểm tra bản mới**, **Dọn dẹp bản cũ**, proxy, phiên bản đang dùng.
 
 Bấm **LƯU CÀI ĐẶT** để áp dụng. Đổi ngôn ngữ / cỡ chữ: app hỏi mở lại.
 
-**Tự cập nhật** (Cài đặt › Chung › Cập nhật tNetKit):
+**Tự cập nhật** (Cài đặt › Bản quyền & cập nhật › Cập nhật):
 
 - **Tự kiểm tra bản mới khi mở app** – cách lần kiểm tra trước ít nhất 6 giờ.
-- **Tự tải & cài bản mới** (Windows / macOS): có bản mới thì tải ở nền, kiểm tra mã SHA-256; lúc không quét, tNetKit đếm ngược
+- **Tự cập nhật: tự tải bản mới và khởi động lại** (Windows / macOS): có bản mới thì tải ở nền, kiểm tra mã SHA-256; lúc không quét, tNetKit đếm ngược
   10 giây rồi tự mở lại bản mới. Bấm **Để sau** thì bản mới được cài khi bạn thoát app. Tắt tùy chọn này thì chỉ hiện nút
   **Có bản mới** trên thanh đầu – bấm để xem *Có gì mới* rồi chọn **CẬP NHẬT NGAY** · **Để sau** · **Bỏ qua bản này**.
-- **Kiểm tra cập nhật** kiểm tra ngay; **Dọn dẹp bản cũ** xóa bản cũ / file tạm của các lần cập nhật trước (app cũng tự dọn khi mở).
+- **Kiểm tra bản mới** kiểm tra ngay; **Dọn dẹp bản cũ** xóa bản cũ / file tạm của các lần cập nhật trước (app cũng tự dọn khi mở).
 - Linux hoặc thư mục app không ghi được: tNetKit chỉ báo có bản mới và mở trang tải.
 
 ## 9. Phạm vi quét & nhật ký
@@ -627,7 +629,7 @@ trạm, giám sát kết nối tới 5 mục, bộ cài agent (MSI / GPO).
 | Lưu lượng nhiều thiết bị gửi + lưu tổng hợp từng giờ (mục 31) | Nhận từ 1 thiết bị gửi, xem trực tiếp |
 | Sao lưu cấu hình trên 3 thiết bị (mục 33) | Thiết bị đã có vẫn nhận bản mới; thiết bị thứ 4 bị từ chối |
 
-**Kích hoạt:** **Giới thiệu › Kích hoạt Pro** (hoặc Cài đặt › Chung › Bản quyền Pro):
+**Kích hoạt:** **Giới thiệu › Kích hoạt Pro** (hoặc Cài đặt › Bản quyền & cập nhật › Kích hoạt Pro…; **Mua bản quyền** mở trang gói & giá):
 
 - **Mã ngắn** `TNK-XXXX-XXXX-XXXX-XXXX` → **Kích hoạt** (cần Internet; máy chủ đếm số máy theo gói đã mua).
 - **Mã dài** `TNK1-…` hoặc **Mở file .lic…** – kích hoạt không cần mạng.

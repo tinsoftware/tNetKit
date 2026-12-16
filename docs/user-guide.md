@@ -224,7 +224,7 @@ range**:
 
 ## 8. Settings
 
-- **General:** language, text size, tinsoftware app promo, automatic update check, proxy, **Pro license** (see section 21).
+- **General:** language, text size, tinsoftware app promo.
 - **Scan:** threads (default 64), timeout (default 700 ms), DNS names, NetBIOS names, banners, trace routes
   (traceroute – draws the right edge router / VPN gateway / subnets on the map, section 17), save history. Weak Wi-Fi: use 32
   threads; VPN / remote branches: raise the timeout to 1500–3000 ms.
@@ -239,13 +239,15 @@ range**:
   command-line arguments, never read each other's data, and send nothing out.
   Other apps open tNetKit with `tNetKit --page <page>` – e.g. tFolderAudit uses `--page shares --for tfa` (Network scan tab, latest
   results, shared folders expanded → right-click › Open in tFolderAudit).
+- **License & updates** (last page, same as tFolderAudit): Pro status, **Activate Pro…**, **Buy a license** (see section 21);
+  auto-update, **Check for updates**, **Clean up old versions**, proxy, current version.
 
 Press **SAVE SETTINGS** to apply. Changing language or text size asks to restart the app.
 
-**Automatic updates** (Settings › General › tNetKit updates):
+**Automatic updates** (Settings › License & updates › Updates):
 
 - **Check for updates at startup** – at most once every 6 hours.
-- **Download & install updates automatically** (Windows / macOS): a new version is downloaded in the background and verified
+- **Auto-update: download new versions and restart** (Windows / macOS): a new version is downloaded in the background and verified
   with SHA-256; when no scan is running, tNetKit counts down 10 seconds and restarts on the new version. **Later** installs it
   when you quit. With this option off, only the **Update available** button appears in the header – click it to read
   *What's new* and choose **UPDATE NOW** · **Later** · **Skip this version**.
@@ -649,7 +651,7 @@ collector for up to 10 endpoints, connection monitoring for up to 5 targets, age
 | Traffic from many exporters + hourly summaries (section 31) | 1 exporter, live view |
 | Config backup above 3 devices (section 33) | Existing devices still get new versions; the 4th device is refused |
 
-**Activation:** **About › Activate Pro** (or Settings › General › Pro license):
+**Activation:** **About › Activate Pro** (or Settings › License & updates › Activate Pro…; **Buy a license** opens the plans & pricing page):
 
 - **Short key** `TNK-XXXX-XXXX-XXXX-XXXX` → **Activate** (needs Internet; the server counts seats for your plan).
 - **Long code** `TNK1-…` or **Open .lic file…** – activates without Internet.

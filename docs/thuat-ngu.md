@@ -6,7 +6,7 @@ trong tài liệu / chú thích.
 **Quy ước chung**
 - Dấu thanh thống nhất với tVideoAuto: *Tùy, Xóa, Hủy, mã hóa, khóa*.
 - Viết **file**, **link** (không "tệp", "liên kết"); giữ nguyên **IP, MAC, DNS, NetBIOS, SSH, RDP, SMB, Wake-on-LAN, subnet, gateway**.
-- Đường dẫn cài đặt: *Cài đặt › Chung · Quét · Phạm vi & nhật ký* (EN: *Settings › General · Scan · Scope & audit*).
+- Đường dẫn cài đặt: *Cài đặt › Chung · Quét · Phạm vi & nhật ký · … · Bản quyền & cập nhật* (EN: *Settings › General · Scan · Scope & audit · … · License & updates*).
 
 | Tiếng Việt (nguồn) | English | Ghi chú |
 |---|---|---|

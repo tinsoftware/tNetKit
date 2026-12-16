@@ -311,6 +311,7 @@ type
     function AutoUpdDue: Boolean;
     procedure SCheckUpdate(Sender: TObject);
     procedure SProActivate(Sender: TObject);
+    procedure SBuyClick(Sender: TObject);
     procedure SCleanUpdates(Sender: TObject);
     procedure ShowLeftovers;
     procedure AskRelaunch;
@@ -1409,31 +1410,6 @@ var
       Note(N);
   end;
 
-  { nút + nhãn trạng thái bên phải (Kiểm tra cập nhật · Dọn dẹp bản cũ) }
-  procedure UpdRow(const Cap, Ico: string; Ev: TNotifyEvent; out L: TLabel);
-  var
-    bt: TTnkButton;
-  begin
-    bt := TTnkButton.Create(Self);
-    bt.Parent := box;
-    bt.Kind := bkLight;
-    bt.Icon := Ico;
-    bt.Caption := Cap;
-    bt.Height := S(32);
-    bt.FitWidth;
-    bt.SetBounds(fx, y, Max(bt.Width, S(190)), S(32));
-    bt.OnClick := Ev;
-    L := TLabel.Create(Self);
-    L.Parent := box;
-    L.ShowAccelChar := False;
-    L.AutoSize := False;
-    L.WordWrap := True;
-    L.Font.Size := FS(8);
-    L.Font.Color := ClrMuted;
-    L.SetBounds(fx + bt.Width + S(12), y, fw - bt.Width - S(12) + S(200), S(34));
-    Inc(y, S(40));
-  end;
-
 begin
   TsSettings := Pages.AddTabSheet;
   TsSettings.Caption := _('Cài đặt');
@@ -1455,20 +1431,6 @@ begin
   for i := 0 to High(UI_ZOOMS) do
     CZoom.Items.Add(IntToStr(UI_ZOOMS[i]) + '%');
   XPromo := Cb(_('Hiện ô giới thiệu app tinsoftware ở thanh trạng thái'));
-  Sec(_('Cập nhật tNetKit'));
-  XAutoUpd := Cb(_('Tự kiểm tra bản mới khi mở app'), _('Cách lần kiểm tra trước ít nhất 6 giờ.'));
-  XAutoInst := Cb(_('Tự tải & cài bản mới'),
-    _('Tải ở nền; khi không quét sẽ đếm ngược 10 giây rồi tNetKit tự mở lại bản mới (bấm Để sau thì cài khi thoát app).'));
-  Note(Format(_('Đang dùng bản %s. Bản mới lấy từ trang phát hành chính thức (GitHub Releases), kiểm tra mã SHA-256 trước khi cài.'), [AppVersion]));
-  UpdRow(_('Kiểm tra cập nhật'), 'cloud-download', @SCheckUpdate, LblUpd);
-  UpdRow(_('Dọn dẹp bản cũ'), 'trash-2', @SCleanUpdates, LblClean);
-  ShowLeftovers;
-  EProxy := Ed(_('Proxy (khi kiểm tra bản mới)'), _('VD http://proxy.congty.vn:3128 – để trống nếu không dùng.'));
-  Sec(_('Bản quyền Pro'));
-  Note(_('Quét, kho thiết bị, sơ đồ, công cụ chẩn đoán luôn miễn phí. Pro: gửi cảnh báo, quét định kỳ, giám sát nhiều mục, nhiều máy trạm / chi nhánh, bảng điều khiển web trong mạng.'));
-  UpdRow(_('Kích hoạt Pro'), 'key', @SProActivate, LblPro);
-  LblPro.Caption := ProStatusText;
-  LblPro.Font.Color := ProStateColor;
 
   Page(_('Quét'), 'radar');
   Sec(_('Tốc độ'));
@@ -1689,6 +1651,40 @@ begin
     Inc(y, S(44));
   end;
   RefreshKitApps;
+  { Bản quyền & cập nhật – bố cục giống tFolderAudit (trang cuối của Cài đặt) }
+  Page(_('Bản quyền & cập nhật'), 'badge-check');
+  Sec(_('Bản quyền Pro'));
+  LblPro := KitNote(ProStatusText, 22);
+  LblPro.Font.Color := ProStateColor;
+  Inc(y, S(6));
+  b := MkBtnAt(box, _('Kích hoạt Pro…'), 'key', bkPrimary, @SProActivate, lx, y);
+  MkBtnAt(box, _('Mua bản quyền'), 'shopping-cart', bkLight, @SBuyClick, b.Left + b.Width + S(10), y);
+  Inc(y, S(48));
+  KitNote(_('Máy không có Internet: Kích hoạt Pro hiện "Mã máy này" – lấy mã cho máy đó ở tbox.tinsoftware.net/activate bằng điện thoại hoặc máy khác.'), 40);
+  KitNote(_('Quét, kho thiết bị, sơ đồ, công cụ chẩn đoán luôn miễn phí. Pro: gửi cảnh báo, quét định kỳ, giám sát nhiều mục, nhiều máy trạm / chi nhánh, bảng điều khiển web trong mạng.'), 40);
+  Sec(_('Cập nhật'));
+  XAutoUpd := Cb(_('Tự kiểm tra bản mới khi mở app'));
+  XAutoUpd.Left := lx;
+  XAutoUpd.ShowHint := True;
+  XAutoUpd.Hint := _('Hỏi GitHub có bản mới khi mở app (cách nhau ≥ 6 giờ) – không gửi dữ liệu');
+  XAutoInst := Cb(_('Tự cập nhật: tự tải bản mới và khởi động lại'));
+  XAutoInst.Left := lx;
+  XAutoInst.ShowHint := True;
+  XAutoInst.Hint := _('Tải ở nền; khi không quét sẽ đếm ngược 10 giây rồi tNetKit tự mở lại bản mới (bấm Để sau thì cài khi thoát app).');
+  Inc(y, S(4));
+  b := MkBtnAt(box, _('Kiểm tra bản mới'), 'refresh-cw', bkLight, @SCheckUpdate, lx, y);
+  LblUpd := KitNote('', 34);
+  LblUpd.SetBounds(b.Left + b.Width + S(12), b.Top + S(2), S(520), S(34));
+  LblUpd.Font.Size := FS(8);
+  Inc(y, S(44) - S(38));
+  b := MkBtnAt(box, _('Dọn dẹp bản cũ'), 'trash-2', bkLight, @SCleanUpdates, lx, y);
+  LblClean := KitNote('', 34);
+  LblClean.SetBounds(b.Left + b.Width + S(12), b.Top + S(2), S(520), S(34));
+  LblClean.Font.Size := FS(8);
+  Inc(y, S(44) - S(38));
+  ShowLeftovers;
+  EProxy := Ed(_('Proxy (khi kiểm tra bản mới)'), _('VD http://proxy.congty.vn:3128 – để trống nếu không dùng.'));
+  KitNote(AppName + ' ' + AppVersion + ' · ' + _('Bản mới lấy từ trang phát hành chính thức (GitHub Releases), kiểm tra mã SHA-256 trước khi cài.'), 40);
   Page('', '');
 end;
 
@@ -4458,6 +4454,11 @@ begin
   ShowProActivate(Self);
   LblPro.Caption := ProStatusText;
   LblPro.Font.Color := ProStateColor;
+end;
+
+procedure TMainForm.SBuyClick(Sender: TObject);
+begin
+  OpenURL(LICENSE_BUY_URL);
 end;
 
 procedure TMainForm.SCheckUpdate(Sender: TObject);

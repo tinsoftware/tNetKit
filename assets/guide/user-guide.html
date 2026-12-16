@@ -205,18 +205,19 @@ footer{margin-top:48px;padding-top:14px;border-top:1px solid var(--line);color:v
 <p><strong>Open result</strong> brings that scan back to the Scan tab; <strong>HTML report</strong> builds a report including the changes.</p>
 <h2 id="8-settings">8. Settings</h2>
 <ul>
-<li><strong>General:</strong> language, text size, tinsoftware app promo, automatic update check, proxy, <strong>Pro license</strong> (see section 21).</li>
+<li><strong>General:</strong> language, text size, tinsoftware app promo.</li>
 <li><strong>Scan:</strong> threads (default 64), timeout (default 700 ms), DNS names, NetBIOS names, banners, trace routes (traceroute – draws the right edge router / VPN gateway / subnets on the map, section 17), save history. Weak Wi-Fi: use 32 threads; VPN / remote branches: raise the timeout to 1500–3000 ms.</li>
 <li><strong>Scope &amp; audit:</strong> see section 9.</li>
 <li><strong>Alerts &amp; scheduled scans:</strong> see section 14.</li>
 <li><strong>AI assistant &amp; server:</strong> MCP, web dashboard port, access token, mDNS (.local) names while scanning, SNMP community – see section 16.</li>
 <li><strong>Linked apps</strong> (tKit Link): other tinsoftware apps on this computer (tFolderAudit, tVideoAuto) – status (version, where it was found), <strong>Open</strong>, <strong>Install / reinstall…</strong> (Windows / macOS: downloads the latest version from the official release page, verifies SHA-256 and extracts it to your user folder – no admin rights; Linux: opens the download page), <strong>Choose path…</strong> (for unusual install locations), <strong>About</strong>. tNetKit looks in this order: the path you chose → apps that have run before (each tinsoftware app records its own location when it runs) → sibling folder → usual install locations. Apps call each other only with command-line arguments, never read each other's data, and send nothing out. Other apps open tNetKit with <code>tNetKit --page &lt;page&gt;</code> – e.g. tFolderAudit uses <code>--page shares --for tfa</code> (Network scan tab, latest results, shared folders expanded → right-click › Open in tFolderAudit).</li>
+<li><strong>License &amp; updates</strong> (last page, same as tFolderAudit): Pro status, <strong>Activate Pro…</strong>, <strong>Buy a license</strong> (see section 21); auto-update, <strong>Check for updates</strong>, <strong>Clean up old versions</strong>, proxy, current version.</li>
 </ul>
 <p>Press <strong>SAVE SETTINGS</strong> to apply. Changing language or text size asks to restart the app.</p>
-<p><strong>Automatic updates</strong> (Settings › General › tNetKit updates):</p>
+<p><strong>Automatic updates</strong> (Settings › License &amp; updates › Updates):</p>
 <ul>
 <li><strong>Check for updates at startup</strong> – at most once every 6 hours.</li>
-<li><strong>Download &amp; install updates automatically</strong> (Windows / macOS): a new version is downloaded in the background and verified with SHA-256; when no scan is running, tNetKit counts down 10 seconds and restarts on the new version. <strong>Later</strong> installs it when you quit. With this option off, only the <strong>Update available</strong> button appears in the header – click it to read <em>What's new</em> and choose <strong>UPDATE NOW</strong> · <strong>Later</strong> · <strong>Skip this version</strong>.</li>
+<li><strong>Auto-update: download new versions and restart</strong> (Windows / macOS): a new version is downloaded in the background and verified with SHA-256; when no scan is running, tNetKit counts down 10 seconds and restarts on the new version. <strong>Later</strong> installs it when you quit. With this option off, only the <strong>Update available</strong> button appears in the header – click it to read <em>What's new</em> and choose <strong>UPDATE NOW</strong> · <strong>Later</strong> · <strong>Skip this version</strong>.</li>
 <li><strong>Check for updates</strong> checks now; <strong>Clean up old versions</strong> removes old versions / temporary files from previous updates (also done automatically on start).</li>
 <li>Linux or a read-only app folder: tNetKit only tells you about the new version and opens the download page.</li>
 </ul>
@@ -411,7 +412,7 @@ footer{margin-top:48px;padding-top:14px;border-top:1px solid var(--line);color:v
 <tr><td>Traffic from many exporters + hourly summaries (section 31)</td><td>1 exporter, live view</td></tr>
 <tr><td>Config backup above 3 devices (section 33)</td><td>Existing devices still get new versions; the 4th device is refused</td></tr>
 </tbody></table></div>
-<p><strong>Activation:</strong> <strong>About › Activate Pro</strong> (or Settings › General › Pro license):</p>
+<p><strong>Activation:</strong> <strong>About › Activate Pro</strong> (or Settings › License &amp; updates › Activate Pro…; <strong>Buy a license</strong> opens the plans &amp; pricing page):</p>
 <ul>
 <li><strong>Short key</strong> <code>TNK-XXXX-XXXX-XXXX-XXXX</code> → <strong>Activate</strong> (needs Internet; the server counts seats for your plan).</li>
 <li><strong>Long code</strong> <code>TNK1-…</code> or <strong>Open .lic file…</strong> – activates without Internet.</li>

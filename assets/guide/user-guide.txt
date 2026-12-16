@@ -93,16 +93,17 @@ LI	**IP changed** – same MAC, different IP.
 LI	**Ports changed** – ports opened or closed.
 P	**Open result** brings that scan back to the Scan tab; **HTML report** builds a report including the changes.
 H2	8-settings	8. Settings
-LI	**General:** language, text size, tinsoftware app promo, automatic update check, proxy, **Pro license** (see section 21).
+LI	**General:** language, text size, tinsoftware app promo.
 LI	**Scan:** threads (default 64), timeout (default 700 ms), DNS names, NetBIOS names, banners, trace routes (traceroute – draws the right edge router / VPN gateway / subnets on the map, section 17), save history. Weak Wi-Fi: use 32 threads; VPN / remote branches: raise the timeout to 1500–3000 ms.
 LI	**Scope & audit:** see section 9.
 LI	**Alerts & scheduled scans:** see section 14.
 LI	**AI assistant & server:** MCP, web dashboard port, access token, mDNS (.local) names while scanning, SNMP community – see section 16.
 LI	**Linked apps** (tKit Link): other tinsoftware apps on this computer (tFolderAudit, tVideoAuto) – status (version, where it was found), **Open**, **Install / reinstall…** (Windows / macOS: downloads the latest version from the official release page, verifies SHA-256 and extracts it to your user folder – no admin rights; Linux: opens the download page), **Choose path…** (for unusual install locations), **About**. tNetKit looks in this order: the path you chose → apps that have run before (each tinsoftware app records its own location when it runs) → sibling folder → usual install locations. Apps call each other only with command-line arguments, never read each other's data, and send nothing out. Other apps open tNetKit with `tNetKit --page <page>` – e.g. tFolderAudit uses `--page shares --for tfa` (Network scan tab, latest results, shared folders expanded → right-click › Open in tFolderAudit).
+LI	**License & updates** (last page, same as tFolderAudit): Pro status, **Activate Pro…**, **Buy a license** (see section 21); auto-update, **Check for updates**, **Clean up old versions**, proxy, current version.
 P	Press **SAVE SETTINGS** to apply. Changing language or text size asks to restart the app.
-P	**Automatic updates** (Settings › General › tNetKit updates):
+P	**Automatic updates** (Settings › License & updates › Updates):
 LI	**Check for updates at startup** – at most once every 6 hours.
-LI	**Download & install updates automatically** (Windows / macOS): a new version is downloaded in the background and verified with SHA-256; when no scan is running, tNetKit counts down 10 seconds and restarts on the new version. **Later** installs it when you quit. With this option off, only the **Update available** button appears in the header – click it to read *What's new* and choose **UPDATE NOW** · **Later** · **Skip this version**.
+LI	**Auto-update: download new versions and restart** (Windows / macOS): a new version is downloaded in the background and verified with SHA-256; when no scan is running, tNetKit counts down 10 seconds and restarts on the new version. **Later** installs it when you quit. With this option off, only the **Update available** button appears in the header – click it to read *What's new* and choose **UPDATE NOW** · **Later** · **Skip this version**.
 LI	**Check for updates** checks now; **Clean up old versions** removes old versions / temporary files from previous updates (also done automatically on start).
 LI	Linux or a read-only app folder: tNetKit only tells you about the new version and opens the download page.
 H2	9-scan-scope--audit-log	9. Scan scope & audit log
@@ -264,7 +265,7 @@ TR	Expiry tracking above 10 items (section 28)	First 10 items tracked; no new it
 TR	Traffic from many exporters + hourly summaries (section 31)	1 exporter, live view
 TR	Config backup above 3 devices (section 33)	Existing devices still get new versions; the 4th device is refused
 /T
-P	**Activation:** **About › Activate Pro** (or Settings › General › Pro license):
+P	**Activation:** **About › Activate Pro** (or Settings › License & updates › Activate Pro…; **Buy a license** opens the plans & pricing page):
 LI	**Short key** `TNK-XXXX-XXXX-XXXX-XXXX` → **Activate** (needs Internet; the server counts seats for your plan).
 LI	**Long code** `TNK1-…` or **Open .lic file…** – activates without Internet.
 LI	No Internet on this computer: click *No Internet on this computer?* to open the activation page (with the machine ID) on another device, get a long code / .lic file and bring it over. **Copy machine ID** when you need support.
