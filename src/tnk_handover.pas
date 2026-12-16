@@ -1,6 +1,6 @@
 { tNetKit – Hồ sơ mạng bàn giao (network handover / as-built documentation): một tài liệu A4 gom đủ những gì người
   tiếp quản mạng cần – tổng quan, sơ đồ, cấu trúc mạng (NAT / CGNAT / VPN, đường ra Internet), bảng địa chỉ IP (vùng
-  DHCP, giữ chỗ, xung đột), danh sách thiết bị, switch & cổng, Wi-Fi, cổng rủi ro & kiểm tra an toàn, chất lượng đường
+  DHCP, giữ chỗ, xung đột), danh sách thiết bị, switch & cổng, Wi-Fi, cổng rủi ro & kiểm tra bảo mật, chất lượng đường
   truyền, lịch sử quét + danh mục thông tin cần bàn giao. KHÔNG chứa mật khẩu (chỉ nhắc nơi lưu). Tính năng PRO
   (pfHandover). Dựng trên tnk_report để xem trước và tệp xuất cùng một nguồn. Không LCL. }
 unit tnk_handover;

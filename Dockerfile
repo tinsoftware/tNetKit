@@ -19,6 +19,8 @@ FROM ${BASE}
 RUN apt-get update && apt-get install -y --no-install-recommends ca-certificates tzdata curl iproute2 \
  && rm -rf /var/lib/apt/lists/* && mkdir -p /data
 COPY --from=build /src/bin/tnkcli /usr/local/bin/tnetkit
+# cùng kiểu tên lệnh với tfolderaudit-cli / tcleankit-cli (hệ sinh thái tKit)
+RUN ln -s /usr/local/bin/tnetkit /usr/local/bin/tnetkit-cli
 ENV TNK_DATA=/data TZ=Asia/Ho_Chi_Minh
 VOLUME ["/data"]
 EXPOSE 8770/tcp 1514/udp 1514/tcp 1162/udp

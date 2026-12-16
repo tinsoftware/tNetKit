@@ -147,13 +147,13 @@ begin
     akGone: Result := _('Thiết bị không còn thấy');
     akMonitorDown: Result := _('Mất kết nối');
     akMonitorUp: Result := _('Có kết nối lại');
-    akSecurity: Result := _('An toàn');
+    akSecurity: Result := _('Bảo mật');
     akTest: Result := _('Thử');
     akDeviceLog: Result := _('Nhật ký thiết bị');
     akEndpoint: Result := _('Máy trạm');
     akExpiry: Result := _('Hạn dùng');
     akDevHealth: Result := _('Máy in & UPS');
-    akRogue: Result := _('DHCP & điểm phát lạ');
+    akRogue: Result := _('DHCP & AP lạ');
     akConfig: Result := _('Cấu hình thiết bị');
   else
     Result := '';

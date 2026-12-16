@@ -171,7 +171,7 @@ begin
     Dec(y, S(4));
   end;
   Inc(y, S(6));
-  Lbl(_('Luôn miễn phí: quét mạng, kho thiết bị, sơ đồ mạng, công cụ chẩn đoán, Tra MAC, Máy này, kiểm tra an toàn, nhật ký thiết bị, MCP cho trợ lý AI, báo cáo.'),
+  Lbl(_('Luôn miễn phí: quét mạng, kho thiết bị, sơ đồ mạng, công cụ chẩn đoán, Tra MAC, Máy này, kiểm tra bảo mật, nhật ký thiết bị, MCP cho trợ lý AI, báo cáo.'),
     S(20), ClrMuted);
   Inc(y, S(4));
   ClientHeight := Min(hd.Height + y + ft.Height, Screen.WorkAreaHeight * 85 div 100 - S(40));

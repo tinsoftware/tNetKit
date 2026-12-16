@@ -59,7 +59,7 @@ Scheduler), hoặc ghép vào script. Dữ liệu (kho thiết bị, lịch sử
 | `--public-ip` | IP công cộng của mạng này (cần Internet) |
 | `--discover [--wait 3000]` | Nhận diện thiết bị qua mDNS & SSDP/UPnP |
 | `--snmp <máy> [--community public]` | Đọc thông tin hệ thống SNMP v2c (theo phạm vi được phép) |
-| `--audit [--target <dải>]` | Kiểm tra an toàn chỉ đọc trên lần quét gần nhất |
+| `--audit [--target <dải>]` | Kiểm tra bảo mật chỉ đọc trên lần quét gần nhất |
 
 **Máy này & tổng quan mạng** (chỉ đọc, không cần quyền quản trị)
 

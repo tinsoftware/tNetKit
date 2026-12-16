@@ -77,7 +77,7 @@ function DefaultReportOpts: TReportOpts;
 function BuildReport(const O: TReportOpts; const Target: string; When: TDateTime; const Devs: TDeviceArray;
   const Diff: TDiffArray; const F: TFindingArray; const MapJson: string): TReportDoc;
 function ReportHtml(const D: TReportDoc): string;
-{ dùng chung cho dòng lệnh / lịch sử (không có kiểm tra an toàn, sơ đồ tự động) }
+{ dùng chung cho dòng lệnh / lịch sử (không có kiểm tra bảo mật, sơ đồ tự động) }
 procedure ExportReportHtml(const FileName, Target: string; When: TDateTime; const Devs: TDeviceArray;
   const Diff: TDiffArray; Clean: Boolean = False; const Org: string = ''; const Author: string = '');
 function ReportPageCountHint(const D: TReportDoc): Integer;
@@ -350,12 +350,12 @@ begin
       AddBlock(Result, b);
     AddPara(Result, _('Cổng màu đỏ: giao thức cũ không mã hóa (Telnet, FTP…); màu cam: cổng quản trị từ xa. Tên màu xanh lá: tên bạn đặt ở Kho thiết bị.'));
   end;
-  // ---- kiểm tra an toàn ----
+  // ---- kiểm tra bảo mật ----
   if O.Parts and RP_SECURITY <> 0 then
   begin
-    AddHeading(Result, _('Kiểm tra an toàn'));
+    AddHeading(Result, _('Kiểm tra bảo mật'));
     if Length(F) = 0 then
-      AddPara(Result, _('Chưa chạy kiểm tra an toàn hoặc không có phát hiện nào (thẻ An toàn).'))
+      AddPara(Result, _('Chưa chạy kiểm tra bảo mật hoặc không có phát hiện nào (thẻ Bảo mật).'))
     else
     begin
       fs := Copy(F);

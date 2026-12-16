@@ -41,7 +41,7 @@ trong tài liệu / chú thích.
 | Lịch quét | Scheduled scan | |
 | Thiết bị lạ | Unknown device | |
 | Giả mạo ARP | ARP spoofing | |
-| Kiểm tra an toàn | Security check | chỉ đọc |
+| Kiểm tra bảo mật | Security check | chỉ đọc |
 | Phát hiện | Finding | |
 | Đã xác nhận / Nghi ngờ | Confirmed / Suspected | |
 | Thăm dò xác nhận | Confirmation probes | |
@@ -108,3 +108,9 @@ trong tài liệu / chú thích.
 | Máy nhận (sao lưu cấu hình) | Receiver | TFTP / HTTP PUT |
 | Phiên bản (cấu hình) · Thay đổi | Version · Changes (diff) | |
 | Che mật khẩu / khoá | Mask passwords / keys | |
+| Uptime | Uptime | trang Giám sát › Uptime (ping / TCP / HTTP); thay "Giám sát kết nối" – thuật ngữ chuẩn ngành |
+| Kiểm tra web (HTTP) | Website check (HTTP) | công cụ: mã trả lời, chuyển hướng, tiêu đề bảo mật |
+| Bảo mật · Kiểm tra bảo mật | Security · Security check | thẻ & trang; không dùng "An toàn" |
+| DHCP & AP lạ | Rogue DHCP & AP | trang Bảo mật; AP = điểm phát Wi-Fi (access point) |
+| Chẩn đoán · Mạng nội bộ · Tính & tra | Diagnostics · Local network · Calculators & lookup | 3 nhóm trong cột trái thẻ Công cụ |
+| Trợ lý AI (MCP) | AI assistant (MCP) | trang Cài đặt – tên chung các app tKit |

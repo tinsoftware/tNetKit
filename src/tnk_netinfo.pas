@@ -872,7 +872,7 @@ begin
     B.Row(Format('%s (%d)', [ServiceName(WATCH[j]), WATCH[j]]), Format(_('%d máy'), [n]), lv);  {noi18n}
     if WATCH[j] = 23 then
       B.Find(nlRisk, Format(_('%d máy mở Telnet (23).'), [n]),
-        _('Telnet không mã hóa – tắt trên thiết bị, dùng SSH. Xem chi tiết ở thẻ An toàn.'))
+        _('Telnet không mã hóa – tắt trên thiết bị, dùng SSH. Xem chi tiết ở thẻ Bảo mật.'))
     else if WATCH[j] = 21 then
       B.Find(nlWarn, Format(_('%d máy mở FTP (21).'), [n]),
         _('FTP gửi mật khẩu không mã hóa – chuyển sang SFTP / FTPS.'));

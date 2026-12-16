@@ -269,7 +269,7 @@ var
 begin
   IsError := True;
   if not Store.Settings.McpScan then
-    Exit(_('Quét qua trợ lý AI đang tắt (tNetKit › Cài đặt › Trợ lý AI & MCP).'));
+    Exit(_('Quét qua trợ lý AI đang tắt (tNetKit › Cài đặt › Trợ lý AI (MCP)).'));
   j := DefaultScanJob(ArgStr(Args, 'target'));
   if j.Target = '' then
     Exit(_('Thiếu tham số target (VD 192.168.1.0/24).'));
@@ -309,7 +309,7 @@ begin
   IsError := True;
   host := ArgStr(Args, 'host');
   if not Store.Settings.McpScan then
-    Exit(_('Quét qua trợ lý AI đang tắt (tNetKit › Cài đặt › Trợ lý AI & MCP).'));
+    Exit(_('Quét qua trợ lý AI đang tắt (tNetKit › Cài đặt › Trợ lý AI (MCP)).'));
   if not ResolveHost(host, ip) then
     Exit(_('Không tìm thấy máy: ') + host);
   if not ParsePorts(ArgStr(Args, 'ports', 'common'), ports, err) then

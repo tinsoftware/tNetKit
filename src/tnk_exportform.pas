@@ -416,7 +416,7 @@ begin
     caps[1] := _('Thay đổi so với lần trước');
     caps[2] := _('Danh sách thiết bị');
     caps[3] := _('Cột MAC & nhà sản xuất');
-    caps[4] := _('Kiểm tra an toàn');
+    caps[4] := _('Kiểm tra bảo mật');
     caps[5] := _('Sơ đồ mạng');
     parts := Store.Settings.ReportParts;
     if parts = 0 then
@@ -433,7 +433,7 @@ begin
         AutoSize := False;
         Font.Color := ClrMuted;
         Font.Size := FS(8);
-        Caption := _('Chưa chạy kiểm tra an toàn: phần này chỉ có ghi chú. Chạy ở thẻ An toàn rồi xuất lại.');
+        Caption := _('Chưa chạy kiểm tra bảo mật: phần này chỉ có ghi chú. Chạy ở thẻ Bảo mật rồi xuất lại.');
         SetBounds(x, y, cw, S(36));
       end;
       Inc(y, S(42));

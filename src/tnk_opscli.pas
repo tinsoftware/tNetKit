@@ -1,5 +1,5 @@
 { tNetKit – dòng lệnh & MCP cho nhóm vận hành: Wi-Fi đã lưu (--wifi-profiles, --wifi-card). Các lệnh khác của nhóm
-  (hạn dùng, máy in & UPS, DHCP & điểm phát lạ, lưu lượng, băng thông LAN, sao lưu cấu hình) đăng ký thêm ở đây.
+  (hạn dùng, máy in & UPS, DHCP & AP lạ, lưu lượng, băng thông LAN, sao lưu cấu hình) đăng ký thêm ở đây.
   Mật khẩu Wi-Fi KHÔNG bao giờ in ra màn hình / JSON / MCP – chỉ ghi vào tệp thẻ Wi-Fi khi người dùng yêu cầu. Không LCL. }
 unit tnk_opscli;
 
@@ -479,7 +479,7 @@ begin
     Result := 6;
 end;
 
-{ ---------------------------------------------------------------- DHCP & điểm phát lạ }
+{ ---------------------------------------------------------------- DHCP & AP lạ }
 
 function CmdRogue: Integer;
 var
@@ -530,7 +530,7 @@ begin
       Write(RogueText(cfg, obs, aps, f));
     al := BuildRogueAlerts(cfg, f);
     if HasOpt('--alert') and (Length(al) > 0) then  {noi18n}
-      if not SendAlerts(al, _('DHCP & điểm phát lạ'), Store.Settings, err) then
+      if not SendAlerts(al, _('DHCP & AP lạ'), Store.Settings, err) then
         WriteLn(StdErr, err);
     if not Demo then
       cfg.Save(RogueFile);
@@ -969,7 +969,7 @@ begin
   for i := 0 to High(d) do
     Result := Result + IfThen(d[i].Name <> '', '# ' + d[i].Name + LineEnding, '') + HealthText(d[i].Last) + LineEnding;
   if Result = '' then
-    Result := _('Chưa thêm máy in / UPS nào (Kho thiết bị › Máy in & UPS).');
+    Result := _('Chưa thêm máy in / UPS nào (Giám sát › Máy in & UPS).');
 end;
 
 function TRogueTool(Args: TJSONObject; out IsError: Boolean): string;

@@ -1,4 +1,4 @@
-{ tNetKit – trang An toàn › DHCP & điểm phát lạ (TRoguePanel): kiểm tra THỤ ĐỘNG máy chủ DHCP lạ và điểm phát Wi-Fi lạ /
+{ tNetKit – trang Bảo mật › DHCP & AP lạ (TRoguePanel): kiểm tra THỤ ĐỘNG máy chủ DHCP lạ và điểm phát Wi-Fi lạ /
   mạng giả (lõi tnk_rogue). Đọc ở luồng nền (CollectHost + ScanWifi), tự kiểm tra lại mỗi 15 phút khi app đang mở,
   cảnh báo qua OnAlerts (akRogue). }
 unit tnk_rogueview;
@@ -326,7 +326,7 @@ begin
   SaveCfg;
   Fill;
   if SendAlerts and (Length(al) > 0) and Assigned(OnAlerts) then
-    OnAlerts(al, _('DHCP & điểm phát lạ'));
+    OnAlerts(al, _('DHCP & AP lạ'));
 end;
 
 procedure TRoguePanel.StartCheck;

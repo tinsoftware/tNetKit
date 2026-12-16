@@ -1150,6 +1150,7 @@ begin
   x.Hint := _('Bật Network Discovery và File and Printer Sharing cho hồ sơ Riêng tư (Private) – cần quyền quản trị.');
   x.ShowHint := True;
   x := Btn(b, _('Ai đang mở tệp chia sẻ?'), 'list', bkLight, RightOf(x), @SessionsClick);
+  x.Hint := _('Mở tFolderAudit › Ổ đĩa & chia sẻ: phiên kết nối và tệp đang mở qua chia sẻ (phần quản lý thư mục do tFolderAudit làm).');
   x.Hint := _('Danh sách phiên SMB và tệp đang mở trên máy này (Get-SmbSession / Get-SmbOpenFile) – cần quyền quản trị.');
   x.ShowHint := True;
   bt := Box(Self, P, alBottom, S(230));
@@ -2674,8 +2675,16 @@ begin
 end;
 
 procedure THostPanel.SessionsClick(Sender: TObject);
+var
+  drv: string;
 begin
-  RunAct(ActSmbSessions);
+  { tệp đang mở / phiên SMB thuộc phạm vi tFolderAudit (Ổ đĩa & chia sẻ) – tNetKit chỉ giữ phần cấu hình mạng của chia sẻ }
+  {$IFDEF WINDOWS}
+  drv := GetEnvironmentVariable('SystemDrive') + '\';   {noi18n}
+  {$ELSE}
+  drv := '/';   {noi18n}
+  {$ENDIF}
+  TfaOpen(drv, 'volume');   {noi18n}
 end;
 
 { ---------- hồ sơ mạng ---------- }

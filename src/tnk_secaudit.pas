@@ -1,4 +1,4 @@
-{ tNetKit – kiểm tra an toàn CHỈ ĐỌC trên kết quả quét (chỉ dùng cho mạng người dùng quản lý / được phép):
+{ tNetKit – kiểm tra bảo mật CHỈ ĐỌC trên kết quả quét (chỉ dùng cho mạng người dùng quản lý / được phép):
   - suy ra từ cổng mở + banner đã có (giao thức không mã hoá, dịch vụ quản trị lộ, CSDL lộ cổng, phần mềm cũ…);
   - ActiveProbes: gửi thêm gói thăm dò VÔ HẠI để xác nhận – SMB1 NEGOTIATE, lời chào VNC (đọc danh sách kiểu xác thực,
     KHÔNG chọn kiểu nào), Redis PING, Docker GET /version, Elasticsearch GET /, Memcached "version", SSDP M-SEARCH;
@@ -834,7 +834,7 @@ begin
     ctx.Next := 0;
     ctx.Done := 0;
     ctx.Total := alive;
-    ctx.Say(Format(_('Kiểm tra an toàn %d thiết bị (chỉ đọc, không đăng nhập)…'), [alive]));
+    ctx.Say(Format(_('Kiểm tra bảo mật %d thiết bị (chỉ đọc, không đăng nhập)…'), [alive]));
     SetLength(workers, Min(6, alive));
     for i := 0 to High(workers) do
       workers[i] := TAuditWorker.Create(ctx);
@@ -931,7 +931,7 @@ begin
       '.tnk-audit .g{font:700 18px "Chakra Petch",sans-serif}.tnk-audit .gA,.tnk-audit .gB{color:#3E8C66}' +
       '.tnk-audit .gC{color:#D97706}.tnk-audit .gD,.tnk-audit .gF{color:#DC2626}' +
       '.tnk-audit p.note{color:#64748B;font-size:12px}</style>');   {noi18n}
-    sb.Add('<h2>' + H(_('Kiểm tra an toàn')) + '</h2>');
+    sb.Add('<h2>' + H(_('Kiểm tra bảo mật')) + '</h2>');
     sb.Add('<div class="kpi">');
     for sv := High(TSeverity) downto Low(TSeverity) do
       sb.Add('<div><b>' + IntToStr(cnt[sv]) + '</b><span class="sv ' + SevClass(sv) + '">' + H(SeverityName(sv)) +
@@ -1005,7 +1005,7 @@ begin
   for i := 0 to High(f) do
     Inc(cnt[f[i].Severity]);
   Say('');
-  Say(Format(_('Kết quả kiểm tra an toàn: %d cao · %d trung bình · %d thấp · %d thông tin'),
+  Say(Format(_('Kết quả kiểm tra bảo mật: %d cao · %d trung bình · %d thấp · %d thông tin'),
     [cnt[svHigh], cnt[svMedium], cnt[svLow], cnt[svInfo]]));
   if (Stop <> nil) and Stop^ then
     Say(_('(đã dừng giữa chừng – kết quả chưa đầy đủ)'));

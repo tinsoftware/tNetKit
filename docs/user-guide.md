@@ -169,8 +169,8 @@ how to fix it. **Check Internet** asks for your public IP (api.ipify.org) to det
 
 ## 5. Device inventory
 
-The tab has 2 pages (left column): **Network devices** (everything found by scans – described below) and **Endpoints (agent)** –
-inventory of Windows / Linux computers sent by the agent (section 20).
+The tab has 5 pages (left column): **Network devices** (everything found by scans – described below) · **Endpoints (agent)** –
+inventory of Windows / Linux computers sent by the agent (section 20) · **Switches & ports** (section 23) · **IP addresses** (section 24) · **Config backup** (section 33).
 
 The Inventory remembers **every device ever seen** (keyed by MAC; by IP for routed hosts): first seen, last seen, last IP and the
 **name, group and note** you give it.
@@ -183,6 +183,9 @@ The Inventory remembers **every device ever seen** (keyed by MAC; by IP for rout
 > 💡 Tip: after the first scan, approve all known devices. From then on every new *Not approved* device deserves a look.
 
 ## 6. Tools
+
+The left column has 3 groups: **Diagnostics** (Ping · Traceroute / MTR · DNS lookup · Website check (HTTP) · SSL/TLS · WHOIS) ·
+**Local network** (Port scan · Device discovery · Wake-on-LAN · LAN speed test) · **Calculators & lookup** (Subnet calculator · MAC lookup · Reference).
 
 - **Ping** – continuous ping with loss and latency statistics; falls back to TCP for hosts that block ping.
 - **Port scan** – one host with a custom list: `common`, `quick`, `all` or `22,80,443,8000-8100`. **Read banners** shows service
@@ -199,7 +202,7 @@ The Inventory remembers **every device ever seen** (keyed by MAC; by IP for rout
 - **Traceroute / MTR** – the path to a host router by router (hops); MTR measures loss and latency per hop over several rounds.
 - **DNS lookup** – A, AAAA, MX, TXT, NS, CNAME, SOA, SRV, CAA records (enter an IP for a reverse lookup); optional custom DNS server.
 - **SSL/TLS** – certificate (issuer, expiry, name match) and TLS version. From the Scan tab: right-click › Check SSL/TLS.
-- **HTTP headers** – status code, redirect chain, missing security headers (HSTS, CSP, X-Frame-Options…).
+- **Website check (HTTP)** – status code, redirect chain, missing security headers (HSTS, CSP, X-Frame-Options…).
 - **WHOIS · Public IP** – owner of an IP / domain / AS number (RDAP) and your network's public IP. Needs Internet.
 - **Device identification** – listens to mDNS & SSDP/UPnP for names, makes and models (TVs, printers, NAS…); reads SNMP v2c
   (name, description, uptime) when you enter the community of a device you manage.
@@ -226,11 +229,12 @@ range**:
 
 - **General:** language, text size, tinsoftware app promo.
 - **Scan:** threads (default 64), timeout (default 700 ms), DNS names, NetBIOS names, banners, trace routes
-  (traceroute – draws the right edge router / VPN gateway / subnets on the map, section 17), save history. Weak Wi-Fi: use 32
+  (traceroute – draws the right edge router / VPN gateway / subnets on the map, section 17), save history; **Device discovery**:
+  mDNS (.local) names while scanning, SNMP community (used by Switches & ports, Printers & UPS, Discovery – tNetKit never guesses a community). Weak Wi-Fi: use 32
   threads; VPN / remote branches: raise the timeout to 1500–3000 ms.
 - **Scope & audit:** see section 9.
 - **Alerts & scheduled scans:** see section 14.
-- **AI assistant & server:** MCP, web dashboard port, access token, mDNS (.local) names while scanning, SNMP community – see section 16.
+- **AI assistant (MCP):** MCP, add to the AI assistants on this computer, web dashboard port, access token – see section 16.
 - **Linked apps** (tKit Link): other tinsoftware apps on this computer (tFolderAudit, tVideoAuto, tCleanKit) – status (version, where it
   was found), **Open**, **Install / reinstall…** (Windows / macOS: downloads the latest version from the official release page,
   verifies SHA-256 and extracts it to your user folder – no admin rights; Linux: opens the download page), **Choose path…** (for
@@ -314,9 +318,10 @@ after hours.
 
 ## 14. Monitoring & alerts
 
-The **Monitoring** tab has 2 pages: **Connection monitoring** (below) and **Device logs** – syslog / SNMP trap receiver (section 19).
+The **Monitoring** tab has 6 pages: **Uptime** (below) · **Device logs** – syslog / SNMP trap receiver (section 19) · **Connection quality**
+(section 22) · **Expiry** (section 28) · **Traffic** (section 31) · **Printers & UPS** (section 29).
 
-**Connection monitoring** keeps watching important hosts (router, servers, cameras, intranet sites):
+**Uptime** keeps watching important hosts (router, servers, cameras, intranet sites):
 
 - Enter a **target**: `192.168.1.1` (ping) · `192.168.1.10:3389` (TCP port) · `https://intranet.example.local` (web page), a
   name and a check interval (seconds), then **Add**. From the Scan tab: right-click a device › **Add to monitoring**.
@@ -356,7 +361,7 @@ High findings are sent as alerts (when a channel is enabled).
 
 - **Summary for AI assistants** (Export report › format *Summary for AI assistants*): copies a plain-text network summary (devices, risky ports, changes,
   findings) to paste into ChatGPT, Claude, Gemini… and keep asking. Review it first if it contains internal host names.
-- **MCP** (Settings › AI assistant & server): tNetKit is an **MCP** (Model Context Protocol) server so an AI assistant on your
+- **MCP** (Settings › AI assistant (MCP)): tNetKit is an **MCP** (Model Context Protocol) server so an AI assistant on your
   computer (Claude Desktop, Cursor, VS Code…) can ask tNetKit: inventory, latest scan, diff, DNS lookup, TLS check, security
   check… Scan tools are only enabled with **Allow the AI assistant to scan**, still within the allowed scope (section 9) and
   logged. tNetKit never sends data to any AI service itself.
@@ -371,7 +376,7 @@ High findings are sent as alerts (when a channel is enabled).
   *Or edit it yourself* has the sample config (**Copy config**) and the Claude Code command. Command line: `--mcp-clients`,
   `--mcp-install <name|all>`, `--mcp-uninstall <name|all>`.
 - **Web dashboard** (read-only): `tNetKit-cli --serve` serves `http://127.0.0.1:8765` – monitors, recent alerts, latest scan,
-  network map. Exposing it to other hosts (`--bind 0.0.0.0`) requires an **access token** (Settings › AI assistant & server ›
+  network map. Exposing it to other hosts (`--bind 0.0.0.0`) requires an **access token** (Settings › AI assistant (MCP) ›
   New token; open `…/?token=<token>` once).
 - **Background on a server:** `tNetKit-cli --agent --target 192.168.1.0/24 --every 60` = scheduled scans + monitors + alerts,
   run as a service (Task Scheduler / systemd). Add `--serve` for the dashboard. See [huong-dan-dong-lenh.md](huong-dan-dong-lenh.md).
@@ -493,7 +498,8 @@ shows when the app runs as root.
 - **Connections** – which program connects where: a band diagram (top 7 programs → top 7 destinations, the rest grouped as
   *Other*) and the connection table (protocol, addresses, state, process). Band width = **number of connections**, not bytes.
 - **Sharing** – this computer's shared folders and permissions (warns on *Everyone – Full*), mapped drives, SMBv1 / SMB signing /
-  encryption, network discovery per profile. Buttons to turn on discovery & sharing and to list SMB sessions and open files.
+  encryption, network discovery per profile. Buttons to turn on discovery & sharing; **Who has shared files open?** opens tFolderAudit › Drives & shares
+  (sessions and open files – folder management is tFolderAudit's job).
   **Open in tFolderAudit** (button or right-click): scans the selected share on the Permissions / Largest files tab (section 20).
 - **Adapters › IP configuration** – IP profiles: save several IP configurations (office, home, a device needing a static IP) and apply them quickly, also
   with auto-revert.
@@ -638,7 +644,7 @@ collector for up to 10 endpoints, connection monitoring for up to 5 targets, age
 |---|---|
 | Send alerts via Telegram / email / webhook | Alerts are still written to `alerts.log` and shown in the app, just not sent out |
 | Scheduled automatic scans (in the app, `--agent --target`) | Manual scans; `--agent` still runs monitoring, log receiver, collector |
-| Connection monitoring beyond 5 targets | Only the first 5 targets are checked; no new targets |
+| Uptime monitoring beyond 5 targets | Only the first 5 targets are checked; no new targets |
 | Inventory collector beyond 10 endpoints | Existing endpoints keep reporting; new ones are rejected (the agent says *activate Pro on the collector*) |
 | Multiple sites (relay to a central collector) | No relaying; reports stay at the site |
 | Web dashboard for other computers on the network (`--serve --bind`) | View on this computer only |
@@ -821,7 +827,7 @@ Command line: `--expiry [--check] [--json] [--warn 30] [--ics f.ics] [--alert]` 
 
 ## 29. Printers & UPS
 
-**Device inventory › Printers & UPS** reads status over **read-only SNMP** (the community you enter – never guessed, nothing is
+**Monitoring › Printers & UPS** reads status over **read-only SNMP** (the community you enter – never guessed, nothing is
 written to the device):
 
 - **Printers** (Printer MIB, RFC 3805): toner / drum / waste toner levels (% bars), page count, active errors (out of paper, jam,

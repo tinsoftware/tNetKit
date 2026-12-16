@@ -1,4 +1,4 @@
-{ tNetKit – trang Kho thiết bị › Máy in & UPS (THealthPanel): đọc tình trạng qua SNMP CHỈ ĐỌC (lõi tnk_devhealth) –
+{ tNetKit – trang Giám sát › Máy in & UPS (THealthPanel): đọc tình trạng qua SNMP CHỈ ĐỌC (lõi tnk_devhealth) –
   vật tư máy in (thanh %), số trang, lỗi (kẹt / hết giấy…), UPS: nguồn cấp, % pin, phút còn lại, tải. Tự đọc lại mỗi 10 phút
   khi app đang mở, cảnh báo qua OnAlerts (akDevHealth). Community: riêng từng thiết bị hoặc community chung ở Cài đặt › Quét. }
 unit tnk_healthview;
