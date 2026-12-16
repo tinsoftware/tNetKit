@@ -89,7 +89,7 @@ uses
   {$IFDEF WINDOWS}Registry,{$ENDIF}
   {$IFDEF UNIX}BaseUnix,{$ENDIF}
   Classes, SysUtils, DateUtils, IniFiles, base64, fpjson, jsonparser,
-  tnk_ed25519, tnk_sha256, tnk_sys, tnk_brand, tnk_i18n;
+  tkit_ed25519, tkit_sha256, tnk_sys, tnk_brand, tnk_i18n;
 
 const
   { khóa công khai Ed25519 của tinsoftware (hex). Thêm khóa mới vào cuối khi đổi khóa – mã cũ vẫn hợp lệ. }

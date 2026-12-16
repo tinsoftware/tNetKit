@@ -1,7 +1,8 @@
-{ tNetKit (chép từ tFolderAudit) – xác minh chữ ký Ed25519 (RFC 8032) + SHA-512, thuần Pascal.
-  Dùng để kiểm tra mã kích hoạt Pro (chỉ XÁC MINH – app không bao giờ giữ khóa bí mật).
+{ tKit – xác minh chữ ký Ed25519 (RFC 8032) + SHA-512, thuần Pascal.
+  Dùng để kiểm tra mã kích hoạt Pro (chỉ XÁC MINH – app không bao giờ giữ khoá bí mật).
+  Unit CHUNG các app máy tính tinsoftware: bản gốc ở tFolderAudit, chép y nguyên sang tNetKit… (sửa ở đây rồi chép).
   Số học trường mod 2^255-19 theo cách biểu diễn 16 × 16 bit (kiểu TweetNaCl, miền công cộng). }
-unit tnk_ed25519;
+unit tkit_ed25519;
 
 {$mode objfpc}{$H+}
 {$R-}{$Q-}
@@ -16,7 +17,7 @@ type
   TBytes64 = array[0..63] of Byte;
 
 function Sha512(const Data: RawByteString): TBytes64;
-{ Chữ ký Sig (64 byte) của thông điệp Msg có khớp khóa công khai Pk (32 byte) không. }
+{ Chữ ký Sig (64 byte) của thông điệp Msg có khớp khoá công khai Pk (32 byte) không. }
 function Ed25519Verify(const Msg: RawByteString; const Sig: TBytes64; const Pk: TBytes32): Boolean;
 
 implementation
@@ -86,8 +87,7 @@ begin
       t2 := (RorQWord(a, 28) xor RorQWord(a, 34) xor RorQWord(a, 39)) + ((a and b) xor (a and c) xor (b and c));
       hh := g; g := f; f := e; e := d + t1; d := c; c := b; b := a; a := t1 + t2;
     end;
-    H[0] := H[0] + a; H[1] := H[1] + b; H[2] := H[2] + c; H[3] := H[3] + d;
-    H[4] := H[4] + e; H[5] := H[5] + f; H[6] := H[6] + g; H[7] := H[7] + hh;
+    H[0] += a; H[1] += b; H[2] += c; H[3] += d; H[4] += e; H[5] += f; H[6] += g; H[7] += hh;
     Inc(blk, 128);
   end;
   for i := 0 to 7 do
