@@ -134,6 +134,402 @@ msgstr ""
 msgid "Ứng dụng khác của tinsoftware – đã có trên máy thì bấm để mở, chưa có thì mở trang giới thiệu"
 msgstr ""
 
+#: src/tkit_smart.pas:140
+msgid "%s giờ"
+msgstr ""
+
+#: src/tkit_smart.pas:142
+msgid "%s năm"
+msgstr ""
+
+#: src/tkit_smart.pas:144
+msgid "%s tháng"
+msgstr ""
+
+#: src/tkit_smart.pas:264
+msgid "Lỗi đọc thô – mỗi hãng tính khác nhau, xem giá trị Hiện tại so với Ngưỡng"
+msgstr ""
+
+#: src/tkit_smart.pas:265
+msgid "Thời gian quay lên tốc độ (HDD)"
+msgstr ""
+
+#: src/tkit_smart.pas:266
+msgid "Số lần quay lên / dừng (HDD)"
+msgstr ""
+
+#: src/tkit_smart.pas:267
+msgid "Sector hỏng đã thay bằng vùng dự phòng – khác 0 là bề mặt / NAND đã có chỗ hỏng; tăng dần = ổ đang xuống"
+msgstr ""
+
+#: src/tkit_smart.pas:268
+msgid "Lỗi định vị đầu đọc (HDD) – Seagate dùng số lớn, xem Hiện tại so với Ngưỡng"
+msgstr ""
+
+#: src/tkit_smart.pas:269
+msgid "Tổng số giờ ổ đã chạy"
+msgstr ""
+
+#: src/tkit_smart.pas:270
+msgid "Lần quay lên phải thử lại (HDD) – khác 0 là motor / nguồn có vấn đề"
+msgstr ""
+
+#: src/tkit_smart.pas:271
+msgid "Số lần bật / tắt nguồn"
+msgstr ""
+
+#: src/tkit_smart.pas:272
+msgid "Tổng khối hỏng (gồm khối hỏng từ nhà máy)"
+msgstr ""
+
+#: src/tkit_smart.pas:272
+msgid "Tuổi thọ còn lại hoặc số khối hỏng – tuỳ hãng"
+msgstr ""
+
+#: src/tkit_smart.pas:273
+msgid "Khối hỏng phát sinh khi dùng – khác 0 là NAND bắt đầu hỏng"
+msgstr ""
+
+#: src/tkit_smart.pas:273
+msgid "Vùng dự phòng còn lại"
+msgstr ""
+
+#: src/tkit_smart.pas:274
+msgid "Lần ghi NAND thất bại – khác 0 là NAND đã có lỗi"
+msgstr ""
+
+#: src/tkit_smart.pas:275
+msgid "Lần xoá NAND thất bại – khác 0 là NAND đã có lỗi"
+msgstr ""
+
+#: src/tkit_smart.pas:276
+msgid "Số chu kỳ ghi / xoá trung bình của NAND – càng cao càng mòn"
+msgstr ""
+
+#: src/tkit_smart.pas:277
+msgid "Số lần mất điện đột ngột (không tắt máy đúng cách) – nên dùng UPS"
+msgstr ""
+
+#: src/tkit_smart.pas:278
+msgid "Khối dự phòng đã dùng / còn lại"
+msgstr ""
+
+#: src/tkit_smart.pas:279
+msgid "Lỗi dữ liệu trên đường truyền trong ổ – khác 0 là bộ điều khiển / RAM ổ có vấn đề"
+msgstr ""
+
+#: src/tkit_smart.pas:280
+msgid "Lỗi không sửa được đã báo cho máy – khác 0 là có dữ liệu đọc hỏng"
+msgstr ""
+
+#: src/tkit_smart.pas:281
+msgid "Lệnh quá thời gian – thường do nguồn, cáp hoặc ổ treo"
+msgstr ""
+
+#: src/tkit_smart.pas:282
+msgid "Nhiệt độ ổ (°C)"
+msgstr ""
+
+#: src/tkit_smart.pas:283
+msgid "Số lần đầu đọc đỗ / nhả (HDD)"
+msgstr ""
+
+#: src/tkit_smart.pas:284
+msgid "Lỗi đã sửa bằng ECC – bình thường, chỉ để tham khảo"
+msgstr ""
+
+#: src/tkit_smart.pas:285
+msgid "Số lần thay sector – khác 0 là đã có chỗ hỏng"
+msgstr ""
+
+#: src/tkit_smart.pas:286
+msgid "Sector đang chờ thay (đọc không được) – khác 0 là nguy cơ mất dữ liệu, sao lưu ngay"
+msgstr ""
+
+#: src/tkit_smart.pas:287
+msgid "Sector không sửa được khi tự kiểm tra – khác 0 là nguy cơ mất dữ liệu"
+msgstr ""
+
+#: src/tkit_smart.pas:288
+msgid "Lỗi truyền qua cáp SATA – tăng thì thay cáp / cổng, không phải lỗi ổ"
+msgstr ""
+
+#: src/tkit_smart.pas:289
+msgid "Phần trăm tuổi thọ còn lại"
+msgstr ""
+
+#: src/tkit_smart.pas:290
+msgid "Phần trăm chu kỳ ghi / xoá đã dùng so với định mức"
+msgstr ""
+
+#: src/tkit_smart.pas:291
+msgid "Tuổi thọ SSD còn lại (%)"
+msgstr ""
+
+#: src/tkit_smart.pas:292
+msgid "Vùng dự phòng còn lại (%)"
+msgstr ""
+
+#: src/tkit_smart.pas:293
+msgid "Tổng dữ liệu đã ghi vào NAND (gồm ghi nội bộ)"
+msgstr ""
+
+#: src/tkit_smart.pas:293
+msgid "Mức mòn NAND – 100 là mới"
+msgstr ""
+
+#: src/tkit_smart.pas:294
+msgid "Tổng dữ liệu máy đã ghi vào ổ"
+msgstr ""
+
+#: src/tkit_smart.pas:295
+msgid "Tổng dữ liệu máy đã đọc từ ổ"
+msgstr ""
+
+#: src/tkit_smart.pas:296
+msgid "Tổng sector máy đã ghi (×512 byte)"
+msgstr ""
+
+#: src/tkit_smart.pas:393 src/tnk_doctor.pas:80 src/tnk_linequal.pas:839 src/tnk_netinfo.pas:94
+msgid "Tốt"
+msgstr ""
+
+#: src/tkit_smart.pas:394 src/tnk_doctor.pas:82 src/tnk_netinfo.pas:96 src/tnk_wifiprofview.pas:398
+msgid "Cần chú ý"
+msgstr ""
+
+#: src/tkit_smart.pas:395
+msgid "Nguy hiểm"
+msgstr ""
+
+#: src/tkit_smart.pas:397 src/tnk_cli.pas:1047 src/tnk_host.pas:224 src/tnk_mcp.pas:379
+msgid "Không rõ"
+msgstr ""
+
+#: src/tkit_smart.pas:409
+msgid "Ảo"
+msgstr ""
+
+#: src/tkit_smart.pas:411 src/tnk_devhealth.pas:170 src/tnk_devhealth.pas:309 src/tnk_devhealth.pas:374
+msgid "Khác"
+msgstr ""
+
+#: src/tkit_smart.pas:424
+msgid "Ổ đĩa"
+msgstr ""
+
+#: src/tkit_smart.pas:575
+msgid "Không đọc được S.M.A.R.T."
+msgstr ""
+
+#: src/tkit_smart.pas:686
+msgid "Ổ tự báo S.M.A.R.T. KHÔNG ĐẠT (vượt ngưỡng hỏng của hãng)"
+msgstr ""
+
+#: src/tkit_smart.pas:689
+msgid "Thuộc tính %s vượt ngưỡng hỏng (hiện %d ≤ ngưỡng %d)"
+msgstr ""
+
+#: src/tkit_smart.pas:693
+msgid "NVMe báo cảnh báo nghiêm trọng (mã %d): %s"
+msgstr ""
+
+#: src/tkit_smart.pas:694
+msgid "vùng dự phòng dưới ngưỡng "
+msgstr ""
+
+#: src/tkit_smart.pas:695
+msgid "độ tin cậy giảm "
+msgstr ""
+
+#: src/tkit_smart.pas:696
+msgid "ổ chuyển chỉ đọc "
+msgstr ""
+
+#: src/tkit_smart.pas:697
+msgid "lỗi bộ nhớ dự phòng"
+msgstr ""
+
+#: src/tkit_smart.pas:699
+msgid "NVMe báo nhiệt độ vượt ngưỡng"
+msgstr ""
+
+#: src/tkit_smart.pas:702
+msgid "Vùng dự phòng còn %d%% – dưới ngưỡng %d%%"
+msgstr ""
+
+#: src/tkit_smart.pas:706
+msgid "Tuổi thọ NAND chỉ còn %d%%"
+msgstr ""
+
+#: src/tkit_smart.pas:708 src/tkit_smart.pas:710
+msgid "Tuổi thọ NAND còn %d%%"
+msgstr ""
+
+#: src/tkit_smart.pas:714
+msgid "%s sector đang chờ thay (đọc không được) – nguy cơ mất dữ liệu"
+msgstr ""
+
+#: src/tkit_smart.pas:716
+msgid "%s sector đang chờ thay (đọc không được)"
+msgstr ""
+
+#: src/tkit_smart.pas:719 src/tkit_smart.pas:721
+msgid "%s sector đã phải thay bằng vùng dự phòng"
+msgstr ""
+
+#: src/tkit_smart.pas:724
+msgid "%s lỗi đọc không sửa được – nguy cơ mất dữ liệu"
+msgstr ""
+
+#: src/tkit_smart.pas:726
+msgid "%s lỗi đọc không sửa được"
+msgstr ""
+
+#: src/tkit_smart.pas:728
+msgid "%s lỗi dữ liệu / toàn vẹn (media errors)"
+msgstr ""
+
+#: src/tkit_smart.pas:730
+msgid "%s lỗi truyền dữ liệu bên trong ổ (End-to-End)"
+msgstr ""
+
+#: src/tkit_smart.pas:732
+msgid "NAND đã có lần ghi / xoá thất bại (%s ghi · %s xoá)"
+msgstr ""
+
+#: src/tkit_smart.pas:735
+msgid "%s khối NAND hỏng phát sinh khi dùng"
+msgstr ""
+
+#: src/tkit_smart.pas:737
+msgid "Motor phải quay lại nhiều lần (Spin Retry) – kiểm tra nguồn / ổ"
+msgstr ""
+
+#: src/tkit_smart.pas:755
+msgid "Nhiệt độ %d °C – quá nóng, kiểm tra tản nhiệt"
+msgstr ""
+
+#: src/tkit_smart.pas:757
+msgid "Nhiệt độ %d °C – hơi nóng"
+msgstr ""
+
+#: src/tkit_smart.pas:765
+msgid "Đã ghi %s = %s%% mức ghi bảo hành %s TBW – đã quá mức bảo hành"
+msgstr ""
+
+#: src/tkit_smart.pas:771
+msgid "Đã ghi %s ≈ %s%% mức ghi bảo hành %s TBW"
+msgstr ""
+
+#: src/tkit_smart.pas:776
+msgid "Đã ghi %s"
+msgstr ""
+
+#: src/tkit_smart.pas:779
+msgid "Đã chạy %s – quá thời gian bảo hành thường gặp (3–5 năm)"
+msgstr ""
+
+#: src/tkit_smart.pas:783
+msgid "Đã chạy %s"
+msgstr ""
+
+#: src/tkit_smart.pas:787
+msgid "Mất điện đột ngột %s lần – nên dùng UPS / tắt máy đúng cách"
+msgstr ""
+
+#: src/tkit_smart.pas:789
+msgid "%s lỗi truyền qua cáp SATA – nếu còn tăng thì thay cáp / cổng"
+msgstr ""
+
+#: src/tkit_smart.pas:792
+msgid "Nguy hiểm – sao lưu dữ liệu NGAY và thay ổ."
+msgstr ""
+
+#: src/tkit_smart.pas:793
+msgid "Cần chú ý – sao lưu dữ liệu quan trọng, theo dõi thêm; lỗi còn tăng thì thay ổ."
+msgstr ""
+
+#: src/tkit_smart.pas:796
+msgid "Ổ chưa có lỗi nhưng đã dùng nhiều – nên lên kế hoạch thay trong 6–12 tháng tới."
+msgstr ""
+
+#: src/tkit_smart.pas:798
+msgid "Ổ khoẻ, chưa thấy dấu hiệu lỗi."
+msgstr ""
+
+#: src/tkit_smart.pas:1050
+msgid "ổ không trả dữ liệu S.M.A.R.T."
+msgstr ""
+
+#: src/tkit_smart.pas:1051
+msgid "Không đọc được S.M.A.R.T.: "
+msgstr ""
+
+#: src/tkit_smart.pas:1347
+msgid "Không đọc được S.M.A.R.T. – cần Quyền quản trị; ổ sau bộ điều khiển RAID hoặc hộp USB không hỗ trợ thì Windows không cho đọc"
+msgstr ""
+
+#: src/tkit_smart.pas:1372
+msgid "Ổ không trả bảng thuộc tính S.M.A.R.T."
+msgstr ""
+
+#: src/tkit_smart.pas:1406
+msgid "Không đọc được bản ghi sức khoẻ NVMe – cần Quyền quản trị (Windows 10 trở lên)"
+msgstr ""
+
+#: src/tkit_smart.pas:1440 src/tkit_smart.pas:1441
+msgid "phút"
+msgstr ""
+
+#: src/tkit_smart.pas:1518
+msgid "Cần chạy tFolderAudit bằng Quyền quản trị để đọc S.M.A.R.T."
+msgstr ""
+
+#: src/tkit_smart.pas:1522 src/tkit_smart.pas:1762
+msgid "Ổ ảo – không có S.M.A.R.T."
+msgstr ""
+
+#: src/tkit_smart.pas:1527
+msgid "Ổ sau bộ điều khiển RAID – Windows không cho đọc S.M.A.R.T.; dùng công cụ của hãng RAID"
+msgstr ""
+
+#: src/tkit_smart.pas:1539
+msgid "Chưa chạy bằng Quyền quản trị – Windows chỉ cho đọc S.M.A.R.T. khi có quyền quản trị (bấm Quyền quản trị ở đầu cửa sổ)."
+msgstr ""
+
+#: src/tkit_smart.pas:1691
+msgid "Cần smartctl (gói smartmontools) và quyền root để đọc S.M.A.R.T."
+msgstr ""
+
+#: src/tkit_smart.pas:1732
+msgid "Chưa có smartctl – cài: brew install smartmontools, rồi chạy bằng sudo."
+msgstr ""
+
+#: src/tkit_smart.pas:1734
+msgid "Chưa có smartctl – cài gói smartmontools (VD sudo apt install smartmontools), rồi chạy bằng quyền root."
+msgstr ""
+
+#: src/tkit_smart.pas:1756
+msgid "smartctl không thấy ổ nào có S.M.A.R.T. (máy ảo / ổ ảo không có S.M.A.R.T.)."
+msgstr ""
+
+#: src/tkit_smart.pas:1759
+msgid "smartctl không tìm thấy ổ nào – cần chạy bằng quyền root (sudo)."
+msgstr ""
+
+#: src/tkit_smart.pas:1764
+msgid "smartctl không đọc được ổ này"
+msgstr ""
+
+#: src/tkit_smart.pas:1806
+msgid "Cần chạy bằng quyền root (sudo) để smartctl đọc S.M.A.R.T."
+msgstr ""
+
+#: src/tkit_smart.pas:1855
+msgid "Không tìm thấy ổ đĩa vật lý nào."
+msgstr ""
+
 #: src/tnk_admin.pas:210
 msgid "Địa chỉ IP không hợp lệ."
 msgstr ""
@@ -1338,10 +1734,6 @@ msgstr ""
 msgid "%d thiết bị trong kho."
 msgstr ""
 
-#: src/tnk_cli.pas:1047 src/tnk_host.pas:224 src/tnk_mcp.pas:379
-msgid "Không rõ"
-msgstr ""
-
 #: src/tnk_cli.pas:1102 src/tnk_main.pas:4296
 msgid "Có bản mới %s."
 msgstr ""
@@ -1408,10 +1800,6 @@ msgstr ""
 
 #: src/tnk_devhealth.pas:168
 msgid "Đang khởi động"
-msgstr ""
-
-#: src/tnk_devhealth.pas:170 src/tnk_devhealth.pas:309 src/tnk_devhealth.pas:374 src/tnk_devhealth.pas:786
-msgid "Khác"
 msgstr ""
 
 #: src/tnk_devhealth.pas:191
@@ -2166,16 +2554,8 @@ msgstr ""
 msgid "Đang kiểm tra…"
 msgstr ""
 
-#: src/tnk_doctor.pas:80 src/tnk_linequal.pas:839 src/tnk_netinfo.pas:94 src/tnk_wifi.pas:293
-msgid "Tốt"
-msgstr ""
-
 #: src/tnk_doctor.pas:81 src/tnk_handover.pas:285 src/tnk_hostview.pas:948 src/tnk_logrecv.pas:210
 msgid "Thông tin"
-msgstr ""
-
-#: src/tnk_doctor.pas:82 src/tnk_netinfo.pas:96 src/tnk_wifiprofview.pas:398
-msgid "Cần chú ý"
 msgstr ""
 
 #: src/tnk_doctor.pas:83 src/tnk_logrecv.pas:207 src/tnk_ui.pas:161 src/tnk_webtools.pas:298
@@ -3830,7 +4210,7 @@ msgstr ""
 msgid "Đọc ngay"
 msgstr ""
 
-#: src/tnk_healthview.pas:173 src/tnk_hostview.pas:1246 src/tnk_inv.pas:1526
+#: src/tnk_healthview.pas:173 src/tnk_hostview.pas:1246 src/tnk_inv.pas:1626
 msgid "Model"
 msgstr ""
 
@@ -4830,11 +5210,11 @@ msgstr ""
 msgid "Độ dày dải = số kết nối (không phải lưu lượng)"
 msgstr ""
 
-#: src/tnk_hostview.pas:2590 src/tnk_hostview.pas:2602 src/tnk_inv.pas:1679 src/tnk_inv.pas:1684
+#: src/tnk_hostview.pas:2590 src/tnk_hostview.pas:2602 src/tnk_inv.pas:1800 src/tnk_inv.pas:1805
 msgid "bật"
 msgstr ""
 
-#: src/tnk_hostview.pas:2592 src/tnk_hostview.pas:2604 src/tnk_inv.pas:1679 src/tnk_inv.pas:1684
+#: src/tnk_hostview.pas:2592 src/tnk_hostview.pas:2604 src/tnk_inv.pas:1800 src/tnk_inv.pas:1805
 msgid "tắt"
 msgstr ""
 
@@ -4982,235 +5362,247 @@ msgstr ""
 msgid "Không thành công: %s."
 msgstr ""
 
-#: src/tnk_inv.pas:1124 src/tnk_inv.pas:1184
+#: src/tnk_inv.pas:1182 src/tnk_inv.pas:1242
 msgid "Địa chỉ máy nhận không hợp lệ"
 msgstr ""
 
-#: src/tnk_inv.pas:1129 src/tnk_tls.pas:902
+#: src/tnk_inv.pas:1187 src/tnk_tls.pas:902
 msgid "Không phân giải được tên %s"
 msgstr ""
 
-#: src/tnk_inv.pas:1136
+#: src/tnk_inv.pas:1194
 msgid "Không kết nối được %s:%d (máy nhận chưa chạy / tường lửa chặn)"
 msgstr ""
 
-#: src/tnk_inv.pas:1148
+#: src/tnk_inv.pas:1206
 msgid "Gửi không được"
 msgstr ""
 
-#: src/tnk_inv.pas:1160
+#: src/tnk_inv.pas:1218
 msgid "Máy nhận trả lời không đúng"
 msgstr ""
 
-#: src/tnk_inv.pas:1190
+#: src/tnk_inv.pas:1248
 msgid "Cần curl để gửi qua HTTPS"
 msgstr ""
 
-#: src/tnk_inv.pas:1222 src/tnk_invcli.pas:217
+#: src/tnk_inv.pas:1280 src/tnk_invcli.pas:217
 msgid "Chưa cấu hình máy nhận (server) và mã đăng ký (token)"
 msgstr ""
 
-#: src/tnk_inv.pas:1248
+#: src/tnk_inv.pas:1306
 msgid "Máy nhận từ chối: sai mã đăng ký hoặc máy này không được phép"
 msgstr ""
 
-#: src/tnk_inv.pas:1249
+#: src/tnk_inv.pas:1307
 msgid "Máy nhận từ chối: đồng hồ máy này lệch quá 15 phút / gói gửi lại"
 msgstr ""
 
-#: src/tnk_inv.pas:1250
+#: src/tnk_inv.pas:1308
 msgid "Máy nhận đã đủ số máy trạm của bản miễn phí – cần kích hoạt Pro trên máy nhận"
 msgstr ""
 
-#: src/tnk_inv.pas:1251
+#: src/tnk_inv.pas:1309
 msgid "Báo cáo quá lớn"
 msgstr ""
 
-#: src/tnk_inv.pas:1252
+#: src/tnk_inv.pas:1310
 msgid "Máy nhận đang bận (gửi quá nhiều) – thử lại sau"
 msgstr ""
 
-#: src/tnk_inv.pas:1254
+#: src/tnk_inv.pas:1312
 msgid "Máy nhận trả lỗi HTTP %d"
 msgstr ""
 
-#: src/tnk_inv.pas:1403 src/tnk_invsrv.pas:916
+#: src/tnk_inv.pas:1491 src/tnk_invsrv.pas:916
 msgid "Mất liên lạc: không gửi báo cáo từ %s"
 msgstr ""
 
-#: src/tnk_inv.pas:1414
+#: src/tnk_inv.pas:1502
 msgid "Ổ %s sắp đầy: còn %s GB (%d%%)"
 msgstr ""
 
-#: src/tnk_inv.pas:1419
+#: src/tnk_inv.pas:1515
+msgid "Ổ cứng %s: %s"
+msgstr ""
+
+#: src/tnk_inv.pas:1519
 msgid "Chưa cập nhật bản vá %d ngày (lần cuối %s)"
 msgstr ""
 
-#: src/tnk_inv.pas:1422
+#: src/tnk_inv.pas:1522
 msgid "Đang chờ khởi động lại để hoàn tất cập nhật"
 msgstr ""
 
-#: src/tnk_inv.pas:1451
+#: src/tnk_inv.pas:1551
 msgid "Phần mềm diệt virus đang tắt"
 msgstr ""
 
-#: src/tnk_inv.pas:1453
+#: src/tnk_inv.pas:1553
 msgid "Mẫu nhận diện virus đã cũ"
 msgstr ""
 
-#: src/tnk_inv.pas:1455
+#: src/tnk_inv.pas:1555
 msgid "UAC (kiểm soát tài khoản) đang tắt"
 msgstr ""
 
-#: src/tnk_inv.pas:1457
+#: src/tnk_inv.pas:1557
 msgid "SMBv1 (giao thức cũ, không an toàn) đang bật"
 msgstr ""
 
-#: src/tnk_inv.pas:1459
+#: src/tnk_inv.pas:1559
 msgid "Máy xách tay chưa mã hoá ổ đĩa (BitLocker)"
 msgstr ""
 
-#: src/tnk_inv.pas:1471
+#: src/tnk_inv.pas:1571
 msgid "Tường lửa đang tắt: %s"
 msgstr ""
 
-#: src/tnk_inv.pas:1524 src/tnk_inv.pas:1619 src/tnk_invcli.pas:326 src/tnk_invsrv.pas:262
+#: src/tnk_inv.pas:1624 src/tnk_inv.pas:1719 src/tnk_invcli.pas:326 src/tnk_invsrv.pas:262
 msgid "Tên máy"
 msgstr ""
 
-#: src/tnk_inv.pas:1525 src/tnk_inv.pas:1623 src/tnk_invsrv.pas:263
+#: src/tnk_inv.pas:1625 src/tnk_inv.pas:1723 src/tnk_invsrv.pas:263
 msgid "Số sê-ri"
 msgstr ""
 
-#: src/tnk_inv.pas:1529 src/tnk_inv.pas:1627 src/tnk_invcli.pas:326 src/tnk_invsrv.pas:262
+#: src/tnk_inv.pas:1629 src/tnk_inv.pas:1727 src/tnk_invcli.pas:326 src/tnk_invsrv.pas:262
 msgid "Hệ điều hành"
 msgstr ""
 
-#: src/tnk_inv.pas:1530
+#: src/tnk_inv.pas:1630
 msgid "Bản dựng hệ điều hành"
 msgstr ""
 
-#: src/tnk_inv.pas:1541
+#: src/tnk_inv.pas:1641
 msgid "Thêm vào nhóm quản trị: %s"
 msgstr ""
 
-#: src/tnk_inv.pas:1544
+#: src/tnk_inv.pas:1644
 msgid "Rời nhóm quản trị: %s"
 msgstr ""
 
-#: src/tnk_inv.pas:1565
+#: src/tnk_inv.pas:1665
 msgid "Cài mới: %s %s"
 msgstr ""
 
-#: src/tnk_inv.pas:1573
+#: src/tnk_inv.pas:1673
 msgid "Gỡ bỏ: %s"
 msgstr ""
 
-#: src/tnk_inv.pas:1576
+#: src/tnk_inv.pas:1676
 msgid "Cập nhật phiên bản %d phần mềm"
 msgstr ""
 
-#: src/tnk_inv.pas:1618
+#: src/tnk_inv.pas:1718
 msgid "MÁY"
 msgstr ""
 
-#: src/tnk_inv.pas:1620
+#: src/tnk_inv.pas:1720
 msgid "Miền / nhóm"
 msgstr ""
 
-#: src/tnk_inv.pas:1621
+#: src/tnk_inv.pas:1721
 msgid "Người đang đăng nhập"
 msgstr ""
 
-#: src/tnk_inv.pas:1622 src/tnk_invsrv.pas:263
+#: src/tnk_inv.pas:1722 src/tnk_invsrv.pas:263
 msgid "Hãng / model"
 msgstr ""
 
-#: src/tnk_inv.pas:1629
+#: src/tnk_inv.pas:1729
 msgid "Cài đặt lúc"
 msgstr ""
 
-#: src/tnk_inv.pas:1630
+#: src/tnk_inv.pas:1730
 msgid "Khởi động lúc"
 msgstr ""
 
-#: src/tnk_inv.pas:1631 src/tnk_invcli.pas:326 src/tnk_invsrv.pas:262 src/tnk_invview.pas:496
+#: src/tnk_inv.pas:1731 src/tnk_invcli.pas:326 src/tnk_invsrv.pas:262 src/tnk_invview.pas:496
 msgid "Chi nhánh"
 msgstr ""
 
-#: src/tnk_inv.pas:1632
+#: src/tnk_inv.pas:1732
 msgid "Phiên bản agent"
 msgstr ""
 
-#: src/tnk_inv.pas:1633
+#: src/tnk_inv.pas:1733
 msgid "Gửi từ IP"
 msgstr ""
 
-#: src/tnk_inv.pas:1638
+#: src/tnk_inv.pas:1738
 msgid "Ổ ĐĨA"
 msgstr ""
 
-#: src/tnk_inv.pas:1643
+#: src/tnk_inv.pas:1743
 msgid "trống %s / %s"
 msgstr ""
 
-#: src/tnk_inv.pas:1651
+#: src/tnk_inv.pas:1751
+msgid "SỨC KHOẺ Ổ CỨNG (S.M.A.R.T.)"
+msgstr ""
+
+#: src/tnk_inv.pas:1761
+msgid "còn %.0f%% tuổi thọ"
+msgstr ""
+
+#: src/tnk_inv.pas:1772
 msgid "CARD MẠNG"
 msgstr ""
 
-#: src/tnk_inv.pas:1662
+#: src/tnk_inv.pas:1783
 msgid "BẢO VỆ"
 msgstr ""
 
-#: src/tnk_inv.pas:1667 src/tnk_invsrv.pas:264
+#: src/tnk_inv.pas:1788 src/tnk_invsrv.pas:264
 msgid "Diệt virus"
 msgstr ""
 
-#: src/tnk_inv.pas:1668 src/tnk_inv.pas:1671 src/tnk_jobs.pas:150 src/tnk_main.pas:4544
+#: src/tnk_inv.pas:1789 src/tnk_inv.pas:1792 src/tnk_jobs.pas:150 src/tnk_main.pas:4544
 msgid "đang bật"
 msgstr ""
 
-#: src/tnk_inv.pas:1668 src/tnk_inv.pas:1671
+#: src/tnk_inv.pas:1789 src/tnk_inv.pas:1792
 msgid "đang tắt"
 msgstr ""
 
-#: src/tnk_inv.pas:1669
+#: src/tnk_inv.pas:1790
 msgid "mẫu nhận diện cũ"
 msgstr ""
 
-#: src/tnk_inv.pas:1672
+#: src/tnk_inv.pas:1793
 msgid "mẫu nhận diện"
 msgstr ""
 
-#: src/tnk_inv.pas:1680 src/tnk_maplib.pas:428 src/tnk_maplib.pas:464 src/tnk_maplib.pas:480
+#: src/tnk_inv.pas:1801 src/tnk_maplib.pas:428 src/tnk_maplib.pas:464 src/tnk_maplib.pas:480
 msgid "Tường lửa"
 msgstr ""
 
-#: src/tnk_inv.pas:1686
+#: src/tnk_inv.pas:1807
 msgid "Remote Desktop"
 msgstr ""
 
-#: src/tnk_inv.pas:1690 src/tnk_invsrv.pas:264
+#: src/tnk_inv.pas:1811 src/tnk_invsrv.pas:264
 msgid "Cập nhật gần nhất"
 msgstr ""
 
-#: src/tnk_inv.pas:1691
+#: src/tnk_inv.pas:1812
 msgid "Nhóm quản trị máy"
 msgstr ""
 
-#: src/tnk_inv.pas:1692
+#: src/tnk_inv.pas:1813
 msgid "Tài khoản cục bộ"
 msgstr ""
 
-#: src/tnk_inv.pas:1697
+#: src/tnk_inv.pas:1818
 msgid "THƯ MỤC CHIA SẺ"
 msgstr ""
 
-#: src/tnk_inv.pas:1707
+#: src/tnk_inv.pas:1828
 msgid "BẢN VÁ (%d)"
 msgstr ""
 
-#: src/tnk_inv.pas:1718
+#: src/tnk_inv.pas:1839
 msgid "PHẦN MỀM (%d)"
 msgstr ""
 

@@ -98,7 +98,7 @@ uses
   {$IFDEF WINDOWS}Windows, Registry,{$ENDIF}
   {$IFDEF UNIX}BaseUnix,{$ENDIF}
   StrUtils, Math, DateUtils, base64, zstream, jsonparser, tnk_sys, tnk_i18n, tnk_brand, tnk_net, tnk_sock,
-  tnk_snmpsec, tnk_host;
+  tnk_snmpsec, tnk_host, tkit_smart;
 
 {$IFDEF WINDOWS}
 const
@@ -774,6 +774,63 @@ begin
 end;
 {$ENDIF}
 
+function SmartTr(const S: string): string;
+begin
+  Result := _(S);
+end;
+
+{ ổ cứng: S.M.A.R.T. qua tkit_smart (chép y nguyên từ tFolderAudit) – CHỈ ĐỌC; agent chạy dịch vụ (SYSTEM / root) nên đọc
+  được; thiếu quyền / thiếu smartctl thì chỉ có tên ổ + "smartErr". Bỏ bảng thuộc tính cho gói gọn. TNK_NO_SMART=1 tắt. }
+function SmartArray(const A: TDiskHealthArray; out FirstErr: string): TJSONArray;
+var
+  js: TJSONData;
+  i: Integer;
+  o: TJSONObject;
+begin
+  Result := TJSONArray.Create;
+  FirstErr := '';
+  js := GetJSON(SmartJson(A));
+  try
+    if (js is TJSONObject) and (TJSONObject(js).Find('disks') is TJSONArray) then   {noi18n}
+      for i := 0 to TJSONObject(js).Arrays['disks'].Count - 1 do   {noi18n}
+        if TJSONObject(js).Arrays['disks'][i] is TJSONObject then   {noi18n}
+        begin
+          o := TJSONObject(TJSONObject(js).Arrays['disks'][i]);   {noi18n}
+          { ổ không đọc được S.M.A.R.T. (thiếu quyền, ổ ảo, thẻ nhớ) – không gửi, chỉ giữ lỗi đầu tiên }
+          if not o.Get('smart_ok', False) and (o.Get('status', '') = 'unknown') then   {noi18n}
+          begin
+            if FirstErr = '' then
+              FirstErr := o.Get('error', '');   {noi18n}
+            Continue;
+          end;
+          o.Delete('attributes');   {noi18n}
+          Result.Add(o.Clone);
+        end;
+  finally
+    js.Free;
+  end;
+end;
+
+procedure AddSmart(r: TJSONObject);
+var
+  err, err1: string;
+  a: TJSONArray;
+begin
+  if SysUtils.GetEnvironmentVariable('TNK_NO_SMART') = '1' then   {noi18n}
+    Exit;
+  try
+    a := SmartArray(SmartReadAll(err), err1);
+    r.Add('smart', a);   {noi18n}
+    if (err = '') and (a.Count = 0) then
+      err := err1;
+    if err <> '' then
+      r.Add('smartErr', err);   {noi18n}
+  except
+    on E: Exception do
+      r.Add('smartErr', E.Message);   {noi18n}
+  end;
+end;
+
 function CollectInventory(const Site: string): TJSONObject;
 var
   r: TJSONObject;
@@ -791,6 +848,7 @@ begin
   r.Add('site', Site);   {noi18n}
   r.Add('agent', AppVersion);   {noi18n}
   r.Add('collected', DtIso(Now));   {noi18n}
+  AddSmart(r);
   Result := r;
 end;
 
@@ -1385,6 +1443,36 @@ begin
   Result := (Chassis in [8, 9, 10, 14, 30, 31, 32]);
 end;
 
+{ câu ngắn cho một ổ: phát hiện nặng nhất, không có thì câu kết luận }
+function SmartIssueText(o: TJSONObject): string;
+var
+  f: TJSONArray;
+  k, best: Integer;
+  lv: string;
+begin
+  Result := JStr(o, 'verdict');   {noi18n}
+  f := JArr(o, 'findings');   {noi18n}
+  best := 0;
+  if f <> nil then
+    for k := 0 to f.Count - 1 do
+      if f[k] is TJSONObject then
+      begin
+        lv := JStr(TJSONObject(f[k]), 'level');   {noi18n}
+        if (lv = 'bad') and (best < 2) then   {noi18n}
+        begin
+          best := 2;
+          Result := JStr(TJSONObject(f[k]), 'text');   {noi18n}
+        end
+        else if (lv = 'caution') and (best < 1) then   {noi18n}
+        begin
+          best := 1;
+          Result := JStr(TJSONObject(f[k]), 'text');   {noi18n}
+        end;
+      end;
+  if Result = '' then
+    Result := JStr(o, 'status_text');   {noi18n}
+end;
+
 procedure ComputeIssues(var E: TEndpoint; R: TJSONObject; S: TSettings);
 var
   a: TJSONArray;
@@ -1413,6 +1501,18 @@ begin
         if (S.InvDiskPct > 0) and (pct < S.InvDiskPct) then
           AddIssue(E, IfThen(pct < 5, 2, 1), 'disk', Format(_('Ổ %s sắp đầy: còn %s GB (%d%%)'),   {noi18n}
             [JStr(o, 'drive'), FormatFloat('0.#', JNum(o, 'freeGB')), pct]));   {noi18n}
+      end;
+  { sức khoẻ ổ cứng (S.M.A.R.T.) }
+  a := JArr(R, 'smart');   {noi18n}
+  if a <> nil then
+    for i := 0 to a.Count - 1 do
+      if a[i] is TJSONObject then
+      begin
+        o := TJSONObject(a[i]);
+        pct := IfThen(JStr(o, 'status') = 'bad', 2, IfThen(JStr(o, 'status') = 'caution', 1, -1));   {noi18n}
+        if pct >= 0 then
+          AddIssue(E, pct, 'smart-' + IfThen(JStr(o, 'serial') <> '', JStr(o, 'serial'), JStr(o, 'model')),   {noi18n}
+            Format(_('Ổ cứng %s: %s'), [Trim(JStr(o, 'model')), SmartIssueText(o)]));   {noi18n}
       end;
   { bản vá }
   if (S.InvPatchDays > 0) and (E.LastPatch > 0) and (DaysBetween(Now, E.LastPatch) > S.InvPatchDays) then
@@ -1644,6 +1744,27 @@ begin
             GbText(JNum(o, 'freeGB')), GbText(JNum(o, 'sizeGB'))]));   {noi18n}
         end;
     end;
+    a := JArr(R, 'smart');   {noi18n}
+    if ((a <> nil) and (a.Count > 0)) or (JStr(R, 'smartErr') <> '') then   {noi18n}
+    begin
+      sl.Add('');
+      sl.Add(_('SỨC KHOẺ Ổ CỨNG (S.M.A.R.T.)'));
+      if a <> nil then
+        for i := 0 to a.Count - 1 do
+          if a[i] is TJSONObject then
+          begin
+            o := TJSONObject(a[i]);
+            sl.Add(Format('  %s · %s · %s · %s', [Trim(JStr(o, 'model')), JStr(o, 'type'),   {noi18n}
+              SmartFmtBytes(Round(JNum(o, 'size_bytes'))), JStr(o, 'status_text')]) +   {noi18n}
+              IfThen(JNum(o, 'temperature_c') > 0, Format(' · %.0f °C', [JNum(o, 'temperature_c')]), '') +   {noi18n}
+              IfThen(JNum(o, 'power_on_hours') > 0, ' · ' + SmartFmtHours(Round(JNum(o, 'power_on_hours'))), '') +   {noi18n}
+              IfThen(JNum(o, 'life_left_pct') > 0, Format(' · ' + _('còn %.0f%% tuổi thọ'), [JNum(o, 'life_left_pct')]), ''));   {noi18n}
+            if JStr(o, 'verdict') <> '' then   {noi18n}
+              sl.Add('    ' + JStr(o, 'verdict'));   {noi18n}
+          end;
+      if JStr(R, 'smartErr') <> '' then   {noi18n}
+        sl.Add('  ' + JStr(R, 'smartErr'));   {noi18n}
+    end;
     a := JArr(R, 'net');   {noi18n}
     if (a <> nil) and (a.Count > 0) then
     begin
@@ -1747,8 +1868,11 @@ var
   i, k: Integer;
   r, h, os, sec, o, fw: TJSONObject;
   a, ips: TJSONArray;
+  sd: TDiskHealthArray;
+  err1: string;
 begin
   Result := TJSONArray.Create;
+  sd := SmartDemo;
   for i := 0 to 8 do
   begin
     r := TJSONObject.Create;
@@ -1889,10 +2013,18 @@ begin
       a.Add(o);
     end;
     r.Add('shares', a);   {noi18n}
+    if Length(sd) > 0 then
+    begin
+      a := SmartArray(Copy(sd, i mod Length(sd), 1), err1);
+      r.Add('smart', a);   {noi18n}
+    end;
     r.Add('_recv', DtIso(IfThen(i = 7, IncHour(Now, -90), IncMinute(Now, -i * 23))));   {noi18n}
     r.Add('_from', Format('192.168.1.%d', [20 + i * 3]));   {noi18n}
     Result.Add(r);
   end;
 end;
+
+initialization
+  SmartTranslate := @SmartTr;
 
 end.

@@ -560,7 +560,8 @@ endpoints, no domain admin account for remote queries.
 **What the agent sends:** host name, domain / workgroup, signed-in user, manufacturer / model / serial number, CPU, RAM, BIOS,
 operating system & build, drives (size, free space), network adapters (IP, MAC), installed software (name, version, publisher),
 installed updates, antivirus, firewall, BitLocker, UAC, Remote Desktop, SMBv1, pending restart, local administrators, local accounts,
-shared folders. The agent does **not** collect keystrokes, screenshots, file contents, browsing history or passwords. **Inform
+shared folders, **disk health (S.M.A.R.T.)** – read-only, same assessment as tFolderAudit › Disk health (Windows: the agent runs as a
+service so it can read it; Linux: needs smartmontools, run as root). The agent does **not** collect keystrokes, screenshots, file contents, browsing history or passwords. **Inform
 employees** before deploying (GDPR / local privacy law) – preview exactly what is sent with `tNetKit-cli --inv-collect`.
 
 **Security:** each collector has an **enrollment token**. The agent compresses the report, encrypts it with AES-128 and signs it
@@ -616,7 +617,7 @@ with arguments and never reads its data.
 
 **Status & alerts** (Settings… › Alerts, sent through the channels from section 14): free disk below N% (critical below 5%), no
 updates for N days, pending restart, antivirus off / outdated signatures, firewall off, UAC off, SMBv1 on, laptop without BitLocker,
-**offline** (no report for more than N hours). **Changes** between two reports are written to `endpoints/changes.jsonl`:
+**disk Needs attention / Bad** (S.M.A.R.T.), **offline** (no report for more than N hours). **Changes** between two reports are written to `endpoints/changes.jsonl`:
 administrators added / removed (added = critical), RAM / CPU / model / serial changed, OS changed, software installed / removed (only
 alerted when *Also alert on software installs / removals* is on), new endpoint enrolled.
 

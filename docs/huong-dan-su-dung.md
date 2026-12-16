@@ -542,7 +542,9 @@ tài khoản quản trị miền để đọc từ xa.
 
 **Agent gửi gì:** tên máy, miền / nhóm, người đang đăng nhập, hãng / model / số sê-ri, CPU, RAM, BIOS, hệ điều hành & bản dựng,
 ổ đĩa (dung lượng, còn trống), card mạng (IP, MAC), phần mềm đã cài (tên, phiên bản, hãng), bản vá đã cài, diệt virus, tường lửa,
-BitLocker, UAC, Remote Desktop, SMBv1, chờ khởi động lại, nhóm quản trị máy, tài khoản cục bộ, thư mục chia sẻ.
+BitLocker, UAC, Remote Desktop, SMBv1, chờ khởi động lại, nhóm quản trị máy, tài khoản cục bộ, thư mục chia sẻ, **sức khoẻ ổ cứng
+(S.M.A.R.T.)** – chỉ đọc, cùng cách đánh giá với tFolderAudit › Sức khoẻ ổ cứng (Windows: agent chạy dịch vụ nên đọc được;
+Linux: cần gói smartmontools, chạy root).
 Agent **không** thu phím gõ, ảnh màn hình, nội dung tệp, lịch sử duyệt web hay mật khẩu. **Thông báo cho nhân viên** trước khi
 triển khai (Nghị định 13/2023/NĐ-CP, GDPR) – xem trước đúng nội dung sẽ gửi: `tNetKit-cli --inv-collect`.
 
@@ -595,7 +597,7 @@ biến `TNK_TFA`; không thấy thì mời tải hoặc chọn tệp (ghi nhớ)
 
 **Tình trạng & cảnh báo** (Cài đặt… › Cảnh báo, gửi qua kênh ở mục 14): ổ đĩa trống dưới N% (nghiêm trọng khi dưới 5%), lâu không
 cập nhật bản vá (N ngày), chờ khởi động lại, diệt virus tắt / mẫu cũ, tường lửa tắt, UAC tắt, SMBv1 bật, máy xách tay chưa BitLocker,
-**mất liên lạc** (không gửi quá N giờ). **Thay đổi** giữa hai lần gửi được ghi `endpoints/changes.jsonl`: thêm / bớt quản trị viên
+**ổ cứng Cần chú ý / Nguy hiểm** (S.M.A.R.T.), **mất liên lạc** (không gửi quá N giờ). **Thay đổi** giữa hai lần gửi được ghi `endpoints/changes.jsonl`: thêm / bớt quản trị viên
 (thêm quản trị viên = nghiêm trọng), đổi RAM / CPU / model / số sê-ri, đổi hệ điều hành, cài / gỡ phần mềm (chỉ báo khi bật
 *Báo cả khi cài / gỡ phần mềm*), máy mới đăng ký.
 
