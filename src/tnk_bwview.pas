@@ -1,4 +1,4 @@
-{ tNetKit – Công cụ › Băng thông LAN (TBwPanel): đo tốc độ thật giữa 2 máy chạy tNetKit (lõi tnk_bw, TCP 8771).
+{ tNetKit – Công cụ › Đo tốc độ LAN (TBwPanel): đo tốc độ thật giữa 2 máy chạy tNetKit (lõi tnk_bw, TCP 8771).
   Máy này có thể BẬT MÁY CHỦ ĐO (máy khác đo tới) và / hoặc ĐO tới máy chủ khác: tải lên, tải xuống hoặc cả hai,
   biểu đồ Mb/s từng giây, lịch sử các lần đo trong phiên. Mở cổng tường lửa qua tnk_admin. }
 unit tnk_bwview;

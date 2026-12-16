@@ -603,7 +603,7 @@ begin
   try
     eName := f.Edit(_('Phòng / vị trí'), _('VD Phòng họp tầng 2'), '');
     cBw := f.Chk(_('Đo băng thông LAN tại phòng (5 giây mỗi chiều)'), LoadBwPeer <> '');
-    ePeer := f.Edit(_('Máy chủ đo'), _('IP máy đang BẬT MÁY CHỦ ĐO (Công cụ › Băng thông LAN), nên cắm dây'), LoadBwPeer);
+    ePeer := f.Edit(_('Máy chủ đo'), _('IP máy đang BẬT MÁY CHỦ ĐO (Công cụ › Đo tốc độ LAN), nên cắm dây'), LoadBwPeer);
     f.Lbl(_('Tín hiệu (dBm) cho biết sóng mạnh hay yếu; băng thông thật (Mb/s) cho biết mạng chạy nhanh đến đâu ở phòng này.'), True);
     if not f.Run(_('Ghi'), 'map-pin') then
       Exit;

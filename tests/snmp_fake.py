@@ -1,6 +1,6 @@
 #!/usr/bin/env python3
 """Switch giả lập SNMP v2c (chỉ GET / GETNEXT / GETBULK) cho e2e của tNetKit – Switch & cổng.
-Dùng: snmp_fake.py <cổng UDP> <community> [switch|printer|ups]. switch: 4 cổng Ethernet, Q-BRIDGE FDB (VLAN 1), LLDP hàng
+Dùng: snmp_fake.py <cổng UDP> <community> [switch|printer|ups|router]. switch: 4 cổng Ethernet, Q-BRIDGE FDB (VLAN 1), LLDP hàng
 xóm ở cổng 4, bộ đếm IF-MIB 64 bit tăng theo thời gian (lưu lượng). printer: Printer MIB (RFC 3805) 2 vật tư, kẹt giấy.
 ups: UPS-MIB (RFC 1628) đang chạy pin."""
 import socket, sys
@@ -54,6 +54,18 @@ if PROFILE == 'printer':
         put('1.3.6.1.2.1.43.11.1.1.6.1.%d' % idx, 4, nm)
         put('1.3.6.1.2.1.43.11.1.1.8.1.%d' % idx, 2, mx)
         put('1.3.6.1.2.1.43.11.1.1.9.1.%d' % idx, 2, lv)
+elif PROFILE == 'router':
+    # router / tường lửa: cổng IF-MIB nhưng không có BRIDGE-MIB → tNetKit đọc bảng ARP (ipNetToMediaPhysAddress)
+    T.clear(); DYN.clear()
+    put('1.3.6.1.2.1.1.1.0', 4, b'Fake router')
+    put('1.3.6.1.2.1.1.3.0', 0x43, 777)
+    put('1.3.6.1.2.1.1.5.0', 4, b'')
+    for i, nm in ((1, b'lan1'), (2, b'wan1')):
+        put('1.3.6.1.2.1.2.2.1.2.%d' % i, 4, nm)
+        put('1.3.6.1.2.1.2.2.1.3.%d' % i, 2, 6)
+        put('1.3.6.1.2.1.2.2.1.8.%d' % i, 2, 1)
+    for k in range(1, 4):
+        put('1.3.6.1.2.1.4.22.1.2.1.192.168.1.%d' % (10 + k), 4, bytes([2, 0, 0, 0, 0, 0x30 + k]))
 elif PROFILE == 'ups':
     T.clear(); DYN.clear()
     put('1.3.6.1.2.1.1.1.0', 4, b'Fake UPS')

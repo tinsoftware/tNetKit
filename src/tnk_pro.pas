@@ -98,7 +98,7 @@ begin
     pfWebShare: Result := _('Bảng điều khiển web cho máy khác trong mạng');
     pfCleanReport: Result := _('Báo cáo sạch (không ghi tên, logo tNetKit)');
     pfLineLong: Result := _('Đo chất lượng đường truyền dài hạn (trên 1 giờ, chạy nền nhiều ngày)');
-    pfSwitchAll: Result := _('Đọc mọi switch một lượt & nối dây đúng cổng trên sơ đồ');
+    pfSwitchAll: Result := _('Đọc mọi switch một lượt & nối dây theo nhiều switch trên sơ đồ');
     pfIpamMulti: Result := _('Quản lý địa chỉ IP nhiều mạng / chi nhánh');
     pfHandover: Result := _('Hồ sơ mạng bàn giao');
     pfExpiry: Result := Format(_('Theo dõi hạn dùng trên %d mục'), [FREE_EXPIRY]);

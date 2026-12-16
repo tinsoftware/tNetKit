@@ -132,6 +132,9 @@ type
     procedure OpenMap(const FN: string);
     { Switch & cổng: nối thiết bị vào đúng cổng switch (nhãn dây = tên cổng), switch ↔ switch theo LLDP }
     function ApplySwitchPorts(Book: TSwitchBook): Integer;
+    { nối dây theo cổng switch đã đọc (Kho thiết bị › Switch & cổng) – tự gọi sau mỗi lần dựng / cập nhật từ lần quét;
+      bản miễn phí: 1 switch, PRO (pfSwitchAll): mọi switch }
+    function WireSwitches: Integer;
     { dữ liệu mẫu (TNK_DEMO + TNK_DATA): lưu sơ đồ đang có + thêm vài sơ đồ từ mẫu cho danh sách }
     procedure DemoList;
     { Sơ đồ mới (hộp chọn trống / từ lần quét / mẫu) }
@@ -149,7 +152,7 @@ type
 implementation
 
 uses
-  StrUtils, Clipbrd, tnk_i18n, tnk_model, tnk_dialogs, tnk_brand, tnk_reportview, tnk_net, tnk_netplan, tnk_netplanview, tnk_labels, tnk_labelform;
+  StrUtils, Clipbrd, tnk_i18n, tnk_model, tnk_dialogs, tnk_brand, tnk_reportview, tnk_net, tnk_netplan, tnk_netplanview, tnk_labels, tnk_labelform, tnk_pro;
 
 const
   AUTO_FILE = 'netmap-auto.txt';   {noi18n}
@@ -774,6 +777,8 @@ begin
     Exit;
   fresh := FMap.Count = 0;
   n := FMap.MergeScan(Devs, CurrentDnsServers, Routes);
+  if WireSwitches > 0 then
+    n := Max(n, 1);
   if n > 0 then
     Changed(True)
   else
@@ -802,6 +807,7 @@ begin
       Snapshot;
     fresh := FMap.Count = 0;
     n := FMap.MergeScan(devs, CurrentDnsServers, CurRoutes);
+    WireSwitches;
     Changed(True);
     if fresh or (n > 0) then
       Fit;
@@ -813,11 +819,19 @@ begin
   end;
 end;
 
+function TMapPanel.WireSwitches: Integer;
+begin
+  Result := 0;
+  if (SwBook = nil) or (SwitchesForMap(SwBook) = 0) then
+    Exit;
+  Result := ApplyPortsToMap(FMap, SwBook, IfThen(ProAllowed(pfSwitchAll), 0, 1));
+end;
+
 function TMapPanel.ApplySwitchPorts(Book: TSwitchBook): Integer;
 begin
   if FUndo.Count = 0 then
     Snapshot;
-  Result := ApplyPortsToMap(FMap, Book);
+  Result := ApplyPortsToMap(FMap, Book, IfThen(ProAllowed(pfSwitchAll), 0, 1));
   Changed(True);
   if Result > 0 then
     Fit;
@@ -1005,6 +1019,7 @@ begin
     if FUndo.Count = 0 then
       Snapshot;
     FMap.MergeScan(devs, CurrentDnsServers, routes, True);
+    WireSwitches;
     Changed(True);
     Fit;
   finally
@@ -1032,6 +1047,7 @@ begin
     if FUndo.Count = 0 then
       Snapshot;
     FMap.MergeScan(devs, CurrentDnsServers, routes, True);
+    WireSwitches;
     Changed(True);
     Fit;
   finally

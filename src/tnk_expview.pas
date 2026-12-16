@@ -22,6 +22,8 @@ type
   end;
 
   TGetDevsEvent = function(out Target: string): TDeviceArray of object;
+  { mở công cụ chi tiết: Kind = ekTls → Công cụ › SSL/TLS, ekDomain → Công cụ › WHOIS }
+  TExpToolEvent = procedure(Kind: TExpKind; const Target: string) of object;
 
   TExpiryPanel = class(TPanel)
   private
@@ -36,6 +38,8 @@ type
     Lv: TListView;
     MInfo: TMemo;
     procedure AddClick(Sender: TObject);
+    procedure ManualClick(Sender: TObject);
+    procedure DetailClick(Sender: TObject);
     procedure ScanAddClick(Sender: TObject);
     procedure EditClick(Sender: TObject);
     procedure DelClick(Sender: TObject);
@@ -60,6 +64,10 @@ type
     OnStatus: TEmitProc;
     OnAlerts: TAlertsEvent;
     GetDevs: TGetDevsEvent;
+    OnOpenTool: TExpToolEvent;
+    { thêm theo dõi từ một ô "tên miền / địa chỉ" (dùng cho nút Thêm và nút "Theo dõi hạn dùng" ở Công cụ);
+      trả số mục đã thêm, Note = lý do bỏ qua (nếu có) }
+    function AddWatch(const Input, AName: string; WantTls, WantDomain: Boolean; out Note: string): Integer;
     constructor CreatePanel(AOwner: TComponent; AParent: TWinControl; ADemo: Boolean);
     destructor Destroy; override;
   end;
@@ -112,6 +120,12 @@ begin
   b := MkBtn(Self, bar, _('Thêm'), 'plus', bkPrimary, S(12), @AddClick);
   b.Upper := True;
   b.FitWidth;
+  b.Hint := _('Nhập tên miền hoặc địa chỉ – tNetKit tự đọc ngày hết hạn chứng chỉ và tên miền.');
+  b.ShowHint := True;
+  x := b.Left + b.Width + S(6);
+  b := MkBtn(Self, bar, _('Nhập tay…'), 'sticky-note', bkLight, x, @ManualClick);
+  b.Hint := _('Bảo hành, giấy phép, thuê bao, tên miền .vn – tự nhập ngày hết hạn.');
+  b.ShowHint := True;
   x := b.Left + b.Width + S(6);
   b := MkBtn(Self, bar, _('Từ lần quét'), 'radar', bkLight, x, @ScanAddClick);
   b.Hint := _('Thêm chứng chỉ TLS của mọi thiết bị mở cổng HTTPS (443 / 8443) trong lần quét gần nhất.');
@@ -119,6 +133,12 @@ begin
   x := b.Left + b.Width + S(6);
   BtnCheck := MkBtn(Self, bar, _('Kiểm tra ngay'), 'refresh-cw', bkLight, x, @CheckClick);
   x := BtnCheck.Left + BtnCheck.Width + S(6);
+  b := MkBtn(Self, bar, '', 'search', bkLight, x, @DetailClick);
+  b.IconOnly := True;
+  b.Width := S(36);
+  b.Hint := _('Xem chi tiết (Công cụ › SSL/TLS hoặc WHOIS)');
+  b.ShowHint := True;
+  x := b.Left + b.Width + S(6);
   b := MkBtn(Self, bar, '', 'pencil', bkLight, x, @EditClick);
   b.IconOnly := True;
   b.Width := S(36);
@@ -423,7 +443,105 @@ begin
   end;
 end;
 
+function TExpiryPanel.AddWatch(const Input, AName: string; WantTls, WantDomain: Boolean; out Note: string): Integer;
+var
+  tls, dom: string;
+  it: TExpItem;
+  ids: array of string;
+
+  procedure Put(K: TExpKind; const T: string);
+  var
+    k2: Integer;
+  begin
+    if ExpHasTarget(FBook, K, T) then
+    begin
+      if Note <> '' then
+        Note := Note + LineEnding;
+      Note := Note + Format(_('Đã có: %s'), [T]);
+      Exit;
+    end;
+    if not CanAdd(1) then
+      Exit;
+    it := Default(TExpItem);
+    it.Kind := K;
+    it.Target := T;
+    it.Name := AName;
+    k2 := FBook.Add(it);
+    SetLength(ids, Length(ids) + 1);
+    ids[High(ids)] := FBook.Items[k2].Id;
+    AuditLog('expiry', 'add ' + KindName(K) + ' ' + T);  {noi18n}
+  end;
+
+begin
+  Result := 0;
+  ids := nil;
+  SplitWatchTarget(Input, tls, dom, Note);
+  if not WantDomain then
+    Note := '';
+  if WantTls and (tls <> '') then
+    Put(ekTls, tls);
+  if WantDomain and (dom <> '') then
+    Put(ekDomain, dom);
+  Result := Length(ids);
+  if Result = 0 then
+    Exit;
+  SaveBook;
+  Fill;
+  if Result = 1 then
+    StartCheck(ids[0])
+  else
+    StartCheck('');
+end;
+
+type
+  TAddDlgHelper = class
+    T: TEdit;
+    function Validate(out Err: string): Boolean;
+  end;
+
+function TAddDlgHelper.Validate(out Err: string): Boolean;
+begin
+  Err := '';
+  if Trim(T.Text) = '' then
+    Err := _('Nhập tên miền hoặc địa chỉ, VD congty.com, vpn.congty.vn, 192.168.1.1:8443.');
+  Result := Err = '';
+end;
+
 procedure TExpiryPanel.AddClick(Sender: TObject);
+var
+  f: TKitDlg;
+  h: TAddDlgHelper;
+  eName: TEdit;
+  cTls, cDom: TCheckBox;
+  n: Integer;
+  note: string;
+begin
+  if not CanAdd(1) then
+    Exit;
+  h := TAddDlgHelper.Create;
+  f := TKitDlg.Make(Self, _('Thêm theo dõi hạn dùng'), 600);
+  try
+    h.T := f.Edit(_('Tên miền / địa chỉ'), _('VD congty.com, vpn.congty.vn:443, https://192.168.1.1'));
+    eName := f.Edit(_('Tên gợi nhớ'), _('VD Web công ty, Cổng VPN'));
+    cTls := f.Chk(_('Chứng chỉ TLS (trang web, VPN, thiết bị HTTPS) – tự đọc ngày hết hạn'), True);
+    cDom := f.Chk(_('Đăng ký tên miền (tra RDAP) – tự đọc ngày hết hạn'), True);
+    f.Lbl(_('Ví dụ nhập vpn.congty.com → theo dõi chứng chỉ của vpn.congty.com và tên miền congty.com. Địa chỉ IP chỉ có chứng chỉ.'), True);
+    f.Lbl(_('Bảo hành, giấy phép, thuê bao, tên miền .vn: bấm Nhập tay…'), True);
+    f.OnValidate := @h.Validate;
+    if not f.Run(_('Thêm'), 'plus') then
+      Exit;
+    n := AddWatch(h.T.Text, Trim(eName.Text), cTls.Checked, cDom.Checked, note);
+    if note <> '' then
+      MessageDlg(note, mtInformation, [mbOK], 0);
+    if n > 0 then
+      Say(Format(_('Đã thêm %d mục – đang đọc ngày hết hạn…'), [n]));
+  finally
+    f.Free;
+    h.Free;
+  end;
+end;
+
+procedure TExpiryPanel.ManualClick(Sender: TObject);
 var
   it: TExpItem;
   i: Integer;
@@ -431,7 +549,7 @@ begin
   if not CanAdd(1) then
     Exit;
   it := Default(TExpItem);
-  it.Kind := ekTls;
+  it.Kind := ekManual;
   if not EditItem(it, True) then
     Exit;
   i := FBook.Add(it);
@@ -440,6 +558,22 @@ begin
   Fill;
   if it.Kind <> ekManual then
     StartCheck(FBook.Items[i].Id);
+end;
+
+procedure TExpiryPanel.DetailClick(Sender: TObject);
+var
+  i: Integer;
+begin
+  i := Sel;
+  if i < 0 then
+    Exit;
+  if FBook.Items[i].Kind = ekManual then
+  begin
+    EditClick(nil);
+    Exit;
+  end;
+  if Assigned(OnOpenTool) then
+    OnOpenTool(FBook.Items[i].Kind, FBook.Items[i].Target);
 end;
 
 procedure TExpiryPanel.ScanAddClick(Sender: TObject);

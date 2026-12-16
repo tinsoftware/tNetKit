@@ -38,7 +38,7 @@ Trang sản phẩm: https://tinsoftware.net/app/tnetkit · Hỗ trợ: tinsoftwa
 19. [Nhật ký thiết bị (syslog / SNMP trap)](#19-nhật-ký-thiết-bị-syslog--snmp-trap)
 20. [Máy trạm (agent kiểm kê)](#20-máy-trạm-agent-kiểm-kê)
 21. [Bản quyền Pro](#21-bản-quyền-pro)
-22. [Chất lượng đường truyền](#22-chất-lượng-đường-truyền)
+22. [Đường truyền](#22-đường-truyền)
 23. [Switch & cổng](#23-switch--cổng)
 24. [Địa chỉ IP](#24-địa-chỉ-ip)
 25. [Wi-Fi](#25-wi-fi)
@@ -48,7 +48,7 @@ Trang sản phẩm: https://tinsoftware.net/app/tnetkit · Hỗ trợ: tinsoftwa
 29. [Máy in & UPS](#29-máy-in--ups)
 30. [DHCP & điểm phát lạ](#30-dhcp--điểm-phát-lạ)
 31. [Lưu lượng](#31-lưu-lượng)
-32. [Băng thông LAN](#32-băng-thông-lan)
+32. [Đo tốc độ LAN](#32-đo-tốc-độ-lan)
 33. [Sao lưu cấu hình thiết bị](#33-sao-lưu-cấu-hình-thiết-bị)
 
 ## 1. Cài đặt & mở lần đầu
@@ -451,15 +451,21 @@ không gửi đi đâu. Bản web tNetKit cũng có danh sách sơ đồ và cù
 
 ## 18. Máy này
 
-Thẻ **Máy này** gom các việc trên chính máy tính đang chạy tNetKit, chia 6 trang (cột trái). Nút **Card mạng** trên thanh quét mở
-trang Card mạng. Mọi thao tác **đọc** không cần quyền quản trị; thao tác **thay đổi** cấu hình đều hỏi lại, hiện đúng lệnh sẽ chạy,
-rồi mới xin quyền (Windows: UAC; Linux: pkexec) – từng lần, không chạy app bằng quyền quản trị. Mỗi thao tác ghi `audit.log`.
+Thẻ **Máy này** gom các việc trên chính máy tính đang chạy tNetKit, chia 5 trang (cột trái): **Tổng quan & chẩn đoán** ·
+**Card mạng** (thanh ngang: *Thông tin* · *Cấu hình IP* · *Driver*) · **Wi-Fi** (*Xung quanh* · *Đã lưu*) · **Kết nối** · **Chia sẻ**.
+Nút **Card mạng** trên thanh quét mở trang Card mạng. Mọi thao tác **đọc** không cần quyền quản trị; thao tác **thay đổi** cấu hình
+đều hỏi lại, hiện đúng lệnh sẽ chạy, rồi mới xin quyền (Windows: UAC; Linux: pkexec) – từng lần. Mỗi thao tác ghi `audit.log`.
+
+**Quyền quản trị (nút trên thanh đầu, cách tFolderAudit):** tNetKit **không bao giờ tự** chạy bằng quyền quản trị. Nút vàng
+**Chạy quyền quản trị** mở lại app qua UAC – *chỉ khi bạn bấm*. Khi đang có quyền, nút chuyển xanh **Quyền quản trị**: xem mật khẩu
+Wi-Fi, đặt IP / DNS, mở cổng tường lửa… chạy thẳng, không hỏi UAC từng lần (vẫn hỏi xác nhận, vẫn tự hoàn tác, vẫn ghi
+`audit.log`). Không bấm nút thì mọi thứ vẫn như cũ (xin quyền từng lần). Linux / macOS: nút chỉ hiện khi app đang chạy root.
 
 - **Tổng quan & chẩn đoán** – chẩn đoán từng lớp như kỹ thuật viên: card mạng (lớp vật lý / liên kết) → IP & DHCP → gateway →
   DNS → Internet → trang đăng nhập Wi-Fi (captive portal) → IP công cộng. Sơ đồ đường đi *máy này → card → router → Internet →
   dịch vụ* tô màu theo kết quả, kèm độ trễ. Chọn một bước để xem chi tiết và **cách xử lý**; bước có cách sửa an toàn hiện nút
   (VD *Dùng DNS 1.1.1.1*, *Xin lại IP*). Tắt **Kiểm tra cả Internet** để chỉ kiểm tra trong mạng nội bộ. **Báo cáo** lưu trang HTML.
-- **Card mạng** – mọi card: trạng thái, tốc độ, song công, IP / gateway / DNS, MAC, Wi-Fi (SSID, băng tần, kênh, tín hiệu, chuẩn
+- **Card mạng › Thông tin** – mọi card: trạng thái, tốc độ, song công, IP / gateway / DNS, MAC, Wi-Fi (SSID, băng tần, kênh, tín hiệu, chuẩn
   bảo mật), driver; card đang ra Internet có dấu ★. Biểu đồ lưu lượng 90 giây. Nút **Đặt IP / DNS…**, **Tắt / Bật card**,
   **Thao tác khác** (khởi động lại card, xin lại IP, xóa bộ nhớ đệm DNS, đổi hồ sơ Công cộng / Riêng tư, thuộc tính nâng cao,
   đặt lại TCP/IP).
@@ -467,13 +473,13 @@ rồi mới xin quyền (Windows: UAC; Linux: pkexec) – từng lần, không c
   DNS tự động hoặc chọn sẵn (Cloudflare, Google, Quad9, AdGuard…). Ô **Tự hoàn tác sau 60 giây** (khuyên dùng): áp dụng xong
   bạn kiểm tra mạng rồi bấm **GIỮ THAY ĐỔI**; mất mạng hoặc không bấm thì cấu hình cũ tự quay lại (kiểu *commit confirmed* của
   thiết bị mạng).
-- **Luồng mạng** – chương trình nào đang kết nối đi đâu: sơ đồ dải (7 chương trình → 7 đích nhiều nhất, còn lại gộp *Khác*) và
+- **Kết nối** – chương trình nào đang kết nối đi đâu: sơ đồ dải (7 chương trình → 7 đích nhiều nhất, còn lại gộp *Khác*) và
   bảng kết nối (giao thức, địa chỉ, trạng thái, tiến trình). Độ dày dải = **số kết nối**, chưa phải lưu lượng byte.
 - **Chia sẻ** – thư mục chia sẻ của máy và quyền (cảnh báo *Everyone – Full*), ổ mạng đã ánh xạ, SMBv1 / ký số / mã hóa SMB,
   khám phá mạng theo hồ sơ. Nút bật tìm thiết bị & chia sẻ, xem phiên SMB và tệp đang mở. **Mở bằng tFolderAudit** (nút hoặc
   chuột phải): quét chia sẻ đang chọn ở thẻ Phân quyền / File lớn nhất (mục 20).
-- **Hồ sơ IP** – lưu nhiều cấu hình IP (công ty, nhà, thiết bị cần IP tĩnh) rồi áp dụng nhanh, cũng có tự hoàn tác.
-- **Driver** – phiên bản driver card mạng, lỗi thiết bị, link trang hãng; **Tìm trên Windows Update**, **Cài bản đã chọn**,
+- **Card mạng › Cấu hình IP** – hồ sơ IP: lưu nhiều cấu hình IP (công ty, nhà, thiết bị cần IP tĩnh) rồi áp dụng nhanh, cũng có tự hoàn tác.
+- **Card mạng › Driver** – phiên bản driver card mạng, lỗi thiết bị, link trang hãng; **Tìm trên Windows Update**, **Cài bản đã chọn**,
   **Quét lại phần cứng**. Thứ tự nên làm: Windows Update → trang hãng máy → trang hãng chip; không tải driver từ trang lạ.
 
 > Các thao tác thay đổi hiện chạy bằng PowerShell trên Windows 10+; trên Linux dùng `nmcli` / `ip` khi có. Bản mẫu
@@ -614,7 +620,7 @@ trạm, giám sát kết nối tới 5 mục, bộ cài agent (MSI / GPO).
 | Bảng điều khiển web cho máy khác trong mạng (`--serve --bind`) | Chỉ xem trên chính máy này |
 | Báo cáo sạch (không ghi tên, logo tNetKit – mục 10, `--clean`) | Báo cáo vẫn xuất đầy đủ, có tên tNetKit ở đầu và chân trang |
 | Đo chất lượng đường truyền trên 1 giờ / liên tục (mục 22) | Đo tay tới 1 giờ |
-| Đọc mọi switch một lượt & nối dây đúng cổng trên sơ đồ (mục 23) | Đọc từng switch, tra một thiết bị |
+| Đọc mọi switch một lượt & nối dây theo nhiều switch trên sơ đồ (mục 23) | Đọc từng switch, tra một thiết bị, nối dây theo 1 switch |
 | Quản lý địa chỉ IP nhiều mạng / chi nhánh (mục 24) | Một mạng |
 | Hồ sơ mạng bàn giao (mục 26, `--handover`) | Báo cáo HTML thường |
 | Theo dõi hạn dùng trên 10 mục (mục 28) | Theo dõi 10 mục đầu; không thêm mục mới |
@@ -635,9 +641,9 @@ Dòng lệnh: `--license` (tình trạng, mã thoát 2 khi khoá) · `--activate
 khi đang khoá trả **mã thoát 4**. Kích hoạt / gỡ mã được ghi `audit.log`. Mã lưu ở `license.lic` trong thư mục dữ liệu (biến môi trường
 `TNK_LICENSE` = mã hoặc đường dẫn file – tiện cho máy chủ).
 
-## 22. Chất lượng đường truyền
+## 22. Đường truyền
 
-**Thẻ Giám sát › Chất lượng đường truyền** trả lời câu hỏi hay gặp nhất: *mạng chập chờn là do trong nhà hay do nhà mạng?*
+**Thẻ Giám sát › Đường truyền** (đo chất lượng đường truyền) trả lời câu hỏi hay gặp nhất: *mạng chập chờn là do trong nhà hay do nhà mạng?*
 tNetKit đo **cùng lúc ba chặng**, mỗi giây một lần:
 
 | Chặng | Đích tự tìm | Lỗi ở chặng này nghĩa là |
@@ -677,8 +683,21 @@ MIB) và **hàng xóm LLDP**.
 switch hàng xóm qua LLDP – thiết bị phía sau nằm ở switch khác. Vị trí tìm được hiện ở cột **Cổng switch** của bảng kết quả và
 dòng **Vị trí kết nối** trong khung Chi tiết thiết bị.
 
-**Nối dây trên sơ đồ** nối từng thiết bị vào đúng cổng switch (nhãn dây = tên cổng) và nối các switch với nhau theo LLDP.
-Đọc từng switch và tra một thiết bị luôn miễn phí; **Đọc mọi switch** một lượt + nối dây trên sơ đồ là **PRO**.
+**Sơ đồ theo cổng switch:** mỗi lần **Cập nhật từ lần quét** / **Vẽ lại** ở thẻ Sơ đồ mạng, tNetKit tự dùng dữ liệu switch đã đọc
+(nút **Nối dây trên sơ đồ** làm ngay): Router → mạng con → **switch** → thiết bị cắm từng cổng (nhãn dây = tên cổng), switch nối
+nhau theo LLDP. **Cổng nối lên có nhiều MAC mà không có LLDP** → vẽ nút **Switch · <tên cổng>** (switch không quản lý hoặc chưa đọc
+SNMP, VD switch tầng) và treo các thiết bị phía sau dưới nút đó. Một switch luôn **miễn phí**; đọc mọi switch một lượt và nối dây
+theo nhiều switch là **PRO**.
+
+**Router / tường lửa:** thiết bị không có bảng MAC của switch (BRIDGE-MIB) được nhận là **Router** – tNetKit đọc bảng ARP
+(IP-MIB) để biết thiết bị thấy qua cổng nào; router không dùng để nối dây trên sơ đồ (ARP là lớp 3, không phải dây cắm).
+
+**Không đọc được?** tNetKit hỏi 2 lần (chờ tối đa 3 giây) và báo đúng nguyên nhân:
+- *Thiết bị báo cổng UDP 161 đóng* – SNMP chưa bật, hoặc chỉ bật trên mạng / VLAN khác.
+- *Không trả lời (im lặng)* – sai community, thiết bị **chỉ cho một số IP quản lý** (VD DrayTek: *Manager Host IP* / *Default
+  Host IP/Mask*, *Access Control*; Cisco: ACL của community), tắt SNMP v2c, hoặc tường lửa chặn UDP 161. Hãy thêm IP / dải của
+  máy chạy tNetKit vào danh sách được phép.
+- Nên đổi community mặc định `public`, **xoá / tắt community ghi** (*Set / private*) và tắt SNMPv1 – tNetKit chỉ cần đọc.
 
 Dòng lệnh: `--switch-ports <ip switch> [--community x]` · `--switch-ports --mac <MAC>` (thiết bị cắm cổng nào) ·
 `--add <ip>` / `--del <ip>` · `--all` (PRO) · `--json`.
@@ -704,7 +723,7 @@ Dòng lệnh: `--ip-plan [<CIDR>]` (bảng tóm tắt) · `--free [5] [--near <i
 
 ## 25. Wi-Fi
 
-**Thẻ Máy này › Wi-Fi** đọc các mạng Wi-Fi xung quanh qua card Wi-Fi của máy này (khảo sát **thụ động** – chỉ nghe, không kết nối,
+**Thẻ Máy này › Wi-Fi › Xung quanh** đọc các mạng Wi-Fi xung quanh qua card Wi-Fi của máy này (khảo sát **thụ động** – chỉ nghe, không kết nối,
 không cần quyền quản trị): SSID, BSSID, **kênh**, **băng tần** 2.4 / 5 / 6 GHz, **độ rộng kênh**, **tín hiệu dBm**, bảo mật.
 
 - **Biểu đồ kênh**: mỗi điểm phát là một hình thang chiếm đúng dải tần; đường gạch **-67 dBm** là mức đủ cho gọi video.
@@ -739,13 +758,15 @@ Dòng lệnh: `--labels --out f.html [--sheet tape|a4|wrap] [--tag TS-] [--no-qr
 
 ## 27. Wi-Fi đã lưu
 
-**Thẻ Máy này › Wi-Fi đã lưu** liệt kê các mạng Wi-Fi **máy này** đã từng kết nối (hồ sơ Wi-Fi của Windows / NetworkManager):
+**Thẻ Máy này › Wi-Fi › Đã lưu** liệt kê các mạng Wi-Fi **máy này** đã từng kết nối (hồ sơ Wi-Fi của Windows / NetworkManager):
 tên mạng, kiểu bảo mật (WPA3 / WPA2-Personal, 802.1X doanh nghiệp, mở, WEP), tự kết nối, mạng ẩn, MAC ngẫu nhiên, ngày lưu,
 **lần cuối kết nối**, số lần và tổng thời gian kết nối (Windows đọc nhật ký *WLAN-AutoConfig*), kèm **đánh giá an toàn**
 (mạng mở / WEP / WPA-TKIP, mạng mở tự kết nối…).
 
 - **Hiện mật khẩu** / **Chép mật khẩu** – mật khẩu che sẵn, hiện xong **tự che lại sau 30 giây**, khay nhớ tự xoá sau 30 giây.
-  Hồ sơ dùng chung mọi người dùng trên Windows có thể cần quyền quản trị (hỏi từng lần). Mật khẩu **không bao giờ** ghi vào
+  Hồ sơ dùng chung mọi người dùng trên Windows có thể cần quyền quản trị (hỏi UAC từng lần – hoặc bấm **Chạy quyền quản trị**
+  trên thanh đầu để khỏi hỏi lại). Không đọc được thì hộp thoại báo rõ lý do (VD mạng 802.1X đăng nhập bằng tài khoản không có
+  khoá dùng chung). Mật khẩu **không bao giờ** ghi vào
   `audit.log`, JSON, báo cáo, dòng lệnh hay MCP.
 - **In thẻ Wi-Fi…** – thẻ Wi-Fi cho khách: tên mạng, mật khẩu và **mã QR** (chuẩn `WIFI:T:WPA;S:…;P:…;;` – camera điện thoại
   quét là vào mạng). Khổ thẻ, thẻ dựng bàn (gấp đôi) hoặc A4; tuỳ chọn báo cáo sạch (PRO).
@@ -757,16 +778,20 @@ Dòng lệnh: `--wifi-profiles [--json]` (không in mật khẩu) · `--wifi-car
 
 **Thẻ Giám sát › Hạn dùng** nhắc trước khi thứ gì đó hết hạn:
 
-- **Chứng chỉ TLS** – nhập `máy[:cổng]` (VD `mail.example.com:443`, `192.168.1.20:8443`); tNetKit bắt tay TLS, đọc ngày hết hạn,
-  nơi cấp. **Từ lần quét** thêm mọi thiết bị mở cổng 443 / 8443.
-- **Tên miền** – ngày hết hạn qua RDAP (RFC 9083). Tên miền `.vn` chưa có RDAP công khai → nhập tay.
-- **Nhập tay** – bảo hành thiết bị, giấy phép phần mềm, thuê bao Internet / hosting / tên miền…
+- **THÊM** – chỉ một ô **Tên miền / địa chỉ**; tNetKit **tự đọc ngày hết hạn**, không phải gõ ngày. VD nhập `vpn.example.com` →
+  tạo 2 mục: **chứng chỉ TLS** của `vpn.example.com` (bắt tay TLS, đọc ngày hết hạn, nơi cấp) và **đăng ký tên miền**
+  `example.com` (RDAP – RFC 9083). Nhập IP (`192.168.1.20:8443`) thì chỉ có chứng chỉ. Tên miền `.vn` chưa có RDAP công khai →
+  thêm bằng **Nhập tay…**.
+- **Nhập tay…** – bảo hành thiết bị, giấy phép phần mềm, thuê bao Internet / hosting, tên miền `.vn`… (tự nhập ngày).
+- **Từ lần quét** thêm chứng chỉ của mọi thiết bị mở cổng 443 / 8443.
+- Nút **Xem chi tiết** (kính lúp) mở **Công cụ › SSL/TLS** hoặc **WHOIS** cho mục đang chọn; ngược lại, ở hai công cụ đó bấm
+  **Theo dõi hạn dùng** để thêm ngay vào trang này.
 
 Trạng thái: còn hạn · sắp hết (trong số ngày cảnh báo, mặc định 30) · gấp (≤ 7 ngày) · đã hết hạn. App tự kiểm tra lại mỗi 12 giờ
 khi đang mở và tạo cảnh báo (gửi ra ngoài theo mục 14). **Xuất lịch .ics** (iCalendar RFC 5545) mở bằng tVietCalendar, Google
 Calendar, Outlook – có nhắc trước. Bản miễn phí theo dõi tới **10 mục**, nhiều hơn là PRO.
 
-Dòng lệnh: `--expiry [--check] [--json] [--warn 30] [--ics f.ics] [--alert]` · `--add-tls <máy[:cổng]>` · `--add-domain <tên miền>` ·
+Dòng lệnh: `--expiry [--check] [--json] [--warn 30] [--ics f.ics] [--alert]` · `--add <tên miền|địa chỉ>` (chứng chỉ + tên miền) · `--add-tls <máy[:cổng]>` · `--add-domain <tên miền>` ·
 `--add-manual <tên> --date <dd/mm/yyyy>` · `--del <id>`. `--check` trả **mã thoát 6** khi có mục sắp / đã hết hạn.
 
 ## 29. Máy in & UPS
@@ -815,9 +840,9 @@ Hai cách xem **ai dùng băng thông**, đều không bắt gói, không cần 
 Bản miễn phí nhận từ **1 thiết bị gửi**, xem trực tiếp; PRO nhận nhiều thiết bị và lưu tổng hợp từng giờ (`flows/flow-YYYY-MM-DD.jsonl`).
 Dòng lệnh: `--flow-collector [--seconds 60] [--netflow-port 2055] [--sflow-port 6343] [--json]` · `--send-flow <ip[:cổng]>` (gói thử).
 
-## 32. Băng thông LAN
+## 32. Đo tốc độ LAN
 
-**Công cụ › Băng thông LAN** đo **tốc độ thật** giữa 2 máy cùng chạy tNetKit (card, cáp, switch, Wi-Fi – không qua Internet):
+**Công cụ › Đo tốc độ LAN** đo **tốc độ thật** (băng thông thực, *throughput*) giữa 2 máy cùng chạy tNetKit (card, cáp, switch, Wi-Fi – không qua Internet):
 
 1. Trên một máy (nên cắm dây vào switch gần router) bấm **Bật máy chủ đo** (TCP 8771; **Mở cổng tường lửa** nếu máy khác không tới được).
 2. Trên máy cần kiểm tra nhập IP máy chủ đo, chọn **Cả hai chiều / Tải lên / Tải xuống** và số giây, bấm **Đo**.

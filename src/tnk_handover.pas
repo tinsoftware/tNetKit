@@ -247,7 +247,7 @@ begin
       q := DemoLineQual
     else
       Exit;
-    AddHeading(D, _('Chất lượng đường truyền (lần đo gần nhất)'));
+    AddHeading(D, _('Đường truyền (lần đo gần nhất)'));
     v := q.Verdict(adv);
     AddPara(D, FormatDateTime('dd"/"mm"/"yyyy hh:nn', q.Started) + ' · ' + LqDurText(q.DurationMs) + ' – ' + v, RS_BOLD);
     if adv <> '' then

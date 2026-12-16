@@ -10,7 +10,7 @@ interface
 
 uses
   Classes, SysUtils, Forms, Controls, Graphics, Dialogs, StdCtrls, ExtCtrls, ComCtrls, Menus, LCLType, LCLIntf,
-  Clipbrd, Math, StrUtils, Process, tnk_field, tnk_ui, tnk_combo, tnk_menu, tnk_subnav, tnk_promo, tnk_brand,
+  Clipbrd, Math, StrUtils, Process, tnk_expiry, tnk_field, tnk_ui, tnk_combo, tnk_menu, tnk_subnav, tnk_promo, tnk_brand,
   tnk_i18n, tnk_sys, tnk_net, tnk_sock, tnk_ports, tnk_scan, tnk_model, tnk_oui, tnk_update, tnk_guideform,
   tnk_dialogs, tnk_types, tnk_watch, tnk_monitor, tnk_jobs, tnk_topo, tnk_secaudit, tnk_panels, tnk_mcp, tnk_serve,
   tnk_netmap, tnk_mapview, tnk_exportform, tnk_report, tnk_admin, tnk_hostview, tnk_netview, tnk_logview, tnk_lqview, tnk_expview, tnk_healthview, tnk_cfgview, tnk_rogueview, tnk_flowview, tnk_bwview, tnk_swview, tnk_ipamview, tnk_labels, tnk_labelform, tnk_swports, tnk_invview,
@@ -55,7 +55,7 @@ type
   private
     Header: TTnkHeader;
     HdrBar: TPanel;
-    BtnUpd, BtnLang, BtnZoom, BtnHelp, BtnAbout, BtnSettings: TTnkButton;
+    BtnUpd, BtnLang, BtnZoom, BtnHelp, BtnAbout, BtnSettings, BtnAdmin: TTnkButton;
     LangMenu, ZoomMenu, ScanMenu, NetsMenu: TTnkPopup;
     FNetChoices: TStringList;   // dải ứng với từng mục của NetsMenu (theo Tag)
     ScanBar: TPanel;
@@ -88,7 +88,7 @@ type
     FNetSumHidden: Boolean;
     ToolX: TToolPages;
     RefPanel: TRefPanel;   // Công cụ › Tra cứu
-    BwPanel: TBwPanel;     // Công cụ › Băng thông LAN
+    BwPanel: TBwPanel;     // Công cụ › Đo tốc độ LAN
     Tray: TTrayIcon;
     FJob: TJobThread;
     FNextSched: TDateTime;
@@ -186,6 +186,10 @@ type
     procedure BuildHistoryTab;
     procedure BuildSettingsTab;
     procedure LayoutHeader;
+    procedure UpdateAdminButton;
+    procedure AdminClick(Sender: TObject);
+    procedure ToolWatchExpiry(IsDomain: Boolean; const Target: string);
+    procedure ExpOpenTool(Kind: TExpKind; const Target: string);
     procedure ScanBarResize(Sender: TObject);
     procedure StatusResize(Sender: TObject);
     procedure FillTargets;
@@ -674,6 +678,9 @@ begin
   HdrBar.BevelOuter := bvNone;
   HdrBar.Color := ClrNavy;
   // thanh đầu đồng bộ tGKIT: nút nền tối chỉ có biểu tượng – Ngôn ngữ · Cỡ chữ · Hướng dẫn · Giới thiệu · Cài đặt
+  BtnAdmin := MkBtn(HdrBar, '', 'shield-alert', bkWarn, @AdminClick);
+  BtnAdmin.ShowHint := True;
+  UpdateAdminButton;
   BtnUpd := MkBtn(HdrBar, '', 'cloud-download', bkWarn, @UpdClick);
   BtnUpd.Visible := False;
   BtnLang := MkBtn(HdrBar, IfThen(IsVi, 'VI', 'EN'), 'languages', bkGhost, @LangClick);  {noi18n}
@@ -1198,8 +1205,9 @@ begin
 
   // công cụ chẩn đoán (0.4)
   ToolX := TToolPages.CreatePages(Self, ToolNav);
-  // Băng thông LAN (TNK_TOOL=11)
-  pg := ToolNav.AddPage(_('Băng thông LAN'), 'gauge');
+  ToolX.OnWatchExpiry := @ToolWatchExpiry;
+  // Đo tốc độ LAN (TNK_TOOL=11)
+  pg := ToolNav.AddPage(_('Đo tốc độ LAN'), 'gauge');
   BwPanel := TBwPanel.CreatePanel(Self, pg, EnvUtf8('TNK_DEMO') <> '');
   BwPanel.OnStatus := @AuditStatus;
   // Tra cứu hiện trường – trang cuối (TNK_TOOL=12)
@@ -1702,6 +1710,9 @@ var
 
 begin
   x := S(10);
+  Put(BtnAdmin);
+  if BtnAdmin.Visible then
+    Inc(x, S(6));
   Put(BtnUpd);
   Put(BtnLang);
   Put(BtnZoom);
@@ -4338,6 +4349,75 @@ begin
   end;
 end;
 
+{ nút quyền quản trị (cách tFolderAudit): app KHÔNG BAO GIỜ tự chạy quyền quản trị – chỉ mở lại khi người dùng bấm }
+procedure TMainForm.UpdateAdminButton;
+begin
+  if IsElevated then
+  begin
+    BtnAdmin.Kind := bkOk;
+    BtnAdmin.Icon := 'shield-check';  {noi18n}
+    BtnAdmin.Caption := _('Quyền quản trị');
+    BtnAdmin.Hint := _('Đang chạy với quyền quản trị – xem mật khẩu Wi-Fi, đặt IP / DNS, mở cổng tường lửa không phải hỏi UAC từng lần (vẫn hỏi xác nhận).');
+    BtnAdmin.Cursor := crDefault;
+  end
+  else
+  begin
+    BtnAdmin.Kind := bkWarn;
+    BtnAdmin.Icon := 'shield-alert';  {noi18n}
+    BtnAdmin.Caption := _('Chạy quyền quản trị');
+    BtnAdmin.Hint := _('Mở lại tNetKit với quyền quản trị (qua UAC). Không bấm thì thao tác cần quyền vẫn hỏi UAC từng lần.');
+    BtnAdmin.Cursor := crHandPoint;
+  end;
+  {$IFNDEF WINDOWS}
+  BtnAdmin.Visible := IsElevated;   // Linux / macOS: chỉ báo khi đang chạy root
+  {$ENDIF}
+end;
+
+procedure TMainForm.AdminClick(Sender: TObject);
+var
+  msg: string;
+begin
+  if IsElevated then
+    Exit;
+  msg := _('Mở lại tNetKit với quyền quản trị?');
+  if FScanner <> nil then
+    msg := msg + LineEnding + LineEnding + _('Lần quét đang chạy sẽ dừng.');
+  if MessageDlg(AppName, msg, mtConfirmation, [mbYes, mbNo], 0) <> mrYes then
+    Exit;
+  if not RelaunchAsAdmin then
+  begin
+    MessageDlg(AppName, _('Không mở lại được với quyền quản trị (đã huỷ hoặc tài khoản không có quyền).'),
+      mtWarning, [mbOK], 0);
+    Exit;
+  end;
+  AuditLog('admin', 'relaunch elevated');  {noi18n}
+  FQuit := True;   // không thu xuống khay
+  Close;
+end;
+
+procedure TMainForm.ToolWatchExpiry(IsDomain: Boolean; const Target: string);
+var
+  n: Integer;
+  note: string;
+begin
+  n := ExpPanel.AddWatch(Target, '', not IsDomain, IsDomain, note);
+  Pages.ActivePage := TsMonitor;
+  MonNav.ActivePage := MonNav.PageAt(3);
+  if note <> '' then
+    MessageDlg(AppName, note, mtInformation, [mbOK], 0);
+  if n > 0 then
+    SetStatus(Format(_('Đã thêm %d mục vào Hạn dùng – đang đọc ngày hết hạn…'), [n]));
+end;
+
+procedure TMainForm.ExpOpenTool(Kind: TExpKind; const Target: string);
+begin
+  Pages.ActivePage := TsTools;
+  if Kind = ekDomain then
+    ToolX.OpenWhois(ToolNav, Target)
+  else
+    ToolX.OpenTls(ToolNav, Target);
+end;
+
 procedure TMainForm.RestartToUpdate;
 begin
   FApplyZip := FUpdZip;
@@ -4533,7 +4613,7 @@ begin
     if (Pages.ActivePageIndex = 3) and (MonNav <> nil) and (MonNav.ActivePage = MonNav.PageAt(1)) then
       ShowGuide(gkUser, '19')   { Giám sát › Nhật ký thiết bị }
     else if (Pages.ActivePageIndex = 3) and (MonNav <> nil) and (MonNav.ActivePage = MonNav.PageAt(2)) then
-      ShowGuide(gkUser, '22')   { Giám sát › Chất lượng đường truyền }
+      ShowGuide(gkUser, '22')   { Giám sát › Đường truyền }
     else if (Pages.ActivePageIndex = 1) and (DevNav <> nil) and (DevNav.ActivePage = DevNav.PageAt(1)) then
       ShowGuide(gkUser, '20')   { Kho thiết bị › Máy trạm (agent) }
     else if (Pages.ActivePageIndex = 1) and (DevNav <> nil) and (DevNav.ActivePage = DevNav.PageAt(2)) then
@@ -4553,7 +4633,7 @@ begin
     else if (Pages.ActivePageIndex = 3) and (MonNav <> nil) and (MonNav.ActivePage = MonNav.PageAt(4)) then
       ShowGuide(gkUser, '31')   { Giám sát › Lưu lượng }
     else if (Pages.ActivePageIndex = 6) and (ToolNav.ActivePage = ToolNav.PageAt(11)) then
-      ShowGuide(gkUser, '32')   { Công cụ › Băng thông LAN }
+      ShowGuide(gkUser, '32')   { Công cụ › Đo tốc độ LAN }
     else if (Pages.ActivePageIndex = 1) and (DevNav <> nil) and (DevNav.ActivePage = DevNav.PageAt(5)) then
       ShowGuide(gkUser, '33')   { Kho thiết bị › Sao lưu cấu hình }
     else if Pages.ActivePageIndex in [0..8] then
@@ -4706,7 +4786,7 @@ begin
   pg2 := MonNav.AddPage(_('Nhật ký thiết bị'), 'scroll-text');
   MonNav.SetHint(pg1, _('Ping / cổng TCP / trang web theo chu kỳ, báo khi mất kết nối.'));
   MonNav.SetHint(pg2, _('Nhận syslog & SNMP trap từ router, switch, tường lửa, NAS, UPS… – phân loại, gợi ý xử lý, cảnh báo.'));
-  pg3 := MonNav.AddPage(_('Chất lượng đường truyền'), 'gauge');
+  pg3 := MonNav.AddPage(_('Đường truyền'), 'gauge');
   MonNav.SetHint(pg3, _('Đo cùng lúc mạng nội bộ · đường truy nhập nhà mạng · Internet: độ trễ, jitter, mất gói – khoanh vùng lỗi nằm ở đâu.'));
   pg4 := MonNav.AddPage(_('Hạn dùng'), 'calendar-clock');
   MonNav.SetHint(pg4, _('Ngày hết hạn chứng chỉ TLS, tên miền, bảo hành, giấy phép, thuê bao – nhắc trước, xuất lịch .ics.'));
@@ -4724,6 +4804,9 @@ begin
   ExpPanel.OnStatus := @AuditStatus;
   ExpPanel.OnAlerts := @HandleAlerts;
   ExpPanel.GetDevs := @IpamDevs;
+  ExpPanel.OnOpenTool := @ExpOpenTool;
+  if ToolX <> nil then
+    ToolX.OnWatchExpiry := @ToolWatchExpiry;
   pg4 := MonNav.AddPage(_('Lưu lượng'), 'chart-column');
   MonNav.SetHint(pg4, _('Máy nhận NetFlow / IPFIX / sFlow: máy và ứng dụng dùng nhiều băng thông nhất trong mạng.'));
   FlowPanel := TFlowPanel.CreatePanel(Self, pg4, EnvUtf8('TNK_DEMO') <> '');

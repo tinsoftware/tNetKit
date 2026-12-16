@@ -108,7 +108,7 @@ TR	Lệnh	Việc làm
 TR	`--wifi-profiles [--json]`	Hồ sơ Wi-Fi đã lưu trên máy này: bảo mật, tự kết nối, lần cuối kết nối, số lần / thời gian kết nối, đánh giá – **không in mật khẩu**
 TR	`--wifi-card <tên mạng> --out <tệp.html> [--kind card|tent|a4] [--title x] [--clean]`	Thẻ Wi-Fi khách có mã QR (mật khẩu chỉ ghi vào tệp)
 TR	`--expiry [--check] [--json] [--warn 30] [--ics <tệp.ics>] [--alert]`	Hạn dùng: chứng chỉ TLS, tên miền (RDAP), mục nhập tay; `--check` kiểm tra lại qua mạng
-TR	`--expiry --add-tls <máy[:cổng]>` · `--add-domain <tên miền>` · `--add-manual <tên> --date <dd/mm/yyyy>` · `--del <id>`	Thêm / xoá mục (`--name`, `--category` tuỳ chọn; trên 10 mục là PRO)
+TR	`--expiry --add <tên miền	địa chỉ>` (tự tạo mục chứng chỉ + tên miền) · `--add-tls <máy[:cổng]>` · `--add-domain <tên miền>` · `--add-manual <tên> --date <dd/mm/yyyy>` · `--del <id>`	Thêm / xoá mục (`--name`, `--category` tuỳ chọn; trên 10 mục là PRO)
 TR	`--device-health [<ip>] [--community x] [--kind printer|ups] [--add] [--del] [--json] [--alert]`	Máy in (mực, kẹt giấy, số trang) & UPS (pin, phút còn lại, tải) qua SNMP chỉ đọc; không IP = đọc mọi thiết bị đã thêm
 TR	`--rogue [--approve] [--approve-ap <bssid>] [--ssid <tên>] [--no-wifi] [--json] [--alert]`	Máy chủ DHCP lạ & điểm phát Wi-Fi lạ / mạng giả (thụ động)
 TR	`--switch-ports <ip> --traffic [giây]`	Tốc độ vào / ra, lỗi nhận từng cổng switch (bộ đếm IF-MIB, đọc 2 lần cách N giây – mặc định 10)

@@ -119,7 +119,7 @@ implementation
 
 uses
   StrUtils, Math, DateUtils, fpjson, jsonparser, tnk_sys, tnk_i18n, tnk_sock, tnk_model
-  {$IFDEF WINDOWS}, Windows, ShellApi{$ENDIF}
+  {$IFDEF WINDOWS}, Windows, ShellApi, ActiveX{$ENDIF}
   {$IFDEF UNIX}, BaseUnix{$ENDIF};
 
 { ---------- kiểm tra dữ liệu nhập ---------- }
@@ -728,10 +728,14 @@ begin
       exe := UnicodeString(PowerShellExe);
       params := UnicodeString('-NoProfile -NonInteractive -ExecutionPolicy Bypass -WindowStyle Hidden -EncodedCommand ' +  {noi18n}
         PsEncode('[Console]::OutputEncoding=[Text.Encoding]::UTF8;' + ps));  {noi18n}
+      CoInitializeEx(nil, COINIT_APARTMENTTHREADED or COINIT_DISABLE_OLE1DDE);   // ShellExecuteEx trong luồng nền cần COM (MSDN)
       FillChar(sei, SizeOf(sei), 0);
       sei.cbSize := SizeOf(sei);
       sei.fMask := SEE_MASK_NOCLOSEPROCESS;
-      sei.lpVerb := 'runas';  {noi18n}
+      if IsElevated then
+        sei.lpVerb := 'open'   // đã chạy quyền quản trị (người dùng bấm nút) – không hỏi UAC lần nữa  {noi18n}
+      else
+        sei.lpVerb := 'runas';  {noi18n}
       sei.lpFile := PWideChar(exe);
       sei.lpParameters := PWideChar(params);
       sei.nShow := SW_HIDE;

@@ -152,8 +152,10 @@ type
   public
     Demo: Boolean;
     OnStatus: TEmitProc;
-    OnLineQuality: TNotifyEvent;   // "Đo dài hạn…" → thẻ Giám sát › Chất lượng đường truyền
+    OnLineQuality: TNotifyEvent;   // "Đo dài hạn…" → thẻ Giám sát › Đường truyền
     PgDiag, PgNic, PgFlow, PgShare, PgProf, PgDrv, PgWifi, PgWifiProf: TPanel;
+    PgNicTop, PgWifiTop: TPanel;      // trang chính Card mạng / Wi-Fi – bên trong có thanh ngang NicNav / WifiNav
+    NicNav, WifiNav: TTnkSubNav;
     WifiPanel: TWifiPanel;
     WifiProfPanel: TWifiProfPanel;
     constructor CreatePanel(AOwner: TComponent; AParent: TWinControl);
@@ -162,6 +164,7 @@ type
     { đọc lại thông tin máy (luồng nền) }
     procedure RefreshHost;
     procedure StartDiagnose;
+    function OnPage(P: TPanel): Boolean;
     procedure ShowPage(I: Integer);
     function IsWifiPage: Boolean;
     function IsWifiProfPage: Boolean;
@@ -931,28 +934,36 @@ begin
   FRes := NewDocResult;
   Nav := TTnkSubNav.CreateNav(Self, Self, True);
   PgDiag := Nav.AddPage(_('Tổng quan & chẩn đoán'), 'stethoscope');
-  PgNic := Nav.AddPage(_('Card mạng'), 'ethernet-port');
-  PgFlow := Nav.AddPage(_('Luồng mạng'), 'arrow-left-right');
+  PgNicTop := Nav.AddPage(_('Card mạng'), 'ethernet-port');
+  PgWifiTop := Nav.AddPage('Wi-Fi', 'wifi');  {noi18n}
+  PgFlow := Nav.AddPage(_('Kết nối'), 'arrow-left-right');
   PgShare := Nav.AddPage(_('Chia sẻ'), 'share-2');
-  PgProf := Nav.AddPage(_('Hồ sơ IP'), 'bookmark');
-  PgDrv := Nav.AddPage(_('Driver'), 'hard-drive-download');
-  PgWifi := Nav.AddPage('Wi-Fi', 'wifi');  {noi18n}
   Nav.SetHint(PgDiag, _('Kiểm tra 7 bước: card & cáp → IP → router → DNS → Internet → chất lượng → cấu hình; kèm nút xử lý.'));
-  Nav.SetHint(PgNic, _('Mọi card mạng: trạng thái, tốc độ, IP, DNS, Wi-Fi, lưu lượng; đổi IP / DNS có tự hoàn tác.'));
+  Nav.SetHint(PgNicTop, _('Mọi card mạng: thông tin & lưu lượng · cấu hình IP / DNS và hồ sơ IP · driver.'));
+  Nav.SetHint(PgWifiTop, _('Wi-Fi xung quanh (kênh, tín hiệu, khảo sát theo phòng) và mạng Wi-Fi máy này đã lưu.'));
   Nav.SetHint(PgFlow, _('Tiến trình nào đang kết nối đi đâu (như netstat / Resource Monitor).'));
   Nav.SetHint(PgShare, _('Thư mục chia sẻ của máy này, ổ mạng đã ánh xạ, SMB, network discovery.'));
-  Nav.SetHint(PgProf, _('Lưu nhiều cấu hình IP (công ty / nhà / thiết bị) và đổi nhanh.'));
-  Nav.SetHint(PgDrv, _('Driver card mạng: phiên bản, lỗi thiết bị, trang hãng, Windows Update.'));
+  { Card mạng › Thông tin · Cấu hình IP · Driver }
+  NicNav := TTnkSubNav.CreateNav(Self, PgNicTop, False);
+  PgNic := NicNav.AddPage(_('Thông tin'), 'info');
+  PgProf := NicNav.AddPage(_('Cấu hình IP'), 'bookmark');
+  PgDrv := NicNav.AddPage(_('Driver'), 'hard-drive-download');
+  NicNav.SetHint(PgNic, _('Mọi card mạng: trạng thái, tốc độ, IP, DNS, Wi-Fi, lưu lượng; đổi IP / DNS có tự hoàn tác.'));
+  NicNav.SetHint(PgProf, _('Lưu nhiều cấu hình IP (công ty / nhà / thiết bị) và đổi nhanh.'));
+  NicNav.SetHint(PgDrv, _('Driver card mạng: phiên bản, lỗi thiết bị, trang hãng, Windows Update.'));
+  { Wi-Fi › Xung quanh · Đã lưu }
+  WifiNav := TTnkSubNav.CreateNav(Self, PgWifiTop, False);
+  PgWifi := WifiNav.AddPage(_('Xung quanh'), 'radar');
+  PgWifiProf := WifiNav.AddPage(_('Đã lưu'), 'key-round');
+  WifiNav.SetHint(PgWifi, _('Mạng Wi-Fi xung quanh: kênh, độ rộng, tín hiệu dBm, nhiễu cùng kênh, gợi ý kênh, khảo sát theo phòng.'));
+  WifiNav.SetHint(PgWifiProf, _('Mạng Wi-Fi máy này đã lưu: bảo mật, lịch sử kết nối, xem / chép mật khẩu, mã QR, in thẻ Wi-Fi khách.'));
   BuildDiag(PgDiag);
   BuildNic(PgNic);
   BuildFlow(PgFlow);
   BuildShare(PgShare);
   BuildProf(PgProf);
   BuildDrv(PgDrv);
-  Nav.SetHint(PgWifi, _('Mạng Wi-Fi xung quanh: kênh, độ rộng, tín hiệu dBm, nhiễu cùng kênh, gợi ý kênh, khảo sát theo phòng.'));
   WifiPanel := TWifiPanel.CreatePanel(Self, PgWifi, GetEnvironmentVariable('TNK_DEMO') <> '');  {noi18n}
-  PgWifiProf := Nav.AddPage(_('Wi-Fi đã lưu'), 'key-round');
-  Nav.SetHint(PgWifiProf, _('Mạng Wi-Fi máy này đã lưu: bảo mật, lịch sử kết nối, xem / chép mật khẩu, mã QR, in thẻ Wi-Fi khách.'));
   WifiProfPanel := TWifiProfPanel.CreatePanel(Self, PgWifiProf, GetEnvironmentVariable('TNK_DEMO') <> '');  {noi18n}
 end;
 
@@ -1005,7 +1016,7 @@ begin
   bt := Btn(b, _('Báo cáo'), 'file-text', bkLight, XOnline.Left + XOnline.Width + S(6), @ReportClick);
   bt := Btn(b, _('Sao chép'), 'copy', bkLight, RightOf(bt), @CopyClick);
   bt := Btn(b, _('Đo dài hạn…'), 'activity', bkLight, RightOf(bt), @LongClick);
-  bt.Hint := _('Mạng chập chờn lúc có lúc không? Đo liên tục tới router, nhà mạng và Internet để biết lỗi nằm ở đâu (Giám sát › Chất lượng đường truyền).');
+  bt.Hint := _('Mạng chập chờn lúc có lúc không? Đo liên tục tới router, nhà mạng và Internet để biết lỗi nằm ở đâu (Giám sát › Đường truyền).');
   bt.ShowHint := True;
   tp := Box(Self, P, alTop, S(150));
   tp.Top := b.Top + b.Height + 1;
@@ -1254,20 +1265,53 @@ begin
   Result := (FDoc <> nil) or (FAdmin <> nil);
 end;
 
+function THostPanel.OnPage(P: TPanel): Boolean;
+begin
+  if (P = PgNic) or (P = PgProf) or (P = PgDrv) then
+    Result := (Nav.ActivePage = PgNicTop) and (NicNav.ActivePage = P)
+  else if (P = PgWifi) or (P = PgWifiProf) then
+    Result := (Nav.ActivePage = PgWifiTop) and (WifiNav.ActivePage = P)
+  else
+    Result := Nav.ActivePage = P;
+end;
+
 function THostPanel.IsWifiPage: Boolean;
 begin
-  Result := Nav.ActivePage = PgWifi;
+  Result := OnPage(PgWifi);
 end;
 
 function THostPanel.IsWifiProfPage: Boolean;
 begin
-  Result := Nav.ActivePage = PgWifiProf;
+  Result := OnPage(PgWifiProf);
 end;
 
+{ I giữ số trang cũ (TNK_HOSTPAGE, --page, Tra cứu): 0 Tổng quan · 1 Card mạng · 2 Kết nối · 3 Chia sẻ · 4 Cấu hình IP ·
+  5 Driver · 6 Wi-Fi xung quanh · 7 Wi-Fi đã lưu }
 procedure THostPanel.ShowPage(I: Integer);
 begin
-  if (I >= 0) and (I < Nav.Count) then
-    Nav.ActivePage := Nav.PageAt(I);
+  case I of
+    0: Nav.ActivePage := PgDiag;
+    1, 4, 5:
+      begin
+        Nav.ActivePage := PgNicTop;
+        case I of
+          4: NicNav.ActivePage := PgProf;
+          5: NicNav.ActivePage := PgDrv;
+        else
+          NicNav.ActivePage := PgNic;
+        end;
+      end;
+    2: Nav.ActivePage := PgFlow;
+    3: Nav.ActivePage := PgShare;
+    6, 7:
+      begin
+        Nav.ActivePage := PgWifiTop;
+        if I = 7 then
+          WifiNav.ActivePage := PgWifiProf
+        else
+          WifiNav.ActivePage := PgWifi;
+      end;
+  end;
 end;
 
 procedure THostPanel.RefreshHost;
@@ -1346,12 +1390,12 @@ procedure THostPanel.Tick;
 var
   h: THostInfo;
 begin
-  if (WifiPanel <> nil) and (Nav.ActivePage = PgWifi) and IsVisible then
+  if (WifiPanel <> nil) and OnPage(PgWifi) and IsVisible then
   begin
     WifiPanel.OnStatus := OnStatus;
     WifiPanel.EnsureScanned;
   end;
-  if (WifiProfPanel <> nil) and (Nav.ActivePage = PgWifiProf) and IsVisible then
+  if (WifiProfPanel <> nil) and OnPage(PgWifiProf) and IsVisible then
   begin
     WifiProfPanel.OnStatus := OnStatus;
     WifiProfPanel.EnsureLoaded;
@@ -1399,7 +1443,7 @@ begin
   Inc(FTicks);
   if FTicks mod 3 = 0 then
     PollRates;
-  if (FTicks mod 10 = 0) and XAuto.Checked and (Nav.ActivePage = PgFlow) and IsVisible then
+  if (FTicks mod 10 = 0) and XAuto.Checked and OnPage(PgFlow) and IsVisible then
     FillConns;
 end;
 
@@ -1838,7 +1882,7 @@ begin
     if Length(FRates[k].Rx) > 0 then
       it.SubItems[4] := '↓ ' + RateText(FRates[k].Rx[High(FRates[k].Rx)]) + '  ↑ ' + RateText(FRates[k].Tx[High(FRates[k].Tx)]);
   end;
-  if Nav.ActivePage = PgNic then
+  if OnPage(PgNic) then
     PbRate.Invalidate;
 end;
 

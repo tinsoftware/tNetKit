@@ -63,6 +63,13 @@ function ExpiryIcs(Book: TExpBook): string;
 function ExpiryText(Book: TExpBook): string;
 function ExpiryJson(Book: TExpBook): string;
 { đọc chuỗi ngày dd/mm/yyyy, yyyy-mm-dd; 0 nếu sai }
+{ một ô nhập "tên miền / địa chỉ" → mục cần theo dõi: TlsTarget = máy[:cổng] (bỏ :443), Domain = tên miền đăng ký
+  (VD vpn.congty.com.vn → congty.com.vn; IP → ''). DomainNote: lý do không tạo mục tên miền (VD .vn chưa có RDAP). }
+procedure SplitWatchTarget(const Input: string; out TlsTarget, Domain, DomainNote: string);
+{ tên miền đăng ký của một tên máy (heuristic: 2 nhãn cuối, 3 nhãn khi nhãn áp chót là com / net / org / edu / gov / co / ac…) }
+function RegDomainOf(const Host: string): string;
+{ đã có mục cùng loại & đối tượng chưa }
+function ExpHasTarget(Book: TExpBook; K: TExpKind; const Target: string): Boolean;
 function ParseDay(const S: string): TDateTime;
 function DayText(D: TDateTime): string;
 procedure DemoExpiry(Book: TExpBook);
@@ -130,6 +137,90 @@ begin
   else
     Result := _('Chưa rõ');
   end;
+end;
+
+function RegDomainOf(const Host: string): string;
+const
+  SLD: array[0..13] of string = ('com', 'net', 'org', 'edu', 'gov', 'co', 'ac', 'info', 'biz', 'name', 'pro', 'int', 'health', 'or');  {noi18n}
+var
+  parts: TStringArray;
+  h: string;
+  n, i: Integer;
+  ip: Boolean;
+begin
+  Result := '';
+  h := LowerCase(Trim(Host));
+  if AnsiStartsText('www.', h) then  {noi18n}
+    h := Copy(h, 5, MaxInt);
+  if (h = '') or (Pos('.', h) = 0) then
+    Exit;
+  ip := True;
+  for i := 1 to Length(h) do
+    if not (h[i] in ['0'..'9', '.']) then
+      ip := False;
+  if ip or (Pos(':', h) > 0) then
+    Exit;
+  parts := h.Split(['.']);
+  n := Length(parts);
+  if n < 2 then
+    Exit;
+  Result := parts[n - 2] + '.' + parts[n - 1];
+  if (n >= 3) and (Length(parts[n - 1]) = 2) then
+    for i := 0 to High(SLD) do
+      if parts[n - 2] = SLD[i] then
+        Exit(parts[n - 3] + '.' + Result);
+end;
+
+procedure SplitWatchTarget(const Input: string; out TlsTarget, Domain, DomainNote: string);
+var
+  t, host, port: string;
+  p: Integer;
+begin
+  TlsTarget := '';
+  Domain := '';
+  DomainNote := '';
+  t := Trim(Input);
+  p := Pos('://', t);
+  if p > 0 then
+    t := Copy(t, p + 3, MaxInt);
+  p := Pos('/', t);
+  if p > 0 then
+    t := Copy(t, 1, p - 1);
+  p := Pos('@', t);
+  if p > 0 then
+    t := Copy(t, p + 1, MaxInt);
+  t := LowerCase(t);
+  if t = '' then
+    Exit;
+  host := t;
+  port := '';
+  p := Pos(':', t);
+  if p > 0 then
+  begin
+    host := Copy(t, 1, p - 1);
+    port := Copy(t, p + 1, 5);
+  end;
+  if (port = '') or (port = '443') then
+    TlsTarget := host
+  else
+    TlsTarget := host + ':' + port;
+  Domain := RegDomainOf(host);
+  if (Domain <> '') and AnsiEndsText('.vn', Domain) then  {noi18n}
+  begin
+    DomainNote := Format(_('Tên miền %s: .vn chưa có RDAP công khai – xem ngày hết hạn ở VNNIC rồi thêm mục Nhập tay.'), [Domain]);
+    Domain := '';
+  end;
+end;
+
+function ExpHasTarget(Book: TExpBook; K: TExpKind; const Target: string): Boolean;
+var
+  i: Integer;
+begin
+  for i := 0 to Book.Count - 1 do
+    if (Book.Items[i].Kind = K) and (SameText(Book.Items[i].Target, Target) or
+      SameText(Book.Items[i].Target, Target + ':443') or SameText(Book.Items[i].Target + ':443', Target)) then  {noi18n}
+      Exit(True);
+  Result := False;
 end;
 
 function ParseDay(const S: string): TDateTime;
