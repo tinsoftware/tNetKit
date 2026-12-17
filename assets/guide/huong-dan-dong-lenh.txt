@@ -48,7 +48,7 @@ TR	`--whois <ip|tên miền|AS>`	Tra RDAP (cần Internet)
 TR	`--public-ip`	IP công cộng của mạng này (cần Internet)
 TR	`--discover [--wait 3000]`	Nhận diện thiết bị qua mDNS & SSDP/UPnP
 TR	`--snmp <máy> [--community public]`	Đọc thông tin hệ thống SNMP v2c (theo phạm vi được phép)
-TR	`--audit [--target <dải>]`	Kiểm tra an toàn chỉ đọc trên lần quét gần nhất
+TR	`--audit [--target <dải>]`	Kiểm tra bảo mật chỉ đọc trên lần quét gần nhất
 /T
 P	**Máy này & tổng quan mạng** (chỉ đọc, không cần quyền quản trị)
 TR	Lệnh	Việc làm

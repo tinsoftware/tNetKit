@@ -1,4 +1,4 @@
-{ tNetKit – DHCP & điểm phát lạ, THỤ ĐỘNG (không gửi gói lạ, không cần quyền quản trị, không bắt gói):
+{ tNetKit – DHCP & AP lạ, THỤ ĐỘNG (không gửi gói lạ, không cần quyền quản trị, không bắt gói):
   - DHCP: máy chủ DHCP đã cấp địa chỉ cho từng card của máy này (THostAdapter.DhcpServer) so với danh sách máy chủ DHCP
     đã duyệt → máy chủ DHCP lạ (rogue DHCP: router Wi-Fi cắm nhầm cổng LAN, máy ảo bật NAT, kẻ tấn công…). Ghi lịch sử
     máy chủ đã thấy (`dhcpSeen`) để phát hiện cả lúc app không mở.

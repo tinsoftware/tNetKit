@@ -400,7 +400,7 @@ Ví dụ: 300 m OM3 ở 850 nm, 2 cặp đầu nối (hai patch panel): 0,3 × 3
 ### 4.6 Liên quan trong tNetKit
 
 - [Quét cổng](tool:ports) – quét TCP một máy, đọc banner; bảng 64 dịch vụ có mức rủi ro (thường · quản trị từ xa · giao thức cũ không mã hoá).
-- [An toàn](page:security) – kiểm tra an toàn chỉ đọc: cổng rủi ro đang mở, SMB, Telnet, FTP…
+- [An toàn](page:security) – kiểm tra bảo mật chỉ đọc: cổng rủi ro đang mở, SMB, Telnet, FTP…
 - **Tổng quan mạng** – cổng router đang mở ra Internet qua UPnP.
 - tNetKit chỉ quét **TCP connect** (không cần quyền quản trị, không quét ẩn); dịch vụ UDP được nhận diện bằng thăm dò riêng
   (DNS, SNMP, mDNS, SSDP, NetBIOS).

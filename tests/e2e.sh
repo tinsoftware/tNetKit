@@ -224,7 +224,8 @@ P6=$!
 sleep 1
 curl -s --noproxy '*' http://127.0.0.1:18770/api/inv/ping > $T/o.txt; check "máy nhận trả lời ping" '"ok":true' $T/o.txt
 $CLI --inv-collect --json > $T/inv.json; check "--inv-collect --json" '"kind" : "tnk-inventory"' $T/inv.json
-$CLI --inv-push --server 127.0.0.1:18770 --token "$TOK" --site E2E > /dev/null; rc=$?
+TKIT_SMART_DEMO=1 $CLI --inv-collect --json > $T/inv2.json; check "--inv-collect có S.M.A.R.T. (dữ liệu mẫu)" "ST2000DM008" $T/inv2.json
+TKIT_SMART_DEMO=1 $CLI --inv-push --server 127.0.0.1:18770 --token "$TOK" --site E2E > /dev/null; rc=$?
 [ $rc -eq 0 ] && ok "--inv-push đúng mã (0)" || bad "--inv-push đúng mã trả $rc"
 $CLI --inv-push --server 127.0.0.1:18770 --token sai-ma-dang-ky-e2e-0000000000 > /dev/null; rc=$?
 [ $rc -eq 1 ] && ok "--inv-push sai mã bị từ chối (1)" || bad "--inv-push sai mã trả $rc"
@@ -236,6 +237,8 @@ check "máy nhận ghi lần từ chối" "HTTP 401" $T/col.txt
 $CLI --endpoints --json > $T/o.txt; check "--endpoints có máy vừa gửi (chi nhánh E2E)" '"site" : "E2E"' $T/o.txt
 ID=$(python3 -c "import json,sys;print(json.load(open(sys.argv[1]))[0]['id'])" $T/o.txt 2>/dev/null)
 $CLI --endpoint "$ID" --json > $T/o.txt; check "--endpoint đọc báo cáo đầy đủ" '"software"' $T/o.txt
+check "--endpoint có S.M.A.R.T." '"smart"' $T/o.txt
+$CLI --endpoints > $T/o.txt; check "máy nhận báo ổ cứng cần chú ý (S.M.A.R.T.)" "ST2000DM008" $T/o.txt
 $CLI --endpoint-changes 5 > $T/o.txt; [ -s $T/o.txt ] && ok "--endpoint-changes" || bad "--endpoint-changes rỗng"
 $CLI --inv-kit $T/kit --server 192.168.1.10 --token "$TOK" --site HQ > /dev/null
 for f in install-agent.ps1 tnetkit-agent.wxs gpo/tNetKit.admx gpo/vi-VN/tNetKit.adml linux/tnetkit-agent.service agent.json; do

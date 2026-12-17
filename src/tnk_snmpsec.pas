@@ -39,7 +39,7 @@ function HexToRaw(const H: string): RawByteString;
 implementation
 
 uses
-  sha1, tnk_sha256;
+  sha1, tkit_sha256;
 
 function HexOf(const B: RawByteString): string;
 const

@@ -1,8 +1,8 @@
 { tNetKit – các khối giao diện bản 0.2 → 0.6 (tách khỏi tnk_main cho gọn):
-  · TBgTask      – việc nền ghi từng dòng (công cụ chẩn đoán, kiểm tra an toàn, gửi cảnh báo)
-  · TToolPages   – trang Công cụ: Traceroute / MTR · DNS · SSL/TLS · Tiêu đề HTTP · WHOIS & IP công cộng · Nhận diện thiết bị
+  · TBgTask      – việc nền ghi từng dòng (công cụ chẩn đoán, kiểm tra bảo mật, gửi cảnh báo)
+  · TToolPages   – trang Công cụ: Traceroute / MTR · DNS · SSL/TLS · Kiểm tra web (HTTP) · WHOIS & IP công cộng · Nhận diện thiết bị
   · TMonitorPanel – thẻ Giám sát (ping / cổng TCP / web, tỉ lệ hoạt động, cảnh báo mất kết nối)
-  · TAuditPanel  – thẻ An toàn (kiểm tra chỉ đọc trên kết quả quét, điểm A–F, cách khắc phục)
+  · TAuditPanel  – thẻ Bảo mật (kiểm tra chỉ đọc trên kết quả quét, điểm A–F, cách khắc phục)
   · AiSummary    – tóm tắt markdown để dán cho trợ lý AI
   Luồng nền không gọi ngược vào giao diện: cửa sổ chính gọi Tick() theo đồng hồ 300 ms. }
 unit tnk_panels;
@@ -110,7 +110,7 @@ type
     procedure AddTarget(const Target, AName: string);
   end;
 
-  { thẻ An toàn }
+  { thẻ Bảo mật }
   TAuditPanel = class(TPanel)
   private
     BtnRun: TTnkButton;
@@ -340,7 +340,7 @@ begin
   MTls.Lines.Text := _('Phiên bản TLS hỗ trợ, bộ mã, chứng chỉ: tên, nơi cấp, hạn dùng, tự ký, có khớp tên máy không.');
 
   // HTTP
-  PgHttp := Nav.AddPage(_('Tiêu đề HTTP'), 'globe');
+  PgHttp := Nav.AddPage(_('Kiểm tra web (HTTP)'), 'globe');
   b := Bar(PgHttp);
   EHttp := Ed(b, _('Địa chỉ web, VD https://192.168.1.10'), S(14), S(380));
   BHttp := Btn(b, _('Đọc'), 'globe', EHttp.Left + EHttp.Width + S(10), @HttpClick);
@@ -895,7 +895,7 @@ begin
   bar.Height := S(50);
   bar.BevelOuter := bvNone;
   bar.Color := clWhite;
-  BtnRun := MkBtn(Self, bar, _('Kiểm tra an toàn'), 'shield-check', bkPrimary, S(14), @RunClick);
+  BtnRun := MkBtn(Self, bar, _('Kiểm tra bảo mật'), 'shield-check', bkPrimary, S(14), @RunClick);
   BtnRun.Upper := True;
   BtnRun.FitWidth;
   BtnRun.Hint := _('Kiểm tra chỉ đọc trên kết quả quét đang xem: dịch vụ cũ không mã hóa, quản trị từ xa mở, SMBv1, chứng chỉ…');
@@ -1005,7 +1005,7 @@ begin
   Findings := FTask.Findings;
   SortFindings(Findings);
   FreeAndNil(FTask);
-  BtnRun.Caption := _('Kiểm tra an toàn');
+  BtnRun.Caption := _('Kiểm tra bảo mật');
   BtnRun.Icon := 'shield-check';
   BtnRun.Kind := bkPrimary;
   Fill;
@@ -1020,7 +1020,7 @@ begin
         Findings[i].Title, Findings[i].Ip + IfThen(Findings[i].Port > 0, ':' + IntToStr(Findings[i].Port), ''));
     end;
   if (hi > 0) and Assigned(OnAlerts) then
-    OnAlerts(al, _('Kiểm tra an toàn') + ' ' + FTarget);
+    OnAlerts(al, _('Kiểm tra bảo mật') + ' ' + FTarget);
 end;
 
 procedure TAuditPanel.Fill;
@@ -1128,7 +1128,7 @@ begin
     if not dlg.Execute then
       Exit;
     o := DefaultReportOpts;
-    o.Title := _('Báo cáo kiểm tra an toàn');
+    o.Title := _('Báo cáo kiểm tra bảo mật');
     o.Parts := RP_OVERVIEW or RP_SECURITY;
     WriteText(dlg.FileName, ReportHtml(BuildReport(o, t, IfThen(FWhen > 0, FWhen, Now), devs, nil, Findings, '')));
     OpenDocument(dlg.FileName);

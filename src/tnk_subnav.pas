@@ -19,6 +19,8 @@ type
     Hint: string;
     Page: TPanel;
     R: TRect;
+    Group: string;   // tiêu đề nhóm vẽ phía trên mục (chỉ thanh dọc) – SetGroup
+    GR: TRect;
   end;
 
   TTnkSubNav = class;
@@ -42,6 +44,7 @@ type
   private
     FVertical: Boolean;
     FItems: array of TSubItem;
+    FOrd: array of Integer;   // thứ tự hiển thị (chỉ số FItems) – SetOrder; PageAt vẫn theo thứ tự tạo
     FActive: Integer;
     FBar: TSubBar;
     FHost: TPanel;
@@ -59,6 +62,8 @@ type
     function GetCaption(P: TPanel): string;
     procedure SetBadge(P: TPanel; const ABadge: string; AWarn: Boolean);
     procedure SetHint(P: TPanel; const AHint: string);
+    procedure SetGroup(P: TPanel; const AGroup: string);
+    procedure SetOrder(const APages: array of TPanel);
     function HasPage(P: TWinControl): Boolean;
     function Count: Integer;
     function PageAt(I: Integer): TPanel;
@@ -185,6 +190,16 @@ begin
       Canvas.TextOut(br.Left + S(5), br.Top + (S(16) - Canvas.TextHeight('A')) div 2, it.Badge);
     end;
     Canvas.Brush.Style := bsSolid;
+    if (it.Group <> '') and FNav.FVertical then
+    begin
+      Canvas.Brush.Style := bsClear;
+      Canvas.Font.Name := UIFontBody;
+      Canvas.Font.Size := FS(7);
+      Canvas.Font.Style := [fsBold];
+      Canvas.Font.Color := ClrMuted;
+      Canvas.TextOut(it.GR.Left + S(12), it.GR.Bottom - Canvas.TextHeight('Ag') - S(2), it.Group);
+      Canvas.Brush.Style := bsSolid;
+    end;
   end;
 end;
 
@@ -272,7 +287,7 @@ end;
 
 procedure TTnkSubNav.Measure;
 var
-  i, x, y, w, ip, rh: Integer;
+  i, k, ng, x, y, w, ip, rh: Integer;
   cv: TCanvas;
 begin
   cv := FBar.Canvas;
@@ -280,12 +295,26 @@ begin
   ip := S(16);
   x := S(4);
   y := S(6);
-  for i := 0 to High(FItems) do
+  ng := 0;
+  for k := 0 to High(FItems) do
+    if FItems[k].Group <> '' then
+      Inc(ng);
+  for k := 0 to High(FItems) do
   begin
+    i := k;
+    if Length(FOrd) = Length(FItems) then
+      i := FOrd[k];
     if FVertical then
     begin
       // cửa sổ thấp: co bớt chiều cao mỗi mục để vẫn thấy đủ các nhóm (khác bản tfa_subnav – đã báo để chép ngược)
-      rh := Max(S(28), Min(S(40), (FBar.Height - S(8)) div Max(1, Length(FItems))));
+      rh := Max(S(28), Min(S(40), (FBar.Height - S(8) - ng * S(24)) div Max(1, Length(FItems))));
+      if FItems[i].Group <> '' then
+      begin
+        if k > 0 then
+          Inc(y, S(6));
+        FItems[i].GR := Rect(0, y, FBar.Width, y + S(18));
+        Inc(y, S(18));
+      end;
       FItems[i].R := Rect(0, y, FBar.Width, y + rh - S(2));
       Inc(y, rh);
     end
@@ -383,6 +412,43 @@ begin
     FItems[i].BadgeWarn := AWarn;
     FBar.Invalidate;
   end;
+end;
+
+procedure TTnkSubNav.SetGroup(P: TPanel; const AGroup: string);
+var
+  i: Integer;
+begin
+  i := IndexOfPage(P);
+  if i >= 0 then
+    FItems[i].Group := AGroup;
+  FBar.Invalidate;
+end;
+
+procedure TTnkSubNav.SetOrder(const APages: array of TPanel);
+var
+  i, j, n: Integer;
+  used: array of Boolean;
+begin
+  SetLength(used, Length(FItems));
+  SetLength(FOrd, Length(FItems));
+  n := 0;
+  for i := 0 to High(APages) do
+  begin
+    j := IndexOfPage(APages[i]);
+    if (j >= 0) and not used[j] then
+    begin
+      FOrd[n] := j;
+      used[j] := True;
+      Inc(n);
+    end;
+  end;
+  for j := 0 to High(FItems) do
+    if not used[j] then
+    begin
+      FOrd[n] := j;
+      Inc(n);
+    end;
+  FBar.Invalidate;
 end;
 
 procedure TTnkSubNav.SetHint(P: TPanel; const AHint: string);

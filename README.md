@@ -29,6 +29,7 @@ Lazarus 3 / Free Pascal 3.2.
 ```
 lazbuild --ws=gtk2 tnk.lpi                                   # giao diện → bin/tNetKit
 fpc -O2 -dTNK_CONSOLE -Fusrc -FUlib/cli -FEbin tnkcli.lpr    # dòng lệnh → bin/tnkcli
+ln -sf tnkcli bin/tnetkit-cli                                 # tuỳ chọn: cùng kiểu tên với tfolderaudit-cli / tcleankit-cli
 bash tests/e2e.sh                                            # chạy thử bản dòng lệnh
 bash scripts/cross-win64.sh                                  # biên dịch chéo bin/tNetKit.exe trên Linux
 ```

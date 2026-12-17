@@ -92,7 +92,7 @@ begin
   case F of
     pfAlerts: Result := _('Gửi cảnh báo Telegram / email / webhook');
     pfSchedule: Result := _('Quét định kỳ tự động');
-    pfMonitors: Result := Format(_('Giám sát kết nối trên %d mục'), [FREE_MONITORS]);
+    pfMonitors: Result := Format(_('Giám sát uptime trên %d mục'), [FREE_MONITORS]);
     pfEndpoints: Result := Format(_('Máy nhận kiểm kê trên %d máy trạm'), [FREE_ENDPOINTS]);
     pfMultiSite: Result := _('Nhiều chi nhánh (chuyển tiếp lên máy nhận trung tâm)');
     pfWebShare: Result := _('Bảng điều khiển web cho máy khác trong mạng');

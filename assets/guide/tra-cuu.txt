@@ -288,7 +288,7 @@ TR	Cổng mở ra Internet ngoài ý muốn	UPnP trên router tự mở	Tắt UP
 /T
 H3	46-liên-quan-trong-tnetkit	4.6 Liên quan trong tNetKit
 LI	[Quét cổng](tool:ports) – quét TCP một máy, đọc banner; bảng 64 dịch vụ có mức rủi ro (thường · quản trị từ xa · giao thức cũ không mã hoá).
-LI	[An toàn](page:security) – kiểm tra an toàn chỉ đọc: cổng rủi ro đang mở, SMB, Telnet, FTP…
+LI	[An toàn](page:security) – kiểm tra bảo mật chỉ đọc: cổng rủi ro đang mở, SMB, Telnet, FTP…
 LI	**Tổng quan mạng** – cổng router đang mở ra Internet qua UPnP.
 LI	tNetKit chỉ quét **TCP connect** (không cần quyền quản trị, không quét ẩn); dịch vụ UDP được nhận diện bằng thăm dò riêng (DNS, SNMP, mDNS, SSDP, NetBIOS).
 H3	47-chuẩn-tham-chiếu	4.7 Chuẩn tham chiếu

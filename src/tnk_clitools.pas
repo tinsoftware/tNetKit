@@ -1,5 +1,5 @@
 { tNetKit – nối các công cụ chẩn đoán (DNS, traceroute / MTR, SSL/TLS, tiêu đề HTTP, WHOIS, IP công cộng, nhận diện
-  mDNS / SSDP / SNMP, kiểm tra an toàn) vào dòng lệnh và máy chủ MCP. Không phụ thuộc LCL. }
+  mDNS / SSDP / SNMP, kiểm tra bảo mật) vào dòng lệnh và máy chủ MCP. Không phụ thuộc LCL. }
 unit tnk_clitools;
 
 {$mode objfpc}{$H+}
@@ -43,7 +43,7 @@ end;
 var
   EmitLock: TRTLCriticalSection;
 
-{ Emit có thể được gọi từ luồng nền (kiểm tra an toàn chạy song song) }
+{ Emit có thể được gọi từ luồng nền (kiểm tra bảo mật chạy song song) }
 procedure TCollect.Emit(const S: string);
 begin
   EnterCriticalSection(EmitLock);
@@ -105,7 +105,7 @@ begin
   WriteLn('  --whois <ip|tên miền|AS>  |  --public-ip         ' + _('tra RDAP / IP công cộng (cần Internet)'));  {noi18n}
   WriteLn('  --discover [--wait 3000]                         ' + _('nhận diện thiết bị qua mDNS & SSDP/UPnP'));  {noi18n}
   WriteLn('  --snmp <máy> [--community public]                ' + _('đọc thông tin hệ thống qua SNMP v2c'));  {noi18n}
-  WriteLn('  --audit [--target <dải>]                         ' + _('kiểm tra an toàn (chỉ đọc) trên lần quét gần nhất'));  {noi18n}
+  WriteLn('  --audit [--target <dải>]                         ' + _('kiểm tra bảo mật (chỉ đọc) trên lần quét gần nhất'));  {noi18n}
 end;
 
 function RunExtraCli: Integer;
@@ -155,7 +155,7 @@ begin
       end;
       try
         AuditLog('audit', t + ' (cli)');
-        WriteLn(Format(_('Kiểm tra an toàn lần quét %s (%s)…'), [t, FormatDateTime('dd"/"mm"/"yyyy hh:nn', w)]));
+        WriteLn(Format(_('Kiểm tra bảo mật lần quét %s (%s)…'), [t, FormatDateTime('dd"/"mm"/"yyyy hh:nn', w)]));
         RunAudit(devs, @c.Emit, @stop);
       finally
         FreeDevices(devs);
@@ -304,7 +304,7 @@ begin
   c := Collect;
   try
     AuditLog('audit', t + ' (mcp)');
-    c.Emit(Format(_('Kiểm tra an toàn lần quét %s (%s)…'), [t, FormatDateTime('dd"/"mm"/"yyyy hh:nn', w)]));
+    c.Emit(Format(_('Kiểm tra bảo mật lần quét %s (%s)…'), [t, FormatDateTime('dd"/"mm"/"yyyy hh:nn', w)]));
     RunAudit(devs, @c.Emit, @stop);
   finally
     FreeDevices(devs);
@@ -338,7 +338,7 @@ initialization
   McpRegister('snmp_get', 'SNMP system info', 'Đọc thông tin hệ thống của thiết bị qua SNMP v2c (sysName, sysDescr, uptime…).',  {noi18n}
     '{"type":"object","properties":{"host":{"type":"string"},"community":{"type":"string"}},"required":["host"]}', True, @TSnmp);  {noi18n}
   McpRegister('security_audit', 'Security audit (read-only)',
-    'Kiểm tra an toàn chỉ đọc trên lần quét gần nhất: dịch vụ cũ không mã hóa, quản trị từ xa mở, SMBv1, chứng chỉ hết hạn / tự ký, UPnP… kèm cách khắc phục. Không dò mật khẩu, không khai thác.',  {noi18n}
+    'Kiểm tra bảo mật chỉ đọc trên lần quét gần nhất: dịch vụ cũ không mã hóa, quản trị từ xa mở, SMBv1, chứng chỉ hết hạn / tự ký, UPnP… kèm cách khắc phục. Không dò mật khẩu, không khai thác.',  {noi18n}
     '{"type":"object","properties":{"target":{"type":"string"}}}', True, @TAudit);  {noi18n}
 
 finalization
