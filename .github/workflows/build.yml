@@ -150,6 +150,8 @@ jobs:
           $global:LASTEXITCODE = 0
           # Hoạt động mạng: cổng đang nghe (đọc tường lửa) + băng thông theo ứng dụng qua ETW (máy CI chạy quyền quản trị)
           ./bin/tNetKit-cli.exe --listening
+          $ls = ./bin/tNetKit-cli.exe --listening --json | ConvertFrom-Json
+          if (-not (@($ls) | Where-Object { $_.firewall -ne '—' })) { throw 'listening: không đọc được tường lửa Windows' }
           $dl = Start-Process curl.exe -ArgumentList '-s', '-o', 'NUL', 'https://github.com/tinsoftware/tNetKit-releases' -PassThru -NoNewWindow
           ./bin/tNetKit-cli.exe --net-apps --seconds 5 --json > out/netapps.json
           $dl | Wait-Process -Timeout 30 -ErrorAction SilentlyContinue

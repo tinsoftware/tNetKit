@@ -716,6 +716,15 @@ begin
         C.LocalPort := lp;
         C.RemoteAddr := ra;
         C.RemotePort := rp;
+        {$IFDEF WINDOWS}
+        // tiến trình mới (VD curl chạy vài giây rồi thoát): đọc tên ngay, đợi lần làm mới bảng thì có thể đã muộn
+        if (Pid > 4) and (FNames.IndexOfName(IntToStr(Pid)) < 0) then
+        begin
+          FPaths.Values[IntToStr(Pid)] := ProcessPathOf(Pid) + ' ';
+          if Trim(FPaths.Values[IntToStr(Pid)]) <> '' then
+            FNames.Values[IntToStr(Pid)] := ExtractFileName(Trim(FPaths.Values[IntToStr(Pid)]));
+        end;
+        {$ENDIF}
       end;
       if Send then
       begin
@@ -1686,9 +1695,8 @@ begin
   F := Default(TFwInfo);
   Result := False;
   {$IFDEF WINDOWS}
-  if RunCapture('powershell', ['-NoProfile', '-NonInteractive', '-Command', PS], outp, 30000) <> 0 then  {noi18n}
-    if outp = '' then
-      Exit;
+  if (RunPowerShell(PS, outp, 30000) <> 0) and (outp = '') then
+    Exit;
   sl := TStringList.Create;
   try
     sl.Text := outp;
