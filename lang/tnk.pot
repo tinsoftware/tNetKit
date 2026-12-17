@@ -10,6 +10,38 @@ msgstr ""
 "Content-Transfer-Encoding: 8bit\n"
 "X-Source-Language: vi\n"
 
+#: src/tkit_license.pas:329
+msgid "Không phải mã kích hoạt %s (phải bắt đầu bằng %s hoặc mã trọn bộ tKit %s)."
+msgstr ""
+
+#: src/tkit_license.pas:338 src/tkit_license.pas:345
+msgid "Mã kích hoạt không đầy đủ – hãy dán lại toàn bộ mã."
+msgstr ""
+
+#: src/tkit_license.pas:358
+msgid "Mã kích hoạt không hợp lệ (chữ ký không khớp) – mã bị sửa hoặc không phải do tinsoftware cấp."
+msgstr ""
+
+#: src/tkit_license.pas:369
+msgid "Mã kích hoạt không đọc được."
+msgstr ""
+
+#: src/tkit_license.pas:376
+msgid "Mã kích hoạt không dành cho phiên bản %s này."
+msgstr ""
+
+#: src/tkit_license.pas:420
+msgid "tKit Trọn bộ"
+msgstr ""
+
+#: src/tkit_license.pas:426
+msgid "Áp dụng cho: %s và các app tKit ra sau"
+msgstr ""
+
+#: src/tkit_license.pas:428
+msgid "Áp dụng cho: %s"
+msgstr ""
+
 #: src/tkit_link.pas:522
 msgid "Ứng dụng liên kết"
 msgstr ""
@@ -1502,7 +1534,7 @@ msgstr ""
 msgid "Tổ chức:"
 msgstr ""
 
-#: src/tnk_cli.pas:456 src/tnk_license.pas:773 src/tnk_netinfo.pas:872
+#: src/tnk_cli.pas:456 src/tnk_license.pas:732 src/tnk_netinfo.pas:872
 msgid "%d máy"
 msgstr ""
 
@@ -6530,95 +6562,79 @@ msgstr ""
 msgid "Camera cổng chính"
 msgstr ""
 
-#: src/tnk_license.pas:209
+#: src/tnk_license.pas:187
 msgid "theo năm"
 msgstr ""
 
-#: src/tnk_license.pas:211
+#: src/tnk_license.pas:189
 msgid "vĩnh viễn"
 msgstr ""
 
-#: src/tnk_license.pas:315
-msgid "Không phải mã kích hoạt tNetKit (phải bắt đầu bằng TNK1-)."
-msgstr ""
-
-#: src/tnk_license.pas:322 src/tnk_license.pas:329
-msgid "Mã kích hoạt không đầy đủ – hãy dán lại toàn bộ mã."
-msgstr ""
-
-#: src/tnk_license.pas:342
-msgid "Mã kích hoạt không hợp lệ (chữ ký không khớp) – mã bị sửa hoặc không phải do tinsoftware cấp."
-msgstr ""
-
-#: src/tnk_license.pas:354
-msgid "Mã kích hoạt không đọc được."
-msgstr ""
-
-#: src/tnk_license.pas:360
-msgid "Mã kích hoạt không dành cho phiên bản tNetKit này."
-msgstr ""
-
-#: src/tnk_license.pas:381
+#: src/tnk_license.pas:289
 msgid "Mã này đã kích hoạt cho máy khác (mã máy %s). Máy này: %s – hãy kích hoạt lại bằng mã ngắn."
 msgstr ""
 
-#: src/tnk_license.pas:438
+#: src/tnk_license.pas:360
 msgid "Mã kích hoạt đã hết hạn ngày %s."
 msgstr ""
 
-#: src/tnk_license.pas:446
+#: src/tnk_license.pas:368
 msgid "Không ghi được file mã kích hoạt: %s"
 msgstr ""
 
-#: src/tnk_license.pas:470
+#: src/tnk_license.pas:392
 msgid "Máy này không có curl – không kích hoạt online được. Hãy xin mã kích hoạt offline (mã dài / file .lic)."
 msgstr ""
 
-#: src/tnk_license.pas:484
+#: src/tnk_license.pas:406
 msgid "Không kết nối được máy chủ kích hoạt (%s). Máy không ra Internet thì dùng mã offline."
 msgstr ""
 
-#: src/tnk_license.pas:498
+#: src/tnk_license.pas:420
 msgid "Máy chủ kích hoạt trả lời không hợp lệ (HTTP %s)."
 msgstr ""
 
-#: src/tnk_license.pas:534
-msgid "Mã ngắn có dạng TNK-XXXX-XXXX-XXXX-XXXX."
+#: src/tnk_license.pas:456
+msgid "Mã ngắn có dạng TNK-XXXX-XXXX-XXXX-XXXX (mã trọn bộ tKit: TKS-XXXX-XXXX-XXXX-XXXX)."
 msgstr ""
 
-#: src/tnk_license.pas:561
+#: src/tnk_license.pas:494
 msgid "Đã trả lại 1 chỗ máy cho mã này – có thể kích hoạt trên máy khác."
 msgstr ""
 
-#: src/tnk_license.pas:564
+#: src/tnk_license.pas:497
 msgid "Chưa báo được máy chủ (%s) – chỗ máy này vẫn tính cho tới khi tinsoftware gỡ giúp."
 msgstr ""
 
-#: src/tnk_license.pas:568
+#: src/tnk_license.pas:503 src/tnk_license.pas:511
 msgid "Không xóa được file mã kích hoạt."
 msgstr ""
 
-#: src/tnk_license.pas:766
+#: src/tnk_license.pas:507
+msgid "Mã trọn bộ tKit đã gỡ khỏi máy này – mọi app tKit trên máy cùng thôi dùng mã này."
+msgstr ""
+
+#: src/tnk_license.pas:722
 msgid "Dùng thử Pro: còn %d ngày"
 msgstr ""
 
-#: src/tnk_license.pas:768
+#: src/tnk_license.pas:724
 msgid "Đã hết 30 ngày dùng thử Pro – nhập mã kích hoạt để dùng tiếp các tính năng PRO"
 msgstr ""
 
-#: src/tnk_license.pas:775
+#: src/tnk_license.pas:734
 msgid "hạn %s"
 msgstr ""
 
-#: src/tnk_license.pas:781
+#: src/tnk_license.pas:740
 msgid "Mã Pro (theo năm) đã hết hạn ngày %s – gia hạn để dùng tiếp các tính năng PRO"
 msgstr ""
 
-#: src/tnk_license.pas:784
+#: src/tnk_license.pas:743
 msgid "Mã Pro vĩnh viễn được cập nhật tới %s – bản này phát hành %s. Dùng bản cũ hơn hoặc gia hạn cập nhật."
 msgstr ""
 
-#: src/tnk_license.pas:794
+#: src/tnk_license.pas:753
 msgid "Kích hoạt: Giới thiệu › Kích hoạt Pro."
 msgstr ""
 

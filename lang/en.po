@@ -9,6 +9,38 @@ msgstr ""
 "Content-Transfer-Encoding: 8bit\n"
 "X-Source-Language: vi\n"
 
+#: src/tkit_license.pas:329
+msgid "Không phải mã kích hoạt %s (phải bắt đầu bằng %s hoặc mã trọn bộ tKit %s)."
+msgstr "This is not a %s activation key (it must start with %s or, for a tKit Suite key, %s)."
+
+#: src/tkit_license.pas:338 src/tkit_license.pas:345
+msgid "Mã kích hoạt không đầy đủ – hãy dán lại toàn bộ mã."
+msgstr "The activation key is incomplete – paste the whole key again."
+
+#: src/tkit_license.pas:358
+msgid "Mã kích hoạt không hợp lệ (chữ ký không khớp) – mã bị sửa hoặc không phải do tinsoftware cấp."
+msgstr "Invalid activation key (signature mismatch) – the key was altered or was not issued by tinsoftware."
+
+#: src/tkit_license.pas:369
+msgid "Mã kích hoạt không đọc được."
+msgstr "The activation key cannot be read."
+
+#: src/tkit_license.pas:376
+msgid "Mã kích hoạt không dành cho phiên bản %s này."
+msgstr "This activation key is not for this version of %s."
+
+#: src/tkit_license.pas:420
+msgid "tKit Trọn bộ"
+msgstr "tKit Suite"
+
+#: src/tkit_license.pas:426
+msgid "Áp dụng cho: %s và các app tKit ra sau"
+msgstr "Applies to: %s and future tKit apps"
+
+#: src/tkit_license.pas:428
+msgid "Áp dụng cho: %s"
+msgstr "Applies to: %s"
+
 #: src/tkit_link.pas:522
 msgid "Ứng dụng liên kết"
 msgstr "Linked apps"
@@ -1501,7 +1533,7 @@ msgstr "Only open this port on the local network – never expose it to the Inte
 msgid "Tổ chức:"
 msgstr "Organization:"
 
-#: src/tnk_cli.pas:456 src/tnk_license.pas:773 src/tnk_netinfo.pas:872
+#: src/tnk_cli.pas:456 src/tnk_license.pas:732 src/tnk_netinfo.pas:872
 msgid "%d máy"
 msgstr "%d computers"
 
@@ -6529,95 +6561,79 @@ msgstr "Storage NAS"
 msgid "Camera cổng chính"
 msgstr "Main gate camera"
 
-#: src/tnk_license.pas:209
+#: src/tnk_license.pas:187
 msgid "theo năm"
 msgstr "annual"
 
-#: src/tnk_license.pas:211
+#: src/tnk_license.pas:189
 msgid "vĩnh viễn"
 msgstr "perpetual"
 
-#: src/tnk_license.pas:315
-msgid "Không phải mã kích hoạt tNetKit (phải bắt đầu bằng TNK1-)."
-msgstr "Not a tNetKit activation code (must start with TNK1-)."
-
-#: src/tnk_license.pas:322 src/tnk_license.pas:329
-msgid "Mã kích hoạt không đầy đủ – hãy dán lại toàn bộ mã."
-msgstr "The activation key is incomplete – paste the whole key again."
-
-#: src/tnk_license.pas:342
-msgid "Mã kích hoạt không hợp lệ (chữ ký không khớp) – mã bị sửa hoặc không phải do tinsoftware cấp."
-msgstr "Invalid activation key (signature mismatch) – the key was altered or was not issued by tinsoftware."
-
-#: src/tnk_license.pas:354
-msgid "Mã kích hoạt không đọc được."
-msgstr "The activation key cannot be read."
-
-#: src/tnk_license.pas:360
-msgid "Mã kích hoạt không dành cho phiên bản tNetKit này."
-msgstr "This activation key is not for this version of tNetKit."
-
-#: src/tnk_license.pas:381
+#: src/tnk_license.pas:289
 msgid "Mã này đã kích hoạt cho máy khác (mã máy %s). Máy này: %s – hãy kích hoạt lại bằng mã ngắn."
 msgstr "This key was activated for another computer (machine ID %s). This computer: %s – activate again with the short key."
 
-#: src/tnk_license.pas:438
+#: src/tnk_license.pas:360
 msgid "Mã kích hoạt đã hết hạn ngày %s."
 msgstr "The activation key expired on %s."
 
-#: src/tnk_license.pas:446
+#: src/tnk_license.pas:368
 msgid "Không ghi được file mã kích hoạt: %s"
 msgstr "Cannot write the activation key file: %s"
 
-#: src/tnk_license.pas:470
+#: src/tnk_license.pas:392
 msgid "Máy này không có curl – không kích hoạt online được. Hãy xin mã kích hoạt offline (mã dài / file .lic)."
 msgstr "This computer has no curl – online activation is not possible. Ask for an offline activation key (long key / .lic file)."
 
-#: src/tnk_license.pas:484
+#: src/tnk_license.pas:406
 msgid "Không kết nối được máy chủ kích hoạt (%s). Máy không ra Internet thì dùng mã offline."
 msgstr "Cannot reach the activation server (%s). If this computer has no Internet access, use an offline key."
 
-#: src/tnk_license.pas:498
+#: src/tnk_license.pas:420
 msgid "Máy chủ kích hoạt trả lời không hợp lệ (HTTP %s)."
 msgstr "Invalid response from the activation server (HTTP %s)."
 
-#: src/tnk_license.pas:534
-msgid "Mã ngắn có dạng TNK-XXXX-XXXX-XXXX-XXXX."
-msgstr "Short codes look like TNK-XXXX-XXXX-XXXX-XXXX."
+#: src/tnk_license.pas:456
+msgid "Mã ngắn có dạng TNK-XXXX-XXXX-XXXX-XXXX (mã trọn bộ tKit: TKS-XXXX-XXXX-XXXX-XXXX)."
+msgstr "A short key looks like TNK-XXXX-XXXX-XXXX-XXXX (tKit Suite key: TKS-XXXX-XXXX-XXXX-XXXX)."
 
-#: src/tnk_license.pas:561
+#: src/tnk_license.pas:494
 msgid "Đã trả lại 1 chỗ máy cho mã này – có thể kích hoạt trên máy khác."
 msgstr "Freed 1 seat for this key – it can now be activated on another computer."
 
-#: src/tnk_license.pas:564
+#: src/tnk_license.pas:497
 msgid "Chưa báo được máy chủ (%s) – chỗ máy này vẫn tính cho tới khi tinsoftware gỡ giúp."
 msgstr "Could not notify the server (%s) – this seat stays in use until tinsoftware removes it."
 
-#: src/tnk_license.pas:568
+#: src/tnk_license.pas:503 src/tnk_license.pas:511
 msgid "Không xóa được file mã kích hoạt."
 msgstr "Could not delete the activation file."
 
-#: src/tnk_license.pas:766
+#: src/tnk_license.pas:507
+msgid "Mã trọn bộ tKit đã gỡ khỏi máy này – mọi app tKit trên máy cùng thôi dùng mã này."
+msgstr "The tKit Suite key has been removed from this computer – every tKit app on it stops using this key."
+
+#: src/tnk_license.pas:722
 msgid "Dùng thử Pro: còn %d ngày"
 msgstr "Pro trial: %d days left"
 
-#: src/tnk_license.pas:768
+#: src/tnk_license.pas:724
 msgid "Đã hết 30 ngày dùng thử Pro – nhập mã kích hoạt để dùng tiếp các tính năng PRO"
 msgstr "The 30-day Pro trial has ended – enter an activation key to keep using PRO features"
 
-#: src/tnk_license.pas:775
+#: src/tnk_license.pas:734
 msgid "hạn %s"
 msgstr "expires %s"
 
-#: src/tnk_license.pas:781
+#: src/tnk_license.pas:740
 msgid "Mã Pro (theo năm) đã hết hạn ngày %s – gia hạn để dùng tiếp các tính năng PRO"
 msgstr "Pro key (annual) expired on %s – renew to keep using PRO features"
 
-#: src/tnk_license.pas:784
+#: src/tnk_license.pas:743
 msgid "Mã Pro vĩnh viễn được cập nhật tới %s – bản này phát hành %s. Dùng bản cũ hơn hoặc gia hạn cập nhật."
 msgstr "Perpetual Pro key includes updates until %s – this build was released %s. Use an older build or renew updates."
 
-#: src/tnk_license.pas:794
+#: src/tnk_license.pas:753
 msgid "Kích hoạt: Giới thiệu › Kích hoạt Pro."
 msgstr "Activate: About › Activate Pro."
 
@@ -13460,6 +13476,9 @@ msgstr "tNetKit is already running."
 #~ msgid "IP máy đang BẬT MÁY CHỦ ĐO (Công cụ › Băng thông LAN), nên cắm dây"
 #~ msgstr "IP of the computer running the TEST SERVER (Tools › LAN bandwidth), preferably wired"
 
+#~ msgid "Không phải mã kích hoạt tNetKit (phải bắt đầu bằng TNK1-)."
+#~ msgstr "Not a tNetKit activation code (must start with TNK1-)."
+
 #~ msgid "Không trả lời"
 #~ msgstr "No response"
 
@@ -13486,6 +13505,12 @@ msgstr "tNetKit is already running."
 
 #~ msgid "Luồng mạng"
 #~ msgstr "Network flows"
+
+#~ msgid "Mã kích hoạt không dành cho phiên bản tNetKit này."
+#~ msgstr "This activation key is not for this version of tNetKit."
+
+#~ msgid "Mã ngắn có dạng TNK-XXXX-XXXX-XXXX-XXXX."
+#~ msgstr "Short codes look like TNK-XXXX-XXXX-XXXX-XXXX."
 
 #~ msgid "Mạng chập chờn lúc có lúc không? Đo liên tục tới router, nhà mạng và Internet để biết lỗi nằm ở đâu (Giám sát › Chất lượng đường truyền)."
 #~ msgstr "Network dropping in and out? Measure continuously to the router, the ISP and the Internet to find where the fault is (Monitoring › Connection quality)."

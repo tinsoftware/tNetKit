@@ -1660,7 +1660,7 @@ begin
   { Bản quyền & cập nhật – bố cục giống tFolderAudit (trang cuối của Cài đặt) }
   Page(_('Bản quyền & cập nhật'), 'badge-check');
   Sec(_('Bản quyền Pro'));
-  LblPro := KitNote(ProStatusText, 22);
+  LblPro := KitNote(ProSettingsText, 40);
   LblPro.Font.Color := ProStateColor;
   Inc(y, S(6));
   b := MkBtnAt(box, _('Kích hoạt Pro…'), 'key', bkPrimary, @SProActivate, lx, y);
@@ -4458,7 +4458,7 @@ end;
 procedure TMainForm.SProActivate(Sender: TObject);
 begin
   ShowProActivate(Self);
-  LblPro.Caption := ProStatusText;
+  LblPro.Caption := ProSettingsText;
   LblPro.Font.Color := ProStateColor;
 end;
 
