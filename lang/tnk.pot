@@ -10,36 +10,52 @@ msgstr ""
 "Content-Transfer-Encoding: 8bit\n"
 "X-Source-Language: vi\n"
 
-#: src/tkit_license.pas:329
-msgid "Không phải mã kích hoạt %s (phải bắt đầu bằng %s hoặc mã trọn bộ tKit %s)."
-msgstr ""
-
-#: src/tkit_license.pas:338 src/tkit_license.pas:345
-msgid "Mã kích hoạt không đầy đủ – hãy dán lại toàn bộ mã."
-msgstr ""
-
-#: src/tkit_license.pas:358
-msgid "Mã kích hoạt không hợp lệ (chữ ký không khớp) – mã bị sửa hoặc không phải do tinsoftware cấp."
-msgstr ""
-
-#: src/tkit_license.pas:369
-msgid "Mã kích hoạt không đọc được."
-msgstr ""
-
-#: src/tkit_license.pas:376
-msgid "Mã kích hoạt không dành cho phiên bản %s này."
-msgstr ""
-
-#: src/tkit_license.pas:420
+#: src/tkit_license.pas:31 src/tkit_license.pas:480
 msgid "tKit Trọn bộ"
 msgstr ""
 
-#: src/tkit_license.pas:426
+#: src/tkit_license.pas:376
+msgid "Không phải mã kích hoạt %s (phải bắt đầu bằng %s hoặc mã trọn bộ tKit %s)."
+msgstr ""
+
+#: src/tkit_license.pas:385 src/tkit_license.pas:392 src/tkit_license.pas:574 src/tkit_license.pas:581
+msgid "Mã kích hoạt không đầy đủ – hãy dán lại toàn bộ mã."
+msgstr ""
+
+#: src/tkit_license.pas:405 src/tkit_license.pas:594
+msgid "Mã kích hoạt không hợp lệ (chữ ký không khớp) – mã bị sửa hoặc không phải do tinsoftware cấp."
+msgstr ""
+
+#: src/tkit_license.pas:416 src/tkit_license.pas:606
+msgid "Mã kích hoạt không đọc được."
+msgstr ""
+
+#: src/tkit_license.pas:423
+msgid "Mã kích hoạt không dành cho phiên bản %s này."
+msgstr ""
+
+#: src/tkit_license.pas:486
 msgid "Áp dụng cho: %s và các app tKit ra sau"
 msgstr ""
 
-#: src/tkit_license.pas:428
+#: src/tkit_license.pas:488
 msgid "Áp dụng cho: %s"
+msgstr ""
+
+#: src/tkit_license.pas:567
+msgid "Không phải mã kích hoạt %s (phải bắt đầu bằng %s1- hoặc TKS1-)."
+msgstr ""
+
+#: src/tkit_license.pas:631
+msgid "Mã kích hoạt không dành cho %s (hoặc cần bản %s mới hơn)."
+msgstr ""
+
+#: src/tkit_license.pas:652 src/tnk_license.pas:289
+msgid "Mã này đã kích hoạt cho máy khác (mã máy %s). Máy này: %s – hãy kích hoạt lại bằng mã ngắn."
+msgstr ""
+
+#: src/tkit_license.pas:701
+msgid "mọi app tKit (tFolderAudit, tNetKit, tCleanKit, tVideoAuto…), cả app ra sau"
 msgstr ""
 
 #: src/tkit_link.pas:522
@@ -6748,10 +6764,6 @@ msgstr ""
 
 #: src/tnk_license.pas:189
 msgid "vĩnh viễn"
-msgstr ""
-
-#: src/tnk_license.pas:289
-msgid "Mã này đã kích hoạt cho máy khác (mã máy %s). Máy này: %s – hãy kích hoạt lại bằng mã ngắn."
 msgstr ""
 
 #: src/tnk_license.pas:360
