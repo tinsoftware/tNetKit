@@ -31,7 +31,8 @@ type
     pfExpiry,      // hạn dùng: theo dõi quá FREE_EXPIRY mục
     pfFlow,        // lưu lượng toàn mạng: máy nhận NetFlow / IPFIX / sFlow
     pfConfigBackup, // sao lưu cấu hình quá FREE_CFGDEVS thiết bị
-    pfNetUsage     // hoạt động mạng: mức dùng dữ liệu theo ứng dụng (lịch sử), cảnh báo ứng dụng dùng nhiều / lần đầu ra mạng
+    pfNetUsage,    // hoạt động mạng: mức dùng dữ liệu theo ứng dụng (lịch sử), cảnh báo ứng dụng dùng nhiều / lần đầu ra mạng
+    pfPowerSched   // nguồn & đánh thức: hẹn giờ ngủ / dậy lặp lại, lịch Wake-on-LAN
   );
 
 { Được dùng tính năng F không (đã kích hoạt, hoặc còn dùng thử). TNK_PRO_TEST=locked: giả lập hết dùng thử (tnk_license). }
@@ -106,6 +107,7 @@ begin
     pfFlow: Result := _('Lưu lượng toàn mạng (NetFlow / IPFIX / sFlow)');
     pfConfigBackup: Result := Format(_('Sao lưu cấu hình trên %d thiết bị'), [FREE_CFGDEVS]);
     pfNetUsage: Result := _('Mức dùng dữ liệu theo ứng dụng (lịch sử) & cảnh báo hoạt động mạng');
+    pfPowerSched: Result := _('Hẹn giờ ngủ / dậy lặp lại & lịch Wake-on-LAN');
   else
     Result := '';
   end;

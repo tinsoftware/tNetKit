@@ -102,7 +102,7 @@ uses
   {$IFDEF WINDOWS}Windows, Registry,{$ENDIF}
   {$IFDEF UNIX}BaseUnix,{$ENDIF}
   StrUtils, Math, DateUtils, base64, zstream, jsonparser, tnk_sys, tnk_i18n, tnk_brand, tnk_net, tnk_sock,
-  tnk_snmpsec, tnk_host, tkit_smart, tnk_netact;
+  tnk_snmpsec, tnk_host, tkit_smart, tnk_netact, tnk_power;
 
 function DtIso(D: TDateTime): string; forward;
 
@@ -124,6 +124,35 @@ procedure AgentNetStop;
 begin
   FreeAndNil(GNetSampler);
   FreeAndNil(GNetPrev);
+end;
+
+{ "power": ngủ đông, hẹn giờ đánh thức, Fast Startup, lần dậy gần nhất (Windows; TNK_NO_POWER=1 tắt) }
+procedure AddPower(r: TJSONObject);
+var
+  p: TPowerInfo;
+  o: TJSONObject;
+begin
+  if SysUtils.GetEnvironmentVariable('TNK_NO_POWER') = '1' then   {noi18n}
+    Exit;
+  try
+    p := ReadPowerInfo(True);
+  except
+    Exit;
+  end;
+  if not p.Ok then
+    Exit;
+  o := TJSONObject.Create;
+  o.Add('hibernate', p.S4 and p.HiberFile);   {noi18n}
+  o.Add('modernStandby', p.AoAc);   {noi18n}
+  o.Add('wakeTimersAC', p.WakeTimersAC);   {noi18n}
+  o.Add('fastStartup', p.FastStartup);   {noi18n}
+  o.Add('rtcWake', p.RtcWake);   {noi18n}
+  if Length(p.Wakes) > 0 then
+  begin
+    o.Add('lastWake', DtIso(p.Wakes[0].WakeTime));   {noi18n}
+    o.Add('lastWakeSource', p.Wakes[0].Source);   {noi18n}
+  end;
+  r.Add('power', o);   {noi18n}
 end;
 
 { "netapps": 10 ứng dụng trao đổi nhiều nhất kể từ lần báo trước + "netSince"; lỗi đo → "netErr" }
@@ -951,6 +980,9 @@ begin
   r.Add('collected', DtIso(Now));   {noi18n}
   AddSmart(r);
   AddNetApps(r);
+  {$IFDEF WINDOWS}
+  AddPower(r);
+  {$ENDIF}
   Result := r;
 end;
 
@@ -1867,6 +1899,18 @@ begin
       if JStr(R, 'smartErr') <> '' then   {noi18n}
         sl.Add('  ' + JStr(R, 'smartErr'));   {noi18n}
     end;
+    if R.Find('power') is TJSONObject then   {noi18n}
+    begin
+      o := TJSONObject(R.Find('power'));   {noi18n}
+      sl.Add('');
+      sl.Add(_('NGUỒN & ĐÁNH THỨC'));
+      sl.Add('  ' + Format(_('Ngủ đông: %s · Hẹn giờ đánh thức (cắm sạc): %s · Fast Startup: %s'),
+        [IfThen(o.Get('hibernate', False), _('Bật'), _('Tắt')), WakeTimerText(o.Get('wakeTimersAC', -1)),   {noi18n}
+         IfThen(o.Get('fastStartup', -1) = 1, _('Bật'), IfThen(o.Get('fastStartup', -1) = 0, _('Tắt'), _('Không rõ')))]));   {noi18n}
+      if JStr(o, 'lastWake') <> '' then   {noi18n}
+        sl.Add('  ' + Format(_('Lần dậy gần nhất: %s – %s'), [FormatDateTime('dd"/"mm hh:nn', IsoToDt(JStr(o, 'lastWake'))),   {noi18n}
+          JStr(o, 'lastWakeSource')]));   {noi18n}
+    end;
     a := JArr(R, 'netapps');   {noi18n}
     if ((a <> nil) and (a.Count > 0)) or (JStr(R, 'netErr') <> '') then   {noi18n}
     begin
@@ -2136,6 +2180,15 @@ begin
       a := SmartArray(Copy(sd, i mod Length(sd), 1), err1);
       r.Add('smart', a);   {noi18n}
     end;
+    o := TJSONObject.Create;
+    o.Add('hibernate', i <> 3);   {noi18n}
+    o.Add('modernStandby', i mod 2 = 0);   {noi18n}
+    o.Add('wakeTimersAC', IfThen(i = 4, 0, 1));   {noi18n}
+    o.Add('fastStartup', IfThen(i < 5, 1, 0));   {noi18n}
+    o.Add('rtcWake', 5);   {noi18n}
+    o.Add('lastWake', DtIso(IncHour(Now, -8 - i)));   {noi18n}
+    o.Add('lastWakeSource', IfThen(i = 1, 'Device -Intel(R) Ethernet Connection I219-V', 'Power Button'));   {noi18n}
+    r.Add('power', o);   {noi18n}
     if i < 6 then
     begin
       a := TJSONArray.Create;

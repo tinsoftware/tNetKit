@@ -460,7 +460,8 @@ không gửi đi đâu. Bản web tNetKit cũng có danh sách sơ đồ và cù
 
 Thẻ **Máy này** gom các việc trên chính máy tính đang chạy tNetKit, chia 5 trang (cột trái): **Tổng quan & chẩn đoán** ·
 **Card mạng** (thanh ngang: *Thông tin* · *Cấu hình IP* · *Driver*) · **Wi-Fi** (*Xung quanh* · *Đã lưu*) · **Hoạt động mạng**
-(*Ứng dụng* · *Kết nối* · *Cổng đang nghe* · *Mức dùng dữ liệu*) · **Chia sẻ**.
+(*Ứng dụng* · *Kết nối* · *Cổng đang nghe* · *Mức dùng dữ liệu*) · **Chia sẻ** · **Nguồn & đánh thức**
+(*Hẹn giờ* · *Kiểm tra & Wake-on-LAN* · *Ai đánh thức máy?*).
 Nút **Card mạng** trên thanh quét mở trang Card mạng. Mọi thao tác **đọc** không cần quyền quản trị; thao tác **thay đổi** cấu hình
 đều hỏi lại, hiện đúng lệnh sẽ chạy, rồi mới xin quyền (Windows: UAC; Linux: pkexec) – từng lần. Mỗi thao tác ghi `audit.log`.
 
@@ -510,6 +511,21 @@ Wi-Fi, đặt IP / DNS, mở cổng tường lửa… chạy thẳng, không h�
   khám phá mạng theo hồ sơ. Nút bật tìm thiết bị & chia sẻ, **Ai đang mở tệp chia sẻ?** mở tFolderAudit › Ổ đĩa & chia sẻ
   (phiên kết nối và tệp đang mở – phần quản lý thư mục do tFolderAudit làm). **Mở bằng tFolderAudit** (nút hoặc
   chuột phải): quét chia sẻ đang chọn ở thẻ Phân quyền / File lớn nhất (mục 20).
+- **Nguồn & đánh thức › Hẹn giờ** – cho máy **ngủ đông** (*Hibernate* – lưu phiên ra ổ, mất điện vẫn còn) hoặc **ngủ** (*Sleep*)
+  rồi **tự bật lại đúng giờ** (*wake timer*). **Thêm hẹn giờ…**: giờ dậy, tuỳ chọn tự ngủ lúc mấy giờ, một lần hoặc lặp lại (hằng ngày ·
+  Thứ Hai – Thứ Sáu · cuối tuần – lặp lại là PRO), dậy xong mở tNetKit. **Ngủ ngay, dậy lúc…** cho máy ngủ sau 15 giây đếm ngược (bấm
+  *Bật / tắt* để huỷ). Windows: tNetKit tạo tác vụ Task Scheduler `\tinsoftware\tNetKit-wake-<id>` có *Wake the computer to run this
+  task* (+ `tNetKit-sleep-<id>` lúc đi ngủ) – **không cần quyền quản trị, tắt tNetKit vẫn chạy**. Linux / macOS: chỉ *Ngủ ngay, dậy lúc…*
+  (`rtcwake` / `pmset`, cần quyền quản trị). Máy đã **Tắt hẳn** thì không tự bật được – dùng Wake-on-LAN từ máy khác (Công cụ ›
+  Wake-on-LAN, có lịch) hoặc *Power On By RTC* trong BIOS.
+- **Nguồn & đánh thức › Kiểm tra & Wake-on-LAN** – máy có đủ điều kiện không: ngủ đông có bật, *Allow wake timers* khi cắm sạc / chạy pin
+  (nhiều laptop tắt khi chạy pin), đồng hồ hệ thống (RTC) đánh thức được tới trạng thái nào, Modern Standby, đang chạy pin, BitLocker đòi
+  PIN lúc khởi động (dậy từ ngủ đông sẽ đứng chờ PIN). Phần Wake-on-LAN cho **máy này**: card có dây, *Wake on Magic Packet*, *Wake on
+  pattern match* (nên tắt – hay làm máy tự bật), card được phép đánh thức máy, *Fast Startup* (nên tắt để nhận WoL khi đã Tắt máy), nhắc
+  bật WoL trong BIOS. Dòng *sửa được* có nút **Sửa** (hiện đúng lệnh rồi mới xin quyền quản trị).
+- **Nguồn & đánh thức › Ai đánh thức máy?** – lần dậy gần đây và **nguồn đánh thức** (nhật ký Power-Troubleshooter), thiết bị được phép
+  đánh thức máy (chuột, bàn phím, card mạng – **Không cho thiết bị này đánh thức…**), hẹn giờ đánh thức đang có (`powercfg /waketimers`,
+  cần quyền quản trị – hay gặp Windows Update *UpdateOrchestrator*).
 - **Card mạng › Cấu hình IP** – hồ sơ IP: lưu nhiều cấu hình IP (công ty, nhà, thiết bị cần IP tĩnh) rồi áp dụng nhanh, cũng có tự hoàn tác.
 - **Card mạng › Driver** – phiên bản driver card mạng, lỗi thiết bị, link trang hãng; **Tìm trên Windows Update**, **Cài bản đã chọn**,
   **Quét lại phần cứng**. Thứ tự nên làm: Windows Update → trang hãng máy → trang hãng chip; không tải driver từ trang lạ.
@@ -661,6 +677,7 @@ trạm, giám sát kết nối tới 5 mục, bộ cài agent (MSI / GPO).
 | Lưu lượng nhiều thiết bị gửi + lưu tổng hợp từng giờ (mục 31) | Nhận từ 1 thiết bị gửi, xem trực tiếp |
 | Sao lưu cấu hình trên 3 thiết bị (mục 33) | Thiết bị đã có vẫn nhận bản mới; thiết bị thứ 4 bị từ chối |
 | Mức dùng dữ liệu theo ứng dụng (lịch sử) & cảnh báo hoạt động mạng (mục 18, `--net-usage`, `--net-apps --record`) | Xem băng thông theo ứng dụng thời gian thực; không ghi sổ, không cảnh báo |
+| Hẹn giờ ngủ / dậy lặp lại & lịch Wake-on-LAN (mục 18, `--power-add --days`, `--wol-schedule-add`) | Hẹn giờ một lần; gửi Wake-on-LAN bằng tay |
 
 **Kích hoạt:** **Giới thiệu › Kích hoạt Pro** (hoặc Cài đặt › Bản quyền & cập nhật › Kích hoạt Pro…; **Mua bản quyền** mở trang gói & giá):
 
