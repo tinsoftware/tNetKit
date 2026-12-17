@@ -473,7 +473,8 @@ automatically) – it is never sent anywhere. The tNetKit web version has the sa
 
 The **This computer** tab gathers tasks on the PC running tNetKit, in 5 pages (left column): **Overview & diagnosis** ·
 **Adapters** (top bar: *Details* · *IP configuration* · *Driver*) · **Wi-Fi** (*Nearby* · *Saved*) · **Network activity**
-(*Apps* · *Connections* · *Listening ports* · *Data usage*) · **Sharing**.
+(*Apps* · *Connections* · *Listening ports* · *Data usage*) · **Sharing** · **Power & wake**
+(*Schedules* · *Checks & Wake-on-LAN* · *What wakes the computer?*).
 The **Network adapters** button on the scan bar opens the Adapters page. Every **read** needs no admin rights; every **change** asks
 first, shows the exact command, then requests elevation (Windows: UAC; Linux: pkexec) – per action. Each action is written to
 `audit.log`.
@@ -526,6 +527,21 @@ shows when the app runs as root.
   encryption, network discovery per profile. Buttons to turn on discovery & sharing; **Who has shared files open?** opens tFolderAudit › Drives & shares
   (sessions and open files – folder management is tFolderAudit's job).
   **Open in tFolderAudit** (button or right-click): scans the selected share on the Permissions / Largest files tab (section 20).
+- **Power & wake › Schedules** – **hibernate** the computer (session saved to disk, survives a power cut) or put it to **sleep**, then
+  **wake it automatically on time** (*wake timer*). **Add schedule…**: wake time, optional sleep time, once or recurring (daily ·
+  Monday – Friday · weekend – recurring is PRO), open tNetKit after waking. **Sleep now, wake at…** sleeps after a 15-second countdown
+  (*Enable / disable* cancels it). Windows: tNetKit creates a Task Scheduler task `\tinsoftware\tNetKit-wake-<id>` with *Wake the computer
+  to run this task* (+ `tNetKit-sleep-<id>` at sleep time) – **no administrator rights needed, works with tNetKit closed**. Linux / macOS:
+  *Sleep now, wake at…* only (`rtcwake` / `pmset`, administrator rights needed). A computer that is **shut down** cannot wake itself – use
+  Wake-on-LAN from another computer (Tools › Wake-on-LAN, with a schedule) or *Power On By RTC* in the BIOS.
+- **Power & wake › Checks & Wake-on-LAN** – readiness: hibernate on, *Allow wake timers* plugged in / on battery (many laptops turn it off on
+  battery), how deep the system clock (RTC) can wake from, Modern Standby, on battery now, BitLocker pre-boot PIN (waking from hibernate
+  stops at the PIN prompt). Wake-on-LAN for **this computer**: wired adapter, *Wake on Magic Packet*, *Wake on pattern match* (turn it off –
+  it causes random wakes), adapter allowed to wake the computer, *Fast Startup* (turn it off to receive WoL after shutdown), BIOS reminder.
+  *Fixable* rows have a **Fix** button (shows the exact command, then asks for administrator rights).
+- **Power & wake › What wakes the computer?** – recent wakes and their **wake source** (Power-Troubleshooter log), devices allowed to wake
+  the computer (mouse, keyboard, network adapter – **Stop this device waking…**), active wake timers (`powercfg /waketimers`, administrator
+  rights needed – often Windows Update *UpdateOrchestrator*).
 - **Adapters › IP configuration** – IP profiles: save several IP configurations (office, home, a device needing a static IP) and apply them quickly, also
   with auto-revert.
 - **Adapters › Driver** – adapter driver version, device errors, vendor page link; **Search Windows Update**, **Install selected**, **Rescan
@@ -683,6 +699,7 @@ collector for up to 10 endpoints, connection monitoring for up to 5 targets, age
 | Traffic from many exporters + hourly summaries (section 31) | 1 exporter, live view |
 | Config backup above 3 devices (section 33) | Existing devices still get new versions; the 4th device is refused |
 | Data usage per app (history) & network activity alerts (section 18, `--net-usage`, `--net-apps --record`) | Real-time bandwidth per app; nothing recorded, no alerts |
+| Recurring sleep / wake schedules & Wake-on-LAN schedule (section 18, `--power-add --days`, `--wol-schedule-add`) | One-time schedules; manual Wake-on-LAN |
 
 **Activation:** **About › Activate Pro** (or Settings › License & updates › Activate Pro…; **Buy a license** opens the plans & pricing page):
 

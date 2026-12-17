@@ -483,5 +483,28 @@ TNK_PRO_TEST=locked $NC --net-usage > /dev/null 2>&1; rc=$?
 $NC --inv-collect --net-seconds 2 --json > $T/o.json 2>&1
 python3 -c "import json,sys;j=json.load(open(sys.argv[1]));assert 'netapps' in j or 'netErr' in j" $T/o.json && ok "agent báo netapps" || bad "agent thiếu netapps"
 
+echo "== Nguồn & đánh thức (hẹn giờ ngủ / dậy, lịch Wake-on-LAN)"
+P=$T/power; mkdir -p $P
+PC="env TNK_DATA=$P TNK_LANG=vi TNK_POWER_NOAPPLY=1 $CLI"
+$PC --power --json > $T/o.json 2>&1
+python3 -c "import json,sys;j=json.load(open(sys.argv[1]));assert 'checks' in j and 'hibernate' in j" $T/o.json && ok "--power --json" || bad "--power --json"
+$PC --power-add --wake 06:30 --sleep 23:00 --name E2E > $T/o.txt 2>&1
+check "--power-add một lần" "p1 .*dậy lúc 06:30" $T/o.txt
+$PC --power-plans > $T/o.txt 2>&1
+check "--power-plans" "E2E" $T/o.txt
+grep -q '"wake"' $P/power.json 2>/dev/null || grep -q '06:30' $P/power.json && ok "lưu power.json" || bad "thiếu power.json"
+TNK_PRO_TEST=locked $PC --power-add --wake 07:00 --days weekdays > /dev/null 2>&1; rc=$?
+[ $rc -eq 4 ] && ok "--power-add lặp lại khi khoá Pro (4)" || bad "--power-add lặp lại khi khoá trả $rc"
+$PC --power-remove p1 > /dev/null 2>&1; $PC --power-plans > $T/o.txt 2>&1
+check "--power-remove" "Chưa có hẹn giờ" $T/o.txt
+$PC --wol-schedule-add NAS 00:11:22:33:44:55 $(date +%H:%M) --bcast 127.255.255.255 > $T/o.txt 2>&1
+check "--wol-schedule-add" "w1: NAS" $T/o.txt
+$PC --wol-run-due > $T/o.txt 2>&1
+check "--wol-run-due gửi đúng giờ" "Đã gửi Wake-on-LAN tới NAS" $T/o.txt
+$PC --wol-schedule > $T/o.txt 2>&1
+check "--wol-schedule ghi lần gửi cuối" "lần gửi cuối" $T/o.txt
+TNK_DEMO=1 $PC --power > $T/o.txt 2>&1
+check "--power bản mẫu: nguồn đánh thức" "UpdateOrchestrator" $T/o.txt
+
 [ $fail -eq 0 ] && echo "== TẤT CẢ ĐẠT" || echo "== CÓ LỖI"
 exit $fail

@@ -70,6 +70,11 @@ Scheduler), hoặc ghép vào script. Dữ liệu (kho thiết bị, lịch sử
 | `--connections [--all]` | Kết nối mạng theo chương trình, IPv4 + IPv6 (mặc định chỉ TCP đang kết nối / đang nghe và UDP; `--all` thêm kết nối đang đóng như TIME_WAIT) |
 | `--net-apps [--seconds N] [--top N] [--record] [--json]` | Băng thông theo ứng dụng trong N giây (mặc định 5): gửi / nhận mỗi giây, đã trao đổi, kết nối, nơi nhiều nhất, gợi ý. Windows cần cửa sổ lệnh quyền quản trị (ETW) – thiếu quyền trả mã 7. `--record` ghi vào sổ mức dùng dữ liệu (PRO) |
 | `--listening [--json]` | Cổng đang nghe: phạm vi (mọi card / chỉ máy này / một card), tiến trình, dịch vụ, tường lửa Windows (ước tính theo quy tắc), ⚠ dịch vụ cần lưu ý |
+| `--power [--json]` | Nguồn & đánh thức: điều kiện hẹn giờ đánh thức, lần dậy gần đây + nguồn đánh thức, thiết bị được phép đánh thức máy |
+| `--power-add --wake HH:MM [--sleep HH:MM] [--days daily\|weekdays\|mon,tue…\|once] [--date yyyy-mm-dd] [--mode hibernate\|sleep] [--open] [--name <tên>]` | Hẹn giờ ngủ / dậy (Windows Task Scheduler, không cần quyền quản trị); lặp lại là PRO (mã 4) |
+| `--power-plans` · `--power-remove <id>` · `--wake-log` | Danh sách hẹn giờ · xoá · nhật ký ngủ / dậy |
+| `--power-sleep hibernate\|sleep` | Ngủ đông / ngủ ngay (tác vụ hẹn giờ gọi) |
+| `--wol-schedule` · `--wol-schedule-add <tên> <MAC> HH:MM [--days …] [--bcast <ip>]` · `--wol-schedule-remove <id>` | Lịch Wake-on-LAN gửi tới máy khác – chạy khi app / khay / `--agent` đang chạy (PRO) |
 | `--net-usage [--days N] [--by-day] [--json]` | Mức dùng dữ liệu theo ứng dụng tNetKit đã ghi trong N ngày (mặc định 30); `--by-day` từng ngày · PRO |
 | `--net-summary [--online] [--json]` | Tổng quan mạng từ lần quét gần nhất: subnet, router (UPnP), DHCP, DNS, NAT / CGNAT, VPN, tường lửa, IPv6, dịch vụ rủi ro + đề xuất; `--online` hỏi thêm IP công cộng |
 | `--net-structure [--json]` | Cấu trúc mạng từ lần quét gần nhất + thiết lập `networks.json`: tình huống nhận ra (một router, NAT kép, CGNAT, VPN toàn phần / tách luồng, cổng VPN trong LAN, nhiều card, nhiều mạng con, VPN site-to-site, hop ẩn) kèm bằng chứng & cách thiết lập; các mạng (loại, router, đi qua, độ tin cậy) |
@@ -80,9 +85,9 @@ Scheduler), hoặc ghép vào script. Dữ liệu (kho thiết bị, lịch sử
 |---|---|
 | `--capabilities` | JSON khả năng tNetKit nhận khi app khác gọi (`page`, `net-structure`, `shares`, `mcp`…); đồng thời ghi chỗ cài của tNetKit cho app khác tìm (Windows `HKCU\Software\tinsoftware\Apps\tNetKit`, Linux / macOS `~/.config/tinsoftware/apps.ini`) |
 | `--find-app <tfa\|tnk\|tva>` | Tìm app tinsoftware: `path=`, `cli=`, `version=`, `caps=`, `source=` (manual · registry · sibling · installed); mã thoát 1 = chưa có, 2 = khoá sai |
-| `tNetKit --page <trang> [--for <app>]` | (bản giao diện) mở thẳng: `scan` · `shares` · `inventory` · `endpoints` · `map` · `monitor` · `logs` · `security` · `host` · `host-shares` · `net-apps` · `connections` · `listening` · `net-usage` · `tools` · `history` · `settings` |
+| `tNetKit --page <trang> [--for <app>]` | (bản giao diện) mở thẳng: `scan` · `shares` · `inventory` · `endpoints` · `map` · `monitor` · `logs` · `security` · `host` · `host-shares` · `net-apps` · `connections` · `listening` · `net-usage` · `power` · `tools` · `history` · `settings` |
 
-Máy chủ MCP (`--mcp`) có thêm 8 công cụ chỉ đọc: `host_info`, `diagnose_network`, `connections`, `net_summary`, `net_structure`, `top_network_apps` (đo 1–15 giây), `listening_ports`, `net_usage` (PRO).
+Máy chủ MCP (`--mcp`) có thêm 8 công cụ chỉ đọc: `host_info`, `diagnose_network`, `connections`, `net_summary`, `net_structure`, `top_network_apps` (đo 1–15 giây), `listening_ports`, `net_usage` (PRO), `power_status`.
 
 **Nhật ký thiết bị (syslog / SNMP trap)**
 

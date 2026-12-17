@@ -46,6 +46,7 @@ type
     procedure MoreReload(Sender: TObject);
     procedure TfaSelClick(Sender: TObject);
     procedure TfaDiskClick(Sender: TObject);
+    procedure WakeClick(Sender: TObject);
     procedure TfaAllClick(Sender: TObject);
     procedure TfaExportClick(Sender: TObject);
     function SelReport: TJSONObject;
@@ -81,7 +82,7 @@ function EnsureInvToken: string;
 implementation
 
 uses
-  tnk_brand, tnk_i18n, tnk_sys, tnk_net, tnk_model, tnk_watch, tnk_dialogs, tnk_panels, tnk_hostview, tnk_invkit, tnk_pro,
+  tnk_brand, tnk_i18n, tnk_sys, tnk_net, tnk_sock, tnk_model, tnk_watch, tnk_dialogs, tnk_panels, tnk_hostview, tnk_invkit, tnk_pro,
   tnk_proform, tnk_tfaui;
 
 function EnsureInvToken: string;
@@ -596,6 +597,7 @@ begin
   MoreMenu.Items.Add(NewItem(_('Xuất CSV…'), 0, False, True, @MoreCsv, 0, ''));
   MoreMenu.Items.Add(NewItem(_('Sao chép chi tiết máy đang chọn'), 0, False, True, @MoreCopy, 0, ''));
   MoreMenu.Items.Add(NewItem(_('Xoá máy đang chọn khỏi danh sách'), 0, False, True, @MoreDelete, 0, ''));
+  MoreMenu.Items.Add(NewItem(_('Đánh thức máy đang chọn (Wake-on-LAN)'), 0, False, True, @WakeClick, 0, ''));
   MoreMenu.Items.Add(NewLine);
   MoreMenu.Items.Add(NewItem(_('Mở chia sẻ máy này bằng tFolderAudit (phân quyền)'), 0, False, True, @TfaSelClick, 0, ''));
   MoreMenu.Items.Add(NewItem(_('Tìm thư mục lớn trên ổ sắp đầy (tFolderAudit)'), 0, False, True, @TfaDiskClick, 0, ''));
@@ -604,7 +606,7 @@ begin
   MoreMenu.Items.Add(NewLine);
   MoreMenu.Items.Add(NewItem(_('Mở thư mục dữ liệu'), 0, False, True, @MoreFolder, 0, ''));
   MoreMenu.Items.Add(NewItem(_('Đọc lại'), 0, False, True, @MoreReload, 0, ''));
-  MoreMenu.SetIcons(['file-down', 'copy', 'trash-2', '', 'folder-search', 'hard-drive', 'folder-tree', 'share-2', '', 'folder-open', 'refresh-cw']);
+  MoreMenu.SetIcons(['file-down', 'copy', 'trash-2', 'power', '', 'folder-search', 'hard-drive', 'folder-tree', 'share-2', '', 'folder-open', 'refresh-cw']);
   fb := TPanel.Create(Self);
   fb.Parent := Self;
   fb.Align := alTop;
@@ -898,6 +900,33 @@ begin
       r.Free;
     end;
   end;
+end;
+
+procedure TEndpointPanel.WakeClick(Sender: TObject);
+var
+  i: Integer;
+  mac: string;
+begin
+  if (Lv.Selected = nil) or (Lv.Selected.Index > High(FShown)) then
+  begin
+    Say(_('Chọn một máy trong danh sách trước.'));
+    Exit;
+  end;
+  i := FShown[Lv.Selected.Index];
+  mac := FList[i].Mac;
+  if mac = '' then
+  begin
+    MessageDlg(AppName, _('Agent chưa báo MAC của máy này.'), mtInformation, [mbOK], 0);
+    Exit;
+  end;
+  if Demo or SendWol(mac) then
+  begin
+    AuditLog('wol', mac + ' (' + FList[i].Name + ')');  {noi18n}
+    Say(Format(_('Đã gửi Wake-on-LAN tới %s (%s). Máy ở mạng khác thì cần router chuyển tiếp broadcast hoặc gửi từ máy cùng mạng.'),
+      [FList[i].Name, mac]));
+  end
+  else
+    Say(_('MAC không hợp lệ hoặc không gửi được.'));
 end;
 
 procedure TEndpointPanel.TfaSelClick(Sender: TObject);

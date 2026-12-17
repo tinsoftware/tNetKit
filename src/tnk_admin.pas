@@ -113,6 +113,10 @@ function ActWifiKey(const Name: string): TAdminAction;
 { chặn / bỏ chặn một chương trình ra mạng bằng tường lửa Windows (quy tắc Outbound + Inbound "tNetKit – chặn <tên>") }
 function ActBlockApp(const ExePath: string): TAdminAction;
 function ActUnblockApp(const ExePath: string): TAdminAction;
+{ Nguồn & đánh thức: hibernate-on · waketimers-on · waketimers-dc-on · faststartup-off · wake-on:<thiết bị> · wake-off:<thiết bị> }
+function ActPowerFix(const Fix: string): TAdminAction;
+{ Linux (rtcwake) / macOS (pmset): ngủ ngay, dậy lúc WakeAt (giờ máy) }
+function ActSleepUntil(Hibernate: Boolean; WakeAt: TDateTime): TAdminAction;
 
 procedure LoadProfiles(out L: TNetProfileArray);
 procedure SaveProfiles(const L: TNetProfileArray);
@@ -943,6 +947,70 @@ begin
     'L "OK"';  {noi18n}
   {$ELSE}
   Result := Unsupported('fw_unblockapp', Format(_('Bỏ chặn %s (xoá quy tắc tường lửa tNetKit)'), [ExtractFileName(ExePath)]));
+  {$ENDIF}
+end;
+
+function ActPowerFix(const Fix: string): TAdminAction;
+var
+  dev, cmd: string;
+begin
+  dev := '';
+  if Pos(':', Fix) > 0 then
+    dev := Copy(Fix, Pos(':', Fix) + 1, MaxInt);
+  if Fix = 'hibernate-on' then  {noi18n}
+  begin
+    Result := NewAct('pw_hibernate', _('Bật ngủ đông (Hibernate)'));
+    cmd := 'powercfg /hibernate on';  {noi18n}
+  end
+  else if Fix = 'waketimers-on' then  {noi18n}
+  begin
+    Result := NewAct('pw_waketimers', _('Cho phép hẹn giờ đánh thức khi cắm sạc'));
+    cmd := 'powercfg /setacvalueindex SCHEME_CURRENT SUB_SLEEP RTCWAKE 1; powercfg /setactive SCHEME_CURRENT';  {noi18n}
+  end
+  else if Fix = 'waketimers-dc-on' then  {noi18n}
+  begin
+    Result := NewAct('pw_waketimers_dc', _('Cho phép hẹn giờ đánh thức khi chạy pin'));
+    cmd := 'powercfg /setdcvalueindex SCHEME_CURRENT SUB_SLEEP RTCWAKE 1; powercfg /setactive SCHEME_CURRENT';  {noi18n}
+  end
+  else if Fix = 'faststartup-off' then  {noi18n}
+  begin
+    Result := NewAct('pw_faststartup', _('Tắt Fast Startup (khởi động nhanh)'));
+    cmd := 'reg add "HKLM\SYSTEM\CurrentControlSet\Control\Session Manager\Power" /v HiberbootEnabled /t REG_DWORD /d 0 /f';  {noi18n}
+    Result.Note := _('Tắt máy sẽ chậm hơn vài giây khi bật lên; Wake-on-LAN từ trạng thái Tắt máy hoạt động ổn định hơn.');
+  end
+  else if StartsStr('wake-on:', Fix) then  {noi18n}
+  begin
+    Result := NewAct('pw_wake_on', Format(_('Cho phép "%s" đánh thức máy'), [dev]));
+    cmd := 'powercfg /deviceenablewake ' + PsQuote(dev);  {noi18n}
+  end
+  else if StartsStr('wake-off:', Fix) then  {noi18n}
+  begin
+    Result := NewAct('pw_wake_off', Format(_('Không cho "%s" đánh thức máy'), [dev]));
+    cmd := 'powercfg /devicedisablewake ' + PsQuote(dev);  {noi18n}
+  end
+  else
+    Exit(Unsupported('pw_unknown', Fix));
+  {$IFDEF WINDOWS}
+  Result.Preview := cmd;
+  Result.Script := 'L (& { ' + cmd + ' } 2>&1 | Out-String)' + LineEnding + 'L "OK"';  {noi18n}
+  {$ELSE}
+  Result := Unsupported(Result.Id, Result.Title);
+  {$ENDIF}
+end;
+
+function ActSleepUntil(Hibernate: Boolean; WakeAt: TDateTime): TAdminAction;
+begin
+  Result := NewAct('pw_sleep_until', Format(_('Ngủ ngay, tự dậy lúc %s'), [FormatDateTime('hh:nn dd"/"mm', WakeAt)]));  {noi18n}
+  {$IF defined(DARWIN)}
+  Result.Preview := 'pmset schedule wake "' + FormatDateTime('mm"/"dd"/"yy hh:nn:ss', WakeAt) + '"; pmset sleepnow';  {noi18n}
+  Result.Script := Result.Preview;
+  {$ELSEIF defined(UNIX)}
+  Result.Preview := Format('rtcwake -m %s -t %d', [IfThen(Hibernate, 'disk', 'mem'),  {noi18n}
+    DateTimeToUnix(LocalTimeToUniversal(WakeAt))]);
+  Result.Script := Result.Preview;
+  {$ELSE}
+  Result := Unsupported('pw_sleep_until', Result.Title);
+  Result.Note := _('Windows: dùng Hẹn giờ (Task Scheduler) – không cần quyền quản trị.');
   {$ENDIF}
 end;
 

@@ -13,7 +13,7 @@ uses
   Clipbrd, Math, StrUtils, Process, tnk_expiry, tnk_field, tnk_ui, tnk_combo, tnk_menu, tnk_subnav, tnk_promo, tnk_brand,
   tnk_i18n, tnk_sys, tnk_net, tnk_sock, tnk_ports, tnk_scan, tnk_model, tnk_oui, tnk_update, tnk_guideform,
   tnk_dialogs, tnk_types, tnk_watch, tnk_monitor, tnk_jobs, tnk_topo, tnk_secaudit, tnk_panels, tnk_mcp, tnk_serve,
-  tnk_netmap, tnk_mapview, tnk_exportform, tnk_report, tnk_admin, tnk_hostview, tnk_netview, tnk_logview, tnk_lqview, tnk_expview, tnk_healthview, tnk_cfgview, tnk_rogueview, tnk_flowview, tnk_bwview, tnk_swview, tnk_ipamview, tnk_labels, tnk_labelform, tnk_swports, tnk_invview,
+  tnk_netmap, tnk_mapview, tnk_exportform, tnk_report, tnk_admin, tnk_hostview, tnk_powerview, tnk_netview, tnk_logview, tnk_lqview, tnk_expview, tnk_healthview, tnk_cfgview, tnk_rogueview, tnk_flowview, tnk_bwview, tnk_swview, tnk_ipamview, tnk_labels, tnk_labelform, tnk_swports, tnk_invview,
   tnk_license, tnk_pro, tnk_proform, tnk_devinfo, tnk_tfaui, tkit_link, tnk_kitlink, tnk_refview, tnk_mcpclients;
 
 type
@@ -131,6 +131,7 @@ type
     // Công cụ
     ToolNav: TTnkSubNav;
     EPingHost, EPortHost, EPortList, ESubnet, EWolMac, EWolBcast, EMacLookup: TEdit;
+    WolSched: TWolSchedPanel;
     MPing, MPorts, MSubnet, MWol, MMacLookup: TMemo;
     PgMac: TPanel;
     MiWake, MiMacLookup, MiCopyMac: TMenuItem;
@@ -292,6 +293,9 @@ type
     // cài đặt
     procedure LoadSettingsUI;
     procedure SaveSettingsClick(Sender: TObject);
+    function WolMacText: string;
+    function WolBcastText: string;
+    procedure WolLog(const S: string);
     procedure AuditClick(Sender: TObject);
     procedure DataDirClick(Sender: TObject);
     // thanh đầu
@@ -1176,7 +1180,12 @@ begin
   b.SetBounds(EWolBcast.OuterRect.Right + S(10), S(9), Max(S(110), b.Width), S(34));
   MWol := OutBox(pg);
   MWol.Lines.Text := _('Máy cần bật phải cắm dây mạng và bật Wake-on-LAN trong BIOS / card mạng.') + LineEnding +
-    _('Máy khác mạng (sau router): điền địa chỉ broadcast của mạng đó, VD 192.168.2.255.');
+    _('Máy khác mạng (sau router): điền địa chỉ broadcast của mạng đó, VD 192.168.2.255.') + LineEnding +
+    _('Máy này đã sẵn sàng nhận Wake-on-LAN chưa: Máy này › Nguồn & đánh thức › Kiểm tra & Wake-on-LAN.');
+  WolSched := TWolSchedPanel.CreatePanel(Self, pg, EnvUtf8('TNK_DEMO') = '1');  {noi18n}
+  WolSched.GetMac := @WolMacText;
+  WolSched.GetBcast := @WolBcastText;
+  WolSched.OnLog := @WolLog;
 
   // Tra MAC (offline – bảng OUI nhúng sẵn)
   pg := ToolNav.AddPage(_('Tra MAC'), 'search');
@@ -3790,6 +3799,21 @@ begin
   MSubnet.Lines.Add(_('Dùng làm dải quét:') + ' ' + IpToStr(inf.Network) + '/' + IntToStr(inf.Prefix));
 end;
 
+function TMainForm.WolMacText: string;
+begin
+  Result := Trim(EWolMac.Text);
+end;
+
+function TMainForm.WolBcastText: string;
+begin
+  Result := Trim(EWolBcast.Text);
+end;
+
+procedure TMainForm.WolLog(const S: string);
+begin
+  MWol.Lines.Add(S);
+end;
+
 procedure TMainForm.WolClick(Sender: TObject);
 var
   b: TIPv4;
@@ -5529,7 +5553,7 @@ begin
     'logs': begin Pages.ActivePage := TsMonitor; MonNav.ActivePage := MonNav.PageAt(1); end;   {noi18n}
     'line-quality': begin Pages.ActivePage := TsMonitor; MonNav.ActivePage := MonNav.PageAt(2); end;   {noi18n}
     'security': Pages.ActivePage := TsAudit;   {noi18n}
-    'host', 'host-shares', 'host-nics', 'wifi', 'net-apps', 'connections', 'listening', 'net-usage':   {noi18n}
+    'host', 'host-shares', 'host-nics', 'wifi', 'net-apps', 'connections', 'listening', 'net-usage', 'power':   {noi18n}
       begin
         Pages.ActivePage := TsHost;
         HostPanel.RefreshHost;
@@ -5543,6 +5567,8 @@ begin
           HostPanel.ShowPage(9)
         else if pg = 'net-usage' then   {noi18n}
           HostPanel.ShowPage(10)
+        else if pg = 'power' then   {noi18n}
+          HostPanel.ShowPage(11)
         else if pg = 'host-nics' then   {noi18n}
           HostPanel.ShowPage(1)
         else if pg = 'wifi' then   {noi18n}

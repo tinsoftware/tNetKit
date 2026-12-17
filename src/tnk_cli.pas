@@ -14,7 +14,7 @@ implementation
 uses
   {$IFDEF UNIX}BaseUnix,{$ENDIF} Classes, SysUtils, StrUtils, Math, tnk_brand, tnk_sys, tnk_i18n, tnk_types, tnk_net,
   tnk_sock, tnk_ports, tnk_scan, tnk_model, tnk_oui, tnk_update, tnk_watch, tnk_jobs, tnk_monitor, tnk_topo, tnk_mcp,
-  tnk_serve, tnk_clitools, tnk_hostcli, tnk_logcli, tnk_logrecv, tnk_invcli, tnk_invsrv, tnk_report, tnk_maplib, tnk_license, tnk_pro, tkit_link, tnk_kitlink, tnk_mcpclients, tnk_fieldcli, tnk_opscli;
+  tnk_serve, tnk_clitools, tnk_hostcli, tnk_logcli, tnk_logrecv, tnk_invcli, tnk_invsrv, tnk_report, tnk_maplib, tnk_license, tnk_pro, tkit_link, tnk_kitlink, tnk_mcpclients, tnk_fieldcli, tnk_opscli, tnk_powercli, tnk_power;
 
 function HasOpt(const Name: string): Boolean;
 var
@@ -46,7 +46,7 @@ begin
     HasOpt('--alerts') or HasOpt('--license') or HasOpt('--machine-id') or HasOpt('--activate') or HasOpt('--deactivate') or
     HasOpt('--capabilities') or HasOpt('--find-app') or HasOpt('--mcp-clients') or HasOpt('--mcp-install') or
     HasOpt('--mcp-uninstall') or
-    ExtraCliMode or HostCliMode or LogCliMode or InvCliMode or FieldCliMode or OpsCliMode;
+    ExtraCliMode or HostCliMode or PowerCliMode or LogCliMode or InvCliMode or FieldCliMode or OpsCliMode;
 end;
 
 procedure Help;
@@ -82,6 +82,7 @@ begin
   WriteLn('  --export-inventory <file.csv> | --import-inventory <file.csv>  ' + _('xuất / nhập kho thiết bị'));  {noi18n}
   ExtraHelp;
   HostHelp;
+  PowerHelp;
   FieldHelp;
   OpsHelp;
   LogHelp;
@@ -528,7 +529,11 @@ var
   lev: TLogEventArray;
   lastLog: Int64;
   i: Integer;
+  wolT: QWord;
+  wj: TWolJobArray;
+  wl: TStringList;
 begin
+  wolT := 0;
   HookStop;
   th := nil;
   logs := nil;
@@ -618,6 +623,21 @@ begin
       end;
       if inv <> nil then
         Write(inv.TakeLog);
+      { lịch Wake-on-LAN (PRO) – mỗi ~20 giây }
+      if (GetTickCount64 - wolT > 20000) and ProAllowed(pfPowerSched) then
+      begin
+        wolT := GetTickCount64;
+        wj := LoadWolJobs;
+        wl := TStringList.Create;
+        try
+          if RunDueWol(wj, Now, wl) > 0 then
+            AuditLog('wol', 'schedule (agent)');  {noi18n}
+          for i := 0 to wl.Count - 1 do
+            WriteLn(FormatDateTime('hh:nn', Now) + '  ' + wl[i]);
+        finally
+          wl.Free;
+        end;
+      end;
       al := MonitorAlerts;
       if Length(al) > 0 then
       begin
@@ -1085,6 +1105,8 @@ begin
     Result := RunExtraCli
   else if HostCliMode then
     Result := RunHostCli
+  else if PowerCliMode then
+    Result := RunPowerCli
   else if LogCliMode then
     Result := RunLogCli
   else if InvCliMode then

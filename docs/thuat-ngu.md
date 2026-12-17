@@ -95,6 +95,10 @@ trong tài liệu / chú thích.
 | Cổng đang nghe | Listening ports | Hoạt động mạng › Cổng đang nghe; phạm vi: Mọi card mạng (All network adapters) · Chỉ máy này (This computer only) |
 | Mức dùng dữ liệu | Data usage | như Cài đặt › Mạng › Mức sử dụng dữ liệu của Windows; lượng ghi MB / GB, tốc độ ghi Kbps / Mbps |
 | Chặn ra mạng | Block network access | quy tắc tường lửa Windows theo chương trình |
+| Nguồn & đánh thức | Power & wake | Máy này › trang Nguồn & đánh thức |
+| Ngủ · Ngủ đông · Tắt máy | Sleep · Hibernate · Shut down | S3 / Modern Standby · S4 · S5 |
+| Hẹn giờ đánh thức | Wake timer | Allow wake timers (Power Options) |
+| Nguồn đánh thức | Wake source | powercfg /lastwake, nhật ký Power-Troubleshooter |
 | Switch không quản lý | Unmanaged switch | nút suy ra trên sơ đồ từ cổng uplink không có LLDP |
 | Thẻ Wi-Fi khách | Guest Wi-Fi card | mã QR `WIFI:` |
 | Hạn dùng | Expiry | chứng chỉ TLS, tên miền, bảo hành / giấy phép |

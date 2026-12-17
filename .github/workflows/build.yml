@@ -189,6 +189,22 @@ jobs:
           if ($na.error) { throw "net-apps (ETW): $($na.error)" }
           if (@($na.apps).Count -lt 1) { throw 'net-apps (ETW): không thấy ứng dụng nào trao đổi dữ liệu' }
           $global:LASTEXITCODE = 0
+          # Nguồn & đánh thức: đọc điều kiện + tạo / xoá tác vụ hẹn giờ thật (Task Scheduler, không ngủ máy)
+          $env:TNK_DATA = "$PWD\out\power"
+          ./bin/tNetKit-cli.exe --power --json > out/power.json
+          $pj = Get-Content out/power.json -Raw | ConvertFrom-Json
+          if (@($pj.checks).Count -lt 1) { Get-Content out/power.json; throw 'power: không có dòng kiểm tra nào' }
+          ./bin/tNetKit-cli.exe --power-add --wake 05:55 --sleep 23:50 --name CI
+          if ($LASTEXITCODE -ne 0) { throw "--power-add mã thoát $LASTEXITCODE" }
+          schtasks /Query /TN '\tinsoftware\tNetKit-wake-p1' /XML | Select-String 'WakeToRun'
+          if ($LASTEXITCODE -ne 0) { throw 'Không thấy tác vụ \tinsoftware\tNetKit-wake-p1' }
+          schtasks /Query /TN '\tinsoftware\tNetKit-sleep-p1' | Out-Null
+          if ($LASTEXITCODE -ne 0) { throw 'Không thấy tác vụ \tinsoftware\tNetKit-sleep-p1' }
+          ./bin/tNetKit-cli.exe --power-remove p1
+          schtasks /Query /TN '\tinsoftware\tNetKit-wake-p1' 2>$null | Out-Null
+          if ($LASTEXITCODE -eq 0) { throw 'power-remove chưa xoá tác vụ' }
+          $env:TNK_DATA = "$PWD\out\data"
+          $global:LASTEXITCODE = 0
       - name: Chạy thử agent kiểm kê (PowerShell thu thập · máy nhận · gửi mã hoá)
         run: |
           [Console]::OutputEncoding = [Text.Encoding]::UTF8

@@ -14,7 +14,7 @@ interface
 uses
   Classes, SysUtils, Forms, Controls, Graphics, StdCtrls, ExtCtrls, ComCtrls, Dialogs, LCLIntf, Clipbrd, Math, StrUtils,
   Menus, tnk_types, tnk_ui, tnk_field, tnk_combo, tnk_menu, tnk_subnav, tnk_net, tnk_host, tnk_doctor, tnk_admin, tnk_wifiview, tnk_wifiprofview,
-  tnk_watch, tnk_netact, tnk_netactview, tnk_panels;
+  tnk_watch, tnk_netact, tnk_netactview, tnk_panels, tnk_power, tnk_powerview;
 
 type
   THostTask = class(TThread)
@@ -52,6 +52,9 @@ type
     FUpd: TStringList;            // id|class|hãng|model|ngày|tên
     FDemoT: Integer;
     FNaAlert: TNaAlertState;
+    FPwRead: TPwReadThread;
+    FPwLoaded: Boolean;
+    FPwInfo: TPowerInfo;
     FNaVer: Integer;
     LblTopApps: TLabel;
     // Tổng quan & chẩn đoán
@@ -104,6 +107,8 @@ type
     procedure FillUpd;
     procedure FillConns;
     procedure PollRates;
+    procedure PwRefresh(Sender: TObject);
+    function HostOf: THostInfo;
     procedure NetActTick;
     procedure TopAppsClick(Sender: TObject);
     function SelAdapter: THostAdapter;
@@ -170,6 +175,12 @@ type
     UsagePanel: TNaUsagePanel;
     OnAlerts: TAlertsEvent;
     OnRunAdmin: TNotifyEvent;
+    { Nguồn & đánh thức: Hẹn giờ · Kiểm tra · Ai đánh thức máy? }
+    PgPowerTop, PgPwPlans, PgPwCheck, PgPwWake: TPanel;
+    PowerNav: TTnkSubNav;
+    PwPlans: TPwPlansPanel;
+    PwCheck: TPwCheckPanel;
+    PwWake: TPwWakersPanel;
     WifiPanel: TWifiPanel;
     WifiProfPanel: TWifiProfPanel;
     constructor CreatePanel(AOwner: TComponent; AParent: TWinControl);
@@ -954,10 +965,19 @@ begin
   PgWifiTop := Nav.AddPage('Wi-Fi', 'wifi');  {noi18n}
   PgActTop := Nav.AddPage(_('Hoạt động mạng'), 'activity');
   PgShare := Nav.AddPage(_('Chia sẻ'), 'share-2');
+  PgPowerTop := Nav.AddPage(_('Nguồn & đánh thức'), 'power');
   Nav.SetHint(PgDiag, _('Kiểm tra 7 bước: card & cáp → IP → router → DNS → Internet → chất lượng → cấu hình; kèm nút xử lý.'));
   Nav.SetHint(PgNicTop, _('Mọi card mạng: thông tin & lưu lượng · cấu hình IP / DNS và hồ sơ IP · driver.'));
   Nav.SetHint(PgWifiTop, _('Wi-Fi xung quanh (kênh, tín hiệu, khảo sát theo phòng) và mạng Wi-Fi máy này đã lưu.'));
   Nav.SetHint(PgActTop, _('Ứng dụng nào đang dùng mạng (băng thông thời gian thực), kết nối, cổng đang nghe, mức dùng dữ liệu – như Resource Monitor › Network.'));
+  Nav.SetHint(PgPowerTop, _('Hẹn giờ ngủ đông / ngủ rồi tự bật lại, kiểm tra điều kiện & Wake-on-LAN, ai đánh thức máy.'));
+  PowerNav := TTnkSubNav.CreateNav(Self, PgPowerTop, False);
+  PgPwPlans := PowerNav.AddPage(_('Hẹn giờ'), 'calendar-clock');
+  PgPwCheck := PowerNav.AddPage(_('Kiểm tra & Wake-on-LAN'), 'list-checks');
+  PgPwWake := PowerNav.AddPage(_('Ai đánh thức máy?'), 'scroll-text');
+  PowerNav.SetHint(PgPwPlans, _('Cho máy ngủ đông / ngủ và tự bật lại đúng giờ (một lần hoặc theo lịch).'));
+  PowerNav.SetHint(PgPwCheck, _('Máy có đủ điều kiện tự dậy / nhận Wake-on-LAN không – kèm nút sửa.'));
+  PowerNav.SetHint(PgPwWake, _('Lần dậy gần đây do đâu, thiết bị và hẹn giờ được phép đánh thức máy.'));
   { Hoạt động mạng › Ứng dụng · Kết nối · Cổng đang nghe · Mức dùng dữ liệu }
   ActNav := TTnkSubNav.CreateNav(Self, PgActTop, False);
   PgActApps := ActNav.AddPage(_('Ứng dụng'), 'app-window');
@@ -994,6 +1014,15 @@ begin
   ListenPanel := TNaListenPanel.CreatePanel(Self, PgListen, GetEnvironmentVariable('TNK_DEMO') <> '');  {noi18n}
   UsagePanel := TNaUsagePanel.CreatePanel(Self, PgUsage, GetEnvironmentVariable('TNK_DEMO') <> '');  {noi18n}
   NaAlertInit(FNaAlert);
+  PwPlans := TPwPlansPanel.CreatePanel(Self, PgPwPlans, GetEnvironmentVariable('TNK_DEMO') <> '');  {noi18n}
+  PwPlans.OnRunAct := @RunAction;
+  PwCheck := TPwCheckPanel.CreatePanel(Self, PgPwCheck, GetEnvironmentVariable('TNK_DEMO') <> '');  {noi18n}
+  PwCheck.OnRunAct := @RunAction;
+  PwCheck.OnRefresh := @PwRefresh;
+  PwCheck.GetHost := @HostOf;
+  PwWake := TPwWakersPanel.CreatePanel(Self, PgPwWake);
+  PwWake.OnRunAct := @RunAction;
+  PwWake.OnRefresh := @PwRefresh;
   FNaVer := -1;
   WifiPanel := TWifiPanel.CreatePanel(Self, PgWifi, GetEnvironmentVariable('TNK_DEMO') <> '');  {noi18n}
   WifiProfPanel := TWifiProfPanel.CreatePanel(Self, PgWifiProf, GetEnvironmentVariable('TNK_DEMO') <> '');  {noi18n}
@@ -1001,6 +1030,11 @@ end;
 
 destructor THostPanel.Destroy;
 begin
+  if FPwRead <> nil then
+  begin
+    FPwRead.WaitFor;
+    FreeAndNil(FPwRead);
+  end;
   NaStopSampler;
   NaAlertFree(FNaAlert);
   if FDoc <> nil then
@@ -1314,6 +1348,8 @@ function THostPanel.OnPage(P: TPanel): Boolean;
 begin
   if (P = PgNic) or (P = PgProf) or (P = PgDrv) then
     Result := (Nav.ActivePage = PgNicTop) and (NicNav.ActivePage = P)
+  else if (P = PgPwPlans) or (P = PgPwCheck) or (P = PgPwWake) then
+    Result := (Nav.ActivePage = PgPowerTop) and (PowerNav.ActivePage = P)
   else if (P = PgActApps) or (P = PgFlow) or (P = PgListen) or (P = PgUsage) then
     Result := (Nav.ActivePage = PgActTop) and (ActNav.ActivePage = P)
   else if (P = PgWifi) or (P = PgWifiProf) then
@@ -1334,7 +1370,7 @@ end;
 
 { I giữ số trang cũ (TNK_HOSTPAGE, --page, Tra cứu): 0 Tổng quan · 1 Card mạng · 2 Hoạt động mạng › Ứng dụng · 3 Chia sẻ ·
   4 Cấu hình IP · 5 Driver · 6 Wi-Fi xung quanh · 7 Wi-Fi đã lưu · 8 Hoạt động mạng › Kết nối · 9 › Cổng đang nghe ·
-  10 › Mức dùng dữ liệu }
+  10 › Mức dùng dữ liệu · 11 Nguồn & đánh thức › Hẹn giờ · 12 › Kiểm tra & Wake-on-LAN · 13 › Ai đánh thức máy? }
 procedure THostPanel.ShowPage(I: Integer);
 begin
   case I of
@@ -1361,6 +1397,16 @@ begin
         end;
       end;
     3: Nav.ActivePage := PgShare;
+    11, 12, 13:
+      begin
+        Nav.ActivePage := PgPowerTop;
+        case I of
+          12: PowerNav.ActivePage := PgPwCheck;
+          13: PowerNav.ActivePage := PgPwWake;
+        else
+          PowerNav.ActivePage := PgPwPlans;
+        end;
+      end;
     6, 7:
       begin
         Nav.ActivePage := PgWifiTop;
@@ -1397,6 +1443,8 @@ begin
   FHost.Free;
   FHost := H;
   FillAll;
+  if FPwLoaded and (FPwRead = nil) then
+    PwCheck.SetInfo(FPwInfo, FHost);
 end;
 
 procedure THostPanel.FillAll;
@@ -3055,6 +3103,28 @@ begin
   RunAct(A);
 end;
 
+function THostPanel.HostOf: THostInfo;
+begin
+  Result := FHost;
+end;
+
+procedure THostPanel.PwRefresh(Sender: TObject);
+begin
+  if Demo then
+  begin
+    FPwInfo := DemoPowerInfo;
+    PwCheck.SetInfo(FPwInfo, FHost);
+    PwWake.SetInfo(FPwInfo);
+    FPwLoaded := True;
+    Exit;
+  end;
+  if FPwRead <> nil then
+    Exit;
+  FPwLoaded := True;
+  FPwRead := TPwReadThread.Create(False);
+  Say(_('Đang đọc thông tin nguồn của máy…'));
+end;
+
 procedure THostPanel.TopAppsClick(Sender: TObject);
 begin
   ShowPage(2);
@@ -3068,6 +3138,18 @@ var
   v: Integer;
   t: string;
 begin
+  PwPlans.OnStatus := OnStatus;
+  if IsVisible and (Nav.ActivePage = PgPowerTop) and not FPwLoaded then
+    PwRefresh(nil);
+  if (FPwRead <> nil) and FPwRead.Done then
+  begin
+    FPwRead.WaitFor;
+    FPwInfo := FPwRead.Info;
+    FreeAndNil(FPwRead);
+    PwCheck.SetInfo(FPwInfo, FHost);
+    PwWake.SetInfo(FPwInfo);
+    Say(_('Đã đọc thông tin nguồn.'));
+  end;
   NaEnsureSampler(Demo, False);
   AppsPanel.OnStatus := OnStatus;
   AppsPanel.OnRunAdmin := OnRunAdmin;
