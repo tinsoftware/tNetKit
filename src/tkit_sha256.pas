@@ -1,5 +1,4 @@
-{ tKit – SHA-256 (FIPS 180-4), thuần Pascal, dùng để kiểm tra gói cập nhật tải về. Unit CHUNG các app máy tính tinsoftware:
-  bản gốc ở tFolderAudit, chép y nguyên sang tNetKit… (sửa ở đây rồi chép). }
+{ tKit (lõi chung – bản gốc ở tFolderAudit, chép y nguyên sang mọi app tKit) – SHA-256 (FIPS 180-4), thuần Pascal, dùng để kiểm tra gói cập nhật tải về. }
 unit tkit_sha256;
 
 {$mode objfpc}{$H+}

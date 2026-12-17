@@ -1,6 +1,5 @@
-{ tKit – xác minh chữ ký Ed25519 (RFC 8032) + SHA-512, thuần Pascal.
+{ tKit (lõi chung – bản gốc ở tFolderAudit, chép y nguyên sang mọi app tKit) – xác minh chữ ký Ed25519 (RFC 8032) + SHA-512, thuần Pascal.
   Dùng để kiểm tra mã kích hoạt Pro (chỉ XÁC MINH – app không bao giờ giữ khoá bí mật).
-  Unit CHUNG các app máy tính tinsoftware: bản gốc ở tFolderAudit, chép y nguyên sang tNetKit… (sửa ở đây rồi chép).
   Số học trường mod 2^255-19 theo cách biểu diễn 16 × 16 bit (kiểu TweetNaCl, miền công cộng). }
 unit tkit_ed25519;
 

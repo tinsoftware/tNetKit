@@ -1,6 +1,6 @@
 ---
 name: tkit-link
-description: Quy ước liên kết giữa các app máy tính tinsoftware (tKit – tFolderAudit, tNetKit, tVideoAuto, tCleanKit…) – app tự ghi danh, tìm nhau trên máy, gọi nhau bằng tham số, xử lý khi app kia chưa cài (tự cài từ Release chính thức có SHA-256, chọn đường dẫn, mở trang tải); nút Thêm vào mọi trợ lý AI (MCP) có trên máy (Claude Desktop cả bản Store, Claude Code, Cursor, Windsurf, Antigravity, Gemini CLI, VS Code, Cline, Codex, LM Studio). Dùng khi làm tính năng gọi sang / nhận lệnh từ app tinsoftware khác, khi thêm app tKit mới, hoặc khi người dùng nhắc tKit Link, tnk_tfa, "mở bằng tFolderAudit / tNetKit / tVideoAuto".
+description: Quy ước liên kết giữa các app máy tính tinsoftware (tKit – tFolderAudit, tNetKit, tVideoAuto, tCleanKit, tMediaKit…) – app tự ghi danh, tìm nhau trên máy, gọi nhau bằng tham số, xử lý khi app kia chưa cài (tự cài từ Release chính thức có SHA-256, chọn đường dẫn, mở trang tải); nút Thêm vào mọi trợ lý AI (MCP) có trên máy (Claude Desktop cả bản Store, Claude Code, Cursor, Windsurf, Antigravity, Gemini CLI, VS Code, Cline, Codex, LM Studio). Dùng khi làm tính năng gọi sang / nhận lệnh từ app tinsoftware khác, khi thêm app tKit mới, hoặc khi người dùng nhắc tKit Link, tnk_tfa, "mở bằng tFolderAudit / tNetKit / tVideoAuto".
 ---
 
 # tKit Link – liên kết các app máy tính tinsoftware
@@ -24,6 +24,7 @@ description: Quy ước liên kết giữa các app máy tính tinsoftware (tKit
 | `tnk` | tNetKit | `tNetKit(.exe)` | `tNetKit-cli.exe` · `tnkcli` | `tinsoftware/tNetKit` | tinsoftware.net/app/tnetkit |
 | `tva` | tVideoAuto | `tVideoAuto(.exe)` | `tVideoAuto-cli(.exe)` | `tinsoftware/tVideoAuto-releases` | tinsoftware.net/app/tvideoauto |
 | `tck` | tCleanKit (gọi tắt tCK) | `tCleanKit(.exe)` | `tCleanKit-cli.exe` · `tcleankit-cli` | `tinsoftware/tCleanKit-releases` | tinsoftware.net/app/tcleankit |
+| `tmk` | tMediaKit (gọi tắt tMK) | `tMediaKit(.exe)` | `tMediaKit-cli(.exe)` | `tinsoftware/tMediaKit-releases` | tinsoftware.net/app/tmediakit |
 
 App mới: thêm một dòng vào bảng này + `KIT_APPS` (bản gốc) rồi chép sang mọi app. Exe đổi tên / thêm bản dòng lệnh → sửa ở đây.
 
@@ -81,8 +82,12 @@ Gọi sớm lúc khởi động, ở **cả bản giao diện lẫn bản dòng 
 | tVideoAuto | `find-videos` | (dòng lệnh) `--find-videos ["<thư mục>"] [--csv <tệp>]` | liệt kê video trên máy (Thư viện) |
 | tVideoAuto | `process` | (dòng lệnh) `--process <chuỗi \| mẫu> <file…> [--out <thư mục>]` | xử lý video (cắt, đổi khung, tốc độ…) |
 | tVideoAuto | `mcp` | (dòng lệnh) `--mcp` | máy chủ MCP cho trợ lý AI |
-| tCleanKit | `page` | `--page clean\|details\|ai\|apps\|software\|history\|settings` | mở thẳng thẻ: `clean` Dọn dẹp (màn hình lớn) · `ai` AI & Lập trình (model Ollama / Hugging Face / LM Studio, cache pip / npm / Docker) · `apps` Ứng dụng (Zalo…) |
+| tCleanKit | `page` | `--page clean\|details\|storage\|ai\|apps\|software\|history\|settings` | mở thẳng thẻ: `clean` Dọn dẹp (màn hình lớn) · `details` Dọn tuỳ chọn · `storage` Dung lượng · `ai` AI & Lập trình (model Ollama / Hugging Face / LM Studio, cache pip / npm / Docker) · `apps` Dữ liệu ứng dụng (Zalo…) · `software` Phần mềm (`system` cũ → Phần mềm › Ứng dụng cài sẵn) |
 | tCleanKit | `scan`, `clean-plan`, `mcp` | (dòng lệnh) quét chỉ đọc · kế hoạch dọn có mã xác nhận · `--mcp` | xem `docs/huong-dan-dong-lenh.md` của tCleanKit |
+| tMediaKit | `detect` | (dòng lệnh) `--detect <file…>` | chế độ hợp với từng file: `tvid` dựng video · `tkar` karaoke · `taud` audio · `tpix` ảnh |
+| tMediaKit | `kar-convert`, `kar-project`, `kar-render` | (dòng lệnh) `--kar-convert <lời> <kết quả.ass\|lrc>` · `--kar-project <lời> <nhạc> <p.tmkk>` · `--kar-render <p.tmkk> <kết quả.mp4\|mp3>` | đổi lời karaoke · tạo project · dựng video karaoke / xuất beat |
+| tMediaKit | `vid-import`, `vid-render`, `vid-args` | (dòng lệnh) `--vid-import <project> <p.tmkv>` · `--vid-render <project> <kết quả.mp4\|gif\|mp3>` · `--vid-args <project> <kết quả.mp4>` | nhập project Premiere / DaVinci / Final Cut / OTIO / EDL / CapCut · dựng · in lệnh ffmpeg |
+| tMediaKit | – | `tMediaKit "<file>"` | mở file bằng giao diện, app tự chọn chế độ (`ModeOfFile`) |
 | tNetKit → tFolderAudit | `access-check` · `recent-growth` | **Máy này › Chia sẻ** (chuột phải) › *Kiểm tra truy cập bằng tFolderAudit* → `"\\máy\chia sẻ" --page access` · cảnh báo **ổ sắp đầy** của máy trạm › *Xem ai vừa làm đầy ổ* → `"\\máy\C$" --page growth` · tFA bản cũ (không có cap) → mở thường. **Làm ở lần build sau của tNetKit** | |
 | tFolderAudit → tCleanKit | `page` | Ổ đĩa › Thùng rác › **Dọn rác khác…** → `--page clean` · Bảo mật › Dấu hiệu bất thường › *Nén NTFS* → gợi ý **tCleanKit › Dung lượng › Nén** (`--page storage`) · chuột phải thư mục rác / cache trong cây (`CleanKitPageFor`: Temp, Cache, Logs… → `clean`; `.ollama`, `huggingface`, `node_modules`, `.npm`, `pip`, `.gradle`, `.nuget`, `.cache`… → `ai`; `Zalo`, `ZaloPC` → `apps`) › **Dọn bằng tCleanKit…** · không có cap → mở thường | tFA chỉ chỉ chỗ – không tự xoá thay tCleanKit |
 | tCleanKit → tFolderAudit | `page` | **Ranh giới:** tCK = DỌN rác máy cá nhân (gồm làm trống Thùng rác của mình); tFA = KIỂM KÊ / khôi phục Thùng rác mọi người dùng, máy chủ, NAS. tCK › Dọn dẹp (dòng Thùng rác) › *Xem Thùng rác mọi người dùng / máy chủ* → tFA `--page recycle`; tCK › Dung lượng (thư mục lớn không phải rác) › *Phân tích dung lượng bằng tFolderAudit* → `"<thư mục>" --page tree`. **Làm ở lần build sau của tCleanKit** | |
@@ -246,6 +251,7 @@ gốc, giữ số thực; Cursor / Codex được thêm; `--mcp-clients` báo *�
 | tVideoAuto (`tva`) | Có / thêm máy chủ MCP `--mcp` → chép lõi mục 7a (`tva_mcpclients.pas`, tên `tvideoauto`), trang Cài đặt › Trợ lý AI (MCP) đúng bố cục, 4 tham số dòng lệnh, test CI HOME giả, i18n EN, hướng dẫn vi + en | ✔ từ 1.0.19 (`tva_mcpclients.pas`, e2e mục 7) |
 | tNetKit (`tnk`) | MCP mục 7a ✔ (`tnk_mcpclients.pas`). Còn: 2 điểm nối sang tFA (mục 5: Kiểm tra truy cập từ Máy này › Chia sẻ, Tăng trưởng gần đây từ cảnh báo ổ sắp đầy); sức khoẻ ổ đĩa cho cả dàn máy (nếu làm) dùng chung `tkit_smart.pas`, xem chi tiết mở tFA `--page disk` | ◐ MCP xong · điểm nối lần build sau |
 | tCleanKit (`tck`) | MCP mục 7a ✔ (`tck_mcpclients.pas`). Còn: 2 điểm nối sang tFA (mục 5 – Thùng rác mọi người dùng / máy chủ, Phân tích dung lượng); đồng bộ `tkit_link.pas` từ bản gốc | ◐ MCP xong · điểm nối lần build sau |
+| tMediaKit (`tmk`) | Ghi danh `tmk` ✔ (`tmk_kitlink.pas`, `TMK_CAPS`), Ứng dụng liên kết, ô giới thiệu app, bản quyền TMK / TKS. Còn: máy chủ MCP `--mcp` rồi chép lõi mục 7a (`tmk_mcpclients.pas`, tên `tmediakit`); `--capabilities` / `--find-app` ở bản dòng lệnh; menu chuột phải Explorer mục 7c (mở file theo chế độ); gói macOS | ◐ ghi danh xong · MCP lần build sau |
 
 Mỗi app làm xong: đánh ✔ + số phiên bản ở bảng này **trong bản gốc** (tFolderAudit) rồi chép skill sang các app.
 
