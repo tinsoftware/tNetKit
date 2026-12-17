@@ -3938,7 +3938,7 @@ msgstr ""
 msgid "Ứng dụng (giao thức / cổng)"
 msgstr ""
 
-#: src/tnk_flowview.pas:160 src/tnk_hostview.pas:963 src/tnk_netact.pas:2168 src/tnk_netact.pas:2280
+#: src/tnk_flowview.pas:160 src/tnk_hostview.pas:963 src/tnk_netact.pas:2176 src/tnk_netact.pas:2288
 msgid "Ứng dụng"
 msgstr ""
 
@@ -4690,7 +4690,7 @@ msgstr ""
 msgid "Từ xa"
 msgstr ""
 
-#: src/tnk_hostcli.pas:184 src/tnk_hostview.pas:1181 src/tnk_netact.pas:2230 src/tnk_netactview.pas:676
+#: src/tnk_hostcli.pas:184 src/tnk_hostview.pas:1181 src/tnk_netact.pas:2238 src/tnk_netactview.pas:676
 msgid "Tiến trình"
 msgstr ""
 
@@ -4882,7 +4882,7 @@ msgstr ""
 msgid "Ứng dụng nào đang dùng mạng (băng thông thời gian thực), kết nối, cổng đang nghe, mức dùng dữ liệu – như Resource Monitor › Network."
 msgstr ""
 
-#: src/tnk_hostview.pas:964 src/tnk_hostview.pas:2083 src/tnk_netact.pas:2169 src/tnk_netactview.pas:293
+#: src/tnk_hostview.pas:964 src/tnk_hostview.pas:2083 src/tnk_netact.pas:2177 src/tnk_netactview.pas:293
 msgid "Kết nối"
 msgstr ""
 
@@ -5238,7 +5238,7 @@ msgstr ""
 msgid "Tốc độ nhận / gửi"
 msgstr ""
 
-#: src/tnk_hostview.pas:2099 src/tnk_netact.pas:2169 src/tnk_netact.pas:2280 src/tnk_netactview.pas:288
+#: src/tnk_hostview.pas:2099 src/tnk_netact.pas:2177 src/tnk_netact.pas:2288 src/tnk_netactview.pas:288
 msgid "Đã nhận"
 msgstr ""
 
@@ -5246,7 +5246,7 @@ msgstr ""
 msgid " · lỗi %d · bỏ %d"
 msgstr ""
 
-#: src/tnk_hostview.pas:2100 src/tnk_netact.pas:2168 src/tnk_netact.pas:2280 src/tnk_netactview.pas:288
+#: src/tnk_hostview.pas:2100 src/tnk_netact.pas:2176 src/tnk_netact.pas:2288 src/tnk_netactview.pas:288
 msgid "Đã gửi"
 msgstr ""
 
@@ -5970,7 +5970,7 @@ msgstr ""
 msgid "Cổng TCP"
 msgstr ""
 
-#: src/tnk_invview.pas:366 src/tnk_netact.pas:2230 src/tnk_netactview.pas:676
+#: src/tnk_invview.pas:366 src/tnk_netact.pas:2238 src/tnk_netactview.pas:676
 msgid "Địa chỉ nghe"
 msgstr ""
 
@@ -7946,7 +7946,7 @@ msgstr ""
 msgid "Broadcast (mặc định 255.255.255.255)"
 msgstr ""
 
-#: src/tnk_main.pas:1174 src/tnk_netact.pas:2168 src/tnk_netactview.pas:288 src/tnk_netactview.pas:293
+#: src/tnk_main.pas:1174 src/tnk_netact.pas:2176 src/tnk_netactview.pas:288 src/tnk_netactview.pas:293
 msgid "Gửi"
 msgstr ""
 
@@ -9934,115 +9934,115 @@ msgstr ""
 msgid "Không bật được nguồn sự kiện mạng (mã %d)."
 msgstr ""
 
-#: src/tnk_netact.pas:1189
+#: src/tnk_netact.pas:1198
 msgid "(tiến trình khác – cần quyền root)"
 msgstr ""
 
-#: src/tnk_netact.pas:1198
+#: src/tnk_netact.pas:1207
 msgid "Nội bộ máy (loopback)"
 msgstr ""
 
-#: src/tnk_netact.pas:1334
+#: src/tnk_netact.pas:1343
 msgid "Không có lệnh nettop."
 msgstr ""
 
-#: src/tnk_netact.pas:1338
+#: src/tnk_netact.pas:1347
 msgid "Không có lệnh ss (gói iproute2)."
 msgstr ""
 
-#: src/tnk_netact.pas:1453
+#: src/tnk_netact.pas:1462
 msgid "Mọi card mạng"
 msgstr ""
 
-#: src/tnk_netact.pas:1454
+#: src/tnk_netact.pas:1463
 msgid "Chỉ máy này"
 msgstr ""
 
-#: src/tnk_netact.pas:1456
+#: src/tnk_netact.pas:1465
 msgid "Chỉ card %s"
 msgstr ""
 
-#: src/tnk_netact.pas:1463
+#: src/tnk_netact.pas:1472
 msgid "Tường lửa đang tắt"
 msgstr ""
 
-#: src/tnk_netact.pas:1464
+#: src/tnk_netact.pas:1473
 msgid "Cho phép"
 msgstr ""
 
-#: src/tnk_netact.pas:1465
+#: src/tnk_netact.pas:1474
 msgid "Chặn (quy tắc)"
 msgstr ""
 
-#: src/tnk_netact.pas:1466
+#: src/tnk_netact.pas:1475
 msgid "Chặn (mặc định)"
 msgstr ""
 
-#: src/tnk_netact.pas:1467
+#: src/tnk_netact.pas:1476
 msgid "Không mở ra mạng"
 msgstr ""
 
-#: src/tnk_netact.pas:2085
+#: src/tnk_netact.pas:2093
 msgid "Ứng dụng lần đầu ra mạng: %s"
 msgstr ""
 
-#: src/tnk_netact.pas:2101
+#: src/tnk_netact.pas:2109
 msgid "%s dùng mạng nhiều: %s liên tục %d phút"
 msgstr ""
 
-#: src/tnk_netact.pas:2103
+#: src/tnk_netact.pas:2111
 msgid "Gửi %s · nhận %s"
 msgstr ""
 
-#: src/tnk_netact.pas:2160
+#: src/tnk_netact.pas:2168
 msgid "Chạy lại tNetKit bằng quyền quản trị (nút Chạy quyền quản trị, hoặc cửa sổ lệnh Run as administrator)."
 msgstr ""
 
-#: src/tnk_netact.pas:2163
+#: src/tnk_netact.pas:2171
 msgid "Hoạt động mạng – %d giây đo bằng %s"
 msgstr ""
 
-#: src/tnk_netact.pas:2165
+#: src/tnk_netact.pas:2173
 msgid "Chỉ thấy tiến trình của người dùng hiện tại – chạy bằng root (sudo) để thấy mọi tiến trình; UDP không đo được."
 msgstr ""
 
-#: src/tnk_netact.pas:2166
+#: src/tnk_netact.pas:2174
 msgid "Cả máy: gửi %s · nhận %s"
 msgstr ""
 
-#: src/tnk_netact.pas:2168 src/tnk_netactview.pas:288 src/tnk_netactview.pas:293
+#: src/tnk_netact.pas:2176 src/tnk_netactview.pas:288 src/tnk_netactview.pas:293
 msgid "Nhận"
 msgstr ""
 
-#: src/tnk_netact.pas:2169
+#: src/tnk_netact.pas:2177
 msgid "Nơi nhiều nhất"
 msgstr ""
 
-#: src/tnk_netact.pas:2175
+#: src/tnk_netact.pas:2183
 msgid "(chưa thấy ứng dụng nào trao đổi dữ liệu)"
 msgstr ""
 
-#: src/tnk_netact.pas:2230 src/tnk_netactview.pas:676
+#: src/tnk_netact.pas:2238 src/tnk_netactview.pas:676
 msgid "Phạm vi"
 msgstr ""
 
-#: src/tnk_netact.pas:2231 src/tnk_netactview.pas:676
+#: src/tnk_netact.pas:2239 src/tnk_netactview.pas:676
 msgid "Dịch vụ"
 msgstr ""
 
-#: src/tnk_netact.pas:2237
+#: src/tnk_netact.pas:2245
 msgid "%d cổng đang nghe"
 msgstr ""
 
-#: src/tnk_netact.pas:2280 src/tnk_netactview.pas:938
+#: src/tnk_netact.pas:2288 src/tnk_netactview.pas:938
 msgid "Tổng"
 msgstr ""
 
-#: src/tnk_netact.pas:2286
+#: src/tnk_netact.pas:2294
 msgid "mọi mạng"
 msgstr ""
 
-#: src/tnk_netact.pas:2291
+#: src/tnk_netact.pas:2299
 msgid "Tổng: gửi %s · nhận %s"
 msgstr ""
 
