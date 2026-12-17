@@ -16,8 +16,8 @@ const
     hợp đồng của skill tkit-link (bản gốc ở tFolderAudit) }
   TNK_CAPS = 'page,net-structure,shares,mcp,capabilities,find-app';   {noi18n}
   { giá trị --page tNetKit hiểu (bản giao diện) }
-  TNK_PAGES: array[0..12] of string = ('scan', 'shares', 'inventory', 'endpoints', 'map', 'monitor', 'logs', 'security',
-    'host', 'host-shares', 'tools', 'history', 'settings');   {noi18n}
+  TNK_PAGES: array[0..16] of string = ('scan', 'shares', 'inventory', 'endpoints', 'map', 'monitor', 'logs', 'security',
+    'host', 'host-shares', 'net-apps', 'connections', 'listening', 'net-usage', 'tools', 'history', 'settings');   {noi18n}
 
 { gọi sớm lúc khởi động (giao diện & dòng lệnh) }
 procedure KitLinkInit;

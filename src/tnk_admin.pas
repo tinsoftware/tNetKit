@@ -110,6 +110,9 @@ function ActCfgPorts(TftpPort, HttpPort: Integer): TAdminAction;
 function ActWifiForget(const Name: string; AllUsers: Boolean): TAdminAction;
 { đọc khoá Wi-Fi khi Windows / NetworkManager chỉ cho quản trị viên – đầu ra có dòng "KEY=<khoá>" (không ghi nhật ký) }
 function ActWifiKey(const Name: string): TAdminAction;
+{ chặn / bỏ chặn một chương trình ra mạng bằng tường lửa Windows (quy tắc Outbound + Inbound "tNetKit – chặn <tên>") }
+function ActBlockApp(const ExePath: string): TAdminAction;
+function ActUnblockApp(const ExePath: string): TAdminAction;
 
 procedure LoadProfiles(out L: TNetProfileArray);
 procedure SaveProfiles(const L: TNetProfileArray);
@@ -901,6 +904,45 @@ begin
     'if command -v ufw >/dev/null 2>&1 && ufw status | grep -q "Status: active"; then for p in $P; do ufw allow $p; done' + LineEnding +  {noi18n}
     'elif command -v firewall-cmd >/dev/null 2>&1 && firewall-cmd --state >/dev/null 2>&1; then for p in $P; do firewall-cmd --add-port=$p --permanent; done; firewall-cmd --reload' + LineEnding +  {noi18n}
     'else echo "no active ufw / firewalld"; fi' + LineEnding + 'echo OK';  {noi18n}
+  {$ENDIF}
+end;
+
+function BlockRuleName(const ExePath: string): string;
+begin
+  Result := 'tNetKit - block ' + ExtractFileName(ExePath);  {noi18n}
+end;
+
+function PsQ(const S: string): string;
+begin
+  Result := StringReplace(S, '''', '''''', [rfReplaceAll]);
+end;
+
+function ActBlockApp(const ExePath: string): TAdminAction;
+begin
+  {$IFDEF WINDOWS}
+  Result := NewAct('fw_blockapp', Format(_('Chặn %s ra mạng (tường lửa Windows)'), [ExtractFileName(ExePath)]));
+  Result.Preview := Format('New-NetFirewallRule -DisplayName "%s" -Direction Outbound -Action Block -Program "%s"', [BlockRuleName(ExePath), ExePath]) +  {noi18n}
+    LineEnding + Format('New-NetFirewallRule -DisplayName "%s" -Direction Inbound -Action Block -Program "%s"', [BlockRuleName(ExePath), ExePath]);  {noi18n}
+  Result.Script := Format('Get-NetFirewallRule -DisplayName ''%s'' -ErrorAction SilentlyContinue | Remove-NetFirewallRule', [PsQ(BlockRuleName(ExePath))]) + LineEnding +  {noi18n}
+    Format('New-NetFirewallRule -DisplayName ''%s'' -Group ''tNetKit'' -Direction Outbound -Action Block -Program ''%s'' | Out-Null', [PsQ(BlockRuleName(ExePath)), PsQ(ExePath)]) + LineEnding +  {noi18n}
+    Format('New-NetFirewallRule -DisplayName ''%s'' -Group ''tNetKit'' -Direction Inbound -Action Block -Program ''%s'' | Out-Null', [PsQ(BlockRuleName(ExePath)), PsQ(ExePath)]) + LineEnding +  {noi18n}
+    'L "OK"';  {noi18n}
+  Result.Note := _('Gỡ chặn: chuột phải ứng dụng › Bỏ chặn, hoặc xoá quy tắc tên "tNetKit - block …" trong Windows Defender Firewall.');
+  {$ELSE}
+  Result := Unsupported('fw_blockapp', Format(_('Chặn %s ra mạng (tường lửa Windows)'), [ExtractFileName(ExePath)]));
+  Result.Note := _('Chỉ có trên Windows (tường lửa Linux không chặn theo chương trình).');
+  {$ENDIF}
+end;
+
+function ActUnblockApp(const ExePath: string): TAdminAction;
+begin
+  {$IFDEF WINDOWS}
+  Result := NewAct('fw_unblockapp', Format(_('Bỏ chặn %s (xoá quy tắc tường lửa tNetKit)'), [ExtractFileName(ExePath)]));
+  Result.Preview := Format('Remove-NetFirewallRule -DisplayName "%s"', [BlockRuleName(ExePath)]);  {noi18n}
+  Result.Script := Format('Get-NetFirewallRule -DisplayName ''%s'' -ErrorAction SilentlyContinue | Remove-NetFirewallRule', [PsQ(BlockRuleName(ExePath))]) + LineEnding +  {noi18n}
+    'L "OK"';  {noi18n}
+  {$ELSE}
+  Result := Unsupported('fw_unblockapp', Format(_('Bỏ chặn %s (xoá quy tắc tường lửa tNetKit)'), [ExtractFileName(ExePath)]));
   {$ENDIF}
 end;
 

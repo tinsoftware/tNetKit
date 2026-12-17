@@ -20,7 +20,7 @@ implementation
 
 uses
   StrUtils, Math, fpjson, tnk_sys, tnk_i18n, tnk_net, tnk_scan, tnk_model, tnk_jobs, tnk_mcp, tnk_host, tnk_doctor,
-  tnk_netinfo, tnk_report, tnk_netplan;
+  tnk_netinfo, tnk_report, tnk_netplan, tnk_netact, tnk_pro, DateUtils;
 
 function HasOpt(const Name: string): Boolean;
 var
@@ -45,7 +45,7 @@ end;
 function HostCliMode: Boolean;
 begin
   Result := HasOpt('--host-info') or HasOpt('--doctor') or HasOpt('--connections') or HasOpt('--net-summary') or  {noi18n}
-    HasOpt('--net-structure');  {noi18n}
+    HasOpt('--net-structure') or HasOpt('--net-apps') or HasOpt('--listening') or HasOpt('--net-usage');  {noi18n}
 end;
 
 procedure HostHelp;
@@ -57,6 +57,9 @@ begin
   WriteLn('  --connections [--all]                            ' + _('kết nối TCP / UDP đang mở và tiến trình'));  {noi18n}
   WriteLn('  --net-summary [--online] [--json]                ' + _('tổng quan mạng: subnet, router, DNS, NAT / CGNAT, tường lửa…'));  {noi18n}
   WriteLn('  --net-structure [--json]                         ' + _('cấu trúc mạng: tình huống nhận ra (NAT kép, VPN…), các mạng, router'));  {noi18n}
+  WriteLn('  --net-apps [--seconds N] [--top N] [--record] [--json]  ' + _('băng thông theo ứng dụng (Windows cần quyền quản trị)'));  {noi18n}
+  WriteLn('  --listening [--json]                             ' + _('cổng đang nghe: phạm vi, tiến trình, tường lửa, dịch vụ rủi ro'));  {noi18n}
+  WriteLn('  --net-usage [--days N] [--by-day] [--json]       ' + _('mức dùng dữ liệu theo ứng dụng (đã ghi) · PRO'));  {noi18n}
 end;
 
 function J(const A: TStringArray): string;
@@ -184,9 +187,9 @@ begin
     begin
       if not All and (rows[i].Proto = 'TCP') and (rows[i].State <> 'ESTABLISHED') and (rows[i].State <> 'LISTEN') then  {noi18n}
         Continue;
-      l := IpToStr(rows[i].LocalIp) + ':' + IntToStr(rows[i].LocalPort);
+      l := AddrPort(rows[i].LocalAddr, rows[i].LocalPort, rows[i].V6);
       if rows[i].RemotePort > 0 then
-        r := IpToStr(rows[i].RemoteIp) + ':' + IntToStr(rows[i].RemotePort)
+        r := AddrPort(rows[i].RemoteAddr, rows[i].RemotePort, rows[i].V6)
       else
         r := '*';
       sl.Add(Format('%-5s %-22s %-22s %-12s %s', [rows[i].Proto, l, r, rows[i].State,  {noi18n}
@@ -246,14 +249,56 @@ begin
   end;
 end;
 
+function IsDemo: Boolean;
+begin
+  Result := EnvUtf8('TNK_DEMO') = '1';   {noi18n}
+end;
+
+function ListenNow: TListenArray;
+var
+  rows: TConnArray;
+  fw: TFwInfo;
+begin
+  if IsDemo then
+  begin
+    rows := DemoConnections;
+    fw := DemoFirewall;
+  end
+  else
+  begin
+    ListConnections(rows);
+    ReadFirewall(fw);
+  end;
+  Result := ListListening(rows, fw);
+end;
+
+{ mức dùng N ngày gần nhất (gộp theo ứng dụng, hoặc theo ngày nếu ByDay) }
+function UsageFor(Days: Integer; ByDay: Boolean): TUsageArray;
+var
+  r: TUsageArray;
+begin
+  Days := Max(1, Days);
+  if IsDemo then
+    r := DemoUsage(Days)
+  else
+    r := UsageLoad(FormatDateTime('yyyy-mm-dd', IncDay(Date, 1 - Days)), FormatDateTime('yyyy-mm-dd', Date));  {noi18n}
+  if ByDay then
+    Result := r
+  else
+    Result := UsageByApp(r, '');
+end;
+
 function RunHostCli: Integer;
 var
   h: THostInfo;
   r: TDocResult;
   ns: TNetSummary;
   jo: TJSONObject;
+  ja: TJSONArray;
   f: string;
   sl: TStringList;
+  snap: TNaSnapshot;
+  ur: TUsageArray;
 begin
   Result := 0;
   if HasOpt('--host-info') then
@@ -299,6 +344,53 @@ begin
   end
   else if HasOpt('--connections') then
     Write(ConnText(HasOpt('--all')))
+  else if HasOpt('--net-apps') then
+  begin
+    if HasOpt('--record') and not ProAllowed(pfNetUsage) then
+    begin
+      WriteLn(ProLockedMsg(pfNetUsage));
+      Exit(4);
+    end;
+    snap := SampleFor(EnsureRange(StrToIntDef(OptVal('--seconds'), 5), 1, 3600), IsDemo, HasOpt('--record'));  {noi18n}
+    if HasOpt('--json') then
+    begin
+      jo := SnapshotJson(snap, StrToIntDef(OptVal('--top'), 20));  {noi18n}
+      WriteLn(jo.FormatJSON);
+      jo.Free;
+    end
+    else
+      Write(SnapshotText(snap, StrToIntDef(OptVal('--top'), 20)));  {noi18n}
+    if snap.Err <> '' then
+      Result := 7;
+  end
+  else if HasOpt('--listening') then
+  begin
+    if HasOpt('--json') then
+    begin
+      ja := ListenJson(ListenNow);
+      WriteLn(ja.FormatJSON);
+      ja.Free;
+    end
+    else
+      Write(ListenText(ListenNow));
+  end
+  else if HasOpt('--net-usage') then
+  begin
+    if not ProAllowed(pfNetUsage) then
+    begin
+      WriteLn(ProLockedMsg(pfNetUsage));
+      Exit(4);
+    end;
+    ur := UsageFor(StrToIntDef(OptVal('--days'), 30), HasOpt('--by-day'));  {noi18n}
+    if HasOpt('--json') then
+    begin
+      ja := UsageJson(ur);
+      WriteLn(ja.FormatJSON);
+      ja.Free;
+    end
+    else
+      Write(UsageText(ur, Format(_('Mức dùng dữ liệu %d ngày gần nhất'), [Max(1, StrToIntDef(OptVal('--days'), 30))])));  {noi18n}
+  end
   else if HasOpt('--net-structure') then
   begin
     if HasOpt('--json') then
@@ -375,6 +467,53 @@ begin
   end;
 end;
 
+function TNetApps(Args: TJSONObject; out IsError: Boolean): string;
+var
+  snap: TNaSnapshot;
+  jo: TJSONObject;
+begin
+  IsError := False;
+  snap := SampleFor(EnsureRange(Args.Get('seconds', 5), 1, 15), IsDemo, False);  {noi18n}
+  jo := SnapshotJson(snap, EnsureRange(Args.Get('top', 15), 1, 100));  {noi18n}
+  try
+    Result := jo.FormatJSON;
+  finally
+    jo.Free;
+  end;
+  IsError := (snap.Err <> '') and (Length(snap.Apps) = 0);
+end;
+
+function TListening(Args: TJSONObject; out IsError: Boolean): string;
+var
+  ja: TJSONArray;
+begin
+  IsError := False;
+  ja := ListenJson(ListenNow);
+  try
+    Result := ja.FormatJSON;
+  finally
+    ja.Free;
+  end;
+end;
+
+function TNetUsage(Args: TJSONObject; out IsError: Boolean): string;
+var
+  ja: TJSONArray;
+begin
+  if not ProAllowed(pfNetUsage) then
+  begin
+    IsError := True;
+    Exit(ProLockedMsg(pfNetUsage));
+  end;
+  IsError := False;
+  ja := UsageJson(UsageFor(EnsureRange(Args.Get('days', 7), 1, 400), Args.Get('byDay', False)));  {noi18n}
+  try
+    Result := ja.FormatJSON;
+  finally
+    ja.Free;
+  end;
+end;
+
 function TNetStruct(Args: TJSONObject; out IsError: Boolean): string;
 begin
   IsError := False;
@@ -382,6 +521,15 @@ begin
 end;
 
 initialization
+  McpRegister('top_network_apps', 'Network usage by app',
+    'Băng thông theo ứng dụng trên máy này (như cột Network của Task Manager / Resource Monitor): gửi / nhận bit/giây, byte đã trao đổi trong lúc đo, số kết nối, nơi trao đổi nhiều nhất, gợi ý cách giảm. Đo trong "seconds" giây (1–15). Windows cần tNetKit chạy quyền quản trị (ETW). Chỉ đọc.',  {noi18n}
+    '{"type":"object","properties":{"seconds":{"type":"integer","default":5},"top":{"type":"integer","default":15}}}', True, @TNetApps);  {noi18n}
+  McpRegister('listening_ports', 'Listening ports',
+    'Cổng đang nghe trên máy này: giao thức, địa chỉ nghe & phạm vi (mọi card / chỉ máy này / một card), tiến trình, dịch vụ quen & mức rủi ro, trạng thái tường lửa Windows (ước tính theo quy tắc). Chỉ đọc.',  {noi18n}
+    '{"type":"object","properties":{}}', True, @TListening);  {noi18n}
+  McpRegister('net_usage', 'Data usage by app',
+    'Mức dùng dữ liệu theo ứng dụng tNetKit đã ghi (byte gửi / nhận, theo mạng) trong "days" ngày gần nhất; byDay=true: từng ngày. PRO. Chỉ đọc.',  {noi18n}
+    '{"type":"object","properties":{"days":{"type":"integer","default":7},"byDay":{"type":"boolean","default":false}}}', True, @TNetUsage);  {noi18n}
   McpRegister('net_structure', 'Network structure',
     'Cấu trúc mạng theo lần quét gần nhất: tình huống nhận ra (một router, NAT kép, CGNAT, VPN toàn phần / tách luồng, cổng VPN trong LAN, nhiều card, nhiều mạng con, VPN site-to-site, hop ẩn) kèm bằng chứng & cách thiết lập; các mạng (loại, router, đi qua, độ tin cậy). Chỉ đọc.',  {noi18n}
     '{"type":"object","properties":{}}', True, @TNetStruct);  {noi18n}

@@ -446,5 +446,42 @@ TNK_PRO_TEST=locked $OC --cfg-import 10.9.9.3 $T/c1.cfg > /dev/null 2>&1; rc=$?
 [ $rc -eq 4 ] && ok "--cfg-import thiết bị thứ 4 khi khoá Pro (4)" || bad "--cfg-import thiết bị thứ 4 khi khoá trả $rc"
 grep -q "cfg-backup" $O/audit.log && ok "nhật ký kiểm toán ghi cfg-backup" || bad "audit.log thiếu cfg-backup"
 
+echo "== Hoạt động mạng (băng thông theo ứng dụng, cổng đang nghe, mức dùng dữ liệu)"
+N=$T/netact; mkdir -p $N
+NC="env TNK_DATA=$N TNK_LANG=vi $CLI"
+head -c 30000000 /dev/zero > $T/na.bin
+python3 -m http.server 18781 --bind 127.0.0.1 --directory "$T" >/dev/null 2>&1 & PNA=$!
+sleep 0.6
+$NC --listening > $T/o.txt 2>&1
+check "--listening thấy cổng 18781 chỉ máy này" "127.0.0.1:18781 .*Chỉ máy này" $T/o.txt
+$NC --listening --json > $T/o.json 2>&1
+python3 -c "import json,sys;a=json.load(open(sys.argv[1]));assert any(x['port']==18781 for x in a)" $T/o.json && ok "--listening --json" || bad "--listening --json"
+if command -v ss >/dev/null 2>&1; then
+  ( sleep 1.2; for i in 1 2 3; do curl -s -o /dev/null --limit-rate 8M http://127.0.0.1:18781/na.bin; done ) &
+  PCU=$!
+  $NC --net-apps --seconds 4 --record --json > $T/o.json 2>&1; rc=$?
+  python3 - $T/o.json <<'PY' && ok "--net-apps đo được python3 / curl ($rc)" || bad "--net-apps không thấy lưu lượng"
+import json,sys
+j=json.load(open(sys.argv[1]))
+tot=sum(a['sentBytes']+a['recvBytes'] for a in j['apps'] if a['app'] in ('python3','curl'))
+assert tot > 1000000, tot
+PY
+  wait $PCU
+  $NC --net-usage --days 1 > $T/o.txt 2>&1
+  check "--net-usage có số liệu đã ghi" "curl\|python3" $T/o.txt
+  ls $N/netusage/*.tsv > /dev/null 2>&1 && ok "sổ netusage/YYYY-MM.tsv" || bad "không có netusage/*.tsv"
+else
+  echo "  (bỏ qua --net-apps: không có lệnh ss)"
+fi
+kill $PNA 2>/dev/null
+TNK_DEMO=1 $NC --net-apps --seconds 2 > $T/o.txt 2>&1
+check "--net-apps bản mẫu" "OneDrive.exe" $T/o.txt
+TNK_DEMO=1 $NC --listening > $T/o.txt 2>&1
+check "--listening bản mẫu: RDP mở ra mạng, tường lửa cho phép" "0.0.0.0:3389 .*Cho phép .*RDP ⚠" $T/o.txt
+TNK_PRO_TEST=locked $NC --net-usage > /dev/null 2>&1; rc=$?
+[ $rc -eq 4 ] && ok "--net-usage khi khoá Pro (4)" || bad "--net-usage khi khoá Pro trả $rc"
+$NC --inv-collect --net-seconds 2 --json > $T/o.json 2>&1
+python3 -c "import json,sys;j=json.load(open(sys.argv[1]));assert 'netapps' in j or 'netErr' in j" $T/o.json && ok "agent báo netapps" || bad "agent thiếu netapps"
+
 [ $fail -eq 0 ] && echo "== TẤT CẢ ĐẠT" || echo "== CÓ LỖI"
 exit $fail

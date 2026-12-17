@@ -7,7 +7,9 @@
       Linux:   /sys/class/net, /proc/net, `ip -j` (iproute2), nmcli, resolvectl – thiếu công cụ nào thì bỏ qua phần đó.
       macOS:   getifaddrs + networksetup / scutil (mức cơ bản).
   · ReadIfCounters – bộ đếm byte theo card (đo lưu lượng thời gian thực): Windows GetIfTable, Unix /proc/net/dev.
-  · ListConnections – kết nối TCP / UDP IPv4 kèm tiến trình (Windows GetExtendedTcpTable / UdpTable, Linux /proc/net/tcp + /proc/<pid>/fd).
+  · ListConnections – kết nối TCP / UDP IPv4 + IPv6 kèm tiến trình (Windows GetExtendedTcpTable / UdpTable, Linux /proc/net/tcp(6) +
+    /proc/<pid>/fd); địa chỉ dạng chữ ở LocalAddr / RemoteAddr (IPv6 viết gọn RFC 5952) – LocalIp / RemoteIp chỉ có nghĩa với IPv4.
+  · ProcessNameMap – PID → tên tiến trình (Windows Toolhelp, Unix /proc/<pid>/comm).
   Chỉ ĐỌC; mọi thay đổi cấu hình nằm ở tnk_admin (hỏi quyền quản trị từng lần). }
 unit tnk_host;
 
@@ -118,6 +120,8 @@ type
     State: string;                  // ESTABLISHED, LISTEN… (UDP: '')
     Pid: Integer;
     Process: string;
+    V6: Boolean;                    // IPv6 (LocalIp / RemoteIp = 0)
+    LocalAddr, RemoteAddr: string;  // địa chỉ dạng chữ (cả IPv4 / IPv6)
   end;
   TConnArray = array of TConnRow;
 
@@ -128,6 +132,12 @@ function DemoHost: THostInfo;
 function ReadIfCounters(out L: TIfCounterArray): Boolean;
 function ListConnections(out Rows: TConnArray): Boolean;
 function DemoConnections: TConnArray;
+{ IPv6 16 byte (thứ tự mạng) → chữ viết gọn RFC 5952 (::ffff:a.b.c.d cho địa chỉ IPv4 ánh xạ) }
+function Ip6ToStr(const B: array of Byte): string;
+{ "địa chỉ:cổng" – IPv6 trong ngoặc vuông }
+function AddrPort(const Addr: string; Port: Word; V6: Boolean): string;
+{ PID → tên tiến trình (Values[pid] = tên); người gọi giải phóng }
+function ProcessNameMap: TStringList;
 { mã lỗi thiết bị (Device Manager / Configuration Manager) → mô tả + cách xử lý }
 function ProblemText(Code: Integer): string;
 function ProblemFix(Code: Integer): string;
@@ -2149,6 +2159,101 @@ end;
 
 { ---------- kết nối đang mở ---------- }
 
+function Ip6ToStr(const B: array of Byte): string;
+var
+  w: array[0..7] of Word;
+  i, bs, bl, cs, cl: Integer;
+begin
+  if Length(B) < 16 then
+    Exit('');
+  for i := 0 to 7 do
+    w[i] := (B[i * 2] shl 8) or B[i * 2 + 1];
+  // ::ffff:a.b.c.d
+  if (w[0] = 0) and (w[1] = 0) and (w[2] = 0) and (w[3] = 0) and (w[4] = 0) and (w[5] = $FFFF) then
+    Exit(Format('::ffff:%d.%d.%d.%d', [B[12], B[13], B[14], B[15]]));  {noi18n}
+  // dãy 0 dài nhất (≥ 2 nhóm) viết thành ::
+  bs := -1; bl := 0; cs := -1; cl := 0;
+  for i := 0 to 7 do
+    if w[i] = 0 then
+    begin
+      if cs < 0 then
+      begin
+        cs := i;
+        cl := 0;
+      end;
+      Inc(cl);
+      if cl > bl then
+      begin
+        bs := cs;
+        bl := cl;
+      end;
+    end
+    else
+      cs := -1;
+  if bl < 2 then
+    bs := -1;
+  Result := '';
+  i := 0;
+  while i <= 7 do
+  begin
+    if i = bs then
+    begin
+      Result := Result + '::';
+      Inc(i, bl);
+      Continue;
+    end;
+    if (Result <> '') and (Result[Length(Result)] <> ':') then
+      Result := Result + ':';
+    Result := Result + LowerCase(IntToHex(w[i], 1));
+    Inc(i);
+  end;
+end;
+
+function AddrPort(const Addr: string; Port: Word; V6: Boolean): string;
+begin
+  if V6 then
+    Result := '[' + Addr + ']:' + IntToStr(Port)
+  else
+    Result := Addr + ':' + IntToStr(Port);
+end;
+
+{$IFDEF WINDOWS}
+function ProcessNameMap: TStringList;
+var
+  snap: THandle;
+  pe: TTnkProcEntry;
+begin
+  Result := TStringList.Create;
+  snap := TnkSnapshot(2, 0);
+  if snap <> INVALID_HANDLE_VALUE then
+  begin
+    pe := Default(TTnkProcEntry);
+    pe.dwSize := SizeOf(pe);
+    if TnkProcFirst(snap, pe) then
+      repeat
+        Result.Values[IntToStr(pe.th32ProcessID)] := UTF8Encode(UnicodeString(PWideChar(@pe.szExeFile[0])));
+      until not TnkProcNext(snap, pe);
+    CloseHandle(snap);
+  end;
+  Result.Values['4'] := 'System';  {noi18n}
+end;
+{$ELSE}
+function ProcessNameMap: TStringList;
+var
+  sp: TSearchRec;
+begin
+  Result := TStringList.Create;
+  if FindFirst('/proc/*', faDirectory, sp) = 0 then  {noi18n}
+  begin
+    repeat
+      if (sp.Name <> '') and (sp.Name[1] in ['0'..'9']) then
+        Result.Values[sp.Name] := Trim(ReadText('/proc/' + sp.Name + '/comm'));  {noi18n}
+    until FindNext(sp) <> 0;
+    FindClose(sp);
+  end;
+end;
+{$ENDIF}
+
 function TcpStateName(St: Integer): string;
 const
   N: array[1..12] of string = ('CLOSED', 'LISTEN', 'SYN_SENT', 'SYN_RCVD', 'ESTABLISHED', 'FIN_WAIT1', 'FIN_WAIT2',  {noi18n}
@@ -2177,24 +2282,13 @@ var
   sz: DWORD;
   n, i, k: Integer;
   p: PDWORD;
+  pb: PByte;
   names: TStringList;
-  snap: THandle;
-  pe: TTnkProcEntry;
+  a: array[0..15] of Byte;
 begin
   Rows := nil;
-  names := TStringList.Create;
+  names := ProcessNameMap;
   try
-    snap := TnkSnapshot(2, 0);
-    if snap <> INVALID_HANDLE_VALUE then
-    begin
-      pe := Default(TTnkProcEntry);
-      pe.dwSize := SizeOf(pe);
-      if TnkProcFirst(snap, pe) then
-        repeat
-          names.Values[IntToStr(pe.th32ProcessID)] := UTF8Encode(UnicodeString(PWideChar(@pe.szExeFile[0])));
-        until not TnkProcNext(snap, pe);
-      CloseHandle(snap);
-    end;
     // TCP (TCP_TABLE_OWNER_PID_ALL = 5): dwState, dwLocalAddr, dwLocalPort, dwRemoteAddr, dwRemotePort, dwOwningPid
     sz := 0;
     GetExtendedTcpTable(nil, sz, True, 2, 5, 0);
@@ -2217,8 +2311,37 @@ begin
           Rows[k + i].RemoteIp := NetIp(p[3]);
           Rows[k + i].RemotePort := NetPort(p[4]);
           Rows[k + i].Pid := p[5];
-          Rows[k + i].Process := names.Values[IntToStr(p[5])];
           Inc(p, 6);
+        end;
+      end;
+    end;
+    // TCP IPv6 (AF_INET6 = 23): ucLocalAddr[16], dwLocalScopeId, dwLocalPort, ucRemoteAddr[16], dwRemoteScopeId,
+    // dwRemotePort, dwState, dwOwningPid – 56 byte / dòng
+    sz := 0;
+    GetExtendedTcpTable(nil, sz, True, 23, 5, 0);
+    if sz > 0 then
+    begin
+      SetLength(buf, sz + 4096);
+      sz := Length(buf);
+      if GetExtendedTcpTable(@buf[0], sz, True, 23, 5, 0) = 0 then
+      begin
+        n := PDWORD(@buf[0])^;
+        pb := @buf[4];
+        k := Length(Rows);
+        SetLength(Rows, k + n);
+        for i := 0 to n - 1 do
+        begin
+          Rows[k + i].Proto := 'TCP';  {noi18n}
+          Rows[k + i].V6 := True;
+          Move(pb[0], a[0], 16);
+          Rows[k + i].LocalAddr := Ip6ToStr(a);
+          Rows[k + i].LocalPort := NetPort(PDWORD(pb + 20)^);
+          Move(pb[24], a[0], 16);
+          Rows[k + i].RemoteAddr := Ip6ToStr(a);
+          Rows[k + i].RemotePort := NetPort(PDWORD(pb + 44)^);
+          Rows[k + i].State := TcpStateName(PDWORD(pb + 48)^);
+          Rows[k + i].Pid := PDWORD(pb + 52)^;
+          Inc(pb, 56);
         end;
       end;
     end;
@@ -2241,16 +2364,50 @@ begin
           Rows[k + i].LocalIp := NetIp(p[0]);
           Rows[k + i].LocalPort := NetPort(p[1]);
           Rows[k + i].Pid := p[2];
-          Rows[k + i].Process := names.Values[IntToStr(p[2])];
           Inc(p, 3);
         end;
       end;
     end;
+    // UDP IPv6: ucLocalAddr[16], dwLocalScopeId, dwLocalPort, dwOwningPid – 28 byte / dòng
+    sz := 0;
+    GetExtendedUdpTable(nil, sz, True, 23, 1, 0);
+    if sz > 0 then
+    begin
+      SetLength(buf, sz + 4096);
+      sz := Length(buf);
+      if GetExtendedUdpTable(@buf[0], sz, True, 23, 1, 0) = 0 then
+      begin
+        n := PDWORD(@buf[0])^;
+        pb := @buf[4];
+        k := Length(Rows);
+        SetLength(Rows, k + n);
+        for i := 0 to n - 1 do
+        begin
+          Rows[k + i].Proto := 'UDP';  {noi18n}
+          Rows[k + i].V6 := True;
+          Move(pb[0], a[0], 16);
+          Rows[k + i].LocalAddr := Ip6ToStr(a);
+          Rows[k + i].LocalPort := NetPort(PDWORD(pb + 20)^);
+          Rows[k + i].RemoteAddr := '::';  {noi18n}
+          Rows[k + i].Pid := PDWORD(pb + 24)^;
+          Inc(pb, 28);
+        end;
+      end;
+    end;
     for i := 0 to High(Rows) do
+    begin
+      if not Rows[i].V6 then
+      begin
+        Rows[i].LocalAddr := IpToStr(Rows[i].LocalIp);
+        Rows[i].RemoteAddr := IpToStr(Rows[i].RemoteIp);
+      end;
       if Rows[i].Pid = 4 then
         Rows[i].Process := 'System'  {noi18n}
       else if Rows[i].Pid = 0 then
-        Rows[i].Process := 'System Idle';  {noi18n}
+        Rows[i].Process := 'System Idle'  {noi18n}
+      else
+        Rows[i].Process := names.Values[IntToStr(Rows[i].Pid)];
+    end;
   finally
     names.Free;
   end;
@@ -2266,12 +2423,29 @@ begin
   Result := ((v and $FF) shl 24) or (((v shr 8) and $FF) shl 16) or (((v shr 16) and $FF) shl 8) or ((v shr 24) and $FF);
 end;
 
+{ /proc/net/tcp6: 32 ký tự hex = 4 từ 32 bit, mỗi từ theo thứ tự byte của máy (little-endian) }
+function HexIp6(const H: string): string;
+var
+  b: array[0..15] of Byte;
+  i, j: Integer;
+  v: LongWord;
+begin
+  for i := 0 to 3 do
+  begin
+    v := StrToDWordDef('$' + Copy(H, i * 8 + 1, 8), 0);
+    for j := 0 to 3 do
+      b[i * 4 + j] := (v shr (8 * j)) and $FF;
+  end;
+  Result := Ip6ToStr(b);
+end;
+
 procedure ReadProcNet(const FN, AProto: string; Inodes: TStringList; var Rows: TConnArray);
 var
   sl: TStringList;
-  i, st: Integer;
+  i, st, c: Integer;
   f: TStringArray;
   spid: string;
+  six: Boolean;
 begin
   if not FileExists(FN) then
     Exit;
@@ -2291,10 +2465,26 @@ begin
       with Rows[High(Rows)] do
       begin
         Proto := AProto;
-        LocalIp := HexIp(Copy(f[1], 1, 8));
-        LocalPort := StrToIntDef('$' + Copy(f[1], 10, 4), 0);
-        RemoteIp := HexIp(Copy(f[2], 1, 8));
-        RemotePort := StrToIntDef('$' + Copy(f[2], 10, 4), 0);
+        c := Pos(':', f[1]);
+        six := c > 9;
+        V6 := six;
+        if six then
+        begin
+          LocalAddr := HexIp6(Copy(f[1], 1, c - 1));
+          LocalPort := StrToIntDef('$' + Copy(f[1], c + 1, 4), 0);
+          c := Pos(':', f[2]);
+          RemoteAddr := HexIp6(Copy(f[2], 1, c - 1));
+          RemotePort := StrToIntDef('$' + Copy(f[2], c + 1, 4), 0);
+        end
+        else
+        begin
+          LocalIp := HexIp(Copy(f[1], 1, 8));
+          LocalPort := StrToIntDef('$' + Copy(f[1], 10, 4), 0);
+          RemoteIp := HexIp(Copy(f[2], 1, 8));
+          RemotePort := StrToIntDef('$' + Copy(f[2], 10, 4), 0);
+          LocalAddr := IpToStr(LocalIp);
+          RemoteAddr := IpToStr(RemoteIp);
+        end;
         st := StrToIntDef('$' + f[3], 0);
         if Proto = 'TCP' then  {noi18n}
         begin
@@ -2318,7 +2508,7 @@ begin
         spid := Inodes.Values[f[9]];
         Pid := StrToIntDef(spid, -1);
         if Pid > 0 then
-          Process := ReadText('/proc/' + spid + '/comm');  {noi18n}
+          Process := Trim(ReadText('/proc/' + spid + '/comm'));  {noi18n}
       end;
     end;
   finally
@@ -2353,7 +2543,9 @@ begin
       FindClose(sp);
     end;
     ReadProcNet('/proc/net/tcp', 'TCP', inodes, Rows);  {noi18n}
+    ReadProcNet('/proc/net/tcp6', 'TCP', inodes, Rows);  {noi18n}
     ReadProcNet('/proc/net/udp', 'UDP', inodes, Rows);  {noi18n}
+    ReadProcNet('/proc/net/udp6', 'UDP', inodes, Rows);  {noi18n}
   finally
     inodes.Free;
   end;
@@ -2379,6 +2571,8 @@ var
       RemotePort := RP;
       State := St;
       Pid := 1000 + Length(L);
+      LocalAddr := IpToStr(LI);
+      RemoteAddr := IpToStr(R);
     end;
   end;
 
@@ -2400,6 +2594,22 @@ begin
   Add('TCP', 'tNetKit.exe', 0, 8787, 0, 0, 'LISTEN');  {noi18n}
   Add('UDP', 'svchost.exe', 0, 5353, 0, 0, '');  {noi18n}
   Add('UDP', 'svchost.exe', 0, 1900, 0, 0, '');  {noi18n}
+  Add('TCP', 'mysqld.exe', 0, 3306, 0, 0, 'LISTEN');  {noi18n}
+  Add('TCP', 'AnyDesk.exe', 0, 7070, 0, 0, 'LISTEN');  {noi18n}
+  Add('TCP', 'node.exe', $7F000001, 3000, 0, 0, 'LISTEN');  {noi18n}
+  Add('TCP', 'svchost.exe', 0, 3389, 0, 0, 'LISTEN');  {noi18n}
+  SetLength(L, Length(L) + 1);
+  with L[High(L)] do
+  begin
+    Proto := 'TCP';  {noi18n}
+    Process := 'svchost.exe';  {noi18n}
+    V6 := True;
+    LocalAddr := '::';  {noi18n}
+    RemoteAddr := '::';  {noi18n}
+    LocalPort := 3389;
+    State := 'LISTEN';  {noi18n}
+    Pid := 1100;
+  end;
   Result := L;
 end;
 

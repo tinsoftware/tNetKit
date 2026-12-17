@@ -67,7 +67,10 @@ Scheduler), hoặc ghép vào script. Dữ liệu (kho thiết bị, lịch sử
 |---|---|
 | `--host-info [--json]` | Thông tin máy này: card mạng (tốc độ, Wi-Fi, driver), DNS, route, hồ sơ mạng, tường lửa, proxy, VPN, chia sẻ |
 | `--doctor [--offline] [--report <file.html>]` | Chẩn đoán mạng từng lớp (card → IP/DHCP → gateway → DNS → Internet → captive portal → IP công cộng); `--offline` chỉ kiểm tra nội bộ; mã thoát 2 khi có bước lỗi |
-| `--connections [--all]` | Kết nối mạng theo chương trình (mặc định chỉ TCP đang kết nối / đang nghe và UDP; `--all` thêm kết nối đang đóng như TIME_WAIT) |
+| `--connections [--all]` | Kết nối mạng theo chương trình, IPv4 + IPv6 (mặc định chỉ TCP đang kết nối / đang nghe và UDP; `--all` thêm kết nối đang đóng như TIME_WAIT) |
+| `--net-apps [--seconds N] [--top N] [--record] [--json]` | Băng thông theo ứng dụng trong N giây (mặc định 5): gửi / nhận mỗi giây, đã trao đổi, kết nối, nơi nhiều nhất, gợi ý. Windows cần cửa sổ lệnh quyền quản trị (ETW) – thiếu quyền trả mã 7. `--record` ghi vào sổ mức dùng dữ liệu (PRO) |
+| `--listening [--json]` | Cổng đang nghe: phạm vi (mọi card / chỉ máy này / một card), tiến trình, dịch vụ, tường lửa Windows (ước tính theo quy tắc), ⚠ dịch vụ cần lưu ý |
+| `--net-usage [--days N] [--by-day] [--json]` | Mức dùng dữ liệu theo ứng dụng tNetKit đã ghi trong N ngày (mặc định 30); `--by-day` từng ngày · PRO |
 | `--net-summary [--online] [--json]` | Tổng quan mạng từ lần quét gần nhất: subnet, router (UPnP), DHCP, DNS, NAT / CGNAT, VPN, tường lửa, IPv6, dịch vụ rủi ro + đề xuất; `--online` hỏi thêm IP công cộng |
 | `--net-structure [--json]` | Cấu trúc mạng từ lần quét gần nhất + thiết lập `networks.json`: tình huống nhận ra (một router, NAT kép, CGNAT, VPN toàn phần / tách luồng, cổng VPN trong LAN, nhiều card, nhiều mạng con, VPN site-to-site, hop ẩn) kèm bằng chứng & cách thiết lập; các mạng (loại, router, đi qua, độ tin cậy) |
 
@@ -77,9 +80,9 @@ Scheduler), hoặc ghép vào script. Dữ liệu (kho thiết bị, lịch sử
 |---|---|
 | `--capabilities` | JSON khả năng tNetKit nhận khi app khác gọi (`page`, `net-structure`, `shares`, `mcp`…); đồng thời ghi chỗ cài của tNetKit cho app khác tìm (Windows `HKCU\Software\tinsoftware\Apps\tNetKit`, Linux / macOS `~/.config/tinsoftware/apps.ini`) |
 | `--find-app <tfa\|tnk\|tva>` | Tìm app tinsoftware: `path=`, `cli=`, `version=`, `caps=`, `source=` (manual · registry · sibling · installed); mã thoát 1 = chưa có, 2 = khoá sai |
-| `tNetKit --page <trang> [--for <app>]` | (bản giao diện) mở thẳng: `scan` · `shares` · `inventory` · `endpoints` · `map` · `monitor` · `logs` · `security` · `host` · `host-shares` · `tools` · `history` · `settings` |
+| `tNetKit --page <trang> [--for <app>]` | (bản giao diện) mở thẳng: `scan` · `shares` · `inventory` · `endpoints` · `map` · `monitor` · `logs` · `security` · `host` · `host-shares` · `net-apps` · `connections` · `listening` · `net-usage` · `tools` · `history` · `settings` |
 
-Máy chủ MCP (`--mcp`) có thêm 5 công cụ chỉ đọc: `host_info`, `diagnose_network`, `connections`, `net_summary`, `net_structure`.
+Máy chủ MCP (`--mcp`) có thêm 8 công cụ chỉ đọc: `host_info`, `diagnose_network`, `connections`, `net_summary`, `net_structure`, `top_network_apps` (đo 1–15 giây), `listening_ports`, `net_usage` (PRO).
 
 **Nhật ký thiết bị (syslog / SNMP trap)**
 
@@ -96,7 +99,7 @@ Máy chủ MCP (`--mcp`) có thêm 5 công cụ chỉ đọc: `host_info`, `diag
 
 | Lệnh | Việc làm |
 |---|---|
-| `--inv-collect [--json]` | Xem thông tin agent sẽ gửi từ máy này (không gửi gì) |
+| `--inv-collect [--json] [--net-seconds N]` | Xem thông tin agent sẽ gửi từ máy này (không gửi gì); `--net-seconds N` đo N giây để xem phần *ứng dụng dùng mạng nhiều* agent báo |
 | `--inv-push [--server <máy[:cổng]>] [--token <mã>] [--site <tên>]` | Thu thập và gửi một lần (mặc định đọc GPO › registry › `agent.json`) |
 | `--inv-agent [--now]` | Gửi định kỳ (chạy nền, chu kỳ ±10%, lỗi thì thử lại sau 15 → 120 phút); Ctrl+C dừng |
 | `--inv-service` | Chạy như dịch vụ Windows (do MSI / `install-agent.ps1` cài – không chạy tay) |

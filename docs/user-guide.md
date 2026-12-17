@@ -472,7 +472,8 @@ automatically) – it is never sent anywhere. The tNetKit web version has the sa
 ## 18. This computer
 
 The **This computer** tab gathers tasks on the PC running tNetKit, in 5 pages (left column): **Overview & diagnosis** ·
-**Adapters** (top bar: *Details* · *IP configuration* · *Driver*) · **Wi-Fi** (*Nearby* · *Saved*) · **Connections** · **Sharing**.
+**Adapters** (top bar: *Details* · *IP configuration* · *Driver*) · **Wi-Fi** (*Nearby* · *Saved*) · **Network activity**
+(*Apps* · *Connections* · *Listening ports* · *Data usage*) · **Sharing**.
 The **Network adapters** button on the scan bar opens the Adapters page. Every **read** needs no admin rights; every **change** asks
 first, shows the exact command, then requests elevation (Windows: UAC; Linux: pkexec) – per action. Each action is written to
 `audit.log`.
@@ -495,8 +496,32 @@ shows when the app runs as root.
   applying. Automatic or preset DNS (Cloudflare, Google, Quad9, AdGuard…). **Auto-revert after 60 seconds** (recommended): after
   applying, test the network and click **KEEP CHANGES**; if the network drops or you do not click, the old settings come back (like
   *commit confirmed* on network gear).
-- **Connections** – which program connects where: a band diagram (top 7 programs → top 7 destinations, the rest grouped as
-  *Other*) and the connection table (protocol, addresses, state, process). Band width = **number of connections**, not bytes.
+- **Network activity › Apps** – which apps are using the network, in real time (like the *Network* column in Task Manager /
+  *Processes with Network Activity* in Resource Monitor): **Send / Receive** per second (Kbps / Mbps), a **60 seconds** chart,
+  **Sent / Received** since measuring started, connections, top destination. Select an app for details, its connections and
+  **tips to reduce** usage for typical bandwidth hogs (OneDrive / Google Drive / Dropbox syncing, Windows Update / Delivery
+  Optimization, Steam, torrents, video calls…). Right-click: *Open file location* · *Block network access (firewall)…* / *Unblock*
+  (Windows – rule "tNetKit - block …", confirmed and shown like every change) · *End process…*.
+  How it measures – **no packet capture, no driver**: Windows uses ETW (the Microsoft-Windows-Kernel-Network event provider, the
+  same source as Resource Monitor), so it **needs administrator rights** – otherwise the page shows a **Run as administrator**
+  button; Linux uses `ss -tinp` (byte counters per TCP connection – run as root to see every process; UDP is not measured);
+  macOS uses `nettop`. Overview & diagnosis shows *Using the network: …* (top 3 apps) – click it to open this page.
+- **Network activity › Connections** – which program connects where (TCP / UDP, IPv4 and IPv6): a band diagram (top 7 programs →
+  top 7 destinations, the rest grouped as *Other*) and the connection table (protocol, addresses, state, process, **sent /
+  received** while the Apps page is measuring). Band width = **number of connections**; bandwidth per app is on the Apps page.
+- **Network activity › Listening ports** – programs waiting for other computers to connect (like *Listening Ports* in Resource
+  Monitor): listen address & **scope** (*All network adapters* 0.0.0.0 / :: · *This computer only* 127.0.0.1 · one adapter), process,
+  well-known service, **firewall** (Windows – estimated from enabled Inbound rules: *Allowed* · *Blocked (rule)* · *Blocked
+  (default)* · *Firewall off*) and a **verdict** (remote administration such as RDP / VNC / SSH should be open only on the LAN /
+  VPN; legacy unencrypted protocols such as Telnet / FTP should be turned off). *Hide ephemeral UDP ports* drops the high ports
+  browsers open for replies. Unlike the **Security** tab (checks other computers over the network), this looks from inside this computer.
+- **Network activity › Data usage** (PRO) – how much data each app used: *Today* · *7 days* · *30 days* · *This month* ·
+  *Last month*, filter by network (adapter), daily chart, per-app table, **Export CSV**. tNetKit records while the app (or tray
+  icon) is running – `netusage/YYYY-MM.tsv` (day · app · network · bytes sent · bytes received; names and byte counts only, kept 13
+  months). Turn it on / off and set **alerts** (an app above *N* Mbps for *M* minutes · an app on the network for the first time –
+  the first run only learns, without alerting) in **Settings › Alerts & schedule › Network activity on this computer**. The
+  workstation agent (section 20) also reports the top 10 network apps since its previous report (names + byte counts only, no
+  destinations; `TNK_NO_NETAPPS=1` turns it off).
 - **Sharing** – this computer's shared folders and permissions (warns on *Everyone – Full*), mapped drives, SMBv1 / SMB signing /
   encryption, network discovery per profile. Buttons to turn on discovery & sharing; **Who has shared files open?** opens tFolderAudit › Drives & shares
   (sessions and open files – folder management is tFolderAudit's job).
@@ -657,6 +682,7 @@ collector for up to 10 endpoints, connection monitoring for up to 5 targets, age
 | Expiry tracking above 10 items (section 28) | First 10 items tracked; no new items |
 | Traffic from many exporters + hourly summaries (section 31) | 1 exporter, live view |
 | Config backup above 3 devices (section 33) | Existing devices still get new versions; the 4th device is refused |
+| Data usage per app (history) & network activity alerts (section 18, `--net-usage`, `--net-apps --record`) | Real-time bandwidth per app; nothing recorded, no alerts |
 
 **Activation:** **About › Activate Pro** (or Settings › License & updates › Activate Pro…; **Buy a license** opens the plans & pricing page):
 

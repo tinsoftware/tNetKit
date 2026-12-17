@@ -148,6 +148,18 @@ jobs:
           if (@($hj.adapters).Count -lt 1) { Get-Content out/host.json; throw 'host-info: không đọc được card mạng nào' }
           ./bin/tNetKit-cli.exe --doctor
           $global:LASTEXITCODE = 0
+          # Hoạt động mạng: cổng đang nghe (đọc tường lửa) + băng thông theo ứng dụng qua ETW (máy CI chạy quyền quản trị)
+          ./bin/tNetKit-cli.exe --listening
+          $ls = ./bin/tNetKit-cli.exe --listening --json | ConvertFrom-Json
+          if (-not (@($ls) | Where-Object { $_.firewall -ne '—' })) { throw 'listening: không đọc được tường lửa Windows' }
+          $dl = Start-Process curl.exe -ArgumentList '-s', '-o', 'NUL', 'https://github.com/tinsoftware/tNetKit-releases' -PassThru -NoNewWindow
+          ./bin/tNetKit-cli.exe --net-apps --seconds 5 --json > out/netapps.json
+          $dl | Wait-Process -Timeout 30 -ErrorAction SilentlyContinue
+          Get-Content out/netapps.json
+          $na = Get-Content out/netapps.json -Raw | ConvertFrom-Json
+          if ($na.error) { throw "net-apps (ETW): $($na.error)" }
+          if (@($na.apps).Count -lt 1) { throw 'net-apps (ETW): không thấy ứng dụng nào trao đổi dữ liệu' }
+          $global:LASTEXITCODE = 0
       - name: Chạy thử agent kiểm kê (PowerShell thu thập · máy nhận · gửi mã hoá)
         run: |
           [Console]::OutputEncoding = [Text.Encoding]::UTF8
