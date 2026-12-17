@@ -44,6 +44,7 @@ type
     Updates: TDateTime;   // được dùng các bản phát hành tới ngày này; 0 = không giới hạn
     Mid: string;          // mã máy (kích hoạt online); '' = không gắn máy
     Raw: string;          // nguyên văn mã dài
+    Suite: Boolean;       // mã trọn bộ tKit (TKS – mở mọi app tKit)
   end;
 
   TProState = (
@@ -80,6 +81,8 @@ function TrialDaysLeft: Integer;
 function ProStatusText: string;
 { Gợi ý cách mở khóa (cho thông báo "… là tính năng PRO"). }
 function ProUnlockHint: string;
+{ Cài đặt › Bản quyền & cập nhật: tình trạng + dòng "Áp dụng cho: …" }
+function ProSettingsText: string;
 function PlanName(P: TLicPlan): string;
 function LicenseApi: string;
 
@@ -89,12 +92,9 @@ uses
   {$IFDEF WINDOWS}Registry,{$ENDIF}
   {$IFDEF UNIX}BaseUnix,{$ENDIF}
   Classes, SysUtils, DateUtils, IniFiles, base64, fpjson, jsonparser,
-  tkit_ed25519, tkit_sha256, tnk_sys, tnk_brand, tnk_i18n;
+  tkit_ed25519, tkit_sha256, tkit_license, tnk_sys, tnk_brand, tnk_i18n;
 
 const
-  { khóa công khai Ed25519 của tinsoftware (hex). Thêm khóa mới vào cuối khi đổi khóa – mã cũ vẫn hợp lệ. }
-  PUB_KEYS: array[0..0] of string = (
-    'd75814c9c598559de4ac8a774168132bb63bf55f3bbbe8642f220f740d91d981');
   TRIAL_SALT = 'tNetKit|trial|v1|';   {noi18n}
 
 var
@@ -106,20 +106,6 @@ var
   GMid: string = '';
 
 { ---------------- tiện ích ---------------- }
-
-function B64UrlDecode(const S: string): RawByteString;
-var
-  t: string;
-begin
-  t := StringReplace(StringReplace(S, '-', '+', [rfReplaceAll]), '_', '/', [rfReplaceAll]);
-  while (Length(t) mod 4) <> 0 do
-    t := t + '=';
-  try
-    Result := DecodeStringBase64(t);
-  except
-    Result := '';
-  end;
-end;
 
 function StripSpaces(const S: string): string;
 var
@@ -187,20 +173,12 @@ end;
 
 function IsLongLicense(const S: string): Boolean;
 begin
-  Result := Pos('TNK1-', StripSpaces(S)) = 1;
+  Result := KitIsLong(S, 'TNK');   {noi18n}
 end;
 
 function IsShortKey(const S: string): Boolean;
-var
-  t: string;
-  i: Integer;
 begin
-  t := UpperCase(StripSpaces(S));
-  Result := (Length(t) = 23) and (Copy(t, 1, 4) = 'TNK-');
-  if Result then
-    for i := 5 to Length(t) do
-      if not (t[i] in ['0'..'9', 'A'..'Z', '-']) then
-        Exit(False);
+  Result := KitIsShort(S, 'TNK');   {noi18n}
 end;
 
 function PlanName(P: TLicPlan): string;
@@ -277,89 +255,18 @@ end;
 
 { ---------------- xác minh mã ---------------- }
 
-function HexToBytes(const H: string; var Buf; N: Integer): Boolean;
-var
-  i, v: Integer;
-  p: PByte;
-begin
-  Result := Length(H) = N * 2;
-  if not Result then
-    Exit;
-  p := @Buf;
-  for i := 0 to N - 1 do
-  begin
-    v := StrToIntDef('$' + Copy(H, i * 2 + 1, 2), -1);
-    if v < 0 then
-      Exit(False);
-    p[i] := v;
-  end;
-end;
-
 function ParseLicense(const Text: string; out L: TLicense; out Err: string): Boolean;
 var
-  t, payload, sigs: string;
-  sig: RawByteString;
-  sg: TBytes64;
-  pk: TBytes32;
-  i, dot: Integer;
-  ok: Boolean;
-  js: TJSONData;
   o: TJSONObject;
+  raw: string;
 begin
   Result := False;
-  Err := '';
   L := Default(TLicense);
-  t := StripSpaces(Text);
-  if Pos('TNK1-', t) <> 1 then
-  begin
-    Err := _('Không phải mã kích hoạt tNetKit (phải bắt đầu bằng TNK1-).');
+  // lõi chung tkit_license: chữ ký + nhận mã lẻ của app này (v1) hoặc mã trọn bộ tKit (v2, TKS1-)
+  if not KitDecode(Text, KIT_APP, 'TNK', 'tNetKit', o, raw, Err) then   {noi18n}
     Exit;
-  end;
-  Delete(t, 1, 5);
-  dot := Pos('.', t);
-  if dot = 0 then
-  begin
-    Err := _('Mã kích hoạt không đầy đủ – hãy dán lại toàn bộ mã.');
-    Exit;
-  end;
-  payload := B64UrlDecode(Copy(t, 1, dot - 1));
-  sig := B64UrlDecode(Copy(t, dot + 1, MaxInt));
-  if (payload = '') or (Length(sig) <> 64) then
-  begin
-    Err := _('Mã kích hoạt không đầy đủ – hãy dán lại toàn bộ mã.');
-    Exit;
-  end;
-  Move(sig[1], sg[0], 64);
-  ok := False;
-  for i := 0 to High(PUB_KEYS) do
-    if HexToBytes(PUB_KEYS[i], pk, 32) and Ed25519Verify(payload, sg, pk) then
-    begin
-      ok := True;
-      Break;
-    end;
-  if not ok then
-  begin
-    Err := _('Mã kích hoạt không hợp lệ (chữ ký không khớp) – mã bị sửa hoặc không phải do tinsoftware cấp.');
-    Exit;
-  end;
-  js := nil;
   try
-    try
-      js := GetJSON(payload);
-    except
-      js := nil;
-    end;
-    if not (js is TJSONObject) then
-    begin
-      Err := _('Mã kích hoạt không đọc được.');
-      Exit;
-    end;
-    o := TJSONObject(js);
-    if (o.Get('app', '') <> KIT_APP) or (o.Get('v', 0) <> 1) then
-    begin
-      Err := _('Mã kích hoạt không dành cho phiên bản tNetKit này.');
-      Exit;
-    end;
+    L.Suite := KitIsSuitePayload(o);
     L.Id := o.Get('id', '');
     L.Key := o.Get('key', '');
     L.Org := o.Get('org', '');
@@ -372,17 +279,27 @@ begin
     L.Expires := ParseIsoDate(o.Get('exp', ''));
     L.Updates := ParseIsoDate(o.Get('upd', ''));
     L.Mid := o.Get('mid', '');
-    L.Raw := 'TNK1-' + t;
+    L.Raw := raw;
   finally
-    js.Free;
+    o.Free;
   end;
-  if (L.Mid <> '') and not SameText(L.Mid, MachineId) then
+  // mã trọn bộ gắn mã máy chung tKit (kích hoạt online); mã lấy ở trang kích hoạt bằng "Mã máy này" của app cũng nhận
+  if (L.Mid <> '') and not SameText(L.Mid, MachineId) and not (L.Suite and SameText(L.Mid, KitSuiteMachineId)) then
   begin
     Err := Format(_('Mã này đã kích hoạt cho máy khác (mã máy %s). Máy này: %s – hãy kích hoạt lại bằng mã ngắn.'),
       [L.Mid, MachineId]);
     Exit;
   end;
   Result := True;
+end;
+
+{ mã máy gửi máy chủ: mã trọn bộ dùng mã máy chung tKit (một máy = một chỗ cho mọi app) }
+function ActMid(const Key: string): string;
+begin
+  if KitIsSuiteKey(Key) then
+    Result := KitSuiteMachineId
+  else
+    Result := MachineId;
 end;
 
 function LicenseFile: string;
@@ -416,10 +333,15 @@ end;
 
 procedure SaveLicense(const L: TLicense);
 begin
-  WriteTextFile(LicenseFile, L.Raw);
-  {$IFDEF UNIX}
-  FpChmod(LicenseFile, &600);
-  {$ENDIF}
+  if L.Suite then
+    KitSuiteSave(L.Raw)   // kho chung – app tKit khác trên máy tự nhận
+  else
+  begin
+    WriteTextFile(LicenseFile, L.Raw);
+    {$IFDEF UNIX}
+    FpChmod(LicenseFile, &600);
+    {$ENDIF}
+  end;
   ResetProState;
 end;
 
@@ -531,10 +453,10 @@ begin
   end;
   if not IsShortKey(k) then
   begin
-    Err := _('Mã ngắn có dạng TNK-XXXX-XXXX-XXXX-XXXX.');
+    Err := _('Mã ngắn có dạng TNK-XXXX-XXXX-XXXX-XXXX (mã trọn bộ tKit: TKS-XXXX-XXXX-XXXX-XXXX).');
     Exit;
   end;
-  body := '{"app":"' + KIT_APP + '","key":' + JsonEsc(k) + ',"mid":' + JsonEsc(MachineId) + ',"host":' + JsonEsc(MachineName) +
+  body := '{"app":"' + KIT_APP + '","key":' + JsonEsc(k) + ',"mid":' + JsonEsc(ActMid(k)) + ',"host":' + JsonEsc(MachineName) +
     ',"ver":' + JsonEsc(AppVersion) + '}';
   if not PostJson('/activate', body, r, Err) then
     Exit;
@@ -549,13 +471,24 @@ function RemoveLicense(out Msg: string): Boolean;
 var
   L: TLicense;
   r: TJSONObject;
-  e: string;
+  e, app, mid: string;
 begin
   Msg := '';
   Result := True;
   if CurrentLicense(L) and (L.Mid <> '') and (L.Key <> '') then
   begin
-    if PostJson('/deactivate', '{"app":"' + KIT_APP + '","key":' + JsonEsc(L.Key) + ',"mid":' + JsonEsc(MachineId) + '}', r, e) then
+    // mã trọn bộ: gỡ khỏi cả máy (mọi app tKit) – báo máy chủ app "tks" để trả chỗ máy
+    if L.Suite then
+    begin
+      app := KIT_SUITE;
+      mid := L.Mid;
+    end
+    else
+    begin
+      app := KIT_APP;
+      mid := MachineId;
+    end;
+    if PostJson('/deactivate', '{"app":"' + app + '","key":' + JsonEsc(L.Key) + ',"mid":' + JsonEsc(mid) + '}', r, e) then
     begin
       r.Free;
       Msg := _('Đã trả lại 1 chỗ máy cho mã này – có thể kích hoạt trên máy khác.');
@@ -563,7 +496,17 @@ begin
     else
       Msg := Format(_('Chưa báo được máy chủ (%s) – chỗ máy này vẫn tính cho tới khi tinsoftware gỡ giúp.'), [e]);
   end;
-  if FileExists(LicenseFile) and not SysUtils.DeleteFile(LicenseFile) then
+  if CurrentLicense(L) and L.Suite then
+  begin
+    if not KitSuiteRemove then
+    begin
+      Msg := _('Không xóa được file mã kích hoạt.');
+      Result := False;
+    end
+    else if Msg <> '' then
+      Msg := Msg + ' ' + _('Mã trọn bộ tKit đã gỡ khỏi máy này – mọi app tKit trên máy cùng thôi dùng mã này.');
+  end
+  else if FileExists(LicenseFile) and not SysUtils.DeleteFile(LicenseFile) then
   begin
     Msg := _('Không xóa được file mã kích hoạt.');
     Result := False;
@@ -717,9 +660,20 @@ begin
   GStateDone := False;
 end;
 
+function LicStateOf(const L: TLicense): TProState;
+begin
+  if (L.Plan = lpAnnual) and (L.Expires > 0) and (Date > L.Expires) then
+    Result := psLicExpired
+  else if (L.Updates > 0) and (BuildDate > L.Updates) then
+    Result := psLicTooNew
+  else
+    Result := psLicensed;
+end;
+
 function ProState: TProState;
 var
   t, e: string;
+  L2: TLicense;
 begin
   if not GStateDone then
   begin
@@ -735,15 +689,17 @@ begin
     end;
     t := LoadLicenseText;
     if (t <> '') and ParseLicense(t, GLic, e) then
-    begin
       GHasLic := True;
-      if (GLic.Plan = lpAnnual) and (GLic.Expires > 0) and (Date > GLic.Expires) then
-        GState := psLicExpired
-      else if (GLic.Updates > 0) and (BuildDate > GLic.Updates) then
-        GState := psLicTooNew
-      else
-        GState := psLicensed;
-    end
+    // mã trọn bộ tKit ở kho chung (kích hoạt ở app tKit nào cũng được): ưu tiên khi còn hạn
+    t := KitSuiteLoad;
+    if (t <> '') and ParseLicense(t, L2, e) and L2.Suite and
+      ((not GHasLic) or (LicStateOf(L2) = psLicensed) or (LicStateOf(GLic) <> psLicensed)) then
+    begin
+      GLic := L2;
+      GHasLic := True;
+    end;
+    if GHasLic then
+      GState := LicStateOf(GLic)
     else
     begin
       GTrialStart := ComputeTrialStart;
@@ -768,7 +724,10 @@ begin
       Result := _('Đã hết 30 ngày dùng thử Pro – nhập mã kích hoạt để dùng tiếp các tính năng PRO');
     psLicensed:
       begin
-        s := 'Pro – ' + GLic.Org;
+        if GLic.Suite then
+          s := 'Pro – ' + KitSuiteName + ' · ' + GLic.Org
+        else
+          s := 'Pro – ' + GLic.Org;
         if GLic.Seats > 0 then
           s := s + ' · ' + Format(_('%d máy'), [GLic.Seats]);
         if (GLic.Plan = lpAnnual) and (GLic.Expires > 0) then
@@ -802,5 +761,20 @@ begin
   Result := Result + '?m=' + MachineId;   {noi18n}
   if AKey <> '' then Result := Result + '&k=' + AKey;   {noi18n}
 end;
+
+function ProSettingsText: string;
+begin
+  Result := ProStatusText;
+  if GHasLic then
+    Result := Result + LineEnding + KitAppliesText(GLic.Suite, 'tNetKit');   {noi18n}
+end;
+
+function KitTr(const S: string): string;
+begin
+  Result := _(S);
+end;
+
+initialization
+  KitLicTranslate := @KitTr;
 
 end.

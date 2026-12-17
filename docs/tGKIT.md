@@ -147,6 +147,7 @@ Không dùng màu logo làm màu chữ hay màu nút, vì không đủ tương p
   Biến môi trường `*_DATA` tách dữ liệu thử.
 - **Cập nhật:** tự kiểm tra (tắt được), nút Kiểm tra bản mới ở Giới thiệu. Bản cài chỉ phát hành trên kho releases riêng, không kèm mã nguồn.
 - **Bản quyền Pro:** dùng hệ bản quyền chung tKit do tBox quản lý (Quản trị › tBox › Coupon & bản quyền): một khoá ký Ed25519 chung, mỗi app một tiền tố (`TFA`, `TVA`…), app nhúng khoá công khai và chỉ nhận mã có `"app"` của mình; kích hoạt online `https://tbox.tinsoftware.net/api/tkit/activate` `{app, key, mid}`, offline mã dài `<TT>1-…` / file `.lic` (`scripts/license/tkit_license.py` bên tFolderAudit). Mẫu chuẩn: `src/tfa_license.pas` + `src/tfa_proform.pas` (tFolderAudit). App mới: thêm vào `KIT_APPS` (`src/core/kitlic.ts`, tVietCalendar) và `APPS` của script.
+- **Mã trọn bộ tKit `TKS` (tKit Suite – hiển thị "tKit Trọn bộ")**: một mã mở Pro mọi app tKit, cả app ra sau (nội dung `v:2`, `apps:["*"]`, mã dài `TKS1-…`, chỉ bán theo năm, đếm chỗ theo máy). Mọi app dùng lõi chung **`src/tkit_license.pas`** (bản gốc tFolderAudit, chép y nguyên – khoá công khai `PUB_KEYS` ở đây): `KitDecode` (nhận `v:1` đúng app hoặc `v:2` có app / `*`), `KitIsLong` / `KitIsShort` (tiền tố app + `TKS`), mã máy chung `KitSuiteMachineId`, kho chung `KitSuiteFile` (`%APPDATA%\tinsoftware\tkit.lic` · `~/.config/tinsoftware/tkit.lic`; thử `TKIT_SUITE_LIC`). `<app>_license.pas`: `TLicense.Suite`, mã trọn bộ còn hạn ưu tiên hơn mã lẻ, gỡ mã trọn bộ = gỡ khỏi cả máy (máy chủ app `tks`), tình trạng "Pro – tKit Trọn bộ · <tổ chức> · N máy · hạn …", Cài đặt › Bản quyền & cập nhật dùng `ProSettingsText` (thêm dòng "Áp dụng cho: …"). Dùng thử 30 ngày & tính năng Pro vẫn riêng từng app.
 - **Báo cáo sạch (white-label) luôn là PRO** ở mọi app tKit: file xuất (HTML, PDF, Excel, CSV có đầu trang…) bỏ tên, logo, khẩu hiệu,
   chân trang, metadata của app – chỉ giữ logo & tên đơn vị của người dùng. Bản miễn phí / hết dùng thử: vẫn xuất được nhưng **luôn có
   thương hiệu app**. Cách làm chung:
@@ -154,6 +155,7 @@ Không dùng màu logo làm màu chữ hay màu nút, vì không đủ tương p
   - chặn ở **lúc ghi file** (mọi bộ ghi đọc `ProClean(…Clean)` – cấu hình cũ / dòng lệnh / lịch không lách được), ở ô đánh dấu
     (nhãn có ` · PRO`, người dùng bấm khi chưa Pro → hộp thoại Pro, bỏ đánh dấu) và ở dòng lệnh `--clean` (báo `ProLockedMsg`, bỏ qua);
   - nạp cấu hình cũ có Clean = True khi chưa Pro: không hỏi, chỉ không áp dụng.
+- **Trợ lý AI (MCP):** app có `--mcp` thì Cài đặt › Trợ lý AI (MCP) có nút **Thêm vào mọi trợ lý AI có trên máy** (tự ghi đúng tệp cấu hình, sao lưu, tự sửa tệp lỗi) + `--mcp-clients` / `--mcp-install` / `--mcp-uninstall` – quy ước & kế hoạch áp dụng cho tVideoAuto, tNetKit, tCleanKit: skill **tkit-link** mục 7a, 7b.
 - **Quyền riêng tư:** ghi rõ ở Giới thiệu là dữ liệu ở trên máy. Chỉ gửi ra ngoài khi người dùng bật (email, đồng bộ…), và ghi rõ gửi tới đâu.
 
 ## 12. Kiểm tra trước khi commit
