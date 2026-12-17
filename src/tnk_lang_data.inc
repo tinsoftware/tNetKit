@@ -3,7 +3,7 @@
 const
   EMB_LANGS = 'en';
 
-  EMB_EN: array[0..7323] of string = (
+  EMB_EN: array[0..7329] of string = (
     '  (portable – cạnh file exe)',
     '  (portable – next to the exe)',
     ' (+%d mục)',
@@ -2438,6 +2438,8 @@ const
     'Not a service of concern. If unused, close the program or block it with the firewall.',
     'Không phải mã kích hoạt %s (phải bắt đầu bằng %s hoặc mã trọn bộ tKit %s).',
     'This is not a %s activation key (it must start with %s or, for a tKit Suite key, %s).',
+    'Không phải mã kích hoạt %s (phải bắt đầu bằng %s1- hoặc TKS1-).',
+    'Not a %s activation key (must start with %s1- or TKS1-).',
     'Không phải router',
     'Not a router',
     'Không phải tệp kết quả đo chất lượng đường truyền.',
@@ -3394,6 +3396,8 @@ const
     'Invalid format: short key TNK-XXXX-XXXX-XXXX-XXXX or long code starting with TNK1-.',
     'Mã kích hoạt',
     'Activation key',
+    'Mã kích hoạt không dành cho %s (hoặc cần bản %s mới hơn).',
+    'This key is not for %s (or needs a newer %s).',
     'Mã kích hoạt không dành cho phiên bản %s này.',
     'This activation key is not for this version of %s.',
     'Mã kích hoạt không hợp lệ (chữ ký không khớp) – mã bị sửa hoặc không phải do tinsoftware cấp.',
@@ -6257,6 +6261,8 @@ const
     'default',
     'mọi IP nội bộ',
     'all private IPs',
+    'mọi app tKit (tFolderAudit, tNetKit, tCleanKit, tVideoAuto…), cả app ra sau',
+    'every tKit app (tFolderAudit, tNetKit, tCleanKit, tVideoAuto…), including future apps',
     'mọi mạng',
     'all networks',
     'mọi người dùng máy này',
