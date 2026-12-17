@@ -117,7 +117,10 @@ footer{margin-top:48px;padding-top:14px;border-top:1px solid var(--line);color:v
 <div class="tbl"><table><thead><tr><th>Lệnh</th><th>Việc làm</th></tr></thead><tbody>
 <tr><td><code>--host-info [--json]</code></td><td>Thông tin máy này: card mạng (tốc độ, Wi-Fi, driver), DNS, route, hồ sơ mạng, tường lửa, proxy, VPN, chia sẻ</td></tr>
 <tr><td><code>--doctor [--offline] [--report &lt;file.html&gt;]</code></td><td>Chẩn đoán mạng từng lớp (card → IP/DHCP → gateway → DNS → Internet → captive portal → IP công cộng); <code>--offline</code> chỉ kiểm tra nội bộ; mã thoát 2 khi có bước lỗi</td></tr>
-<tr><td><code>--connections [--all]</code></td><td>Kết nối mạng theo chương trình (mặc định chỉ TCP đang kết nối / đang nghe và UDP; <code>--all</code> thêm kết nối đang đóng như TIME_WAIT)</td></tr>
+<tr><td><code>--connections [--all]</code></td><td>Kết nối mạng theo chương trình, IPv4 + IPv6 (mặc định chỉ TCP đang kết nối / đang nghe và UDP; <code>--all</code> thêm kết nối đang đóng như TIME_WAIT)</td></tr>
+<tr><td><code>--net-apps [--seconds N] [--top N] [--record] [--json]</code></td><td>Băng thông theo ứng dụng trong N giây (mặc định 5): gửi / nhận mỗi giây, đã trao đổi, kết nối, nơi nhiều nhất, gợi ý. Windows cần cửa sổ lệnh quyền quản trị (ETW) – thiếu quyền trả mã 7. <code>--record</code> ghi vào sổ mức dùng dữ liệu (PRO)</td></tr>
+<tr><td><code>--listening [--json]</code></td><td>Cổng đang nghe: phạm vi (mọi card / chỉ máy này / một card), tiến trình, dịch vụ, tường lửa Windows (ước tính theo quy tắc), ⚠ dịch vụ cần lưu ý</td></tr>
+<tr><td><code>--net-usage [--days N] [--by-day] [--json]</code></td><td>Mức dùng dữ liệu theo ứng dụng tNetKit đã ghi trong N ngày (mặc định 30); <code>--by-day</code> từng ngày · PRO</td></tr>
 <tr><td><code>--net-summary [--online] [--json]</code></td><td>Tổng quan mạng từ lần quét gần nhất: subnet, router (UPnP), DHCP, DNS, NAT / CGNAT, VPN, tường lửa, IPv6, dịch vụ rủi ro + đề xuất; <code>--online</code> hỏi thêm IP công cộng</td></tr>
 <tr><td><code>--net-structure [--json]</code></td><td>Cấu trúc mạng từ lần quét gần nhất + thiết lập <code>networks.json</code>: tình huống nhận ra (một router, NAT kép, CGNAT, VPN toàn phần / tách luồng, cổng VPN trong LAN, nhiều card, nhiều mạng con, VPN site-to-site, hop ẩn) kèm bằng chứng &amp; cách thiết lập; các mạng (loại, router, đi qua, độ tin cậy)</td></tr>
 </tbody></table></div>
@@ -125,9 +128,9 @@ footer{margin-top:48px;padding-top:14px;border-top:1px solid var(--line);color:v
 <div class="tbl"><table><thead><tr><th>Lệnh</th><th>Việc</th></tr></thead><tbody>
 <tr><td><code>--capabilities</code></td><td>JSON khả năng tNetKit nhận khi app khác gọi (<code>page</code>, <code>net-structure</code>, <code>shares</code>, <code>mcp</code>…); đồng thời ghi chỗ cài của tNetKit cho app khác tìm (Windows <code>HKCU\Software\tinsoftware\Apps\tNetKit</code>, Linux / macOS <code>~/.config/tinsoftware/apps.ini</code>)</td></tr>
 <tr><td><code>--find-app &lt;tfa\|tnk\|tva&gt;</code></td><td>Tìm app tinsoftware: <code>path=</code>, <code>cli=</code>, <code>version=</code>, <code>caps=</code>, <code>source=</code> (manual · registry · sibling · installed); mã thoát 1 = chưa có, 2 = khoá sai</td></tr>
-<tr><td><code>tNetKit --page &lt;trang&gt; [--for &lt;app&gt;]</code></td><td>(bản giao diện) mở thẳng: <code>scan</code> · <code>shares</code> · <code>inventory</code> · <code>endpoints</code> · <code>map</code> · <code>monitor</code> · <code>logs</code> · <code>security</code> · <code>host</code> · <code>host-shares</code> · <code>tools</code> · <code>history</code> · <code>settings</code></td></tr>
+<tr><td><code>tNetKit --page &lt;trang&gt; [--for &lt;app&gt;]</code></td><td>(bản giao diện) mở thẳng: <code>scan</code> · <code>shares</code> · <code>inventory</code> · <code>endpoints</code> · <code>map</code> · <code>monitor</code> · <code>logs</code> · <code>security</code> · <code>host</code> · <code>host-shares</code> · <code>net-apps</code> · <code>connections</code> · <code>listening</code> · <code>net-usage</code> · <code>tools</code> · <code>history</code> · <code>settings</code></td></tr>
 </tbody></table></div>
-<p>Máy chủ MCP (<code>--mcp</code>) có thêm 5 công cụ chỉ đọc: <code>host_info</code>, <code>diagnose_network</code>, <code>connections</code>, <code>net_summary</code>, <code>net_structure</code>.</p>
+<p>Máy chủ MCP (<code>--mcp</code>) có thêm 8 công cụ chỉ đọc: <code>host_info</code>, <code>diagnose_network</code>, <code>connections</code>, <code>net_summary</code>, <code>net_structure</code>, <code>top_network_apps</code> (đo 1–15 giây), <code>listening_ports</code>, <code>net_usage</code> (PRO).</p>
 <p><strong>Nhật ký thiết bị (syslog / SNMP trap)</strong></p>
 <div class="tbl"><table><thead><tr><th>Lệnh</th><th>Việc làm</th></tr></thead><tbody>
 <tr><td><code>--logserver [--syslog-port n] [--trap-port n] [--bind ip] [--no-tcp]</code></td><td>Chạy bộ nhận syslog (UDP + TCP) &amp; SNMP trap (v1 / v2c / v3) theo Cài đặt, in sự kiện ra màn hình; Ctrl+C dừng. Tham số chỉ áp dụng cho lần chạy này</td></tr>
@@ -138,7 +141,7 @@ footer{margin-top:48px;padding-top:14px;border-top:1px solid var(--line);color:v
 <p><code>--agent</code> cũng tự chạy bộ nhận khi đã bật trong Cài đặt. Máy chủ MCP có thêm công cụ chỉ đọc <code>device_logs</code> (lọc theo chữ, IP nguồn, mức, số ngày).</p>
 <p><strong>Máy trạm (agent kiểm kê)</strong> – hướng dẫn sử dụng mục 20</p>
 <div class="tbl"><table><thead><tr><th>Lệnh</th><th>Việc làm</th></tr></thead><tbody>
-<tr><td><code>--inv-collect [--json]</code></td><td>Xem thông tin agent sẽ gửi từ máy này (không gửi gì)</td></tr>
+<tr><td><code>--inv-collect [--json] [--net-seconds N]</code></td><td>Xem thông tin agent sẽ gửi từ máy này (không gửi gì); <code>--net-seconds N</code> đo N giây để xem phần <em>ứng dụng dùng mạng nhiều</em> agent báo</td></tr>
 <tr><td><code>--inv-push [--server &lt;máy[:cổng]&gt;] [--token &lt;mã&gt;] [--site &lt;tên&gt;]</code></td><td>Thu thập và gửi một lần (mặc định đọc GPO › registry › <code>agent.json</code>)</td></tr>
 <tr><td><code>--inv-agent [--now]</code></td><td>Gửi định kỳ (chạy nền, chu kỳ ±10%, lỗi thì thử lại sau 15 → 120 phút); Ctrl+C dừng</td></tr>
 <tr><td><code>--inv-service</code></td><td>Chạy như dịch vụ Windows (do MSI / <code>install-agent.ps1</code> cài – không chạy tay)</td></tr>

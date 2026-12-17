@@ -13,7 +13,8 @@ interface
 
 uses
   Classes, SysUtils, Forms, Controls, Graphics, StdCtrls, ExtCtrls, ComCtrls, Dialogs, LCLIntf, Clipbrd, Math, StrUtils,
-  Menus, tnk_types, tnk_ui, tnk_field, tnk_combo, tnk_menu, tnk_subnav, tnk_net, tnk_host, tnk_doctor, tnk_admin, tnk_wifiview, tnk_wifiprofview;
+  Menus, tnk_types, tnk_ui, tnk_field, tnk_combo, tnk_menu, tnk_subnav, tnk_net, tnk_host, tnk_doctor, tnk_admin, tnk_wifiview, tnk_wifiprofview,
+  tnk_watch, tnk_netact, tnk_netactview, tnk_panels;
 
 type
   THostTask = class(TThread)
@@ -50,6 +51,9 @@ type
     FProfiles: TNetProfileArray;
     FUpd: TStringList;            // id|class|hãng|model|ngày|tên
     FDemoT: Integer;
+    FNaAlert: TNaAlertState;
+    FNaVer: Integer;
+    LblTopApps: TLabel;
     // Tổng quan & chẩn đoán
     BtnDiag, BtnFix: TTnkButton;
     XOnline: TCheckBox;
@@ -100,6 +104,8 @@ type
     procedure FillUpd;
     procedure FillConns;
     procedure PollRates;
+    procedure NetActTick;
+    procedure TopAppsClick(Sender: TObject);
     function SelAdapter: THostAdapter;
     function DrvAdapter: THostAdapter;
     function AdapterKey(A: THostAdapter): string;
@@ -156,6 +162,14 @@ type
     PgDiag, PgNic, PgFlow, PgShare, PgProf, PgDrv, PgWifi, PgWifiProf: TPanel;
     PgNicTop, PgWifiTop: TPanel;      // trang chính Card mạng / Wi-Fi – bên trong có thanh ngang NicNav / WifiNav
     NicNav, WifiNav: TTnkSubNav;
+    { Hoạt động mạng: Ứng dụng · Kết nối (PgFlow) · Cổng đang nghe · Mức dùng dữ liệu }
+    PgActTop, PgActApps, PgListen, PgUsage: TPanel;
+    ActNav: TTnkSubNav;
+    AppsPanel: TNaAppsPanel;
+    ListenPanel: TNaListenPanel;
+    UsagePanel: TNaUsagePanel;
+    OnAlerts: TAlertsEvent;
+    OnRunAdmin: TNotifyEvent;
     WifiPanel: TWifiPanel;
     WifiProfPanel: TWifiProfPanel;
     constructor CreatePanel(AOwner: TComponent; AParent: TWinControl);
@@ -170,6 +184,8 @@ type
     function IsWifiProfPage: Boolean;
     function Busy: Boolean;
     property Host: THostInfo read FHost;
+    { thao tác cần quyền (hỏi lại, hiện lệnh) – dùng cho trang Hoạt động mạng }
+    procedure RunAction(const A: TAdminAction);
   end;
 
 { hộp đặt IP / DNS (True = ÁP DỤNG); ConfirmSecs > 0 = tự hoàn tác nếu không xác nhận }
@@ -182,7 +198,7 @@ function ConfirmAction(AOwner: TComponent; const A: TAdminAction): Boolean;
 implementation
 
 uses
-  tnk_brand, tnk_i18n, tnk_sys, tnk_model, tnk_oui, tnk_report, tnk_dialogs, tnk_panels, tnk_netinfo, tnk_tfaui, tnk_ipamview;
+  tnk_brand, tnk_i18n, tnk_sys, tnk_model, tnk_oui, tnk_report, tnk_dialogs, tnk_netinfo, tnk_tfaui, tnk_ipamview, tnk_pro;
 
 { ---------- luồng đọc thông tin máy ---------- }
 
@@ -936,12 +952,22 @@ begin
   PgDiag := Nav.AddPage(_('Tổng quan & chẩn đoán'), 'stethoscope');
   PgNicTop := Nav.AddPage(_('Card mạng'), 'ethernet-port');
   PgWifiTop := Nav.AddPage('Wi-Fi', 'wifi');  {noi18n}
-  PgFlow := Nav.AddPage(_('Kết nối'), 'arrow-left-right');
+  PgActTop := Nav.AddPage(_('Hoạt động mạng'), 'activity');
   PgShare := Nav.AddPage(_('Chia sẻ'), 'share-2');
   Nav.SetHint(PgDiag, _('Kiểm tra 7 bước: card & cáp → IP → router → DNS → Internet → chất lượng → cấu hình; kèm nút xử lý.'));
   Nav.SetHint(PgNicTop, _('Mọi card mạng: thông tin & lưu lượng · cấu hình IP / DNS và hồ sơ IP · driver.'));
   Nav.SetHint(PgWifiTop, _('Wi-Fi xung quanh (kênh, tín hiệu, khảo sát theo phòng) và mạng Wi-Fi máy này đã lưu.'));
-  Nav.SetHint(PgFlow, _('Tiến trình nào đang kết nối đi đâu (như netstat / Resource Monitor).'));
+  Nav.SetHint(PgActTop, _('Ứng dụng nào đang dùng mạng (băng thông thời gian thực), kết nối, cổng đang nghe, mức dùng dữ liệu – như Resource Monitor › Network.'));
+  { Hoạt động mạng › Ứng dụng · Kết nối · Cổng đang nghe · Mức dùng dữ liệu }
+  ActNav := TTnkSubNav.CreateNav(Self, PgActTop, False);
+  PgActApps := ActNav.AddPage(_('Ứng dụng'), 'app-window');
+  PgFlow := ActNav.AddPage(_('Kết nối'), 'arrow-left-right');
+  PgListen := ActNav.AddPage(_('Cổng đang nghe'), 'radio-tower');
+  PgUsage := ActNav.AddPage(_('Mức dùng dữ liệu'), 'chart-column');
+  ActNav.SetHint(PgActApps, _('Băng thông theo ứng dụng: gửi / nhận mỗi giây, đã trao đổi, kết nối, nơi nhiều nhất (như cột Network của Task Manager).'));
+  ActNav.SetHint(PgFlow, _('Tiến trình nào đang kết nối đi đâu (như netstat / Resource Monitor).'));
+  ActNav.SetHint(PgListen, _('Chương trình đang chờ kết nối tới: mở ra mạng hay chỉ máy này, tường lửa, dịch vụ cần lưu ý.'));
+  ActNav.SetHint(PgUsage, _('Mỗi ứng dụng đã dùng bao nhiêu dữ liệu theo ngày / tháng, theo mạng (PRO).'));
   Nav.SetHint(PgShare, _('Thư mục chia sẻ của máy này, ổ mạng đã ánh xạ, SMB, network discovery.'));
   { Card mạng › Thông tin · Cấu hình IP · Driver }
   NicNav := TTnkSubNav.CreateNav(Self, PgNicTop, False);
@@ -963,12 +989,20 @@ begin
   BuildShare(PgShare);
   BuildProf(PgProf);
   BuildDrv(PgDrv);
+  AppsPanel := TNaAppsPanel.CreatePanel(Self, PgActApps, GetEnvironmentVariable('TNK_DEMO') <> '');  {noi18n}
+  AppsPanel.OnRunAct := @RunAction;
+  ListenPanel := TNaListenPanel.CreatePanel(Self, PgListen, GetEnvironmentVariable('TNK_DEMO') <> '');  {noi18n}
+  UsagePanel := TNaUsagePanel.CreatePanel(Self, PgUsage, GetEnvironmentVariable('TNK_DEMO') <> '');  {noi18n}
+  NaAlertInit(FNaAlert);
+  FNaVer := -1;
   WifiPanel := TWifiPanel.CreatePanel(Self, PgWifi, GetEnvironmentVariable('TNK_DEMO') <> '');  {noi18n}
   WifiProfPanel := TWifiProfPanel.CreatePanel(Self, PgWifiProf, GetEnvironmentVariable('TNK_DEMO') <> '');  {noi18n}
 end;
 
 destructor THostPanel.Destroy;
 begin
+  NaStopSampler;
+  NaAlertFree(FNaAlert);
   if FDoc <> nil then
   begin
     FDoc.Stop := True;
@@ -1018,7 +1052,7 @@ begin
   bt := Btn(b, _('Đo dài hạn…'), 'activity', bkLight, RightOf(bt), @LongClick);
   bt.Hint := _('Mạng chập chờn lúc có lúc không? Đo liên tục tới router, nhà mạng và Internet để biết lỗi nằm ở đâu (Giám sát › Đường truyền).');
   bt.ShowHint := True;
-  tp := Box(Self, P, alTop, S(150));
+  tp := Box(Self, P, alTop, S(168));
   tp.Top := b.Top + b.Height + 1;
   tp.Color := clWhite;
   LblVerdict := TLabel.Create(Self);
@@ -1031,6 +1065,16 @@ begin
   LblVerdict.BorderSpacing.Left := S(12);
   LblVerdict.BorderSpacing.Top := S(8);
   LblVerdict.Caption := _('Bấm CHẨN ĐOÁN MẠNG để kiểm tra từng lớp từ card mạng đến Internet.');
+  LblTopApps := TLabel.Create(Self);
+  LblTopApps.Parent := tp;
+  LblTopApps.Align := alBottom;
+  LblTopApps.ShowAccelChar := False;
+  LblTopApps.Font.Color := ClrPrimary;
+  LblTopApps.Cursor := crHandPoint;
+  LblTopApps.BorderSpacing.Left := S(12);
+  LblTopApps.BorderSpacing.Bottom := S(6);
+  LblTopApps.Caption := _('Ứng dụng nào đang dùng mạng? Xem Hoạt động mạng ›');
+  LblTopApps.OnClick := @TopAppsClick;
   PbPath := TPaintBox.Create(Self);
   PbPath.Parent := tp;
   PbPath.Align := alClient;
@@ -1134,8 +1178,8 @@ begin
   sp.Parent := P;
   sp.Align := alTop;
   sp.Top := tp.Top + tp.Height + 1;
-  LvConn := MkLv(Self, P, [_('Giao thức'), _('Tiến trình'), _('Cục bộ'), _('Từ xa'), _('Trạng thái'), _('Hướng')],
-    [80, 200, 190, 210, 120, 160]);
+  LvConn := MkLv(Self, P, [_('Giao thức'), _('Tiến trình'), _('Cục bộ'), _('Từ xa'), _('Trạng thái'), _('Hướng'),
+    _('Đã gửi / nhận')], [70, 180, 180, 200, 110, 110, 160]);
 end;
 
 procedure THostPanel.BuildShare(P: TPanel);
@@ -1270,6 +1314,8 @@ function THostPanel.OnPage(P: TPanel): Boolean;
 begin
   if (P = PgNic) or (P = PgProf) or (P = PgDrv) then
     Result := (Nav.ActivePage = PgNicTop) and (NicNav.ActivePage = P)
+  else if (P = PgActApps) or (P = PgFlow) or (P = PgListen) or (P = PgUsage) then
+    Result := (Nav.ActivePage = PgActTop) and (ActNav.ActivePage = P)
   else if (P = PgWifi) or (P = PgWifiProf) then
     Result := (Nav.ActivePage = PgWifiTop) and (WifiNav.ActivePage = P)
   else
@@ -1286,8 +1332,9 @@ begin
   Result := OnPage(PgWifiProf);
 end;
 
-{ I giữ số trang cũ (TNK_HOSTPAGE, --page, Tra cứu): 0 Tổng quan · 1 Card mạng · 2 Kết nối · 3 Chia sẻ · 4 Cấu hình IP ·
-  5 Driver · 6 Wi-Fi xung quanh · 7 Wi-Fi đã lưu }
+{ I giữ số trang cũ (TNK_HOSTPAGE, --page, Tra cứu): 0 Tổng quan · 1 Card mạng · 2 Hoạt động mạng › Ứng dụng · 3 Chia sẻ ·
+  4 Cấu hình IP · 5 Driver · 6 Wi-Fi xung quanh · 7 Wi-Fi đã lưu · 8 Hoạt động mạng › Kết nối · 9 › Cổng đang nghe ·
+  10 › Mức dùng dữ liệu }
 procedure THostPanel.ShowPage(I: Integer);
 begin
   case I of
@@ -1302,7 +1349,17 @@ begin
           NicNav.ActivePage := PgNic;
         end;
       end;
-    2: Nav.ActivePage := PgFlow;
+    2, 8, 9, 10:
+      begin
+        Nav.ActivePage := PgActTop;
+        case I of
+          8: ActNav.ActivePage := PgFlow;
+          9: ActNav.ActivePage := PgListen;
+          10: ActNav.ActivePage := PgUsage;
+        else
+          ActNav.ActivePage := PgActApps;
+        end;
+      end;
     3: Nav.ActivePage := PgShare;
     6, 7:
       begin
@@ -1443,7 +1500,10 @@ begin
   end;
   Inc(FTicks);
   if FTicks mod 3 = 0 then
+  begin
     PollRates;
+    NetActTick;
+  end;
   if (FTicks mod 10 = 0) and XAuto.Checked and OnPage(PgFlow) and IsVisible then
     FillConns;
 end;
@@ -2266,10 +2326,30 @@ end;
 
 { ---------- luồng mạng ---------- }
 
+function IsLan6(const A: string): Boolean;
+var
+  l: string;
+begin
+  l := LowerCase(A);
+  Result := StartsStr('fe8', l) or StartsStr('fe9', l) or StartsStr('fea', l) or StartsStr('feb', l) or
+    StartsStr('fc', l) or StartsStr('fd', l);
+end;
+
 function DirText(const R: TConnRow): string;
 begin
   if R.State = 'LISTEN' then  {noi18n}
     Result := _('Đang lắng nghe')
+  else if R.V6 then
+  begin
+    if (R.RemotePort = 0) or (R.RemoteAddr = '::') then  {noi18n}
+      Result := _('Đang mở (UDP)')
+    else if R.RemoteAddr = '::1' then  {noi18n}
+      Result := _('Trong máy')
+    else if IsLan6(R.RemoteAddr) then
+      Result := _('Mạng nội bộ')
+    else
+      Result := 'Internet';  {noi18n}
+  end
   else if (R.RemoteIp = 0) or (R.RemotePort = 0) then
     Result := _('Đang mở (UDP)')
   else if (R.RemoteIp shr 24) = 127 then
@@ -2315,13 +2395,14 @@ begin
       it := LvConn.Items.Add;
       it.Caption := FConns[i].Proto;
       it.SubItems.Add(Trim(FConns[i].Process + IfThen(FConns[i].Pid > 0, ' (' + IntToStr(FConns[i].Pid) + ')', '')));
-      it.SubItems.Add(IpToStr(FConns[i].LocalIp) + ':' + IntToStr(FConns[i].LocalPort));
+      it.SubItems.Add(AddrPort(FConns[i].LocalAddr, FConns[i].LocalPort, FConns[i].V6));
       if FConns[i].RemotePort > 0 then
-        it.SubItems.Add(IpToStr(FConns[i].RemoteIp) + ':' + IntToStr(FConns[i].RemotePort))
+        it.SubItems.Add(AddrPort(FConns[i].RemoteAddr, FConns[i].RemotePort, FConns[i].V6))
       else
         it.SubItems.Add('*');
       it.SubItems.Add(FConns[i].State);
       it.SubItems.Add(DirText(FConns[i]));
+      it.SubItems.Add(NaConnBytesText(FConns[i]));
     end;
   finally
     LvConn.Items.EndUpdate;
@@ -2400,7 +2481,16 @@ var
 
   function DestOf(const Row: TConnRow): string;
   begin
-    if (Row.RemoteIp shr 24) = 127 then
+    if Row.V6 then
+    begin
+      if Row.RemoteAddr = '::1' then  {noi18n}
+        Result := _('Trong máy (127.0.0.1)')
+      else if IsLan6(Row.RemoteAddr) then
+        Result := Row.RemoteAddr + '  (LAN)'  {noi18n}
+      else
+        Result := AddrPort(Row.RemoteAddr, Row.RemotePort, True);
+    end
+    else if (Row.RemoteIp shr 24) = 127 then
       Result := _('Trong máy (127.0.0.1)')
     else if IsPrivateIp(Row.RemoteIp) then
       Result := IpToStr(Row.RemoteIp) + '  (LAN)'  {noi18n}
@@ -2578,7 +2668,7 @@ begin
   end;
   cv.Font.Color := ClrMuted;
   cv.Brush.Style := bsClear;
-  cv.TextOut(S(8), PbFlow.Height - S(16), _('Độ dày dải = số kết nối (không phải lưu lượng)'));
+  cv.TextOut(S(8), PbFlow.Height - S(16), _('Độ dày dải = số kết nối (băng thông từng ứng dụng: trang Ứng dụng)'));
   cv.Brush.Style := bsSolid;
 end;
 
@@ -2959,6 +3049,61 @@ begin
 end;
 
 { ---------- chạy thao tác ---------- }
+
+procedure THostPanel.RunAction(const A: TAdminAction);
+begin
+  RunAct(A);
+end;
+
+procedure THostPanel.TopAppsClick(Sender: TObject);
+begin
+  ShowPage(2);
+end;
+
+procedure THostPanel.NetActTick;
+var
+  sn: TNaSnapshot;
+  al: TAlertArray;
+  st: TSettings;
+  v: Integer;
+  t: string;
+begin
+  NaEnsureSampler(Demo, False);
+  AppsPanel.OnStatus := OnStatus;
+  AppsPanel.OnRunAdmin := OnRunAdmin;
+  ListenPanel.OnStatus := OnStatus;
+  UsagePanel.OnStatus := OnStatus;
+  if IsVisible then
+  begin
+    if OnPage(PgActApps) then
+      AppsPanel.Tick
+    else if OnPage(PgListen) then
+      ListenPanel.EnsureLoaded
+    else if OnPage(PgUsage) then
+      UsagePanel.EnsureLoaded;
+    ListenPanel.Tick;
+  end;
+  if NaSampler = nil then
+    Exit;
+  v := NaSampler.Version;
+  if v = FNaVer then
+    Exit;
+  FNaVer := v;
+  sn := NaSampler.Snapshot;
+  if (FTicks mod 9 = 0) and (sn.Err = '') then
+  begin
+    t := NaTopAppsLine;
+    if t <> '' then
+      LblTopApps.Caption := _('Đang dùng mạng: ') + t + '   ›';
+  end;
+  st := Store.Settings;
+  if ProAllowed(pfNetUsage) and (sn.Err = '') and ((st.NetAlertMbps > 0) or st.NetAlertNew) then
+  begin
+    al := BuildNetAppAlerts(sn, FNaAlert, st.NetAlertMbps, st.NetAlertMin, st.NetAlertNew);
+    if (Length(al) > 0) and Assigned(OnAlerts) then
+      OnAlerts(al, _('Hoạt động mạng'));
+  end;
+end;
 
 procedure THostPanel.RunAct(const A: TAdminAction);
 begin

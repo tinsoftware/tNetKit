@@ -98,6 +98,8 @@ type
     // cài đặt cảnh báo, lịch quét, AI
     LblMcpCli: array of TLabel;   // Cài đặt › Trợ lý AI: trạng thái từng trợ lý AI (tnk_mcpclients)
     XAlertOn, XAlertNew, XAlertArp, XAlertPorts, XAlertGone, XSchedOn, XTrayClose, XMcpScan, XDeep: TCheckBox;
+    XNetRecord, XNetAlertNew: TCheckBox;
+    SNetAlertMbps, SNetAlertMin: TTnkSpin;
     ETgToken, ETgChat, ESmtpHost, ESmtpUser, ESmtpPass, ESmtpFrom, ESmtpTo, EWebhook, ESchedTarget, ESnmpComm: TEdit;
     SSmtpPort, SSchedEvery, SServePort: TTnkSpin;
     CSmtpSec: TTnkCombo;
@@ -1504,6 +1506,12 @@ begin
   XAlertArp := Cb(_('MAC router thay đổi / nghi giả mạo ARP / một MAC nhiều IP'));
   XAlertPorts := Cb(_('Thiết bị đổi cổng mở'));
   XAlertGone := Cb(_('Thiết bị đã duyệt không còn thấy'));
+  Sec(_('Hoạt động mạng của máy này'));
+  Note(_('Máy này › Hoạt động mạng. Windows: chỉ đo được khi tNetKit chạy quyền quản trị (nút Chạy quyền quản trị); ghi và cảnh báo trong lúc app (hoặc khay) đang chạy.'));
+  XNetRecord := Cb(_('Ghi mức dùng dữ liệu theo ứng dụng') + ProSuffix, _('Lưu theo ngày · ứng dụng · mạng (chỉ tên và số byte), giữ 13 tháng.'));
+  SNetAlertMbps := Sp(_('Báo khi ứng dụng dùng quá (Mbps)') + ProSuffix, 0, 10000, _('0 = tắt.'));
+  SNetAlertMin := Sp(_('liên tục (phút)'), 1, 240);
+  XNetAlertNew := Cb(_('Báo ứng dụng lần đầu ra mạng') + ProSuffix, _('Lần chạy đầu chỉ ghi nhận các ứng dụng đang có, không báo.'));
   Sec('Telegram');  {noi18n}
   ETgToken := Ed(_('Mã bot (bot token)'), _('Tạo bot với @BotFather, nhắn cho bot một tin rồi lấy chat id (VD qua @userinfobot).'));
   ETgToken.PasswordChar := '*';
@@ -4007,6 +4015,10 @@ begin
   XAlertArp.Checked := st.AlertArp;
   XAlertPorts.Checked := st.AlertPorts;
   XAlertGone.Checked := st.AlertGone;
+  XNetRecord.Checked := st.NetRecord;
+  SNetAlertMbps.Value := st.NetAlertMbps;
+  SNetAlertMin.Value := st.NetAlertMin;
+  XNetAlertNew.Checked := st.NetAlertNew;
   ETgToken.Text := Unprotect(st.TgToken);
   ETgChat.Text := st.TgChat;
   ESmtpHost.Text := st.SmtpHost;
@@ -4084,6 +4096,10 @@ begin
       AlertArp := XAlertArp.Checked;
       AlertPorts := XAlertPorts.Checked;
       AlertGone := XAlertGone.Checked;
+      NetRecord := XNetRecord.Checked;
+      NetAlertMbps := SNetAlertMbps.Value;
+      NetAlertMin := SNetAlertMin.Value;
+      NetAlertNew := XNetAlertNew.Checked;
       TgToken := IfThen(Trim(ETgToken.Text) <> '', Protect(Trim(ETgToken.Text)), '');
       TgChat := Trim(ETgChat.Text);
       SmtpHost := Trim(ESmtpHost.Text);
@@ -4864,6 +4880,8 @@ begin
   TsHost.Caption := _('Máy này');
   HostPanel := THostPanel.CreatePanel(Self, TsHost);
   HostPanel.OnStatus := @AuditStatus;
+  HostPanel.OnAlerts := @HandleAlerts;
+  HostPanel.OnRunAdmin := @AdminClick;
   HostPanel.OnLineQuality := @LineQualOpen;
   HostPanel.Demo := EnvUtf8('TNK_DEMO') <> '';
 end;
@@ -5511,12 +5529,20 @@ begin
     'logs': begin Pages.ActivePage := TsMonitor; MonNav.ActivePage := MonNav.PageAt(1); end;   {noi18n}
     'line-quality': begin Pages.ActivePage := TsMonitor; MonNav.ActivePage := MonNav.PageAt(2); end;   {noi18n}
     'security': Pages.ActivePage := TsAudit;   {noi18n}
-    'host', 'host-shares', 'host-nics', 'wifi':   {noi18n}
+    'host', 'host-shares', 'host-nics', 'wifi', 'net-apps', 'connections', 'listening', 'net-usage':   {noi18n}
       begin
         Pages.ActivePage := TsHost;
         HostPanel.RefreshHost;
         if pg = 'host-shares' then   {noi18n}
           HostPanel.ShowPage(3)
+        else if pg = 'net-apps' then   {noi18n}
+          HostPanel.ShowPage(2)
+        else if pg = 'connections' then   {noi18n}
+          HostPanel.ShowPage(8)
+        else if pg = 'listening' then   {noi18n}
+          HostPanel.ShowPage(9)
+        else if pg = 'net-usage' then   {noi18n}
+          HostPanel.ShowPage(10)
         else if pg = 'host-nics' then   {noi18n}
           HostPanel.ShowPage(1)
         else if pg = 'wifi' then   {noi18n}

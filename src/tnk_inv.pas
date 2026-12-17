@@ -62,6 +62,10 @@ procedure SaveAgentCfgFile(const Fn: string; const C: TAgentCfg);
 procedure AgentLog(const Msg: string);
 { thu thập kiểm kê máy này (người gọi giải phóng) }
 function CollectInventory(const Site: string): TJSONObject;
+{ agent (vòng --inv-agent / dịch vụ): bắt đầu đo băng thông theo ứng dụng để báo "ứng dụng dùng mạng nhiều" trong mỗi gói
+  (chỉ tên ứng dụng + số byte – không có địa chỉ đích). TNK_NO_NETAPPS=1 tắt. }
+procedure AgentNetStart;
+procedure AgentNetStop;
 
 { mật mã }
 function RandomBytes(N: Integer): RawByteString;
@@ -98,7 +102,104 @@ uses
   {$IFDEF WINDOWS}Windows, Registry,{$ENDIF}
   {$IFDEF UNIX}BaseUnix,{$ENDIF}
   StrUtils, Math, DateUtils, base64, zstream, jsonparser, tnk_sys, tnk_i18n, tnk_brand, tnk_net, tnk_sock,
-  tnk_snmpsec, tnk_host, tkit_smart;
+  tnk_snmpsec, tnk_host, tkit_smart, tnk_netact;
+
+function DtIso(D: TDateTime): string; forward;
+
+var
+  GNetSampler: TNetActSampler = nil;
+  GNetPrev: TStringList = nil;        // ứng dụng → "gửi|nhận" ở lần báo trước
+  GNetPrevT: TDateTime = 0;
+
+procedure AgentNetStart;
+begin
+  if (GNetSampler <> nil) or (SysUtils.GetEnvironmentVariable('TNK_NO_NETAPPS') = '1') then   {noi18n}
+    Exit;
+  GNetSampler := TNetActSampler.Create(False, False);
+  GNetPrev := TStringList.Create;
+  GNetPrevT := Now;
+end;
+
+procedure AgentNetStop;
+begin
+  FreeAndNil(GNetSampler);
+  FreeAndNil(GNetPrev);
+end;
+
+{ "netapps": 10 ứng dụng trao đổi nhiều nhất kể từ lần báo trước + "netSince"; lỗi đo → "netErr" }
+procedure AddNetApps(r: TJSONObject);
+var
+  snap: TNaSnapshot;
+  a: TJSONArray;
+  o: TJSONObject;
+  i, j, k, n: Integer;
+  ds, dr: QWord;
+  v: string;
+  apps: array of record
+    App: string;
+    S, R: QWord;
+  end;
+  tmpS: string;
+  tmpA, tmpB: QWord;
+begin
+  if GNetSampler = nil then
+    Exit;
+  snap := GNetSampler.Snapshot;
+  if snap.Err <> '' then
+  begin
+    r.Add('netErr', snap.Err);   {noi18n}
+    Exit;
+  end;
+  apps := nil;
+  for i := 0 to High(snap.Apps) do
+  begin
+    v := GNetPrev.Values[LowerCase(snap.Apps[i].App)];
+    ds := snap.Apps[i].SendTotal;
+    dr := snap.Apps[i].RecvTotal;
+    if v <> '' then
+    begin
+      k := Pos('|', v);
+      ds := ds - Min(ds, StrToQWordDef(Copy(v, 1, k - 1), 0));
+      dr := dr - Min(dr, StrToQWordDef(Copy(v, k + 1, 30), 0));
+    end;
+    GNetPrev.Values[LowerCase(snap.Apps[i].App)] := IntToStr(snap.Apps[i].SendTotal) + '|' + IntToStr(snap.Apps[i].RecvTotal);
+    if ds + dr = 0 then
+      Continue;
+    SetLength(apps, Length(apps) + 1);
+    apps[High(apps)].App := snap.Apps[i].App;
+    apps[High(apps)].S := ds;
+    apps[High(apps)].R := dr;
+  end;
+  // sắp xếp theo tổng giảm dần
+  for i := 1 to High(apps) do
+  begin
+    tmpS := apps[i].App;
+    tmpA := apps[i].S;
+    tmpB := apps[i].R;
+    j := i - 1;
+    while (j >= 0) and (apps[j].S + apps[j].R < tmpA + tmpB) do
+    begin
+      apps[j + 1] := apps[j];
+      Dec(j);
+    end;
+    apps[j + 1].App := tmpS;
+    apps[j + 1].S := tmpA;
+    apps[j + 1].R := tmpB;
+  end;
+  a := TJSONArray.Create;
+  n := Min(Length(apps), 10);
+  for i := 0 to n - 1 do
+  begin
+    o := TJSONObject.Create;
+    o.Add('app', apps[i].App);   {noi18n}
+    o.Add('sent', apps[i].S);   {noi18n}
+    o.Add('recv', apps[i].R);   {noi18n}
+    a.Add(o);
+  end;
+  r.Add('netapps', a);   {noi18n}
+  r.Add('netSince', DtIso(GNetPrevT));   {noi18n}
+  GNetPrevT := Now;
+end;
 
 {$IFDEF WINDOWS}
 const
@@ -849,6 +950,7 @@ begin
   r.Add('agent', AppVersion);   {noi18n}
   r.Add('collected', DtIso(Now));   {noi18n}
   AddSmart(r);
+  AddNetApps(r);
   Result := r;
 end;
 
@@ -1765,6 +1867,22 @@ begin
       if JStr(R, 'smartErr') <> '' then   {noi18n}
         sl.Add('  ' + JStr(R, 'smartErr'));   {noi18n}
     end;
+    a := JArr(R, 'netapps');   {noi18n}
+    if ((a <> nil) and (a.Count > 0)) or (JStr(R, 'netErr') <> '') then   {noi18n}
+    begin
+      sl.Add('');
+      sl.Add(Format(_('ỨNG DỤNG DÙNG MẠNG NHIỀU (từ %s)'), [FormatDateTime('dd"/"mm hh:nn', IsoToDt(JStr(R, 'netSince')))]));   {noi18n}
+      if a <> nil then
+        for i := 0 to a.Count - 1 do
+          if a[i] is TJSONObject then
+          begin
+            o := TJSONObject(a[i]);
+            sl.Add(Format('  %-28s ' + _('gửi %s · nhận %s'), [JStr(o, 'app'), HumanBytes(Round(JNum(o, 'sent'))),   {noi18n}
+              HumanBytes(Round(JNum(o, 'recv')))]));   {noi18n}
+          end;
+      if JStr(R, 'netErr') <> '' then   {noi18n}
+        sl.Add('  ' + JStr(R, 'netErr'));   {noi18n}
+    end;
     a := JArr(R, 'net');   {noi18n}
     if (a <> nil) and (a.Count > 0) then
     begin
@@ -2017,6 +2135,27 @@ begin
     begin
       a := SmartArray(Copy(sd, i mod Length(sd), 1), err1);
       r.Add('smart', a);   {noi18n}
+    end;
+    if i < 6 then
+    begin
+      a := TJSONArray.Create;
+      o := TJSONObject.Create;
+      o.Add('app', IfThen(i = 2, 'steam.exe', 'chrome.exe'));   {noi18n}
+      o.Add('sent', 40000000 + i * 7000000);   {noi18n}
+      o.Add('recv', IfThen(i = 2, 9600000000, 820000000 + i * 90000000));   {noi18n}
+      a.Add(o);
+      o := TJSONObject.Create;
+      o.Add('app', 'OneDrive.exe');   {noi18n}
+      o.Add('sent', 310000000 + i * 25000000);   {noi18n}
+      o.Add('recv', 12000000);   {noi18n}
+      a.Add(o);
+      o := TJSONObject.Create;
+      o.Add('app', 'Teams.exe');   {noi18n}
+      o.Add('sent', 95000000);   {noi18n}
+      o.Add('recv', 140000000);   {noi18n}
+      a.Add(o);
+      r.Add('netapps', a);   {noi18n}
+      r.Add('netSince', DtIso(IncHour(Now, -1)));   {noi18n}
     end;
     r.Add('_recv', DtIso(IfThen(i = 7, IncHour(Now, -90), IncMinute(Now, -i * 23))));   {noi18n}
     r.Add('_from', Format('192.168.1.%d', [20 + i * 3]));   {noi18n}

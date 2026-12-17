@@ -89,7 +89,12 @@ trong tài liệu / chú thích.
 | Wi-Fi đã lưu (hồ sơ Wi-Fi) | Saved Wi-Fi (Wi-Fi profiles) | mạng máy này từng kết nối – trang Máy này › Wi-Fi › Đã lưu (Xung quanh = Nearby) |
 | Quyền quản trị · Chạy quyền quản trị | Administrator · Run as administrator | nút trên thanh đầu; app không bao giờ tự nâng quyền |
 | Cấu hình IP | IP configuration | Máy này › Card mạng › Cấu hình IP (hồ sơ IP) |
-| Kết nối (luồng mạng) | Connections | Máy này › Kết nối – chương trình nào đang nối đi đâu |
+| Hoạt động mạng | Network activity | Máy này › Hoạt động mạng (như *Network* của Resource Monitor) |
+| Băng thông theo ứng dụng | Bandwidth per app | trang Ứng dụng – Gửi / Nhận (Send / Receive) đơn vị Kbps / Mbps như Task Manager |
+| Kết nối (luồng mạng) | Connections | Hoạt động mạng › Kết nối – chương trình nào đang nối đi đâu |
+| Cổng đang nghe | Listening ports | Hoạt động mạng › Cổng đang nghe; phạm vi: Mọi card mạng (All network adapters) · Chỉ máy này (This computer only) |
+| Mức dùng dữ liệu | Data usage | như Cài đặt › Mạng › Mức sử dụng dữ liệu của Windows; lượng ghi MB / GB, tốc độ ghi Kbps / Mbps |
+| Chặn ra mạng | Block network access | quy tắc tường lửa Windows theo chương trình |
 | Switch không quản lý | Unmanaged switch | nút suy ra trên sơ đồ từ cổng uplink không có LLDP |
 | Thẻ Wi-Fi khách | Guest Wi-Fi card | mã QR `WIFI:` |
 | Hạn dùng | Expiry | chứng chỉ TLS, tên miền, bảo hành / giấy phép |

@@ -30,7 +30,8 @@ type
     pfHandover,    // hồ sơ mạng bàn giao (mẫu Xuất báo cáo)
     pfExpiry,      // hạn dùng: theo dõi quá FREE_EXPIRY mục
     pfFlow,        // lưu lượng toàn mạng: máy nhận NetFlow / IPFIX / sFlow
-    pfConfigBackup // sao lưu cấu hình quá FREE_CFGDEVS thiết bị
+    pfConfigBackup, // sao lưu cấu hình quá FREE_CFGDEVS thiết bị
+    pfNetUsage     // hoạt động mạng: mức dùng dữ liệu theo ứng dụng (lịch sử), cảnh báo ứng dụng dùng nhiều / lần đầu ra mạng
   );
 
 { Được dùng tính năng F không (đã kích hoạt, hoặc còn dùng thử). TNK_PRO_TEST=locked: giả lập hết dùng thử (tnk_license). }
@@ -104,6 +105,7 @@ begin
     pfExpiry: Result := Format(_('Theo dõi hạn dùng trên %d mục'), [FREE_EXPIRY]);
     pfFlow: Result := _('Lưu lượng toàn mạng (NetFlow / IPFIX / sFlow)');
     pfConfigBackup: Result := Format(_('Sao lưu cấu hình trên %d thiết bị'), [FREE_CFGDEVS]);
+    pfNetUsage: Result := _('Mức dùng dữ liệu theo ứng dụng (lịch sử) & cảnh báo hoạt động mạng');
   else
     Result := '';
   end;

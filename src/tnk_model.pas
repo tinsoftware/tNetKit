@@ -44,6 +44,11 @@ type
     SaveHistory: Boolean;
     { cảnh báo (tnk_watch): bật chung, từng loại }
     AlertOn, AlertNew, AlertArp, AlertPorts, AlertGone: Boolean;
+    { hoạt động mạng (tnk_netact): ghi mức dùng dữ liệu theo ứng dụng (PRO), cảnh báo ứng dụng dùng quá NetAlertMbps
+      liên tục NetAlertMin phút (0 = tắt), ứng dụng lần đầu ra mạng }
+    NetRecord: Boolean;
+    NetAlertMbps, NetAlertMin: Integer;
+    NetAlertNew: Boolean;
     { kênh gửi: Telegram (bot), email (SMTP qua curl), webhook (POST JSON) – mật khẩu / mã lưu dạng Protect }
     TgToken, TgChat: string;
     SmtpHost, SmtpUser, SmtpPass, SmtpFrom, SmtpTo: string;
@@ -286,6 +291,10 @@ begin
   AlertArp := True;
   AlertPorts := False;
   AlertGone := False;
+  NetRecord := True;
+  NetAlertMbps := 0;
+  NetAlertMin := 5;
+  NetAlertNew := False;
   SmtpPort := 587;
   SmtpSec := 1;
   SchedEvery := 60;
@@ -427,6 +436,10 @@ begin
       AlertArp := o.Get('alertArp', AlertArp);
       AlertPorts := o.Get('alertPorts', AlertPorts);
       AlertGone := o.Get('alertGone', AlertGone);
+      NetRecord := o.Get('netRecord', NetRecord);
+      NetAlertMbps := o.Get('netAlertMbps', NetAlertMbps);
+      NetAlertMin := o.Get('netAlertMin', NetAlertMin);
+      NetAlertNew := o.Get('netAlertNew', NetAlertNew);
       TgToken := o.Get('tgToken', TgToken);
       TgChat := o.Get('tgChat', TgChat);
       SmtpHost := o.Get('smtpHost', SmtpHost);
@@ -559,6 +572,10 @@ begin
         o.Add('alertArp', AlertArp);
         o.Add('alertPorts', AlertPorts);
         o.Add('alertGone', AlertGone);
+        o.Add('netRecord', NetRecord);
+        o.Add('netAlertMbps', NetAlertMbps);
+        o.Add('netAlertMin', NetAlertMin);
+        o.Add('netAlertNew', NetAlertNew);
         o.Add('tgToken', TgToken);
         o.Add('tgChat', TgChat);
         o.Add('smtpHost', SmtpHost);

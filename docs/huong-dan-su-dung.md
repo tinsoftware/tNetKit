@@ -459,7 +459,8 @@ không gửi đi đâu. Bản web tNetKit cũng có danh sách sơ đồ và cù
 ## 18. Máy này
 
 Thẻ **Máy này** gom các việc trên chính máy tính đang chạy tNetKit, chia 5 trang (cột trái): **Tổng quan & chẩn đoán** ·
-**Card mạng** (thanh ngang: *Thông tin* · *Cấu hình IP* · *Driver*) · **Wi-Fi** (*Xung quanh* · *Đã lưu*) · **Kết nối** · **Chia sẻ**.
+**Card mạng** (thanh ngang: *Thông tin* · *Cấu hình IP* · *Driver*) · **Wi-Fi** (*Xung quanh* · *Đã lưu*) · **Hoạt động mạng**
+(*Ứng dụng* · *Kết nối* · *Cổng đang nghe* · *Mức dùng dữ liệu*) · **Chia sẻ**.
 Nút **Card mạng** trên thanh quét mở trang Card mạng. Mọi thao tác **đọc** không cần quyền quản trị; thao tác **thay đổi** cấu hình
 đều hỏi lại, hiện đúng lệnh sẽ chạy, rồi mới xin quyền (Windows: UAC; Linux: pkexec) – từng lần. Mỗi thao tác ghi `audit.log`.
 
@@ -480,8 +481,31 @@ Wi-Fi, đặt IP / DNS, mở cổng tường lửa… chạy thẳng, không h�
   DNS tự động hoặc chọn sẵn (Cloudflare, Google, Quad9, AdGuard…). Ô **Tự hoàn tác sau 60 giây** (khuyên dùng): áp dụng xong
   bạn kiểm tra mạng rồi bấm **GIỮ THAY ĐỔI**; mất mạng hoặc không bấm thì cấu hình cũ tự quay lại (kiểu *commit confirmed* của
   thiết bị mạng).
-- **Kết nối** – chương trình nào đang kết nối đi đâu: sơ đồ dải (7 chương trình → 7 đích nhiều nhất, còn lại gộp *Khác*) và
-  bảng kết nối (giao thức, địa chỉ, trạng thái, tiến trình). Độ dày dải = **số kết nối**, chưa phải lưu lượng byte.
+- **Hoạt động mạng › Ứng dụng** – ứng dụng nào đang dùng mạng, theo thời gian thực (như cột *Network* của Task Manager /
+  *Processes with Network Activity* của Resource Monitor): **Gửi / Nhận** mỗi giây (Kbps / Mbps), biểu đồ **60 giây**,
+  **Đã gửi / Đã nhận** từ lúc đo, số kết nối, nơi trao đổi nhiều nhất. Chọn một ứng dụng: chi tiết, các kết nối của nó và
+  **gợi ý cách giảm** với ứng dụng hay ngốn băng thông (OneDrive / Google Drive / Dropbox đang đồng bộ, Windows Update /
+  Delivery Optimization, Steam, torrent, họp video…). Chuột phải: *Mở vị trí tệp* · *Chặn ra mạng (tường lửa)…* / *Bỏ chặn*
+  (Windows – quy tắc "tNetKit - block …", hỏi lại và hiện lệnh như mọi thao tác thay đổi) · *Kết thúc tiến trình…*.
+  Cách đo – **không bắt gói tin, không cài driver**: Windows dùng ETW (nguồn sự kiện mạng Microsoft-Windows-Kernel-Network, cùng
+  nguồn với Resource Monitor) nên **cần quyền quản trị** – chưa có thì trang hiện nút **Chạy quyền quản trị**; Linux dùng
+  `ss -tinp` (bộ đếm byte từng kết nối TCP – chạy bằng root mới thấy mọi tiến trình, UDP không đo được); macOS dùng `nettop`.
+  Tổng quan & chẩn đoán có dòng *Đang dùng mạng: …* (3 ứng dụng dùng nhiều nhất) – bấm để mở trang này.
+- **Hoạt động mạng › Kết nối** – chương trình nào đang kết nối đi đâu (TCP / UDP, IPv4 và IPv6): sơ đồ dải (7 chương trình →
+  7 đích nhiều nhất, còn lại gộp *Khác*) và bảng kết nối (giao thức, địa chỉ, trạng thái, tiến trình, **đã gửi / nhận** khi
+  trang Ứng dụng đang đo). Độ dày dải = **số kết nối**; băng thông từng ứng dụng xem ở trang Ứng dụng.
+- **Hoạt động mạng › Cổng đang nghe** – chương trình đang chờ máy khác kết nối tới (như *Listening Ports* của Resource Monitor):
+  địa chỉ nghe & **phạm vi** (*Mọi card mạng* 0.0.0.0 / :: · *Chỉ máy này* 127.0.0.1 · một card), tiến trình, dịch vụ quen,
+  **tường lửa** (Windows – ước tính theo quy tắc Inbound đang bật: *Cho phép* · *Chặn (quy tắc)* · *Chặn (mặc định)* ·
+  *Tường lửa đang tắt*) và **đánh giá** (quản trị từ xa như RDP / VNC / SSH chỉ nên mở trong LAN / VPN; giao thức cũ không mã hoá
+  như Telnet / FTP nên tắt). Ô *Ẩn cổng UDP tạm thời* bỏ các cổng số lớn trình duyệt mở để nhận trả lời. Khác thẻ **Bảo mật**
+  (kiểm tra máy khác qua mạng) – đây là nhìn từ bên trong máy này.
+- **Hoạt động mạng › Mức dùng dữ liệu** (PRO) – mỗi ứng dụng đã dùng bao nhiêu dữ liệu: *Hôm nay* · *7 ngày* · *30 ngày* ·
+  *Tháng này* · *Tháng trước*, lọc theo mạng (card), biểu đồ theo ngày, bảng theo ứng dụng, **Xuất CSV**. tNetKit tự ghi khi app
+  (hoặc biểu tượng ở khay) đang chạy – sổ `netusage/YYYY-MM.tsv` (ngày · ứng dụng · mạng · byte gửi · byte nhận; chỉ tên và số byte,
+  giữ 13 tháng). Bật / tắt và **cảnh báo** (ứng dụng dùng quá *N* Mbps liên tục *M* phút · ứng dụng lần đầu ra mạng – lần chạy đầu chỉ
+  ghi nhận, không báo) ở **Cài đặt › Cảnh báo & lịch quét › Hoạt động mạng của máy này**. Agent máy trạm (mục 20) cũng báo
+  10 ứng dụng dùng mạng nhiều nhất kể từ lần báo trước (chỉ tên + số byte, không có địa chỉ đích; `TNK_NO_NETAPPS=1` tắt).
 - **Chia sẻ** – thư mục chia sẻ của máy và quyền (cảnh báo *Everyone – Full*), ổ mạng đã ánh xạ, SMBv1 / ký số / mã hóa SMB,
   khám phá mạng theo hồ sơ. Nút bật tìm thiết bị & chia sẻ, **Ai đang mở tệp chia sẻ?** mở tFolderAudit › Ổ đĩa & chia sẻ
   (phiên kết nối và tệp đang mở – phần quản lý thư mục do tFolderAudit làm). **Mở bằng tFolderAudit** (nút hoặc
@@ -636,6 +660,7 @@ trạm, giám sát kết nối tới 5 mục, bộ cài agent (MSI / GPO).
 | Theo dõi hạn dùng trên 10 mục (mục 28) | Theo dõi 10 mục đầu; không thêm mục mới |
 | Lưu lượng nhiều thiết bị gửi + lưu tổng hợp từng giờ (mục 31) | Nhận từ 1 thiết bị gửi, xem trực tiếp |
 | Sao lưu cấu hình trên 3 thiết bị (mục 33) | Thiết bị đã có vẫn nhận bản mới; thiết bị thứ 4 bị từ chối |
+| Mức dùng dữ liệu theo ứng dụng (lịch sử) & cảnh báo hoạt động mạng (mục 18, `--net-usage`, `--net-apps --record`) | Xem băng thông theo ứng dụng thời gian thực; không ghi sổ, không cảnh báo |
 
 **Kích hoạt:** **Giới thiệu › Kích hoạt Pro** (hoặc Cài đặt › Bản quyền & cập nhật › Kích hoạt Pro…; **Mua bản quyền** mở trang gói & giá):
 

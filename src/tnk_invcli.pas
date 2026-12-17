@@ -139,6 +139,7 @@ var
 begin
   fails := 0;
   { khởi động cùng máy: đợi mạng ổn định và rải đều tải cho máy nhận }
+  AgentNetStart;   // đo băng thông theo ứng dụng suốt lúc agent chạy (dịch vụ = SYSTEM → ETW đọc được)
   if not HasOpt('--now') then
     WaitSec(30 + RandomInt(150));
   while not Stopping do
@@ -165,14 +166,24 @@ begin
     end;
     WaitSec(waitS);
   end;
+  AgentNetStop;
   AgentLog('agent stopped');   {noi18n}
 end;
 
 function CmdCollect: Integer;
 var
   r: TJSONObject;
+  ns: Integer;
 begin
+  // --net-seconds N: đo băng thông theo ứng dụng N giây trước khi thu (thử phần "ứng dụng dùng mạng" của agent)
+  ns := StrToIntDef(OptVal('--net-seconds'), 0);  {noi18n}
+  if ns > 0 then
+  begin
+    AgentNetStart;
+    Sleep(Min(ns, 600) * 1000);
+  end;
   r := CollectInventory(EffectiveCfg.Site);
+  AgentNetStop;
   try
     if HasOpt('--json') then
       WriteLn(r.FormatJSON)
