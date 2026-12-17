@@ -65,13 +65,17 @@ end;
 function KitFindAppText(const Key: string; out Code: Integer): string;
 var
   f: TKitFound;
-  i: Integer;
+  i, k: Integer;
+  keys: string;
 begin
   i := KitApp(Key);
   if i < 0 then
   begin
+    keys := '';
+    for k := 0 to High(KIT_APPS) do
+      keys := keys + IfThen(keys <> '', ', ', '') + KIT_APPS[k].Key;
     Code := 2;
-    Exit(Format(_('Không biết app "%s" – dùng một trong: tfa, tnk, tva.'), [Key]));
+    Exit(Format(_('Không biết app "%s" – dùng một trong: %s.'), [Key, keys]));
   end;
   f := KitFind(Key);
   if not f.Ok then

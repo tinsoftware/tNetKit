@@ -33,7 +33,7 @@ const
   KIT_PUB_KEYS: array[0..0] of string = (
     'd75814c9c598559de4ac8a774168132bb63bf55f3bbbe8642f220f740d91d981');
   { app tKit hiện có (tên thật) – chỉ để hiện "Áp dụng cho" của mã trọn bộ; app mới thêm vào cuối }
-  KIT_SUITE_APPS = 'tFolderAudit · tNetKit · tVideoAuto · tCleanKit';   {noi18n}
+  KIT_SUITE_APPS = 'tFolderAudit · tNetKit · tVideoAuto · tCleanKit · tMediaKit';   {noi18n}
 
 type
   TKitTranslate = function(const S: string): string;
@@ -698,7 +698,7 @@ begin
   if not L.Suite then
     Result := GAppName
   else if (L.Apps = '') or (Pos('*', L.Apps) > 0) then
-    Result := _(KIT_SUITE_NAME_VI) + ' – ' + _('mọi app tKit (tFolderAudit, tNetKit, tCleanKit, tVideoAuto…), cả app ra sau')
+    Result := _(KIT_SUITE_NAME_VI) + ' – ' + _('mọi app tKit (tFolderAudit, tNetKit, tCleanKit, tVideoAuto, tMediaKit…), cả app ra sau')
   else
     Result := _(KIT_SUITE_NAME_VI) + ' – ' + L.Apps;
 end;

@@ -3,7 +3,7 @@
 const
   EMB_LANGS = 'en';
 
-  EMB_EN: array[0..7329] of string = (
+  EMB_EN: array[0..7331] of string = (
     '  (portable – cạnh file exe)',
     '  (portable – next to the exe)',
     ' (+%d mục)',
@@ -1750,6 +1750,8 @@ const
     'Vendor data: IEEE OUI (%d entries, oui-data package – BSD-2-Clause).',
     'Dữ liệu đầy đủ cho phần mềm khác hoặc tNetKit bản web.',
     'Full data for other software or the tNetKit web version.',
+    'Dựng video, karaoke, audio & ảnh',
+    'Video editing, karaoke, audio & photo',
     'Elasticsearch trả dữ liệu không cần xác thực',
     'Elasticsearch returns data without authentication',
     'Email (SMTP)',
@@ -2228,8 +2230,8 @@ const
     'Guests',
     'Không NAT (IP công cộng trên máy)',
     'No NAT (public IP on the computer)',
-    'Không biết app "%s" – dùng một trong: tfa, tnk, tva.',
-    'Unknown app "%s" – use one of: tfa, tnk, tva.',
+    'Không biết app "%s" – dùng một trong: %s.',
+    'Unknown app "%s" – use one of: %s.',
     'Không bật được nguồn sự kiện mạng (mã %d).',
     'Could not enable the network event provider (code %d).',
     'Không bắt buộc',
@@ -6261,8 +6263,8 @@ const
     'default',
     'mọi IP nội bộ',
     'all private IPs',
-    'mọi app tKit (tFolderAudit, tNetKit, tCleanKit, tVideoAuto…), cả app ra sau',
-    'every tKit app (tFolderAudit, tNetKit, tCleanKit, tVideoAuto…), including future apps',
+    'mọi app tKit (tFolderAudit, tNetKit, tCleanKit, tVideoAuto, tMediaKit…), cả app ra sau',
+    'every tKit app (tFolderAudit, tNetKit, tCleanKit, tVideoAuto, tMediaKit…), including future apps',
     'mọi mạng',
     'all networks',
     'mọi người dùng máy này',
