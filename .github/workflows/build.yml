@@ -61,9 +61,12 @@ jobs:
           { echo 'notes<<TNK_NOTES_EOF'; cat notes.txt; echo 'TNK_NOTES_EOF'; } >> "$GITHUB_OUTPUT"
 
   linux-test:
+    needs: version
     runs-on: ubuntu-24.04
     steps:
       - uses: actions/checkout@v4
+      - name: Ghi số phiên bản ${{ needs.version.outputs.ver }}
+        run: sed -i "s/AppVersion *= *'[^']*'/AppVersion   = '${{ needs.version.outputs.ver }}'/" src/tnk_brand.pas && grep AppVersion src/tnk_brand.pas | head -1
       - name: Cài Lazarus
         run: |
           sudo apt-get update -q
@@ -91,6 +94,32 @@ jobs:
           for d in about edit; do
             TNK_DLG=$d timeout 15 xvfb-run -a -s "-screen 0 1360x860x24" bash -c "./bin/tNetKit & sleep 6; import -window root shots/dlg-$d.png; kill %1" || true
           done
+      - name: Đóng gói Linux (x86_64, GTK2)
+        run: |
+          D=tNetKit-linux-x86_64
+          mkdir -p $D
+          strip -s bin/tNetKit -o $D/tNetKit
+          strip -s bin/tnkcli -o $D/tnetkit-cli
+          cp README.md docs/huong-dan-su-dung.md docs/user-guide.md docs/huong-dan-dong-lenh.md $D/
+          cp assets/fonts/OFL-*.txt $D/ 2>/dev/null || true
+          cp assets/brand/tnk-logo.svg $D/tNetKit.svg
+          printf '%s\n' 'tNetKit cho Linux (x86_64, giao diện GTK2) – bản thử nghiệm.' '' \
+            'Cần: libgtk2.0-0 (Ubuntu / Debian: sudo apt install libgtk2.0-0t64 hoặc libgtk2.0-0), glibc 2.39+ (Ubuntu 24.04, Debian 13 trở lên).' \
+            'Chạy: ./tNetKit  (dòng lệnh: ./tnetkit-cli --help). Ping ICMP cần ping_group_range; Hoạt động mạng thấy mọi tiến trình khi chạy sudo.' \
+            > $D/DOC-TRUOC.txt
+          tar czf $D.tar.gz $D
+          sha256sum $D.tar.gz
+      - uses: actions/upload-artifact@v4
+        with:
+          name: tNetKit-linux-x86_64
+          path: tNetKit-linux-x86_64.tar.gz
+      - name: GitHub Release (Linux)
+        if: needs.version.outputs.release == 'true'
+        env:
+          GH_TOKEN: ${{ github.token }}
+          RELEASES_TOKEN: ${{ secrets.RELEASES_TOKEN }}
+        run: |
+          bash scripts/release-add.sh 'v${{ needs.version.outputs.ver }}' tNetKit-linux-x86_64.tar.gz 'Bản Linux x86_64 (GTK2)'
       - uses: actions/upload-artifact@v4
         if: always()
         with:
@@ -253,7 +282,7 @@ jobs:
           $rel = 'tinsoftware/tNetKit-releases'
           gh api "repos/$rel/commits?per_page=1" --silent 2>$null
           if ($LASTEXITCODE -ne 0) {
-            $readme = "# tNetKit – bản phát hành`n`nKho này chỉ chứa bản cài tNetKit (Windows) để app tự cập nhật.`nTrang sản phẩm: https://tinsoftware.net/app/tnetkit`n"
+            $readme = "# tNetKit – bản phát hành`n`nKho này chỉ chứa bản cài tNetKit (Windows · Linux · macOS) để app tự cập nhật.`nTrang sản phẩm: https://tinsoftware.net/app/tnetkit`n"
             $b64 = [Convert]::ToBase64String([Text.Encoding]::UTF8.GetBytes($readme))
             gh api -X PUT "repos/$rel/contents/README.md" -f message='README' -f content=$b64 --silent
             if ($LASTEXITCODE -ne 0) { throw "Không tạo được README trong $rel (kiểm tra quyền của RELEASES_TOKEN)" }
@@ -288,6 +317,74 @@ jobs:
           name: tNetKit-win-anh-chup
           path: shots/
           if-no-files-found: ignore
+
+  macos:
+    needs: version
+    runs-on: macos-latest
+    continue-on-error: true   # chưa kiểm chứng trên máy Mac thật – không chặn bản Windows
+    timeout-minutes: 60
+    steps:
+      - uses: actions/checkout@v4
+      # FPC từ Homebrew + tự build lazbuild từ mã nguồn Lazarus (~3 phút, có cache) – giống tFolderAudit / tVideoAuto / tCleanKit
+      - uses: actions/cache@v4
+        with:
+          path: ~/lazarus
+          key: lazarus-4.4-macos-${{ runner.arch }}
+      - name: Ghi số phiên bản ${{ needs.version.outputs.ver }}
+        run: sed -i '' "s/AppVersion *= *'[^']*'/AppVersion   = '${{ needs.version.outputs.ver }}'/" src/tnk_brand.pas
+      - name: Cài Free Pascal (Homebrew) + build lazbuild
+        run: |
+          brew install fpc
+          # trình liên kết mới của Xcode 15+ không đọc được mã Objective-C của FPC 3.2.2 → dùng ld cổ điển
+          echo "-k-ld_classic" >> "$(brew --prefix)/etc/fpc.cfg"
+          if [ ! -x ~/lazarus/lazbuild ]; then
+            curl -sSL https://gitlab.com/freepascal.org/lazarus/lazarus/-/archive/lazarus_4_4/lazarus-lazarus_4_4.tar.gz | tar xz -C ~
+            mv ~/lazarus-lazarus_4_4 ~/lazarus
+            make -C ~/lazarus lazbuild LCL_PLATFORM=cocoa
+          fi
+          echo "$HOME/lazarus" >> $GITHUB_PATH
+      - name: Build (Cocoa + dòng lệnh)
+        run: |
+          lazbuild --ws=cocoa --lazarusdir=$HOME/lazarus tnk.lpi
+          mkdir -p lib/cli && fpc -O2 -dTNK_CONSOLE -Fusrc -FUlib/cli -FEbin tnkcli.lpr
+          ./bin/tnkcli --version
+      - name: Đóng gói .app
+        run: |
+          set -e
+          V=$(sed -n "s/.*AppVersion *= *'\([^']*\)'.*/\1/p" src/tnk_brand.pas | head -1)
+          APP=pkg/tNetKit.app/Contents
+          mkdir -p $APP/MacOS $APP/Resources
+          cp bin/tNetKit $APP/MacOS/
+          cp bin/tnkcli $APP/MacOS/tnetkit-cli
+          cp assets/brand/tnk.icns $APP/Resources/
+          cat > $APP/Info.plist <<EOF
+          <?xml version="1.0" encoding="UTF-8"?>
+          <!DOCTYPE plist PUBLIC "-//Apple//DTD PLIST 1.0//EN" "http://www.apple.com/DTDs/PropertyList-1.0.dtd">
+          <plist version="1.0"><dict>
+            <key>CFBundleName</key><string>tNetKit</string>
+            <key>CFBundleIdentifier</key><string>net.tinsoftware.tnetkit</string>
+            <key>CFBundleExecutable</key><string>tNetKit</string>
+            <key>CFBundleIconFile</key><string>tnk</string>
+            <key>CFBundlePackageType</key><string>APPL</string>
+            <key>CFBundleShortVersionString</key><string>$V</string>
+            <key>LSMinimumSystemVersion</key><string>11.0</string>
+            <key>NSHighResolutionCapable</key><true/>
+          </dict></plist>
+          EOF
+          sed -i '' 's/^          //' $APP/Info.plist
+          cd pkg && ditto -c -k --keepParent tNetKit.app ../tNetKit-macos.zip && cd ..
+          shasum -a 256 tNetKit-macos.zip
+      - uses: actions/upload-artifact@v4
+        with:
+          name: tNetKit-macos
+          path: tNetKit-macos.zip
+      - name: GitHub Release (macOS)
+        if: needs.version.outputs.release == 'true'
+        env:
+          GH_TOKEN: ${{ github.token }}
+          RELEASES_TOKEN: ${{ secrets.RELEASES_TOKEN }}
+        run: |
+          bash scripts/release-add.sh 'v${{ needs.version.outputs.ver }}' tNetKit-macos.zip 'Bản macOS 11+ (chưa ký – mở lần đầu: chuột phải › Open)'
 
   agent-msi:
     needs: [version, windows]
