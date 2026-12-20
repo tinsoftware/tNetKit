@@ -91,3 +91,24 @@ svg.nm .gd{fill:var(--grid)}svg.nm [data-n]{cursor:pointer}svg.nm.connect [data-
 /* Hỏi đáp, nền tảng, khu vực chèn */
 .faq{margin-top:26px}.faq h2{font-size:22px;margin:0 0 10px}.faq details{margin-bottom:8px;padding:12px 16px}.faq summary{cursor:pointer;font-weight:600}.faq details p{margin:8px 0 0;color:var(--muted)}
 .plat{margin:12px 0 0}.zone{margin:16px 0}
+
+/* bài viết (/blog, /en/blog) – artpage.js; khối Bài viết hướng dẫn ở trang chính */
+.guides{margin-top:26px}.guides h2,.art h2{display:flex;gap:8px;align-items:center}.guides h2{font-size:22px;margin:0 0 12px}
+.gcols{display:grid;grid-template-columns:repeat(auto-fill,minmax(300px,1fr));gap:12px}
+.gtopic{background:var(--card);border:1px solid var(--line);border-radius:14px;padding:12px 14px}.gtopic h3{display:flex;gap:8px;align-items:center;font-size:16px;margin:0 0 6px}
+.gtopic h3 a{color:var(--ink);text-decoration:none}.gtopic ul{margin:0;padding-left:18px;font-size:14px}.gtopic li{margin:4px 0}
+.art{max-width:860px}.art h1{line-height:1.25}.bc{font-size:14px;color:var(--muted);margin-top:8px}.bc a{color:var(--c)}
+.ameta{display:flex;flex-wrap:wrap;align-items:center;gap:8px;color:var(--muted);font-size:14px;margin:-6px 0 16px}
+.tag{border-radius:99px;padding:2px 10px;font-size:12px;font-weight:700;border:1px solid var(--line)}.tag.web{background:var(--soft);color:var(--ok)}.tag.pc{background:var(--soft);color:var(--c)}
+.toc{margin:0 0 18px}.toc b{display:block;margin-bottom:4px}.toc ol{margin:0;padding-left:22px}.toc li{margin:3px 0}
+.asec{margin:22px 0}.asec h2{font-size:21px;margin:0 0 8px}.asec p,.asec li{line-height:1.65}.asec ul,.asec ol{padding-left:22px}.asec li{margin:5px 0}
+.asec pre{background:var(--soft);border:1px solid var(--line);border-radius:10px;padding:10px 12px;overflow-x:auto;font-size:14px;margin:8px 0}
+.asec code{font-family:ui-monospace,Consolas,monospace}.tip{display:flex;gap:8px;background:var(--soft);border-radius:10px;padding:10px 12px}
+.cta{margin:22px 0;border-color:var(--c)}.cta h2{font-size:19px;margin:0 0 8px}.cta p{margin:0 0 8px}.cta .row{margin-top:6px}
+.arel{margin-top:26px}.arel h2{font-size:19px;margin:0 0 10px}.arel ul{padding-left:20px}
+.tchips{display:flex;flex-wrap:wrap;gap:8px;margin:0 0 8px}.tchips a{display:inline-flex;gap:6px;align-items:center;border:1px solid var(--line);background:var(--card);border-radius:99px;padding:6px 12px;font-size:14px;text-decoration:none;color:var(--ink)}
+.atopic{margin:28px 0}.atopic h2{font-size:22px;margin:0 0 4px}.atopic .lead{margin:0 0 12px}
+.agrid{display:grid;grid-template-columns:repeat(auto-fill,minmax(250px,1fr));gap:12px}
+.acard{display:block;background:var(--card);border:1px solid var(--line);border-radius:14px;padding:14px;text-decoration:none;color:var(--ink)}.acard:hover{border-color:var(--c)}
+.acard h3{display:flex;gap:8px;align-items:flex-start;font-size:16px;margin:0 0 6px}.acard h3 .ic{margin-top:2px}.acard p{margin:0;color:var(--muted);font-size:14px}
+.tchips a[aria-current]{border-color:var(--c);color:var(--c);font-weight:700}

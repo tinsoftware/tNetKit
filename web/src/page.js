@@ -2,6 +2,7 @@
 // và qua API của Worker (/api/v1/… – src/api.js). Chữ giao diện trong T – chữ của app.js nằm ở T[lang].app, truyền qua
 // <script type="application/json" id="cfg"> (CSP không cho script nội tuyến).
 import { ic } from './icons.js';
+import { ARTICLES, TOPICS, ART_UI, artPath, topicPath, homeGuidesHtml } from './articles.js';
 
 export const INTRO_URL = 'https://tinsoftware.net/app/tnetkit';
 export const INTRO_URL_EN = 'https://tinsoftware.net/en/app/tnetkit';
@@ -21,6 +22,7 @@ export const T = {
     h1: 'Bộ công cụ mạng ngay trên trình duyệt',
     lead: 'Tính subnet, tra MAC, vẽ sơ đồ mạng, tra DNS / WHOIS, kiểm tra web và cổng mở của chính bạn – không cần cài đặt. Quét cả mạng nội bộ: dùng bản máy tính.',
     langBtn: 'English',
+    guides: 'Blog – hướng dẫn mạng',
     theme: 'Sáng / tối',
     about: 'Giới thiệu tNetKit',
     toolsNav: 'Công cụ',
@@ -133,6 +135,7 @@ export const T = {
     h1: 'Network toolkit in your browser',
     lead: 'Calculate subnets, look up MACs, draw network diagrams, query DNS / WHOIS, check websites and your own open ports – nothing to install. To scan your internal network use the desktop app.',
     langBtn: 'Tiếng Việt',
+    guides: 'Blog – network guides',
     theme: 'Light / dark',
     about: 'About tNetKit',
     toolsNav: 'Tools',
@@ -231,7 +234,7 @@ export const T = {
   },
 };
 
-const esc = (x) => String(x).replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' })[c]);
+export const esc = (x) => String(x).replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' })[c]);
 
 /** Host https:// xuất hiện trong mã chèn (src/href) – mở CSP đúng các host này (giống bản web tFolderAudit) */
 export function codeHosts(code) {
@@ -272,6 +275,36 @@ function ldJson(t, lang, canon, img) {
   return JSON.stringify({ '@context': 'https://schema.org', '@graph': g }).replace(/</g, '\\u003c');
 }
 
+export const zoneHtml = (zones, k) => (zones && zones[k] ? `<div class="zone zone-${k}">${zones[k]}</div>` : '');
+/** ảnh chia sẻ: quản trị đặt (ogImage) hoặc og-<lang>.jpg */
+export const ogImg = (basic, lang) => (basic.ogImage ? (basic.ogImage.startsWith('/') ? 'https://tvietcalendar.tinsoftware.net' + basic.ogImage : basic.ogImage) : SITE + '/og-' + (lang === 'en' ? 'en' : 'vi') + '.jpg');
+
+/**
+ * Khung trang blog (trang Blog, chuyên mục, từng bài) – cùng head / thanh đầu / chân trang với trang chính (giống bản web tFolderAudit).
+ * o: { t, title, desc, canon, alt: { vi, en }, img, ogType, ld (chuỗi JSON-LD), other (trang ngôn ngữ kia), main, mainCls, tail, basic, zones }
+ */
+export function shell(o) {
+  const { t, basic = {}, zones = null } = o, vi = t.lang === 'vi';
+  const intro = vi ? INTRO_URL : INTRO_URL_EN;
+  return `<!doctype html>
+<html lang="${t.lang}"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>${esc(o.title)}</title><meta name="description" content="${esc(o.desc)}">
+<meta name="robots" content="${basic.noindex ? 'noindex, nofollow' : 'index, follow, max-image-preview:large'}">
+<link rel="canonical" href="${o.canon}"><link rel="alternate" hreflang="vi" href="${o.alt.vi}"><link rel="alternate" hreflang="en" href="${o.alt.en}"><link rel="alternate" hreflang="x-default" href="${o.alt.vi}">
+<meta property="og:type" content="${o.ogType || 'website'}"><meta property="og:site_name" content="tNetKit"><meta property="og:locale" content="${vi ? 'vi_VN' : 'en_US'}">
+<meta property="og:title" content="${esc(o.title)}"><meta property="og:description" content="${esc(o.desc)}"><meta property="og:url" content="${o.canon}">
+<meta property="og:image" content="${esc(o.img)}"><meta name="twitter:card" content="summary_large_image"><meta name="theme-color" content="#2563eb">
+<link rel="icon" href="/favicon.svg" type="image/svg+xml"><link rel="icon" href="/icon-192.png" sizes="192x192" type="image/png"><link rel="preload" href="/fonts/exo2-lat.woff2" as="font" type="font/woff2" crossorigin><link rel="preload" href="/fonts/exo2-vi.woff2" as="font" type="font/woff2" crossorigin><link rel="stylesheet" href="/fonts/eco.css"><link rel="stylesheet" href="/app.css">
+<script type="application/ld+json">${o.ld}</script>
+<script src="/theme.js"></script>${zones && zones.css ? `<style>${zones.css}</style>` : ''}${basic.headCode || ''}</head><body>${basic.bodyCode || ''}
+<header><a class="brand" href="${vi ? '/' : '/en'}"><img src="/favicon.svg" alt="" width="38" height="38"><span><b>t</b><i>NetKit</i><small>${esc(t.sub)}</small></span></a>
+<nav class="eco-ics"><a class="eco-ic" href="${o.other}" hreflang="${vi ? 'en' : 'vi'}" title="${esc(t.langBtn)}" aria-label="${esc(t.langBtn)}">${ic('languages')}</a><a class="eco-ic" href="${artPath(t.lang)}" title="${esc(t.guides)}" aria-label="${esc(t.guides)}">${ic('book-open')}</a><button class="eco-ic" id="th" type="button" title="${esc(t.theme)}" aria-label="${esc(t.theme)}">${ic('sun')}</button><a class="eco-ic" href="${intro}" title="${esc(t.about)}" aria-label="${esc(t.about)}">${ic('info')}</a></nav></header>
+<main${o.mainCls ? ` class="${o.mainCls}"` : ''}>${o.main}</main>
+${zoneHtml(zones, 'foot')}<footer><a href="https://tinsoftware.net${vi ? '' : '/en/'}">tinsoftware</a> · <a href="${intro}">tNetKit</a> · <a href="${artPath(t.lang)}">${esc(t.guides)}</a> · <a href="/privacy">${esc(t.privacy)}</a> · <a href="/terms">${esc(t.terms)}</a></footer>
+${o.tail || ''}${zones && zones.js ? `<script>${zones.js}</script>` : ''}${basic.footCode || ''}
+</body></html>`;
+}
+
 /**
  * Trang chính. `basic` = Quản trị › tNetKit › Thiết lập (GET /api/site?id=tnk bên tVietCalendar):
  * seoTitle / seoDesc (chỉ trang tiếng Việt), keywords, ogImage, noindex, headCode / bodyCode / footCode.
@@ -285,9 +318,9 @@ export function renderPage(lang, basic = {}, zones = null, tool = 'subnet') {
   const intro = lang === 'en' ? INTRO_URL_EN : INTRO_URL;
   const canon = SITE + (lang === 'en' ? '/en' : '/');
   const title = (vi && basic.seoTitle) || t.title, desc = (vi && basic.seoDesc) || t.desc, kw = (vi && basic.keywords) || t.keywords;
-  const img = basic.ogImage ? (basic.ogImage.startsWith('/') ? 'https://tvietcalendar.tinsoftware.net' + basic.ogImage : basic.ogImage) : SITE + '/og-' + t.lang + '.jpg';
+  const img = ogImg(basic, t.lang);
   const cfg = JSON.stringify({ lang: t.lang, ...t.app, tools: t.tools, intro }).replace(/</g, '\\u003c');
-  const z = (k) => (zones && zones[k] ? `<div class="zone zone-${k}">${zones[k]}</div>` : '');
+  const z = (k) => zoneHtml(zones, k);
   const base = lang === 'en' ? '/en' : '/';
   return `<!doctype html>
 <html lang="${t.lang}"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
@@ -301,7 +334,7 @@ export function renderPage(lang, basic = {}, zones = null, tool = 'subnet') {
 <script type="application/ld+json">${ldJson(t, lang, canon, img)}</script>
 <script src="/theme.js"></script>${zones && zones.css ? `<style>${zones.css}</style>` : ''}${basic.headCode || ''}</head><body>${basic.bodyCode || ''}
 <header><a class="brand" href="${base}"><img src="/favicon.svg" alt="" width="38" height="38"><span><b>t</b><i>NetKit</i><small>${esc(t.sub)}</small></span></a>
-<nav class="eco-ics"><a class="eco-ic" href="${other}" hreflang="${vi ? 'en' : 'vi'}" title="${esc(t.langBtn)}" aria-label="${esc(t.langBtn)}" id="lg">${ic('languages')}</a><button class="eco-ic" id="th" type="button" title="${esc(t.theme)}" aria-label="${esc(t.theme)}">${ic('sun')}</button><a class="eco-ic" href="${intro}" title="${esc(t.about)}" aria-label="${esc(t.about)}">${ic('info')}</a></nav></header>
+<nav class="eco-ics"><a class="eco-ic" href="${other}" hreflang="${vi ? 'en' : 'vi'}" title="${esc(t.langBtn)}" aria-label="${esc(t.langBtn)}" id="lg">${ic('languages')}</a><a class="eco-ic" href="${artPath(t.lang)}" title="${esc(t.guides)}" aria-label="${esc(t.guides)}">${ic('book-open')}</a><button class="eco-ic" id="th" type="button" title="${esc(t.theme)}" aria-label="${esc(t.theme)}">${ic('sun')}</button><a class="eco-ic" href="${intro}" title="${esc(t.about)}" aria-label="${esc(t.about)}">${ic('info')}</a></nav></header>
 <main><h1>${esc(t.h1)}</h1><p class="lead">${esc(t.lead)}</p>${z('top')}
 <nav class="tools" aria-label="${esc(t.toolsNav)}">${TOOLS.map((k) => `<a href="${base}?t=${k}" data-t="${k}"${k === cur ? ' class="on" aria-current="page"' : ''}>${ic(TOOL_ICONS[k])}<span>${esc(t.tools[k][0])}</span></a>`).join('')}</nav>
 <section class="box" id="app" data-t="${cur}"><h2 class="th">${ic(TOOL_ICONS[cur])}${esc(t.tools[cur][0])}</h2><p class="note">${esc(t.tools[cur][1])}</p><noscript>JavaScript</noscript></section>
@@ -309,8 +342,9 @@ export function renderPage(lang, basic = {}, zones = null, tool = 'subnet') {
 <section class="box desk"><h2>${ic('laptop')}${esc(t.deskH)}</h2><ul>${t.desk.map((x) => '<li>' + esc(x) + '</li>').join('')}</ul>
 <div class="row"><a class="btn pri" href="${intro}">${ic('download')}<span>${esc(t.deskBtn)}</span></a><span class="note">${esc(t.deskNote)}</span></div>
 <p class="note plat">${esc(t.plat)}: <a href="${intro}#plat">Windows</a> · <a href="${intro}#plat">macOS</a> · <a href="${intro}#plat">Linux</a> · <a href="${canon}">Web</a></p></section>
+${homeGuidesHtml(t.lang)}
 <section class="faq" id="hoi-dap"><h2>${esc(t.faqH)}</h2>${t.faq.map(([q, a]) => `<details class="box"><summary>${esc(q)}</summary><p>${esc(a)}</p></details>`).join('')}</section></main>
-${z('foot')}<footer><a href="https://tinsoftware.net${vi ? '' : '/en/'}">tinsoftware</a> · <a href="${intro}">tNetKit</a> · <a href="/privacy">${esc(t.privacy)}</a> · <a href="/terms">${esc(t.terms)}</a><br><small>${esc(t.credit)}</small></footer>
+${z('foot')}<footer><a href="https://tinsoftware.net${vi ? '' : '/en/'}">tinsoftware</a> · <a href="${intro}">tNetKit</a> · <a href="${artPath(t.lang)}">${esc(t.guides)}</a> · <a href="/privacy">${esc(t.privacy)}</a> · <a href="/terms">${esc(t.terms)}</a><br><small>${esc(t.credit)}</small></footer>
 <script type="application/json" id="cfg">${cfg}</script>
 <script type="module" src="/app.js"></script>${zones && zones.js ? `<script>${zones.js}</script>` : ''}${basic.footCode || ''}
 </body></html>`;
@@ -325,12 +359,19 @@ export function robotsTxt(basic = {}) {
 export function sitemapXml(basic = {}) {
   if (basic.noindex) return '<?xml version="1.0" encoding="UTF-8"?>\n<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9"></urlset>\n';
   const off = basic.smOff || [], drop = (p) => off.some((o) => p === o || (o.endsWith('*') && p.startsWith(o.slice(0, -1))));
-  const alt = `<xhtml:link rel="alternate" hreflang="vi" href="${SITE}/"/><xhtml:link rel="alternate" hreflang="en" href="${SITE}/en"/>`;
-  const urls = ['/', '/en'].filter((p) => !drop(p)).map((p) => `<url><loc>${SITE}${p}</loc>${alt}<changefreq>weekly</changefreq><priority>${p === '/' ? '1.0' : '0.8'}</priority></url>`);
+  // cặp trang vi / en (hreflang), ưu tiên, tần suất, ngày sửa
+  const pairs = [['/', '/en', '1.0', 'weekly', ''], [artPath('vi'), artPath('en'), '0.8', 'weekly', ''],
+    ...TOPICS.map((tp) => [topicPath('vi', tp), topicPath('en', tp), '0.7', 'weekly', '']),
+    ...ARTICLES.map((a) => [artPath('vi', a), artPath('en', a), '0.7', 'monthly', a.upd || a.date || ''])];
+  const urls = [];
+  for (const [v, e, pr, cf, lm] of pairs) {
+    const alt = `<xhtml:link rel="alternate" hreflang="vi" href="${SITE}${v}"/><xhtml:link rel="alternate" hreflang="en" href="${SITE}${e}"/>`;
+    for (const [p, q] of [[v, pr], [e, pr === '1.0' ? '0.8' : pr]]) if (!drop(p)) urls.push(`<url><loc>${SITE}${p}</loc>${alt}${lm ? `<lastmod>${lm}</lastmod>` : ''}<changefreq>${cf}</changefreq><priority>${q}</priority></url>`);
+  }
   for (const p of basic.smAdd || []) urls.push(`<url><loc>${esc(SITE + p)}</loc></url>`);
   return `<?xml version="1.0" encoding="UTF-8"?>\n<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9" xmlns:xhtml="http://www.w3.org/1999/xhtml">\n${urls.join('\n')}\n</urlset>\n`;
 }
 export function llmsTxt() {
   const t = T.vi, e = T.en;
-  return `# tNetKit – bản web\n\n> ${t.desc}\n\n- Trang (tiếng Việt): ${SITE}/\n- Page (English): ${SITE}/en\n- Trang giới thiệu & tải bản máy tính: ${INTRO_URL}\n\n## Công cụ / Tools\n\n${TOOLS.map((k) => `- ${t.tools[k][0]} / ${e.tools[k][0]} (${SITE}/?t=${k}): ${t.tools[k][1]}`).join('\n')}\n\n## Hỏi đáp\n\n${t.faq.map(([q, a]) => `### ${q}\n${a}`).join('\n\n')}\n`;
+  return `# tNetKit – bản web\n\n> ${t.desc}\n\n- Trang (tiếng Việt): ${SITE}/\n- Page (English): ${SITE}/en\n- Trang giới thiệu & tải bản máy tính: ${INTRO_URL}\n\n## Công cụ / Tools\n\n${TOOLS.map((k) => `- ${t.tools[k][0]} / ${e.tools[k][0]} (${SITE}/?t=${k}): ${t.tools[k][1]}`).join('\n')}\n\n## ${ART_UI.vi.hub} (${SITE}${artPath('vi')} · ${SITE}${artPath('en')})\n\n${ARTICLES.map((a) => `- ${a.vi.name} (${SITE}${artPath('vi', a)}) – ${a.vi.desc}\n  EN: ${a.en.name} (${SITE}${artPath('en', a)})`).join('\n')}\n\n## Hỏi đáp\n\n${t.faq.map(([q, a]) => `### ${q}\n${a}`).join('\n\n')}\n`;
 }

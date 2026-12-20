@@ -164,6 +164,12 @@
   (`public/netmap.js` + `mapedit.js`, JSON `kind:netmap` **giống** `tnk_netmap` – đổi trường thì sửa cả hai; nhiều sơ đồ trong localStorage `tnk-web.maps` / `tnk-web.map.<id>`, mẫu `public/map-templates.*.json` sinh từ app máy tính). Qua Worker (`src/api.js`, chỉ GET,
   giới hạn lượt): IP của tôi, DNS (DoH), kiểm tra web (chặn SSRF – không gọi IP nội bộ), WHOIS (RDAP, bỏ email / SĐT),
   cổng mở **chỉ IP của chính người xem** (`CF-Connecting-IP`, không nhận tham số host, bỏ cổng 25).
+- **Blog SEO** (giống bản web tFolderAudit): `/blog` · `/blog/<slug>` · `/blog/chuyen-muc/<chủ đề>` (vi) – `/en/blog` · `/en/blog/<slug>` ·
+  `/en/blog/category/<topic>` (en); slug của ngôn ngữ kia → 301. Chủ đề + chữ giao diện + hàm đường dẫn: `src/articles.js`; bài viết:
+  `src/blog/*.js` (mỗi bài id · topic · icon · `web` + `tool` = nút mở `/?t=<tool>` · `rel` · vi / en: slug, name, title, desc ≤ 165, lead,
+  phần `s`, `faq`, `cta`); trang: `src/artpage.js` + khung `shell()` trong `page.js`; nút sáng / tối `public/nav.js`. Nội dung chỉ mô tả
+  tính năng thật (đối chiếu hướng dẫn sử dụng), ví dụ dùng dải tài liệu. Biểu tượng mới: thêm vào `public/icons.js` (lucide-static).
+  Bài, chuyên mục có trong sitemap (cặp hreflang), llms.txt, trang chính (khối Bài viết hướng dẫn).
 - Kiểm tra: `cd web && npm test`; chạy thử `npx wrangler dev`; thử 400px & 1280px, sáng / tối, vi / en.
 
 ## Quy ước mã

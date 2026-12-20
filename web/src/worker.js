@@ -2,10 +2,12 @@
 // subnet / tra MAC / sơ đồ mạng chạy hết trên trình duyệt (public/*.js); DNS, kiểm tra web, WHOIS, cổng mở qua /api/v1/… (src/api.js).
 // Cấu hình quản trị: tVietCalendar › Quản trị › tNetKit › Thiết lập (SEO, index, ads.txt, mã chèn, khu vực chèn) – đọc
 // GET https://tvietcalendar.tinsoftware.net/api/site?id=tnk (nhớ đệm 60 giây; lỗi mạng → bản đang có / mặc định).
-// Đường dẫn: / · /en · /robots.txt · /sitemap.xml · /ads.txt · /llms.txt · /api/v1/{status,myip,dns,http,whois,ports} · /privacy /terms → tinsoftware.net.
+// Đường dẫn: / · /en · blog /blog[/<slug> | /chuyen-muc/<chủ đề>] · /en/blog[/<slug> | /category/<topic>] · /robots.txt · /sitemap.xml · /ads.txt · /llms.txt · /api/v1/{status,myip,dns,http,whois,ports} · /privacy /terms → tinsoftware.net.
 // File chính chỉ export default (Workers không cho xuất hằng số) – hằng số ở page.js / api.js.
 import { renderPage, robotsTxt, sitemapXml, llmsTxt, cspFor, INTRO_URL, VERSION, TOOLS } from './page.js';
 import { handleApi, json } from './api.js';
+import { renderHub, renderArticle, renderTopic } from './artpage.js';
+import { artPath, topicPath, articleBySlug, topicBySlug } from './articles.js';
 
 const SEC = {
   'X-Content-Type-Options': 'nosniff',
@@ -49,6 +51,28 @@ export default {
     if (p === '/sitemap.xml') return text(sitemapXml((await admin(env)).basic), 'application/xml');
     if (p === '/llms.txt') return text(llmsTxt(), 'text/plain');
     if (p === '/ads.txt') { const a = (await admin(env)).basic.adsTxt; return a ? text(String(a).trim() + '\n', 'text/plain') : new Response('Not found', { status: 404 }); }
+    // blog (giống bản web tFolderAudit): /blog · /blog/<slug> · /blog/chuyen-muc/<chủ đề> (vi) – /en/blog · /en/blog/<slug> ·
+    // /en/blog/category/<topic> (en); slug của ngôn ngữ kia → 301 về đúng trang
+    const bm = /^(\/en)?\/blog(?:\/(chuyen-muc|category))?(?:\/([a-z0-9-]+))?$/.exec(p);
+    if (bm) {
+      if (req.method !== 'GET' && req.method !== 'HEAD') return new Response('Method not allowed', { status: 405 });
+      const lang = bm[1] ? 'en' : 'vi', oth = lang === 'en' ? 'vi' : 'en';
+      const nf = () => new Response('Not found', { status: 404, headers: { 'Content-Type': 'text/plain; charset=utf-8', ...SEC } });
+      let art = null, tp = null;
+      if (bm[2]) {
+        if (!bm[3]) return Response.redirect(url.origin + artPath(lang), 301);
+        tp = bm[2] === (lang === 'en' ? 'category' : 'chuyen-muc') ? topicBySlug(lang, bm[3]) : null;
+        if (!tp) { const o = topicBySlug(oth, bm[3]); return o ? Response.redirect(url.origin + topicPath(lang, o), 301) : nf(); }
+      } else if (bm[3]) {
+        art = articleBySlug(lang, bm[3]);
+        if (!art) { const o = articleBySlug(oth, bm[3]); return o ? Response.redirect(url.origin + artPath(lang, o), 301) : nf(); }
+      }
+      const { basic, zones } = await admin(env);
+      const page = art ? renderArticle(lang, art, basic, zones) : tp ? renderTopic(lang, tp, basic, zones) : renderHub(lang, basic, zones);
+      const h = { 'Content-Type': 'text/html; charset=utf-8', 'Cache-Control': 'public, max-age=300', 'Content-Security-Policy': cspFor(basic, zones), ...SEC };
+      if (basic.noindex) h['X-Robots-Tag'] = 'noindex, nofollow';
+      return new Response(page, { headers: h });
+    }
     if (p === '/' || p === '/en') {
       if (req.method !== 'GET' && req.method !== 'HEAD') return new Response('Method not allowed', { status: 405 });
       const { basic, zones } = await admin(env);
