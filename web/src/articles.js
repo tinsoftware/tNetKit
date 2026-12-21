@@ -1,5 +1,6 @@
 // tNetKit web – blog theo chuyên mục (SEO), cùng kiểu đường dẫn blog của tFolderAudit / tinsoftware.net:
-// /blog · /blog/<slug> · /blog/chuyen-muc/<chủ đề> (vi) · /en/blog · /en/blog/<slug> · /en/blog/category/<topic> (en).
+// /blog · /blog/<slug> · /blog/cat/<chủ đề> (vi) · /en/blog · /en/blog/<slug> · /en/blog/cat/<topic> (en)
+// (cat = category – chữ viết tắt chung mọi site tinsoftware; /chuyen-muc/, /category/ cũ → 301).
 // NỘI DUNG CÔNG KHAI: chỉ mô tả tính năng thật của tNetKit (đối chiếu docs/huong-dan-su-dung.md, docs/user-guide.md), không thông tin
 // nội bộ, không dữ liệu thật của khách – ví dụ dùng dải tài liệu (192.168.1.x, 203.0.113.x, example.com, MAC 00:11:22:33:44:55).
 // Bài viết ở src/blog/*.js. Mỗi bài: id cố định (khoá nội bộ, liên kết `rel`), topic, icon (Lucide – có trong public/icons.js),
@@ -16,7 +17,7 @@ import OPERATIONS from './blog/operations.js';
 
 export const ART_DATE = '2026-12-20';
 
-/** chủ đề (chuyên mục) – thứ tự hiện ở trang Blog và trang chính; id = khoá nội bộ, slug = /blog/chuyen-muc/<vi> · /en/blog/category/<en> */
+/** chủ đề (chuyên mục) – thứ tự hiện ở trang Blog và trang chính; id = khoá nội bộ, slug = /blog/cat/<vi> · /en/blog/cat/<en> */
 export const TOPICS = [
   { id: 'ip', slug: { vi: 'dia-chi-ip-subnet', en: 'ip-addressing' }, icon: 'calculator', vi: ['Địa chỉ IP & subnet', 'Tính subnet, tìm IP trống, xử lý xung đột IP, tra MAC, IP công cộng và CGNAT.'], en: ['IP addressing & subnets', 'Subnet math, finding free IPs, fixing IP conflicts, MAC lookup, public IPs and CGNAT.'] },
   { id: 'quet', slug: { vi: 'quet-mang-kiem-ke', en: 'network-scanning' }, icon: 'radar', vi: ['Quét mạng & kiểm kê', 'Biết trong mạng có những thiết bị nào, ai đang dùng mạng, sơ đồ mạng, kiểm kê máy tính.'], en: ['Network scanning & inventory', 'Know every device on the network, who is connected, network diagrams and PC inventory.'] },
@@ -55,8 +56,8 @@ export const articleById = (id) => BY_ID.get(id) || null;
 export const articleBySlug = (lang, slug) => ARTICLES.find((a) => a[lang === 'en' ? 'en' : 'vi'].slug === slug) || null;
 /** đường dẫn trang bài viết / trang Blog theo ngôn ngữ */
 export const artPath = (lang, a) => (lang === 'en' ? '/en/blog' : '/blog') + (a ? '/' + a[lang === 'en' ? 'en' : 'vi'].slug : '');
-/** trang chuyên mục: /blog/chuyen-muc/<slug vi> · /en/blog/category/<slug en> */
-export const topicPath = (lang, tp) => (lang === 'en' ? '/en/blog/category/' : '/blog/chuyen-muc/') + tp.slug[lang === 'en' ? 'en' : 'vi'];
+/** trang chuyên mục: /blog/cat/<slug vi> · /en/blog/cat/<slug en> */
+export const topicPath = (lang, tp) => (lang === 'en' ? '/en/blog/cat/' : '/blog/cat/') + tp.slug[lang === 'en' ? 'en' : 'vi'];
 export const topicById = (id) => TOPICS.find((x) => x.id === id) || null;
 export const topicBySlug = (lang, slug) => TOPICS.find((x) => x.slug[lang === 'en' ? 'en' : 'vi'] === slug) || null;
 /** nút "dùng ngay" của bài làm được trên web: mở đúng công cụ */
