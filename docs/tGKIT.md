@@ -61,6 +61,7 @@ Không dùng màu logo làm màu chữ hay màu nút, vì không đủ tương p
 
 ## 5. Thanh đầu (`T*Header`)
 - Nền `Navy`, cao `S(60)`. Bên trái là logo lục giác + tên app (chữ **t** vàng `HexTDark`, phần còn lại xanh, Chakra Petch đậm) + câu giới thiệu ngắn ở dòng dưới (chữ mờ).
+- **Tiêu đề cửa sổ không ghi phiên bản** (Chuẩn tKit 12/2026): `<Tên app> – <câu giới thiệu>` (VD *tFolderAudit – Dung lượng & phân quyền thư mục*); phiên bản chỉ ở nút phiên bản trên thanh đầu và hộp Giới thiệu (cả khi đổi ngôn ngữ / đổi chế độ app).
 - **Bấm logo / tên app (góc trái) = mở hộp Giới thiệu** (như nút Giới thiệu): con trỏ bàn tay, `Hint` "Giới thiệu <app>". Cả khối logo + tên + câu giới thiệu là vùng bấm.
 - Bên phải, từ trái sang phải – 3 nhóm:
   1. **Trạng thái:** **nút phiên bản** (luôn hiện, có chữ – xem dưới, **đầu dãy**, gần logo) · nút trạng thái của app nếu có (VD
