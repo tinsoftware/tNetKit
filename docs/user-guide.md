@@ -60,7 +60,12 @@ On first run the **Range** box already holds your network (e.g. `192.168.1.0/24`
 
 ## 2. Main window
 
-- **Header** (right): Language · Text size · Guide (F1) · About · Settings. When an update exists, **Update available** appears first.
+- **Header** (right): **version button** · Admin rights · Language · Text size · Guide (F1) · About · Settings.
+  **Click the tNetKit logo / name** (top left) to open About.
+- **Version button** (always there, first on the right): **green** = latest version · **orange** = a new version exists (*Version 0.1.14
+  available*), is downloading or is downloaded and waiting for a restart · **red** = your version is **outdated** (a newer one came out
+  30+ days ago, or you are 2+ versions behind) · dark = not checked yet. Click: green opens About, orange / red opens the update panel
+  (*What's new* + **UPDATE NOW**), dark checks now. In a narrow window it shrinks to an icon + the version number.
 - **Scan bar:** **Range**, **Ports**, **SCAN** (press again to stop), **Export report**, **Network adapters** (opens the **This computer** tab, section 18).
 - **Tabs:** Scan · Inventory · Network map · Monitoring · Security · This computer · Tools · History · Settings.
 - **Status bar:** status text and progress while scanning.
@@ -237,8 +242,11 @@ range**:
 - **AI assistant (MCP):** MCP, add to the AI assistants on this computer, web dashboard port, access token – see section 16.
 - **Linked apps** (tKit Link): other tinsoftware apps on this computer (tFolderAudit, tVideoAuto, tCleanKit) – status (version, where it
   was found), **Open**, **Install / reinstall…** (Windows / macOS: downloads the latest version from the official release page,
-  verifies SHA-256 and extracts it to your user folder – no admin rights; Linux: opens the download page), **Choose path…** (for
-  unusual install locations), **About**. tNetKit looks in this order: the path you chose → apps that have run before (each tinsoftware
+  verifies SHA-256 and installs it **straight into the folder you choose** – suggested next to tinsoftware apps you already have, e.g.
+  `E:\SOFTWARE\tNetKit` → `E:\SOFTWARE\tFolderAudit`, otherwise `%LOCALAPPDATA%\tinsoftware\<app>`; a folder holding other files asks
+  to use a subfolder – no admin rights; Linux: opens the download page), **Choose path…** (for unusual install locations), **Move…**
+  (when the app is installed: moves its whole install folder, keeping settings, and fixes shortcuts; that app fixes its own parts the
+  first time it runs from the new place), **About**. tNetKit looks in this order: the path you chose → apps that have run before (each tinsoftware
   app records its own location when it runs) → sibling folder → usual install locations. Apps call each other only with
   command-line arguments, never read each other's data, and send nothing out.
   Other apps open tNetKit with `tNetKit --page <page>` – e.g. tFolderAudit uses `--page shares --for tfa` (Network scan tab, latest
@@ -253,11 +261,15 @@ Press **SAVE SETTINGS** to apply. Changing language or text size asks to restart
 - **Check for updates at startup** – at most once every 6 hours.
 - **Auto-update: download new versions and restart** (Windows / macOS): a new version is downloaded in the background and verified
   with SHA-256; when no scan is running, tNetKit counts down 10 seconds and restarts on the new version. **Later** installs it
-  when you quit. With this option off, only the **Update available** button appears in the header – click it to read
+  when you quit. With this option off, only the orange version button appears in the header – click it to read
   *What's new* and choose **UPDATE NOW** · **Later** · **Skip this version**.
 - **Check for updates** checks now; **Clean up old versions** removes old versions / temporary files from previous updates (also
   done automatically on start).
 - Linux or a read-only app folder: tNetKit only tells you about the new version and opens the download page.
+- tNetKit's **Install folder** + **Open folder** · **Move…**: copies the whole install folder (settings, portable data) to a new place,
+  restarts the app there and deletes the old one; fixes Desktop / Start menu shortcuts, sleep / wake schedules (Task Scheduler), AI
+  assistants (MCP) and start with the computer. Installs that keep data in `%APPDATA%` (read-only app folder) do not move the data. The
+  inventory agent (service) is installed separately and is not affected.
 
 ## 9. Scan scope & audit log
 

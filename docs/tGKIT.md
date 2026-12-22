@@ -1,6 +1,6 @@
 # tGKIT – bộ giao diện chung cho app máy tính tinsoftware
 
-> Áp dụng cho mọi app PC (Windows / macOS / Linux, Lazarus / Free Pascal): **tFolderAudit**, **tVideoAuto** và các app sau này.
+> Áp dụng cho mọi app PC (Windows / macOS / Linux, Lazarus / Free Pascal): **tFolderAudit**, **tVideoAuto**, **tNetKit**, **tCleanKit**, **tMediaKit**, **tCamKit**, **tDesKit** và các app sau này.
 > Bản gốc nằm ở `tinsoftware/tFolderAudit` (`docs/tGKIT.md`), chép y nguyên sang `docs/tGKIT.md` của từng app PC.
 > TS-SKILL mục 3b trỏ về đây. Thương hiệu (màu logo, chữ **t**, phông) theo `docs/BRAND.md`. File này chỉ nói phần **giao diện app PC**.
 > Sửa quy tắc thì sửa bản gốc trước, rồi chép sang các app.
@@ -61,14 +61,30 @@ Không dùng màu logo làm màu chữ hay màu nút, vì không đủ tương p
 
 ## 5. Thanh đầu (`T*Header`)
 - Nền `Navy`, cao `S(60)`. Bên trái là logo lục giác + tên app (chữ **t** vàng `HexTDark`, phần còn lại xanh, Chakra Petch đậm) + câu giới thiệu ngắn ở dòng dưới (chữ mờ).
-- Bên phải là **nút nền tối chỉ có biểu tượng** (`IconOnly`), tên nút hiện khi rê chuột (`Hint`). Thứ tự:
-  1. Ngôn ngữ (VI / EN)
-  2. Cỡ chữ (Aa)
-  3. Hướng dẫn (F1)
-  4. Giới thiệu
-  5. Cài đặt (Ctrl+,) – ngoài cùng bên phải
+- **Bấm logo / tên app (góc trái) = mở hộp Giới thiệu** (như nút Giới thiệu): con trỏ bàn tay, `Hint` "Giới thiệu <app>". Cả khối logo + tên + câu giới thiệu là vùng bấm.
+- Bên phải, từ trái sang phải – 3 nhóm:
+  1. **Trạng thái:** **nút phiên bản** (luôn hiện, có chữ – xem dưới, **đầu dãy**, gần logo) · nút trạng thái của app nếu có (VD
+     *Quyền quản trị* đang chạy quyền gì)
+  2. **Thao tác riêng của app** (VD Hồ sơ báo cáo · XUẤT BÁO CÁO)
+  3. **Nhóm biểu tượng chung:** Ngôn ngữ (VI / EN) · Cỡ chữ (Aa) · Hướng dẫn (F1) · Giới thiệu · Cài đặt (Ctrl+,) – ngoài cùng bên phải
 
-  Nút **Cập nhật** (màu cảnh báo, có chữ) chỉ hiện khi có bản mới.
+  Nhóm 3 là **nút nền tối chỉ có biểu tượng** (`IconOnly`), tên nút hiện khi rê chuột (`Hint`). Nút phiên bản đứng đầu để vị trí cố định
+  ở mọi app (không xê dịch theo số nút thao tác), tách khỏi nút hành động (cam / đỏ không bị nhầm là nút bấm thao tác).
+- **Nút phiên bản (Chuẩn tKit 12/2026 – cố định, thay cho nút "Cập nhật" chỉ hiện khi có bản mới):** chữ = phiên bản đang dùng, màu = tình trạng cập nhật.
+  Biểu tượng Lucide trước chữ, `Hint` ghi đủ câu. Trạng thái tính lại sau mỗi lần kiểm tra (tự động lúc mở app, nút Kiểm tra bản mới, sau khi tải xong):
+
+  | Trạng thái | Màu nền | Chữ trên nút | Bấm vào |
+  |---|---|---|---|
+  | Đang là bản mới nhất | xanh lá `Ok` | `check` · **1.0.24** | hộp Giới thiệu, dòng "Đang dùng bản mới nhất · kiểm tra lúc …" + nút Kiểm tra lại |
+  | Có bản mới – chờ cài (vừa phát hiện, hoặc đã tải xong chờ khởi động lại) | cam `Warn` | `cloud-download` · **Có bản 1.0.25** / `rotate-cw` · **Khởi động lại để cập nhật** | bảng cập nhật (Có gì mới + **Cập nhật ngay**) / hỏi khởi động lại ngay |
+  | Bản đang dùng đã cũ – có bản mới hơn **từ 30 ngày** hoặc **cách từ 2 bản** (hoặc bản mới đánh dấu bảo mật) mà chưa cài | đỏ `Err` | `triangle-alert` · **1.0.20 · đã cũ** | bảng cập nhật, dòng đầu nêu lý do (cũ bao lâu, cách mấy bản) |
+  | Chưa kiểm tra / không có mạng / tắt tự kiểm tra | nền tối thường (như nút biểu tượng) | **1.0.24** | kiểm tra ngay rồi xử lý như các dòng trên; lỗi mạng thì báo trong `Hint` + hộp nhỏ |
+
+  - Bảng cập nhật dùng chung một hộp thoại cho nút phiên bản, nút Kiểm tra bản mới ở Giới thiệu và Cài đặt › Bản quyền & cập nhật.
+  - Không tự cài khi người dùng chưa bấm (trừ khi bật *Tự cài bản mới* trong Cài đặt). Bản quản lý bằng gói hệ thống (.deb) thì bảng
+    cập nhật ghi lệnh / nút mở trang tải thay vì tự thay file.
+  - Thiếu chỗ (nút đầu dãy chạm vùng logo): nút phiên bản thu còn biểu tượng + số phiên bản; không bao giờ ẩn hẳn.
+  - Chữ dịch được (`_('Có bản %s')`, `_('đã cũ')`…); màu theo `Clr*` của `*_ui.pas`, không dùng màu logo.
 - Hộp thoại dùng cùng thanh đầu đó, làm phần đầu hộp thoại.
 
 ## 6. Nút (`T*Button`)
@@ -109,7 +125,8 @@ Không dùng màu logo làm màu chữ hay màu nút, vì không đủ tương p
   7. Phím tắt
   8. Dòng lệnh, phông & giấy phép biểu tượng (chữ mờ)
 
-  Chân hộp thoại: **Kiểm tra bản mới** (+ nút riêng của app như Kích hoạt Pro) · **ĐÓNG**.
+  Chân hộp thoại: **Kiểm tra bản mới** (+ nút riêng của app như Kích hoạt Pro) · **ĐÓNG**. Mở được từ nút Giới thiệu, **bấm logo góc trái**
+  và nút phiên bản (khi đang là bản mới nhất).
 - Hộp xác nhận thao tác sửa đổi: nêu rõ số lượng / phạm vi, nút chính ghi đúng hành động (ví dụ XOÁ 12 FILE). Có chạy thử thì hiện kết quả chạy thử trước.
 - Mỗi hộp thoại có biến môi trường để chụp ảnh / kiểm thử (`TFA_DEMO=about`, `TVA_DLG=about`…). CI chụp ảnh Windows để kiểm tra.
 
@@ -145,7 +162,12 @@ Không dùng màu logo làm màu chữ hay màu nút, vì không đủ tương p
   - không ghi được thì lưu ở `%APPDATA%\tinsoftware\<App>` (Windows) hoặc `~/.config/tinsoftware/<App>`.
 
   Biến môi trường `*_DATA` tách dữ liệu thử.
-- **Cập nhật:** tự kiểm tra (tắt được), nút Kiểm tra bản mới ở Giới thiệu. Bản cài chỉ phát hành trên kho releases riêng, không kèm mã nguồn.
+- **Cập nhật:** tự kiểm tra (tắt được), nút Kiểm tra bản mới ở Giới thiệu, **nút phiên bản cố định trên thanh đầu** (mục 5 – xanh / cam / đỏ). Lưu
+  `upd.last` (lúc kiểm tra), `upd.latest` (bản mới nhất + ngày phát hành) để tô màu ngay khi mở app, chưa cần mạng. Bản cài chỉ phát hành trên kho
+  releases riêng, không kèm mã nguồn.
+- **Thư mục cài & di chuyển:** app portable cài **đúng thư mục người dùng chọn** (không lồng thêm thư mục con), gợi ý `<thư mục cha chung>\<Tên app>`;
+  Cài đặt › Bản quyền & cập nhật có dòng **Thư mục cài** + nút **Di chuyển…** (chuyển cả thư mục, giữ cấu hình, tự sửa mọi đường dẫn) – quy tắc
+  chung ở skill **tkit-link** mục 6c.
 - **Bản quyền Pro:** dùng hệ bản quyền chung tKit do tBox quản lý (Quản trị › tBox › Coupon & bản quyền): một khoá ký Ed25519 chung, mỗi app một tiền tố (`TFA`, `TVA`…), app nhúng khoá công khai và chỉ nhận mã có `"app"` của mình; kích hoạt online `https://tbox.tinsoftware.net/api/tkit/activate` `{app, key, mid}`, offline mã dài `<TT>1-…` / file `.lic` (`scripts/license/tkit_license.py` bên tFolderAudit). Mẫu chuẩn: `src/tfa_license.pas` + `src/tfa_proform.pas` (tFolderAudit). App mới: thêm vào `KIT_APPS` (`src/core/kitlic.ts`, tVietCalendar) và `APPS` của script.
 - **Mã trọn bộ tKit `TKS` (tKit Suite – hiển thị "tKit Trọn bộ")**: một mã mở Pro mọi app tKit, cả app ra sau (nội dung `v:2`, `apps:["*"]`, mã dài `TKS1-…`, chỉ bán theo năm, đếm chỗ theo máy). Mọi app dùng lõi chung **`src/tkit_license.pas`** (bản gốc tFolderAudit, chép y nguyên – khoá công khai `KIT_PUB_KEYS` ở đây; có cả cách gọi mức cao `KitLicInit` / `KitParseLicense` / `TKitLic` – tFolderAudit dùng): `KitDecode` (nhận `v:1` đúng app hoặc `v:2` có app / `*`), `KitIsLong` / `KitIsShort` (tiền tố app + `TKS`), mã máy chung `KitSuiteMachineId`, kho chung `KitSuiteFile` (`%APPDATA%\tinsoftware\tkit.lic` · `$XDG_CONFIG_HOME` hoặc `~/.config/tinsoftware/tkit.lic`; thử `TKIT_SUITE_LIC` / `TKIT_SUITE_FILE`). `<app>_license.pas`: `TLicense.Suite`, mã trọn bộ còn hạn ưu tiên hơn mã lẻ, gỡ mã trọn bộ = gỡ khỏi cả máy (máy chủ app `tks`), tình trạng "Pro – tKit Trọn bộ · <tổ chức> · N máy · hạn …", Cài đặt › Bản quyền & cập nhật dùng `ProSettingsText` (thêm dòng "Áp dụng cho: …"). Dùng thử 30 ngày & tính năng Pro vẫn riêng từng app.
 - **Báo cáo sạch (white-label) luôn là PRO** ở mọi app tKit: file xuất (HTML, PDF, Excel, CSV có đầu trang…) bỏ tên, logo, khẩu hiệu,
