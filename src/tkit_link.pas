@@ -79,6 +79,40 @@ function KitInstallDir(const Key: string): string;
 { tự cài bản mới nhất từ Release chính thức: tải gói đúng nền tảng, kiểm SHA-256, giải nén vào KitInstallDir.
   Windows & macOS: gói .zip. Linux: trả lỗi (dùng gói .deb / .tar.gz của app – mở trang tải). }
 function KitInstall(const Key: string; Progress: TKitProgress; out Found: TKitFound; out Err: string): Boolean;
+{ ---- Thư mục cài & di chuyển (skill tkit-link mục 6c) ---- }
+type
+  TKitDirKind = (kdEmpty, kdSameApp, kdOther);   // thư mục trống / chưa có · đã có app này · có file khác
+  TKitMovedProc = procedure(const OldDir, NewDir: string);
+var
+  { app gán: sửa đường dẫn riêng của app sau khi thư mục cài đổi chỗ (menu Explorer, lịch, MCP, khởi động cùng máy…) –
+    gọi bởi KitHandleMoved lúc exe ở chỗ mới mở lần đầu }
+  KitOnMoved: TKitMovedProc = nil;
+{ thư mục gợi ý khi cài: cạnh các app tKit đã có (VD E:\SOFTWARE\tFolderAudit → E:\SOFTWARE\tNetKit), không có thì
+  %LOCALAPPDATA%\tinsoftware\<Tên> · ~/.local/opt/tinsoftware/<tên> }
+function KitSuggestDir(const Key: string): string;
+{ thư mục Dir trống / đã có app Key / có file khác }
+function KitDirKind(const Key, Dir: string): TKitDirKind;
+{ như KitInstall nhưng cài THẲNG vào Dir (gói có một thư mục gốc thì bỏ cấp đó – không lồng thêm thư mục con) }
+function KitInstallTo(const Key, Dir: string; Progress: TKitProgress; out Found: TKitFound; out Err: string): Boolean;
+{ thư mục đang cài app Key ('' = chưa có) }
+function KitInstalledDir(const Key: string): string;
+{ app Key có đang chạy không (Windows: exe bị khoá) }
+function KitAppRunning(const Key: string): Boolean;
+{ chép cả cây thư mục (ghi đè; tệp đang khoá thì đổi tên .old rồi chép) }
+function KitCopyTree(const Src, Dst: string; out Files: Integer; out Bytes: Int64; out Err: string): Boolean;
+function KitDeleteTree(const Dir: string): Boolean;
+{ sửa lối tắt (.lnk) Desktop / Start menu đang trỏ vào thư mục cũ – Windows, trả số lối tắt đã sửa }
+function KitFixShortcuts(const OldDir, NewDir: string): Integer;
+{ di chuyển thư mục cài của app KHÁC (đang không chạy): chép → kiểm tra → xoá chỗ cũ → sửa ghi danh, đường dẫn tự chọn,
+  lối tắt; app đó tự sửa phần riêng khi mở lần đầu ở chỗ mới (MovedFrom) }
+function KitMoveApp(const Key, NewDir: string; Progress: TKitProgress; out Err: string): Boolean;
+{ di chuyển CHÍNH app đang chạy – bước 1: chép sang NewDir, đánh dấu MovedFrom, trả exe mới. Nơi gọi chạy exe mới với
+  --moved-from "<thư mục cũ>" rồi thoát; exe mới gọi KitHandleMoved }
+function KitMoveSelfPrepare(const Key, NewDir: string; Progress: TKitProgress; out NewExe, Err: string): Boolean;
+{ gọi lúc khởi động: có đánh dấu MovedFrom (hoặc --moved-from) → chờ bản cũ thoát, xoá thư mục cũ, sửa lối tắt, gọi KitOnMoved.
+  Trả thư mục cũ ('' = không có việc gì) }
+function KitHandleMoved(const Key: string): string;
+
 { JSON cho tham số --capabilities: {"app":…,"key":…,"version":…,"caps":[…],"exe":…} }
 function KitCapabilitiesJson(const Key, Version, Caps: string): string;
 { tên menu con của app trong menu chuột phải Explorer (QUY TẮC CHUNG tKit): các chữ cách nhau 1 dấu cách –
@@ -89,10 +123,10 @@ function KitCompareVersions(const A, B: string): Integer;
 
 { ---- Giao diện chung – trang Cài đặt › Ứng dụng liên kết & hộp thoại "chưa có" (GIỐNG HỆT ở mọi app, skill tkit-link mục 6) ---- }
 type
-  TKitAction = (kaOpen, kaInstall, kaChoose, kaAbout);   // thứ tự nút trên mỗi app
+  TKitAction = (kaOpen, kaInstall, kaChoose, kaMove, kaAbout);   // thứ tự nút trên mỗi app (kaMove chỉ hiện khi đã có)
 const
   KIT_LINK_ICON = 'link';                                  // biểu tượng Lucide của trang
-  KIT_ACTION_ICON: array[TKitAction] of string = ('play', 'file-down', 'folder-open', 'info');
+  KIT_ACTION_ICON: array[TKitAction] of string = ('play', 'file-down', 'folder-open', 'folder-input', 'info');
 { tên trang "Ứng dụng liên kết" }
 function KitLinkTitle: string;
 { đoạn giới thiệu đầu trang }
@@ -116,7 +150,7 @@ function KitPromoHint: string;
 implementation
 
 uses
-  {$IFDEF WINDOWS}Windows, Registry, ShellApi,{$ENDIF}
+  {$IFDEF WINDOWS}Windows, Registry, ShellApi, Process, base64,{$ENDIF}
   {$IFDEF UNIX}BaseUnix, Unix,{$ENDIF}
   IniFiles, StrUtils, DateUtils, Math, fpjson, jsonparser, zipper;
 
@@ -350,7 +384,7 @@ begin
   Result := IncludeTrailingPathDelimiter(base) + 'tinsoftware' + PathDelim + KIT_APPS[Max(0, i)].Name + PathDelim;
   {$ELSE}
   Result := IncludeTrailingPathDelimiter(SysUtils.GetEnvironmentVariable('HOME')) + '.local' + PathDelim + 'opt' + PathDelim +
-    LowerCase(KIT_APPS[Max(0, i)].Name) + PathDelim;
+    'tinsoftware' + PathDelim + LowerCase(KIT_APPS[Max(0, i)].Name) + PathDelim;
   {$ENDIF}
 end;
 
@@ -424,6 +458,13 @@ begin
       cands.Add(parent + nm + '-win64');
       cands.Add(parent + nm + '-linux-x86_64');
       cands.Add(KitInstallDir(Key));
+      p := RegRead(nm, 'InstallDir');
+      if p <> '' then
+        cands.Add(p);
+      {$IFNDEF WINDOWS}
+      cands.Add(IncludeTrailingPathDelimiter(SysUtils.GetEnvironmentVariable('HOME')) + '.local' + PathDelim + 'opt' + PathDelim +
+        LowerCase(nm));   // chỗ tự cài của bản cũ
+      {$ENDIF}
       {$IFDEF WINDOWS}
       cands.Add(IncludeTrailingPathDelimiter(SysUtils.GetEnvironmentVariable('LOCALAPPDATA')) + 'Programs' + PathDelim + nm);
       cands.Add(IncludeTrailingPathDelimiter(SysUtils.GetEnvironmentVariable('ProgramFiles')) + nm);
@@ -573,6 +614,7 @@ begin
     kaOpen: Result := _('Mở');
     kaInstall: Result := _('Cài / cài lại…');
     kaChoose: Result := _('Chọn đường dẫn…');
+    kaMove: Result := _('Di chuyển…');
   else
     Result := _('Giới thiệu');
   end;
@@ -596,7 +638,7 @@ begin
   Result := Result + LineEnding + LineEnding + _('Linux: cài gói .deb hoặc .tar.gz ở trang tải, rồi mở lại.');
   {$ELSE}
   Result := Result + LineEnding + LineEnding + Format(_('Tải & cài tự động: tải bản mới nhất từ trang phát hành chính thức (kiểm tra SHA-256), giải nén vào %s – không cần quyền quản trị.'),
-    [KitInstallDir(Key)]);
+    [ExcludeTrailingPathDelimiter(KitSuggestDir(Key))]) + LineEnding + _('Bấm Tải & cài tự động để chọn thư mục khác.');
   {$ENDIF}
 end;
 
@@ -649,6 +691,461 @@ begin
   end;
 end;
 
+{ ---------- thư mục cài & di chuyển ---------- }
+
+{$IFDEF WINDOWS}
+{ chạy một đoạn PowerShell (-EncodedCommand – không lo dấu ngoặc), cửa sổ ẩn }
+function RunPowerShell(const Script: string; out OutText: string): Boolean;
+var
+  u: UnicodeString;
+  b: RawByteString;
+begin
+  u := UTF8Decode(Script);
+  SetLength(b, Length(u) * 2);
+  if Length(u) > 0 then
+    Move(u[1], b[1], Length(b));
+  Result := RunCommand('powershell.exe', ['-NoProfile', '-NonInteractive', '-ExecutionPolicy', 'Bypass',
+    '-EncodedCommand', EncodeStringBase64(b)], OutText, [poNoConsole], swoHide);
+end;
+{$ENDIF}
+
+{ thư mục con duy nhất của D (không có tệp nào ở gốc) – '' nếu không phải }
+function SingleSubDir(const D: string): string;
+var
+  sr: TSearchRec;
+  n: Integer;
+  sub: string;
+begin
+  Result := '';
+  n := 0;
+  sub := '';
+  if FindFirst(IncludeTrailingPathDelimiter(D) + '*', faAnyFile, sr) = 0 then
+  try
+    repeat
+      if (sr.Name = '.') or (sr.Name = '..') then
+        Continue;
+      Inc(n);
+      if (sr.Attr and faDirectory) <> 0 then
+        sub := IncludeTrailingPathDelimiter(D) + sr.Name + PathDelim
+      else
+        Exit('');
+    until FindNext(sr) <> 0;
+  finally
+    SysUtils.FindClose(sr);
+  end;
+  if n = 1 then
+    Result := sub;
+end;
+
+{ thư mục chứa exe có phải "thư mục riêng của một app tKit" (tên = tên app, có thể kèm -win64…) – trả thư mục cha }
+function AppFolderParent(const ExeDir: string; out Parent: string): Boolean;
+var
+  nm: string;
+  j: Integer;
+begin
+  Result := False;
+  Parent := '';
+  nm := LowerCase(ExtractFileName(ExcludeTrailingPathDelimiter(ExeDir)));
+  if nm = '' then
+    Exit;
+  for j := 0 to High(KIT_APPS) do
+    if (nm = LowerCase(KIT_APPS[j].Name)) or (Pos(LowerCase(KIT_APPS[j].Name) + '-', nm) = 1) then
+    begin
+      Parent := ExtractFilePath(ExcludeTrailingPathDelimiter(ExeDir));
+      Exit(Parent <> '');
+    end;
+end;
+
+function KitSuggestDir(const Key: string): string;
+var
+  i, j: Integer;
+  par, p: string;
+begin
+  i := KitApp(Key);
+  if i < 0 then
+    Exit(KitInstallDir(Key));
+  // 1. cạnh app đang chạy / app tKit đã ghi danh, khi app đó nằm trong thư mục riêng mang tên app
+  if AppFolderParent(ExtractFilePath(SelfExe), par) then
+    Exit(IncludeTrailingPathDelimiter(par + KIT_APPS[i].Name));
+  for j := 0 to High(KIT_APPS) do
+    if j <> i then
+    begin
+      p := RegRead(KIT_APPS[j].Name, 'Path');
+      if (p <> '') and FileExists(p) and AppFolderParent(ExtractFilePath(p), par) then
+        Exit(IncludeTrailingPathDelimiter(par + KIT_APPS[i].Name));
+    end;
+  // 2. thư mục cha "tinsoftware" rồi tới thư mục từng app
+  Result := KitInstallDir(Key);
+end;
+
+function KitDirKind(const Key, Dir: string): TKitDirKind;
+var
+  sr: TSearchRec;
+  f: TKitFound;
+  i: Integer;
+  any: Boolean;
+begin
+  Result := kdEmpty;
+  i := KitApp(Key);
+  if (Dir = '') or not DirectoryExists(Dir) then
+    Exit;
+  if (i >= 0) and ProbeDir(i, Dir, f) then
+    Exit(kdSameApp);
+  any := False;
+  if FindFirst(IncludeTrailingPathDelimiter(Dir) + '*', faAnyFile, sr) = 0 then
+  try
+    repeat
+      if (sr.Name <> '.') and (sr.Name <> '..') then
+        any := True;
+    until any or (FindNext(sr) <> 0);
+  finally
+    SysUtils.FindClose(sr);
+  end;
+  if any then
+    Result := kdOther;
+end;
+
+function KitInstalledDir(const Key: string): string;
+var
+  f: TKitFound;
+begin
+  f := KitFind(Key);
+  if not f.Ok then
+    Exit('');
+  if f.Path <> '' then
+    Result := ExtractFilePath(f.Path)
+  else
+    Result := ExtractFilePath(f.Cli);
+  Result := ExcludeTrailingPathDelimiter(Result);
+end;
+
+function FileLocked(const F: string): Boolean;
+{$IFDEF WINDOWS}
+var
+  h: THandle;
+{$ENDIF}
+begin
+  Result := False;
+  {$IFDEF WINDOWS}
+  if not FileExists(F) then
+    Exit;
+  h := FileOpen(F, fmOpenReadWrite or fmShareExclusive);
+  if h = THandle(-1) then
+    Exit(True);
+  FileClose(h);
+  {$ENDIF}
+end;
+
+function KitAppRunning(const Key: string): Boolean;
+var
+  f: TKitFound;
+begin
+  f := KitFind(Key);
+  Result := f.Ok and (FileLocked(f.Path) or FileLocked(f.Cli));
+end;
+
+function KitCopyTree(const Src, Dst: string; out Files: Integer; out Bytes: Int64; out Err: string): Boolean;
+
+  function CopyOne(const A, B: string): Boolean;
+  var
+    fi, fo: TFileStream;
+  begin
+    Result := False;
+    try
+      fi := TFileStream.Create(A, fmOpenRead or fmShareDenyNone);
+      try
+        try
+          fo := TFileStream.Create(B, fmCreate);
+        except
+          // tệp đích đang chạy / bị khoá: đổi tên .old rồi tạo lại (như tự cập nhật)
+          SysUtils.DeleteFile(B + '.old');
+          if not RenameFile(B, B + '.old') then
+            raise;
+          fo := TFileStream.Create(B, fmCreate);
+        end;
+        try
+          fo.CopyFrom(fi, 0);
+        finally
+          fo.Free;
+        end;
+        Inc(Bytes, fi.Size);
+      finally
+        fi.Free;
+      end;
+      FileSetDate(B, FileAge(A));
+      Inc(Files);
+      Result := True;
+    except
+      on E: Exception do
+        Err := Format(_('Không chép được %s: %s'), [A, E.Message]);
+    end;
+  end;
+
+  function Walk(const S, D: string): Boolean;
+  var
+    sr: TSearchRec;
+  begin
+    Result := ForceDirectories(D);
+    if not Result then
+    begin
+      Err := Format(_('Không tạo được thư mục %s (cần quyền quản trị?)'), [D]);
+      Exit;
+    end;
+    if FindFirst(S + '*', faAnyFile, sr) = 0 then
+    try
+      repeat
+        if (sr.Name = '.') or (sr.Name = '..') then
+          Continue;
+        if (sr.Attr and faDirectory) <> 0 then
+        begin
+          if not Walk(S + sr.Name + PathDelim, D + sr.Name + PathDelim) then
+            Exit(False);
+        end
+        else if not CopyOne(S + sr.Name, D + sr.Name) then
+          Exit(False);
+      until FindNext(sr) <> 0;
+    finally
+      SysUtils.FindClose(sr);
+    end;
+  end;
+
+begin
+  Files := 0;
+  Bytes := 0;
+  Err := '';
+  Result := Walk(IncludeTrailingPathDelimiter(Src), IncludeTrailingPathDelimiter(Dst));
+end;
+
+function KitDeleteTree(const Dir: string): Boolean;
+var
+  sr: TSearchRec;
+  d: string;
+begin
+  Result := True;
+  d := IncludeTrailingPathDelimiter(Dir);
+  if (Dir = '') or not DirectoryExists(Dir) then
+    Exit;
+  if FindFirst(d + '*', faAnyFile, sr) = 0 then
+  try
+    repeat
+      if (sr.Name = '.') or (sr.Name = '..') then
+        Continue;
+      if ((sr.Attr and faDirectory) <> 0) and ((sr.Attr and faSymLink) = 0) then
+      begin
+        if not KitDeleteTree(d + sr.Name) then
+          Result := False;
+      end
+      else
+      begin
+        FileSetAttr(d + sr.Name, 0);
+        if not SysUtils.DeleteFile(d + sr.Name) then
+          Result := False;
+      end;
+    until FindNext(sr) <> 0;
+  finally
+    SysUtils.FindClose(sr);
+  end;
+  if not RemoveDir(ExcludeTrailingPathDelimiter(d)) then
+    Result := False;
+end;
+
+{ số tệp & tổng dung lượng một cây thư mục }
+procedure TreeStat(const Dir: string; var Files: Integer; var Bytes: Int64);
+var
+  sr: TSearchRec;
+  d: string;
+begin
+  d := IncludeTrailingPathDelimiter(Dir);
+  if FindFirst(d + '*', faAnyFile, sr) = 0 then
+  try
+    repeat
+      if (sr.Name = '.') or (sr.Name = '..') then
+        Continue;
+      if (sr.Attr and faDirectory) <> 0 then
+        TreeStat(d + sr.Name, Files, Bytes)
+      else
+      begin
+        Inc(Files);
+        Inc(Bytes, sr.Size);
+      end;
+    until FindNext(sr) <> 0;
+  finally
+    SysUtils.FindClose(sr);
+  end;
+end;
+
+function KitFixShortcuts(const OldDir, NewDir: string): Integer;
+{$IFDEF WINDOWS}
+var
+  ps, outp, o, n: string;
+{$ENDIF}
+begin
+  Result := 0;
+  {$IFDEF WINDOWS}
+  o := StringReplace(ExcludeTrailingPathDelimiter(OldDir), '''', '''''', [rfReplaceAll]);
+  n := StringReplace(ExcludeTrailingPathDelimiter(NewDir), '''', '''''', [rfReplaceAll]);
+  // Desktop & Start menu (người dùng + chung): .lnk có đích / thư mục làm việc nằm trong thư mục cũ → đổi sang thư mục mới
+  ps := '$o=''' + o + '''; $n=''' + n + '''; $w=New-Object -ComObject WScript.Shell; $c=0; ' +
+    'foreach($d in @([Environment]::GetFolderPath(''Desktop''),[Environment]::GetFolderPath(''CommonDesktopDirectory''),' +
+    '[Environment]::GetFolderPath(''Programs''),[Environment]::GetFolderPath(''CommonPrograms''),[Environment]::GetFolderPath(''Startup''))){' +
+    'if($d -and (Test-Path $d)){Get-ChildItem -LiteralPath $d -Filter *.lnk -Recurse -ErrorAction SilentlyContinue | ForEach-Object {' +
+    'try{$s=$w.CreateShortcut($_.FullName); if($s.TargetPath -and $s.TargetPath.StartsWith($o,[StringComparison]::OrdinalIgnoreCase)){' +
+    '$s.TargetPath=$n+$s.TargetPath.Substring($o.Length); if($s.WorkingDirectory -and $s.WorkingDirectory.StartsWith($o,[StringComparison]::OrdinalIgnoreCase)){' +
+    '$s.WorkingDirectory=$n+$s.WorkingDirectory.Substring($o.Length)}; if($s.IconLocation -and $s.IconLocation.StartsWith($o,[StringComparison]::OrdinalIgnoreCase)){' +
+    '$s.IconLocation=$n+$s.IconLocation.Substring($o.Length)}; $s.Save(); $c++}}catch{}}}}; Write-Output $c';
+  if RunPowerShell(ps, outp) then
+    Result := StrToIntDef(Trim(outp), 0);
+  {$ENDIF}
+end;
+
+function KitMoveApp(const Key, NewDir: string; Progress: TKitProgress; out Err: string): Boolean;
+var
+  i, nf, nf2: Integer;
+  nb, nb2: Int64;
+  old, dst, man: string;
+  f: TKitFound;
+
+  procedure Say(const M: string);
+  begin
+    if Assigned(Progress) then
+      Progress(M);
+  end;
+
+begin
+  Result := False;
+  Err := '';
+  i := KitApp(Key);
+  if i < 0 then
+    Exit;
+  old := KitInstalledDir(Key);
+  dst := ExcludeTrailingPathDelimiter(NewDir);
+  if old = '' then
+  begin
+    Err := Format(_('%s chưa có trên máy này.'), [KIT_APPS[i].Name]);
+    Exit;
+  end;
+  if SameText(IncludeTrailingPathDelimiter(old), IncludeTrailingPathDelimiter(dst)) or
+    (Pos(LowerCase(IncludeTrailingPathDelimiter(old)), LowerCase(IncludeTrailingPathDelimiter(dst))) = 1) then
+  begin
+    Err := _('Thư mục mới trùng hoặc nằm trong thư mục đang cài.');
+    Exit;
+  end;
+  if KitDirKind(Key, dst) <> kdEmpty then
+  begin
+    Err := Format(_('Thư mục %s không trống – chọn thư mục trống hoặc chưa có.'), [dst]);
+    Exit;
+  end;
+  if KitAppRunning(Key) then
+  begin
+    Err := Format(_('%s đang chạy – đóng app rồi thử lại.'), [KIT_APPS[i].Name]);
+    Exit;
+  end;
+  Say(Format(_('Đang chép %s → %s…'), [old, dst]));
+  if not KitCopyTree(old, dst, nf, nb, Err) then
+  begin
+    KitDeleteTree(dst);
+    Exit;
+  end;
+  nf2 := 0;
+  nb2 := 0;
+  TreeStat(old, nf2, nb2);
+  if (nf2 <> nf) or (nb2 <> nb) or not ProbeDir(i, dst, f) then
+  begin
+    Err := _('Bản chép không đủ tệp – giữ nguyên chỗ cũ.');
+    KitDeleteTree(dst);
+    Exit;
+  end;
+  Say(_('Đang xoá thư mục cũ…'));
+  if not KitDeleteTree(old) then
+    Err := Format(_('Đã chuyển nhưng còn sót tệp ở %s – xoá tay giúp.'), [old]);
+  // ghi danh, đường dẫn tự chọn, chỗ cài trỏ sang chỗ mới; app đó tự sửa phần riêng khi mở lần đầu (MovedFrom)
+  RegWrite(KIT_APPS[i].Name, ['Path', 'Cli', 'InstallDir', 'MovedFrom'], [f.Path, f.Cli, dst, old]);
+  man := KitManualPath(Key);
+  if (man <> '') and (Pos(LowerCase(IncludeTrailingPathDelimiter(old)), LowerCase(man)) = 1) then
+    KitSetManualPath(Key, IncludeTrailingPathDelimiter(dst) + Copy(man, Length(IncludeTrailingPathDelimiter(old)) + 1, MaxInt));
+  KitFixShortcuts(old, dst);
+  Result := True;
+end;
+
+function KitMoveSelfPrepare(const Key, NewDir: string; Progress: TKitProgress; out NewExe, Err: string): Boolean;
+var
+  i, nf: Integer;
+  nb: Int64;
+  old, dst: string;
+  f: TKitFound;
+begin
+  Result := False;
+  NewExe := '';
+  Err := '';
+  i := KitApp(Key);
+  if i < 0 then
+    Exit;
+  old := ExcludeTrailingPathDelimiter(ExtractFilePath(SelfExe));
+  dst := ExcludeTrailingPathDelimiter(NewDir);
+  if SameText(IncludeTrailingPathDelimiter(old), IncludeTrailingPathDelimiter(dst)) or
+    (Pos(LowerCase(IncludeTrailingPathDelimiter(old)), LowerCase(IncludeTrailingPathDelimiter(dst))) = 1) then
+  begin
+    Err := _('Thư mục mới trùng hoặc nằm trong thư mục đang cài.');
+    Exit;
+  end;
+  if KitDirKind(Key, dst) <> kdEmpty then
+  begin
+    Err := Format(_('Thư mục %s không trống – chọn thư mục trống hoặc chưa có.'), [dst]);
+    Exit;
+  end;
+  if Assigned(Progress) then
+    Progress(Format(_('Đang chép %s → %s…'), [old, dst]));
+  if not KitCopyTree(old, dst, nf, nb, Err) then
+  begin
+    KitDeleteTree(dst);
+    Exit;
+  end;
+  if not ProbeDir(i, dst, f) then
+  begin
+    Err := _('Bản chép không đủ tệp – giữ nguyên chỗ cũ.');
+    KitDeleteTree(dst);
+    Exit;
+  end;
+  RegWrite(KIT_APPS[i].Name, ['MovedFrom', 'InstallDir'], [old, dst]);
+  NewExe := f.Path;
+  Result := True;
+end;
+
+function KitHandleMoved(const Key: string): string;
+var
+  i, k, n: Integer;
+  old, me: string;
+begin
+  Result := '';
+  i := KitApp(Key);
+  if i < 0 then
+    Exit;
+  old := '';
+  for k := 1 to ParamCount - 1 do
+    if SameText(ParamStr(k), '--moved-from') then
+      old := ParamStr(k + 1);
+  if old = '' then
+    old := RegRead(KIT_APPS[i].Name, 'MovedFrom');
+  if old = '' then
+    Exit;
+  me := ExcludeTrailingPathDelimiter(ExtractFilePath(SelfExe));
+  RegWrite(KIT_APPS[i].Name, ['MovedFrom'], ['']);
+  if SameText(ExcludeTrailingPathDelimiter(old), me) then
+    Exit;   // vẫn chạy ở chỗ cũ (người dùng mở lối tắt cũ) – không xoá
+  Result := ExcludeTrailingPathDelimiter(old);
+  // bản cũ còn đang thoát: thử xoá thư mục cũ trong ≤ 10 giây (thư mục cũ đã bị xoá bởi KitMoveApp thì bỏ qua)
+  if DirectoryExists(Result) then
+    for n := 1 to 20 do
+    begin
+      if KitDeleteTree(Result) then
+        Break;
+      Sleep(500);
+    end;
+  KitFixShortcuts(Result, me);
+  if Assigned(KitOnMoved) then
+    KitOnMoved(Result, me);
+end;
+
 { ---------- tự cài ---------- }
 
 function PlatformAsset(const Name: string): string;
@@ -664,13 +1161,15 @@ begin
   {$ENDIF}
 end;
 
-function KitInstall(const Key: string; Progress: TKitProgress; out Found: TKitFound; out Err: string): Boolean;
+function KitInstallTo(const Key, Dir: string; Progress: TKitProgress; out Found: TKitFound; out Err: string): Boolean;
 var
   i, k: Integer;
   js: TStringStream;
   d: TJSONData;
   assets: TJSONArray;
-  asset, url, shaUrl, want, digest, tmp, zipFile, dest, ver: string;
+  asset, url, shaUrl, want, digest, tmp, zipFile, dest, ver, root, one: string;
+  nf: Integer;
+  nb: Int64;
   fs: TFileStream;
   sh: TStringStream;
   uz: TUnZipper;
@@ -788,30 +1287,51 @@ begin
     SysUtils.DeleteFile(zipFile);
     Exit;
   end;
-  dest := KitInstallDir(Key);
-  Say(Format(_('Đang giải nén vào %s…'), [dest]));
-  ForceDirectories(dest);
+  dest := IncludeTrailingPathDelimiter(Dir);
+  Say(Format(_('Đang giải nén vào %s…'), [ExcludeTrailingPathDelimiter(dest)]));
+  // giải nén vào thư mục tạm rồi chép THẲNG vào thư mục chọn: gói có một thư mục gốc (tNetKit\…, tNetKit-win64\…) thì bỏ cấp đó
+  ForceDirectories(tmp + 'x');
   uz := TUnZipper.Create;
   try
     uz.FileName := zipFile;
-    uz.OutputPath := dest;
+    uz.OutputPath := tmp + 'x';
     try
       uz.UnZipAllFiles;
     except
       on E: Exception do
       begin
         Err := _('Giải nén: ') + E.Message;
+        uz.Free;
+        uz := nil;
+        SysUtils.DeleteFile(zipFile);
+        KitDeleteTree(tmp);
         Exit;
       end;
     end;
   finally
     uz.Free;
     SysUtils.DeleteFile(zipFile);
-    RemoveDir(tmp);
   end;
-  // gói có thể đặt exe trong một thư mục con cùng tên
-  if not ProbeDir(i, dest, Found) then
-    ProbeDir(i, dest + KIT_APPS[i].Name, Found);
+  root := tmp + 'x' + PathDelim;
+  if not ProbeDir(i, root, Found) then
+  begin
+    one := SingleSubDir(root);
+    if one <> '' then
+      root := one;
+  end;
+  if not ForceDirectories(dest) then
+  begin
+    Err := Format(_('Không tạo được thư mục %s (cần quyền quản trị?)'), [ExcludeTrailingPathDelimiter(dest)]);
+    KitDeleteTree(tmp);
+    Exit;
+  end;
+  if not KitCopyTree(root, dest, nf, nb, Err) then
+  begin
+    KitDeleteTree(tmp);
+    Exit;
+  end;
+  KitDeleteTree(tmp);
+  ProbeDir(i, dest, Found);
   {$IFDEF UNIX}
   if Found.Ok then
     fpChmod(Found.Path, &755);
@@ -823,7 +1343,13 @@ begin
   begin
     Found.Source := 'installed';
     Found.Version := ver.TrimLeft(['v']);
+    RegWrite(KIT_APPS[i].Name, ['InstallDir'], [ExcludeTrailingPathDelimiter(dest)]);
   end;
+end;
+
+function KitInstall(const Key: string; Progress: TKitProgress; out Found: TKitFound; out Err: string): Boolean;
+begin
+  Result := KitInstallTo(Key, KitSuggestDir(Key), Progress, Found, Err);
 end;
 
 function KitLaunchIfInstalled(const NameOrKey: string): Boolean;

@@ -100,11 +100,12 @@ Nút / menu **vẫn hiện** (đừng ẩn – người dùng không biết có 
 > **tNetKit chưa có trên máy này.**
 > *<một câu "để làm gì" – VD: tNetKit quét mạng nội bộ tìm máy và thư mục chia sẻ, rồi gửi sang tFolderAudit để kiểm kê.>*
 > Tải & cài tự động: tải bản mới nhất từ trang phát hành chính thức (kiểm tra SHA-256), giải nén vào `<thư mục>` – không cần quyền quản trị.
+> Cài vào: [`E:\SOFTWARE\tNetKit`            ] [Chọn thư mục…]
 >
 > [**Tải & cài tự động**] [Chọn đường dẫn…] [Mở trang tải] [Đóng]
 
 - **Tải & cài tự động** (`KitInstall`): `api.github.com/repos/<kho>/releases/latest` → tệp đúng nền tảng → SHA-256 → giải nén vào
-  `%LOCALAPPDATA%\tinsoftware\<Tên>\` (Windows) · `~/.local/opt/<tên>/` (macOS) → chạy ngay với tham số. App vừa cài tự ghi danh khi mở.
+  **thư mục cài đã chọn** (ô *Cài vào*, mục 6c – mặc định `KitSuggestDir`) → chạy ngay với tham số. App vừa cài tự ghi danh khi mở.
   **Linux:** không tự cài – hướng dẫn gói `.deb` / `.tar.gz` ở trang tải (cần GTK2, gói hệ thống).
 - **Chọn đường dẫn…**: hộp chọn exe (đúng tên exe của app kia) → lưu `ManualPath`.
 - **Mở trang tải**: trang giới thiệu app (`Page`).
@@ -126,7 +127,7 @@ Nút / menu **vẫn hiện** (đừng ẩn – người dùng không biết có 
 | ↳ Tiêu đề nhóm | `KIT_APPS[i].Name` | kiểu tiêu đề mục (Sec) màu xanh thương hiệu |
 | ↳ Dòng mô tả | `KitAppDesc(key)` | chữ phụ, cho phép 2 dòng |
 | ↳ Dòng trạng thái | `KitStatusText(key)` | *Đã có · phiên bản X · đường dẫn* · *(đường dẫn tự chọn)* · *Chưa có trên máy này.* – **tính lại mỗi lần mở trang & sau mỗi nút** |
-| ↳ Hàng nút | `for a := Low(TKitAction) to High(TKitAction)`: `KitActionCaption(a)` + `KIT_ACTION_ICON[a]` | Mở (`play`, nút chính) · Cài / cài lại… (`file-down`) · Chọn đường dẫn… (`folder-open`) · Giới thiệu (`info`) – cách nhau 10 px |
+| ↳ Hàng nút | `for a := Low(TKitAction) to High(TKitAction)`: `KitActionCaption(a)` + `KIT_ACTION_ICON[a]` | Mở (`play`, nút chính) · Cài / cài lại… (`file-down`) · Chọn đường dẫn… (`folder-open`) · **Di chuyển…** (`folder-input`, chỉ khi đã có – mục 6c) · Giới thiệu (`info`) – cách nhau 10 px |
 
 Hành vi nút (giống nhau):
 - **Mở**: có app → `KitLaunch(f, [])` (mở thường, không tham số); chưa có → hộp thoại mục 6 rồi mở.
@@ -161,6 +162,55 @@ Bản dịch tiếng Anh (thêm vào `lang/en.po` của app – giữ đúng nh�
 Mỗi chuỗi `_()` trong unit **≤ 255 byte** (tVideoAuto / tNetKit nhúng bản dịch bằng hằng chuỗi Pascal – dài hơn là không tra được): câu dài thì tách 2 `_()`.
 
 Đổi mô tả app / chữ trên trang → sửa `tkit_link.pas` + bảng này ở **bản gốc**, rồi chép sang các app.
+
+### 6c. Thư mục cài & di chuyển thư mục cài – QUY TẮC CHUNG mọi app tKit
+
+**Cài vào đúng thư mục người dùng chọn.** Hộp thoại mục 6 có ô **Cài vào** + **Chọn thư mục…**:
+- Giải nén **thẳng vào** thư mục đó – gói có một thư mục gốc (`tNetKit\…`, `tNetKit-win64\…`) thì **bỏ cấp đó**, không tạo
+  `E:\SOFTWARE\tNetKit\tNetKit\`. Chọn `E:\SOFTWARE\tNetKit` → exe nằm ở `E:\SOFTWARE\tNetKit\tNetKit.exe`.
+- Thư mục chọn **không trống** và không phải bản cũ của chính app đó (không có `<Exe>.exe`) → hỏi: *Cài vào thư mục con
+  `<chọn>\<Tên>`* (nút chính) / *Cài thẳng vào đây* / Huỷ – tránh trộn file với app khác.
+- Đã có bản cũ ở đó → cài đè (như cập nhật: file đang chạy đổi tên `.old`, giữ nguyên dữ liệu portable `data\`, `portable.txt`).
+- Gợi ý mặc định **`KitSuggestDir(key)`** theo thứ tự:
+  1. **Cạnh các app tKit đã có**: thư mục cha chung của app đang chạy / app tKit đã ghi danh, khi thư mục app nằm trong thư mục riêng mang
+     tên app (VD `E:\SOFTWARE\tFolderAudit\tFolderAudit.exe` → gợi ý `E:\SOFTWARE\tNetKit`). Cha tên `tinsoftware` càng đúng.
+  2. Không có → `%LOCALAPPDATA%\tinsoftware\<Tên>` (Windows) · `~/.local/opt/tinsoftware/<tên>` (macOS) – **thư mục cha `tinsoftware`
+     rồi tới thư mục từng app**.
+- Thư mục cần quyền quản trị (`C:\Program Files\…`) → báo trước, gợi ý chạy quyền quản trị hoặc chọn chỗ khác; không tự xin UAC giữa chừng.
+- Cài xong lưu `InstallDir` cùng chỗ với `ManualPath` (registry `HKCU\Software\tinsoftware\tKit\<Tên>` / tệp ghi danh) để lần sau gợi ý đúng.
+
+**Di chuyển thư mục cài (giữ cấu hình, tự sửa đường dẫn).** Có ở 2 chỗ, cùng một luồng `KitMoveApp(key, newDir)`:
+- Cài đặt › **Ứng dụng liên kết** › từng app: thêm nút **Di chuyển…** (`folder-input`) sau *Chọn đường dẫn…* – chỉ hiện khi app đã có trên máy.
+- Cài đặt › **Bản quyền & cập nhật** của chính app: dòng **Thư mục cài** `<đường dẫn>` + **Mở thư mục** · **Di chuyển…**.
+
+Luồng (giống nhau mọi app):
+1. Chọn thư mục mới (quy tắc "không lồng thêm cấp" như trên; thư mục mới phải trống hoặc chưa có) → hộp xác nhận ghi rõ *từ → tới*,
+   dung lượng, những gì sẽ được sửa đường dẫn.
+2. App kia **đang chạy** → nhờ nó tự đóng (gửi lệnh `--quit` qua tKit Link, chờ ≤ 10 giây) hoặc báo người dùng đóng; không giết tiến trình.
+   Di chuyển **chính app đang chạy**: chép sang chỗ mới → mở exe mới với `--moved-from "<thư mục cũ>"` → app cũ thoát → exe mới kiểm tra đủ
+   file (số file, cỡ, SHA-256 exe) rồi mới xoá thư mục cũ.
+3. **Chép rồi mới xoá** (không `MoveFile` khác ổ): chép cả thư mục (exe, `tools\`, dữ liệu portable `data\`, `portable.txt`, `*.lic`),
+   kiểm tra, rồi xoá thư mục cũ. Lỗi giữa chừng → giữ nguyên chỗ cũ, xoá bản chép dở, báo lỗi.
+4. **Sửa mọi đường dẫn trỏ vào chỗ cũ** – mỗi app khai báo phần riêng qua `KitOnMoved(OldDir, NewDir)` (gọi lúc exe mới mở lần đầu):
+   - ghi danh tKit Link (`KitRegisterSelf` tự ghi lại), `ManualPath` / `InstallDir` của app khác trỏ vào chỗ cũ;
+   - lối tắt Desktop / Start menu (`.lnk` trỏ vào exe cũ → sửa đích), menu chuột phải Explorer (`XMenuRefresh` hoặc tương đương);
+   - lịch Task Scheduler / cron của app (`--job …` với exe cũ), dịch vụ / tác vụ khởi động cùng Windows;
+   - cấu hình trợ lý AI (MCP) đã thêm (chạy lại `--mcp-install` cho các trợ lý đã có app – mục 7a);
+   - đường dẫn tuyệt đối trong cấu hình của app (thư mục báo cáo mặc định nằm trong thư mục cài…) → đổi sang chỗ mới.
+5. Dữ liệu ở `%APPDATA%\tinsoftware\<App>` (bản không portable) **không di chuyển** – chỉ dữ liệu nằm cạnh exe đi theo.
+6. Ghi nhật ký `move-log.txt` ở chỗ mới; báo xong: *Đã chuyển tới … · đã sửa N lối tắt, M lịch, K trợ lý AI*.
+
+API trong bản gốc `tkit_link.pas` (tFolderAudit – đã có, chép y nguyên sang mọi app): `KitSuggestDir`, `KitDirKind` (trống / đã có app
+này / có tệp khác), `KitInstallTo(key, dir, …)` (`KitInstall` cũ = `KitInstallTo(key, KitSuggestDir(key), …)`; giải nén ra thư mục tạm rồi
+chép thẳng – bỏ thư mục gốc duy nhất của gói), `KitInstalledDir`, `KitAppRunning`, `KitCopyTree` / `KitDeleteTree`, `KitFixShortcuts`
+(PowerShell WScript.Shell – Desktop, Start menu, Startup), `KitMoveApp` (app khác: chép → so số tệp & dung lượng → xoá chỗ cũ → ghi
+`Path` / `Cli` / `InstallDir` / `MovedFrom`, sửa `ManualPath`, lối tắt), `KitMoveSelfPrepare` + chạy exe mới `--new-window --moved-from
+"<cũ>"` rồi thoát, `KitHandleMoved` (gọi sau khi cửa sổ hiện ~1,5 giây: đọc `--moved-from` / `MovedFrom`, xoá thư mục cũ – thử 10 giây,
+sửa lối tắt, gọi `KitOnMoved`), `KitOnMoved` (biến thủ tục app gán – mẫu `TfaAfterMove` trong `src/tfa_main.pas`: `schtasks /Change /TR`
+từng lịch, `McpClientInstall` cho trợ lý đã thêm, khởi động cùng Windows; menu Explorer tự sửa nhờ `XMenuRefresh` lúc mở). Giao diện mẫu:
+`KitPickDir` / `KitMoveDialog` (`src/tfa_kitlink.pas`), Cài đặt › Bản quyền & cập nhật › **Thư mục cài** (`SetMoveSelfClick`).
+`KitActionCaption(kaMove)` = *Di chuyển…* / *Move…*, `KIT_ACTION_ICON[kaMove]` = `folder-input`; chữ hộp thoại *Cài vào* / *Install to*,
+*Chọn thư mục…* / *Choose folder…*, *Thư mục cài* / *Install folder*.
 
 ### 6b. Ô giới thiệu app khác (thanh trạng thái) – kiểm tra đã cài rồi mới mở web
 
@@ -253,6 +303,11 @@ gốc, giữ số thực; Cursor / Codex được thêm; `--mcp-clients` báo *�
 | tCleanKit (`tck`) | MCP mục 7a ✔ (`tck_mcpclients.pas`). Còn: 2 điểm nối sang tFA (mục 5 – Thùng rác mọi người dùng / máy chủ, Phân tích dung lượng); đồng bộ `tkit_link.pas` từ bản gốc | ◐ MCP xong · điểm nối lần build sau |
 | tMediaKit (`tmk`) | Ghi danh `tmk` ✔ (`tmk_kitlink.pas`, `TMK_CAPS`), Ứng dụng liên kết, ô giới thiệu app, bản quyền TMK / TKS. Còn: máy chủ MCP `--mcp` rồi chép lõi mục 7a (`tmk_mcpclients.pas`, tên `tmediakit`); `--capabilities` / `--find-app` ở bản dòng lệnh; menu chuột phải Explorer mục 7c (mở file theo chế độ); gói macOS | ◐ ghi danh xong · MCP lần build sau |
 
+**Chuẩn tKit 12/2026** (tên gọi chung của đợt này – dán câu "Áp dụng Chuẩn tKit 12/2026" cho phiên làm app khác; mọi app tKit, làm ở lần build kế tiếp): (1) bấm logo góc trái = Giới thiệu; (2) **nút phiên bản cố định**
+trên thanh đầu, màu xanh / cam / đỏ theo tình trạng cập nhật (tGKIT mục 5); (3) cài vào thư mục chọn + **Di chuyển…** thư mục cài (mục 6c –
+cần bản `tkit_link.pas` mới từ tFolderAudit trước). Trạng thái: tFolderAudit – ✔ 1.0.25 (bản mẫu) · tVideoAuto – chưa · tNetKit – ✔ 0.1.14 · tCleanKit – chưa ·
+tMediaKit – chưa · tCamKit – chưa · tDesKit – chưa.
+
 Mỗi app làm xong: đánh ✔ + số phiên bản ở bảng này **trong bản gốc** (tFolderAudit) rồi chép skill sang các app.
 
 ## 7c. Menu chuột phải Explorer – QUY TẮC CHUNG mọi app tKit
@@ -282,6 +337,7 @@ Mỗi app làm xong: đánh ✔ + số phiên bản ở bảng này **trong bả
 - [ ] `TKIT_APPS_INI=/tmp/a.ini app --capabilities` → ini có `[<Tên>]` đúng `Path` / `Cli` / `Version` / `Caps`.
 - [ ] Thư mục bên cạnh chứa exe app kia → `--find-app <key>` báo `source=sibling`; xoá đi → báo chưa có (mã thoát 1).
 - [ ] Nút gọi app kia khi chưa cài → hộp thoại 4 nút; *Chọn đường dẫn…* lưu được; *Tải & cài tự động* kiểm SHA-256 (thử trên Windows).
+- [ ] Cài vào thư mục chọn: không lồng thêm cấp; gợi ý cạnh app tKit đã có / `…\tinsoftware\<Tên>`; Di chuyển… giữ cấu hình, sửa lối tắt, lịch, menu Explorer, MCP (mục 6c).
 - [ ] App kia bản cũ (không `Caps`) → chỉ mở thường, không truyền tham số lạ.
 - [ ] Trang **Cài đặt › Ứng dụng liên kết** đúng mục 6a (so với ảnh mẫu), cả tiếng Việt & tiếng Anh.
 - [ ] Biên dịch chéo Windows (unit dùng `Registry` / `ShellApi` – chỉ có trên Windows).

@@ -187,7 +187,14 @@
 - Dịch vụ / cổng mới: thêm một dòng `SVCS` (`tnk_ports`) – mô tả trong `_()`, mức rủi ro: 0 thường · 1 quản trị từ xa · 2 giao thức cũ không mã hóa.
 - Ô chọn: `TTnkCombo`; ô số: `TTnkSpin`; menu: `TTnkPopup` + `SetIcons`; bảng: `WrapBox` sau khi đặt Parent + Align.
 - Nút trong hộp thoại: nút lề phải đặt `Tag := 1` trong chân `MakeFooter` (`TFooterPanel.Resize` xếp lại) – không neo `akRight` lúc tạo.
-- Thanh đầu: nút `bkGhost` chỉ biểu tượng – Ngôn ngữ · Cỡ chữ · Hướng dẫn · Giới thiệu · Cài đặt (ngoài cùng phải); nút cập nhật chỉ hiện khi có bản mới.
+- Thanh đầu (**Chuẩn tKit 12/2026** – tGKIT mục 5, skill tkit-link mục 6c, theo tFolderAudit 1.0.25): bấm logo = Giới thiệu
+  (`TTnkHeader.OnLogoClick`); **nút phiên bản** `BtnVer` luôn hiện, đầu dãy (`RefreshVerBtn` / `BtnVerClick`): xanh mới nhất · cam có bản
+  mới / đang tải / chờ khởi động lại · đỏ đã cũ (bản mới ra ≥ 30 ngày hoặc cách ≥ 2 bản – `UpdStateOf` / `UpdOldReason` trong `tnk_update`,
+  nhớ `UpdLatest` / `UpdPub` trong cài đặt) · tối chưa kiểm tra; hẹp thì thu còn số phiên bản; rồi Quyền quản trị · nút `bkGhost` chỉ biểu
+  tượng Ngôn ngữ · Cỡ chữ · Hướng dẫn · Giới thiệu · Cài đặt (ngoài cùng phải). Ứng dụng liên kết: cài vào thư mục chọn (`KitPickDir`,
+  `KitInstallTo`), **Di chuyển…** (`KitMoveDialog`, chỉ khi đã có); Cài đặt › Bản quyền & cập nhật › **Thư mục cài**: Mở thư mục ·
+  Di chuyển… (`SMoveSelfClick` → `KitMoveSelfPrepare` → mở bản mới `--moved-from <cũ>` (chờ khoá một phiên như `--relaunch`) →
+  `MovedTick` → `KitHandleMoved` → `TnkAfterMove`: áp lại hẹn giờ ngủ / dậy, trợ lý AI, khởi động cùng máy).
 
 ## Kiểm tra
 

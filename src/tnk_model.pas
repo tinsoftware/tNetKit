@@ -24,6 +24,7 @@ type
     AutoUpdate: Boolean;       // tự kiểm tra bản mới khi mở app (cách lần trước ≥ 6 giờ)
     AutoInstall: Boolean;      // có bản mới: tự tải ở nền, cài khi rảnh (đếm ngược 10 giây rồi mở lại)
     LastUpdCheck: Double;      // TDateTime lần kiểm tra được gần nhất
+    UpdLatest, UpdPub: string; // bản mới nhất đã biết + ngày phát hành (nút phiên bản tô màu ngay khi mở app, chưa cần mạng)
     ReportOrg, ReportAuthor: string;  // báo cáo: đơn vị · người lập
     ReportParts: Integer;      // báo cáo: phần được chọn (RP_* – tnk_report), 0 = mặc định
     ReportClean: Boolean;      // báo cáo sạch (Pro) – nhớ lựa chọn ở hộp Xuất báo cáo
@@ -413,6 +414,8 @@ begin
       AutoUpdate := o.Get('autoUpdate', AutoUpdate);
       AutoInstall := o.Get('autoInstall', AutoInstall);
       LastUpdCheck := o.Get('lastUpdCheck', Double(LastUpdCheck));
+      UpdLatest := o.Get('updLatest', UpdLatest);
+      UpdPub := o.Get('updPub', UpdPub);
       ReportOrg := o.Get('reportOrg', ReportOrg);
       ReportAuthor := o.Get('reportAuthor', ReportAuthor);
       ReportParts := o.Get('reportParts', ReportParts);
@@ -549,6 +552,8 @@ begin
         o.Add('autoUpdate', AutoUpdate);
         o.Add('autoInstall', AutoInstall);
         o.Add('lastUpdCheck', LastUpdCheck);
+        o.Add('updLatest', UpdLatest);
+        o.Add('updPub', UpdPub);
         o.Add('reportOrg', ReportOrg);
         o.Add('reportAuthor', ReportAuthor);
         o.Add('reportParts', ReportParts);
