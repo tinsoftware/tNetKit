@@ -14,6 +14,10 @@ import { ic } from './icons.js';
 import IP_SCAN_WIFI from './blog/ip-scan-wifi.js';
 import DIAG_SECURITY from './blog/diag-security.js';
 import OPERATIONS from './blog/operations.js';
+// đợt 2 (24/12/2026)
+import IP_SCAN_WIFI_2 from './blog/ip-scan-wifi-2.js';
+import DIAG_SECURITY_2 from './blog/diag-security-2.js';
+import OPERATIONS_2 from './blog/operations-2.js';
 
 export const ART_DATE = '2026-12-20';
 
@@ -49,7 +53,8 @@ export const ART_UI = {
   },
 };
 
-export const ARTICLES = [...IP_SCAN_WIFI, ...DIAG_SECURITY, ...OPERATIONS];
+// bài đợt 2 đứng sau bài cùng chủ đề của đợt 1 (trang Blog / chuyên mục lọc theo topic)
+export const ARTICLES = [...IP_SCAN_WIFI, ...IP_SCAN_WIFI_2, ...DIAG_SECURITY, ...DIAG_SECURITY_2, ...OPERATIONS, ...OPERATIONS_2];
 
 const BY_ID = new Map(ARTICLES.map((a) => [a.id, a]));
 export const articleById = (id) => BY_ID.get(id) || null;
