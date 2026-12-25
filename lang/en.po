@@ -145,7 +145,7 @@ msgstr "Download & install"
 msgid "Mở trang tải"
 msgstr "Open download page"
 
-#: src/tkit_link.pas:652 src/tnk_cfgview.pas:532 src/tnk_dialogs.pas:276 src/tnk_invview.pas:530
+#: src/tkit_link.pas:652 src/tnk_cfgview.pas:534 src/tnk_dialogs.pas:276 src/tnk_invview.pas:530
 msgid "Đóng"
 msgstr "Close"
 
@@ -981,11 +981,11 @@ msgstr "Could not open port: "
 msgid "Mở cổng tường lửa cho máy chủ đo băng thông (TCP %d)"
 msgstr "Open firewall port for the bandwidth test server (TCP %d)"
 
-#: src/tnk_bwview.pas:270 src/tnk_cfgview.pas:502 src/tnk_cfgview.pas:549 src/tnk_flowview.pas:311
+#: src/tnk_bwview.pas:270 src/tnk_cfgview.pas:504 src/tnk_cfgview.pas:551 src/tnk_flowview.pas:311
 msgid "Bản mẫu: không thực hiện thao tác."
 msgstr "Demo: action not performed."
 
-#: src/tnk_bwview.pas:274 src/tnk_cfgview.pas:506 src/tnk_flowview.pas:315 src/tnk_hostview.pas:3211
+#: src/tnk_bwview.pas:274 src/tnk_cfgview.pas:508 src/tnk_flowview.pas:315 src/tnk_hostview.pas:3211
 msgid "Đang thực hiện: %s…"
 msgstr "Running: %s…"
 
@@ -993,7 +993,7 @@ msgstr "Running: %s…"
 msgid "Nhập IP máy đang BẬT MÁY CHỦ ĐO."
 msgstr "Enter the IP of the computer running the test server."
 
-#: src/tnk_bwview.pas:299 src/tnk_cfgview.pas:439 src/tnk_flowview.pas:237
+#: src/tnk_bwview.pas:299 src/tnk_cfgview.pas:441 src/tnk_flowview.pas:237
 msgid "Bản mẫu: số liệu minh hoạ."
 msgstr "Demo: sample figures."
 
@@ -1005,7 +1005,7 @@ msgstr "Testing %s…"
 msgid "Đã mở cổng tường lửa cho máy chủ đo băng thông."
 msgstr "Firewall port opened for the bandwidth test server."
 
-#: src/tnk_bwview.pas:365 src/tnk_cfgview.pas:681 src/tnk_flowview.pas:454 src/tnk_invview.pas:1389
+#: src/tnk_bwview.pas:365 src/tnk_cfgview.pas:683 src/tnk_flowview.pas:454 src/tnk_invview.pas:1389
 msgid "Không mở được cổng tường lửa: "
 msgstr "Could not open firewall ports: "
 
@@ -1025,111 +1025,111 @@ msgstr "Mb/s each second"
 msgid "Đã sao chép kết quả."
 msgstr "Results copied."
 
-#: src/tnk_cfgbak.pas:446
+#: src/tnk_cfgbak.pas:518
 msgid "Tệp rỗng – bỏ qua."
 msgstr "Empty file – skipped."
 
-#: src/tnk_cfgbak.pas:451
+#: src/tnk_cfgbak.pas:523
 msgid "Tệp quá lớn (tối đa %d MB)."
 msgstr "File too large (max %d MB)."
 
-#: src/tnk_cfgbak.pas:476
+#: src/tnk_cfgbak.pas:548
 msgid "Không đổi so với bản trước."
 msgstr "Unchanged from the previous version."
 
-#: src/tnk_cfgbak.pas:488
+#: src/tnk_cfgbak.pas:569
 msgid "Cấu hình đã đổi: +%d / −%d dòng."
 msgstr "Config changed: +%d / −%d lines."
 
-#: src/tnk_cfgbak.pas:490
+#: src/tnk_cfgbak.pas:571
 msgid "Bản sao lưu đầu tiên."
 msgstr "First backup."
 
-#: src/tnk_cfgbak.pas:707
+#: src/tnk_cfgbak.pas:817
 msgid "dòng"
 msgstr "lines"
 
-#: src/tnk_cfgbak.pas:720 src/tnk_cfgview.pas:306
+#: src/tnk_cfgbak.pas:830 src/tnk_cfgview.pas:308
 msgid "bản đầu tiên"
 msgstr "first version"
 
-#: src/tnk_cfgbak.pas:721
+#: src/tnk_cfgbak.pas:831
 msgid "đã đổi"
 msgstr "changed"
 
-#: src/tnk_cfgbak.pas:722
+#: src/tnk_cfgbak.pas:832
 msgid "không đổi"
 msgstr "unchanged"
 
-#: src/tnk_cfgbak.pas:724
+#: src/tnk_cfgbak.pas:834
 msgid "từ chối"
 msgstr "rejected"
 
-#: src/tnk_cfgbak.pas:800
+#: src/tnk_cfgbak.pas:960
 msgid "Cấu hình %s đã thay đổi"
 msgstr "Config of %s has changed"
 
-#: src/tnk_cfgbak.pas:801
+#: src/tnk_cfgbak.pas:961
 msgid "+%d / −%d dòng so với bản trước (nhận qua %s)."
 msgstr "+%d / −%d lines vs. the previous version (received via %s)."
 
-#: src/tnk_cfgbak.pas:1135
+#: src/tnk_cfgbak.pas:1317
 msgid "máy nhận không trả lời"
 msgstr "receiver not responding"
 
-#: src/tnk_cfgbak.pas:1181
+#: src/tnk_cfgbak.pas:1363
 msgid "mất kết nối giữa chừng"
 msgstr "connection lost midway"
 
-#: src/tnk_cfgbak.pas:1203
+#: src/tnk_cfgbak.pas:1385
 msgid "Thiết bị tự gửi cấu hình về máy này – tNetKit không đăng nhập vào thiết bị, không cần lưu mật khẩu thiết bị."
 msgstr "Devices send their config to this computer themselves – tNetKit does not log in to devices and needs no device passwords."
 
-#: src/tnk_cfgbak.pas:1204
+#: src/tnk_cfgbak.pas:1386
 msgid "Lệnh dưới đây là mẫu thường gặp – kiểm tra lại theo phiên bản phần mềm của thiết bị."
 msgstr "The commands below are common examples – check them against the device's software version."
 
-#: src/tnk_cfgbak.pas:1205
+#: src/tnk_cfgbak.pas:1387
 msgid "tự gửi mỗi lần lưu cấu hình (write memory)"
 msgstr "sends automatically on every config save (write memory)"
 
-#: src/tnk_cfgbak.pas:1209
+#: src/tnk_cfgbak.pas:1391
 msgid "gửi ngay:"
 msgstr "send now:"
 
-#: src/tnk_cfgbak.pas:1210
+#: src/tnk_cfgbak.pas:1392
 msgid "chạy theo lịch (System › Scheduler)"
 msgstr "run on a schedule (System › Scheduler)"
 
-#: src/tnk_cfgbak.pas:1217
+#: src/tnk_cfgbak.pas:1399
 msgid "Linux, NAS, OpenWrt, script (HTTP)"
 msgstr "Linux, NAS, OpenWrt, script (HTTP)"
 
-#: src/tnk_cfgbak.pas:1219
+#: src/tnk_cfgbak.pas:1401
 msgid "TFTP cổng UDP %s (chỉ nhận ghi – không phát tệp ra), HTTP cổng TCP %d. Chỉ nhận từ địa chỉ trong phạm vi cho phép."
 msgstr "TFTP on UDP port %s (write-only – never serves files), HTTP on TCP port %d. Accepts only from addresses within the allowed scope."
 
-#: src/tnk_cfgbak.pas:1221
+#: src/tnk_cfgbak.pas:1403
 msgid "Thiết bị có giao diện web (pfSense, OpenWrt, router gia đình…): tải bản sao lưu về rồi bấm Nhập tệp…."
 msgstr "Devices with a web interface (pfSense, OpenWrt, home routers…): download the backup, then click Import file…."
 
-#: src/tnk_cfgbak.pas:1229
+#: src/tnk_cfgbak.pas:1411
 msgid "Chưa có bản sao lưu cấu hình nào."
 msgstr "No config backups yet."
 
-#: src/tnk_cfgbak.pas:1233
+#: src/tnk_cfgbak.pas:1415
 msgid "bản"
 msgstr "versions"
 
-#: src/tnk_cfgbak.pas:1233
+#: src/tnk_cfgbak.pas:1415
 msgid "đổi lần cuối"
 msgstr "last changed"
 
-#: src/tnk_cfgbak.pas:1234
+#: src/tnk_cfgbak.pas:1416
 msgid "nhận lần cuối"
 msgstr "last received"
 
-#: src/tnk_cfgview.pas:104 src/tnk_cfgview.pas:426 src/tnk_flowview.pas:73 src/tnk_flowview.pas:227
+#: src/tnk_cfgview.pas:104 src/tnk_cfgview.pas:428 src/tnk_flowview.pas:73 src/tnk_flowview.pas:227
 msgid "Bật nhận"
 msgstr "Start receiving"
 
@@ -1153,7 +1153,7 @@ msgstr "Receiver settings"
 msgid "Lưu bản đang chọn ra tệp (nội dung gốc)"
 msgstr "Save selected version to file (original content)"
 
-#: src/tnk_cfgview.pas:120 src/tnk_cfgview.pas:639
+#: src/tnk_cfgview.pas:120 src/tnk_cfgview.pas:641
 msgid "Đặt tên thiết bị"
 msgstr "Name device"
 
@@ -1217,131 +1217,131 @@ msgstr "Mask passwords / keys"
 msgid "Che mật khẩu, community SNMP, khoá chia sẻ trước khi hiện – tệp gốc không đổi."
 msgstr "Mask passwords, SNMP communities and pre-shared keys before displaying – the original file is unchanged."
 
-#: src/tnk_cfgview.pas:326
+#: src/tnk_cfgview.pas:328
 msgid "Chưa có bản sao lưu nào. Bấm BẬT NHẬN rồi cấu hình router / switch tự gửi cấu hình về máy này (nút Cách gửi từ thiết bị), hoặc Nhập tệp…."
 msgstr "No backups yet. Click Start receiving, then configure routers / switches to send their config to this computer (How to send from devices button), or Import file…."
 
-#: src/tnk_cfgview.pas:327
+#: src/tnk_cfgview.pas:329
 msgid "tNetKit không đăng nhập vào thiết bị và không lưu mật khẩu thiết bị. Mỗi lần nội dung đổi được giữ thành một phiên bản – xem lại ai đổi gì, khôi phục khi thiết bị hỏng."
 msgstr "tNetKit does not log in to devices and does not store device passwords. Each content change is kept as a version – review who changed what, restore when a device fails."
 
-#: src/tnk_cfgview.pas:340
+#: src/tnk_cfgview.pas:342
 msgid "thêm %d dòng, bỏ %d dòng (dòng tự đổi theo giờ không tính)."
 msgstr "%d lines added, %d lines removed (time-stamped lines ignored)."
 
-#: src/tnk_cfgview.pas:341
+#: src/tnk_cfgview.pas:343
 msgid "Không có khác biệt."
 msgstr "No differences."
 
-#: src/tnk_cfgview.pas:349
+#: src/tnk_cfgview.pas:351
 msgid "Bản đầu tiên – chưa có gì để so sánh. Nội dung:"
 msgstr "First version – nothing to compare yet. Content:"
 
-#: src/tnk_cfgview.pas:380
+#: src/tnk_cfgview.pas:382
 msgid "Máy nhận sao lưu cấu hình: "
 msgstr "Config backup receiver: "
 
-#: src/tnk_cfgview.pas:402 src/tnk_flowview.pas:222 src/tnk_invview.pas:1074 src/tnk_logview.pas:781
+#: src/tnk_cfgview.pas:404 src/tnk_flowview.pas:222 src/tnk_invview.pas:1074 src/tnk_logview.pas:781
 msgid "Tắt nhận"
 msgstr "Stop receiving"
 
-#: src/tnk_cfgview.pas:414
+#: src/tnk_cfgview.pas:416
 msgid "Đang nhận tại %s"
 msgstr "Receiving at %s"
 
-#: src/tnk_cfgview.pas:428
+#: src/tnk_cfgview.pas:430
 msgid "Máy nhận đang tắt."
 msgstr "Receiver is off."
 
-#: src/tnk_cfgview.pas:429
+#: src/tnk_cfgview.pas:431
 msgid "Miễn phí %d thiết bị."
 msgstr "Free for %d devices."
 
-#: src/tnk_cfgview.pas:458
+#: src/tnk_cfgview.pas:460
 msgid "Máy nhận sao lưu cấu hình"
 msgstr "Config backup receiver"
 
-#: src/tnk_cfgview.pas:460
+#: src/tnk_cfgview.pas:462
 msgid "Cổng TFTP (UDP)"
 msgstr "TFTP port (UDP)"
 
-#: src/tnk_cfgview.pas:461
+#: src/tnk_cfgview.pas:463
 msgid "Cổng HTTP (TCP)"
 msgstr "HTTP port (TCP)"
 
-#: src/tnk_cfgview.pas:462
+#: src/tnk_cfgview.pas:464
 msgid "Mã X-Tnk-Token"
 msgstr "X-Tnk-Token code"
 
-#: src/tnk_cfgview.pas:462
+#: src/tnk_cfgview.pas:464
 msgid "Thiết bị gửi qua HTTP phải kèm mã này"
 msgstr "Devices sending via HTTP must include this code"
 
-#: src/tnk_cfgview.pas:463
+#: src/tnk_cfgview.pas:465
 msgid "TFTP chuẩn dùng cổng 69 – hầu hết router / switch không đổi được cổng đích."
 msgstr "Standard TFTP uses port 69 – most routers / switches cannot change the destination port."
 
-#: src/tnk_cfgview.pas:464
+#: src/tnk_cfgview.pas:466
 msgid "Trên Linux / macOS cổng dưới 1024 cần quyền quản trị: đặt cổng khác (VD 6969) rồi chuyển cổng, hoặc chỉ dùng HTTP. Đặt 0 để tắt một kiểu nhận."
 msgstr "On Linux / macOS ports below 1024 need admin rights: use another port (e.g. 6969) with port forwarding, or HTTP only. Set 0 to turn a method off."
 
-#: src/tnk_cfgview.pas:465
+#: src/tnk_cfgview.pas:467
 msgid "TFTP không mã hoá, không xác thực – chỉ bật trong mạng quản trị tin cậy. Máy nhận chỉ nhận ghi, không bao giờ phát tệp ra, và chỉ nhận từ địa chỉ trong phạm vi cho phép."
 msgstr "TFTP is unencrypted and unauthenticated – enable it only on a trusted management network. The receiver is write-only, never serves files, and accepts only from addresses within the allowed scope."
 
-#: src/tnk_cfgview.pas:466 src/tnk_dialogs.pas:497 src/tnk_dialogs.pas:628 src/tnk_expview.pas:429
+#: src/tnk_cfgview.pas:468 src/tnk_dialogs.pas:497 src/tnk_dialogs.pas:628 src/tnk_expview.pas:429
 msgid "Lưu"
 msgstr "Save"
 
-#: src/tnk_cfgview.pas:525
+#: src/tnk_cfgview.pas:527
 msgid "Cách gửi cấu hình từ thiết bị"
 msgstr "How to send config from devices"
 
-#: src/tnk_cfgview.pas:554
+#: src/tnk_cfgview.pas:556
 msgid "Chọn tệp sao lưu cấu hình"
 msgstr "Choose config backup file"
 
-#: src/tnk_cfgview.pas:564
+#: src/tnk_cfgview.pas:566
 msgid "Nhập tệp sao lưu"
 msgstr "Import backup file"
 
-#: src/tnk_cfgview.pas:566
+#: src/tnk_cfgview.pas:568
 msgid "IP thiết bị"
 msgstr "Device IP"
 
-#: src/tnk_cfgview.pas:567
+#: src/tnk_cfgview.pas:569
 msgid "Tên thiết bị"
 msgstr "Device name"
 
-#: src/tnk_cfgview.pas:569
+#: src/tnk_cfgview.pas:571
 msgid "Nhập"
 msgstr "Import"
 
-#: src/tnk_cfgview.pas:624 src/tnk_netactview.pas:1198
+#: src/tnk_cfgview.pas:626 src/tnk_netactview.pas:1198
 msgid "Đã lưu: "
 msgstr "Saved: "
 
-#: src/tnk_cfgview.pas:639 src/tnk_cli.pas:129 src/tnk_devinfo.pas:248 src/tnk_dialogs.pas:529
+#: src/tnk_cfgview.pas:641 src/tnk_cli.pas:129 src/tnk_devinfo.pas:248 src/tnk_dialogs.pas:529
 msgid "Tên"
 msgstr "Name"
 
-#: src/tnk_cfgview.pas:652
+#: src/tnk_cfgview.pas:654
 msgid "Xoá mọi bản sao lưu cấu hình của %s (%d phiên bản)?"
 msgstr "Delete all config backups of %s (%d versions)?"
 
-#: src/tnk_cfgview.pas:662 src/tnk_invview.pas:1017 src/tnk_logview.pas:717
+#: src/tnk_cfgview.pas:664 src/tnk_invview.pas:1017 src/tnk_logview.pas:717
 msgid "Đã sao chép."
 msgstr "Copied."
 
-#: src/tnk_cfgview.pas:679
+#: src/tnk_cfgview.pas:681
 msgid "Đã mở cổng tường lửa cho máy nhận sao lưu cấu hình."
 msgstr "Firewall port opened for the config backup receiver."
 
-#: src/tnk_cfgview.pas:694 src/tnk_hostview.pas:1296
+#: src/tnk_cfgview.pas:696 src/tnk_hostview.pas:1296
 msgid "Cấu hình"
 msgstr "Settings"
 
-#: src/tnk_cfgview.pas:700 src/tnk_main.pas:1090
+#: src/tnk_cfgview.pas:702 src/tnk_main.pas:1090
 msgid "Sao lưu cấu hình"
 msgstr "Config backup"
 
@@ -3921,7 +3921,7 @@ msgstr "No switches yet. Add one: --switch-ports <switch ip> --community <read c
 msgid "Không thấy %s trong bảng MAC của switch nào (thiết bị tắt lâu, cắm qua Wi-Fi / switch không quản lý, hoặc chưa đọc switch)."
 msgstr "%s not found in any switch MAC table (device off for a long time, connected via Wi-Fi / unmanaged switch, or switches not read yet)."
 
-#: src/tnk_fieldcli.pas:296 src/tnk_ipamview.pas:593
+#: src/tnk_fieldcli.pas:296 src/tnk_ipamview.pas:726
 msgid "Không tìm thấy mạng của máy này – ghi rõ: --ip-plan 192.168.1.0/24"
 msgstr "Cannot find this computer's network – specify it: --ip-plan 192.168.1.0/24"
 
@@ -3937,11 +3937,11 @@ msgstr "IP is not in network %s: %s"
 msgid "giữ chỗ"
 msgstr "reserved"
 
-#: src/tnk_fieldcli.pas:374 src/tnk_ipam.pas:675 src/tnk_ipamview.pas:602
+#: src/tnk_fieldcli.pas:374 src/tnk_ipam.pas:675 src/tnk_ipamview.pas:763
 msgid "Không còn IP trống ngoài vùng DHCP."
 msgstr "No free IPs left outside the DHCP scope."
 
-#: src/tnk_fieldcli.pas:377 src/tnk_ipamview.pas:605
+#: src/tnk_fieldcli.pas:377 src/tnk_ipamview.pas:766
 msgid "IP trống trong %s (đã thử ping + ARP, ngoài vùng DHCP, chưa giữ chỗ, chưa từng thấy):"
 msgstr "Free IPs in %s (checked with ping + ARP, outside DHCP scope, not reserved, never seen):"
 
@@ -4377,7 +4377,7 @@ msgstr "Read now"
 msgid "Model"
 msgstr "Model"
 
-#: src/tnk_healthview.pas:173 src/tnk_hostview.pas:1329 src/tnk_invcli.pas:338 src/tnk_invsrv.pas:265
+#: src/tnk_healthview.pas:173 src/tnk_hostview.pas:1329 src/tnk_invcli.pas:338 src/tnk_invsrv.pas:295
 msgid "Tình trạng"
 msgstr "Status"
 
@@ -5673,7 +5673,7 @@ msgstr "Collector busy (too many requests) – try again later"
 msgid "Máy nhận trả lỗi HTTP %d"
 msgstr "Collector returned HTTP %d"
 
-#: src/tnk_inv.pas:1625 src/tnk_invsrv.pas:916
+#: src/tnk_inv.pas:1625 src/tnk_invsrv.pas:1047
 msgid "Mất liên lạc: không gửi báo cáo từ %s"
 msgstr "Offline: no report since %s"
 
@@ -5717,15 +5717,15 @@ msgstr "Laptop drive not encrypted (BitLocker)"
 msgid "Tường lửa đang tắt: %s"
 msgstr "Firewall is off: %s"
 
-#: src/tnk_inv.pas:1758 src/tnk_inv.pas:1853 src/tnk_invcli.pas:337 src/tnk_invsrv.pas:262
+#: src/tnk_inv.pas:1758 src/tnk_inv.pas:1853 src/tnk_invcli.pas:337 src/tnk_invsrv.pas:292
 msgid "Tên máy"
 msgstr "Host name"
 
-#: src/tnk_inv.pas:1759 src/tnk_inv.pas:1857 src/tnk_invsrv.pas:263
+#: src/tnk_inv.pas:1759 src/tnk_inv.pas:1857 src/tnk_invsrv.pas:293
 msgid "Số sê-ri"
 msgstr "Serial number"
 
-#: src/tnk_inv.pas:1763 src/tnk_inv.pas:1861 src/tnk_invcli.pas:337 src/tnk_invsrv.pas:262
+#: src/tnk_inv.pas:1763 src/tnk_inv.pas:1861 src/tnk_invcli.pas:337 src/tnk_invsrv.pas:292
 msgid "Hệ điều hành"
 msgstr "Operating system"
 
@@ -5765,7 +5765,7 @@ msgstr "Domain / workgroup"
 msgid "Người đang đăng nhập"
 msgstr "Signed-in user"
 
-#: src/tnk_inv.pas:1856 src/tnk_invsrv.pas:263
+#: src/tnk_inv.pas:1856 src/tnk_invsrv.pas:293
 msgid "Hãng / model"
 msgstr "Manufacturer / model"
 
@@ -5777,7 +5777,7 @@ msgstr "Installed on"
 msgid "Khởi động lúc"
 msgstr "Last boot"
 
-#: src/tnk_inv.pas:1865 src/tnk_invcli.pas:337 src/tnk_invsrv.pas:262 src/tnk_invview.pas:497
+#: src/tnk_inv.pas:1865 src/tnk_invcli.pas:337 src/tnk_invsrv.pas:292 src/tnk_invview.pas:497
 msgid "Chi nhánh"
 msgstr "Site"
 
@@ -5833,7 +5833,7 @@ msgstr "NETWORK ADAPTERS"
 msgid "BẢO VỆ"
 msgstr "PROTECTION"
 
-#: src/tnk_inv.pas:1950 src/tnk_invsrv.pas:264
+#: src/tnk_inv.pas:1950 src/tnk_invsrv.pas:294
 msgid "Diệt virus"
 msgstr "Antivirus"
 
@@ -5861,7 +5861,7 @@ msgstr "Firewall"
 msgid "Remote Desktop"
 msgstr "Remote Desktop"
 
-#: src/tnk_inv.pas:1973 src/tnk_invsrv.pas:264
+#: src/tnk_inv.pas:1973 src/tnk_invsrv.pas:294
 msgid "Cập nhật gần nhất"
 msgstr "Last update"
 
@@ -6025,75 +6025,75 @@ msgstr "tFolderAudit was not found on this computer."
 msgid "Đã mở tFolderAudit: "
 msgstr "Opened tFolderAudit: "
 
-#: src/tnk_invsrv.pas:262
+#: src/tnk_invsrv.pas:292
 msgid "Miền"
 msgstr "Domain"
 
-#: src/tnk_invsrv.pas:262 src/tnk_invview.pas:670 src/tnk_main.pas:965 src/tnk_serve.pas:219
+#: src/tnk_invsrv.pas:292 src/tnk_invview.pas:670 src/tnk_main.pas:965 src/tnk_serve.pas:219
 msgid "Người dùng"
 msgstr "User"
 
-#: src/tnk_invsrv.pas:263
+#: src/tnk_invsrv.pas:293
 msgid "Bản dựng"
 msgstr "Build"
 
-#: src/tnk_invsrv.pas:263
+#: src/tnk_invsrv.pas:293
 msgid "Ổ trống thấp nhất (%)"
 msgstr "Lowest free disk (%)"
 
-#: src/tnk_invsrv.pas:264
+#: src/tnk_invsrv.pas:294
 msgid "Số phần mềm"
 msgstr "Programs"
 
-#: src/tnk_invsrv.pas:264 src/tnk_invview.pas:670 src/tnk_serve.pas:220
+#: src/tnk_invsrv.pas:294 src/tnk_invview.pas:670 src/tnk_serve.pas:220
 msgid "Báo cáo lần cuối"
 msgstr "Last report"
 
-#: src/tnk_invsrv.pas:315 src/tnk_watch.pas:153
+#: src/tnk_invsrv.pas:345 src/tnk_watch.pas:153
 msgid "Máy trạm"
 msgstr "Endpoint"
 
-#: src/tnk_invsrv.pas:357
+#: src/tnk_invsrv.pas:439
 msgid "Chưa có mã đăng ký – mở Cài đặt máy nhận để tạo"
 msgstr "No enrollment token – open collector settings to create one"
 
-#: src/tnk_invsrv.pas:630
+#: src/tnk_invsrv.pas:737
 msgid "Máy trạm mới đăng ký"
 msgstr "New endpoint enrolled"
 
-#: src/tnk_invsrv.pas:631
+#: src/tnk_invsrv.pas:738
 msgid "Máy trạm mới: %s · %s · %s"
 msgstr "New endpoint: %s · %s · %s"
 
-#: src/tnk_invsrv.pas:665
+#: src/tnk_invsrv.pas:772
 msgid "tìm thư mục lớn: tNetKit › Kho thiết bị › Máy trạm › chuột phải › Tìm thư mục lớn trên ổ sắp đầy (tFolderAudit)"
 msgstr "find large folders: tNetKit › Inventory › Endpoints › right-click › Find large folders on a nearly full drive (tFolderAudit)"
 
-#: src/tnk_invsrv.pas:755
+#: src/tnk_invsrv.pas:879
 msgid "Từ chối máy trạm mới %s: "
 msgstr "New endpoint %s rejected: "
 
-#: src/tnk_invsrv.pas:893
+#: src/tnk_invsrv.pas:1024
 msgid "Từ chối %s: HTTP %d %s"
 msgstr "Rejected %s: HTTP %d %s"
 
-#: src/tnk_invsrv.pas:920 src/tnk_invview.pas:635
+#: src/tnk_invsrv.pas:1051 src/tnk_invview.pas:635
 msgid "Mất liên lạc"
 msgstr "Offline"
 
-#: src/tnk_invsrv.pas:922
+#: src/tnk_invsrv.pas:1053
 msgid "Không gửi báo cáo từ %s (quá %d giờ) – máy tắt, mất mạng hoặc agent bị gỡ / dừng"
 msgstr "No report since %s (over %d hours) – computer off, offline, or agent removed / stopped"
 
-#: src/tnk_invsrv.pas:986
+#: src/tnk_invsrv.pas:1125
 msgid "Đã chuyển tiếp %s lên máy nhận trung tâm"
 msgstr "Relayed %s to the central collector"
 
-#: src/tnk_invsrv.pas:996
+#: src/tnk_invsrv.pas:1135
 msgid "HTTP %d"
 msgstr "HTTP %d"
 
-#: src/tnk_invsrv.pas:999
+#: src/tnk_invsrv.pas:1138
 msgid "Chuyển tiếp lên máy nhận trung tâm lỗi: "
 msgstr "Relay to central collector failed: "
 
@@ -6537,7 +6537,7 @@ msgstr "Time clock – to be installed next month"
 msgid "Wi-Fi khách (AP)"
 msgstr "Guest Wi-Fi (AP)"
 
-#: src/tnk_ipamview.pas:100 src/tnk_ipamview.pas:609
+#: src/tnk_ipamview.pas:100 src/tnk_ipamview.pas:651 src/tnk_ipamview.pas:663 src/tnk_ipamview.pas:770
 msgid "Tìm IP trống"
 msgstr "Find free IP"
 
@@ -6625,7 +6625,11 @@ msgstr "Remove network %s (DHCP scope, reservations) from the list?"
 msgid "Đã chép %s – dán vào thiết bị cần đặt IP tĩnh."
 msgstr "Copied %s – paste it into the device that needs a static IP."
 
-#: src/tnk_ipamview.pas:608
+#: src/tnk_ipamview.pas:668
+msgid "Đang kiểm tra %s… (đọc lịch sử quét, thử ping + ARP từng IP ứng viên – vài giây)"
+msgstr "Checking %s… (reading scan history, trying ping + ARP on each candidate IP – a few seconds)"
+
+#: src/tnk_ipamview.pas:769
 msgid "Dùng %s?"
 msgstr "Use %s?"
 

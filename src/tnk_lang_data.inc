@@ -3,7 +3,7 @@
 const
   EMB_LANGS = 'en';
 
-  EMB_EN: array[0..7455] of string = (
+  EMB_EN: array[0..7457] of string = (
     '  (portable – cạnh file exe)',
     '  (portable – next to the exe)',
     ' (+%d mục)',
@@ -6665,6 +6665,8 @@ const
     'Warming up',
     'Đang kiểm tra %d thiết bị…',
     'Checking %d devices…',
+    'Đang kiểm tra %s… (đọc lịch sử quét, thử ping + ARP từng IP ứng viên – vài giây)',
+    'Checking %s… (reading scan history, trying ping + ARP on each candidate IP – a few seconds)',
     'Đang kiểm tra bản mới…',
     'Checking for updates…',
     'Đang kiểm tra chứng chỉ / tên miền…',
