@@ -119,15 +119,26 @@ Không dùng màu logo làm màu chữ hay màu nút, vì không đủ tương p
 - **Giới thiệu** gồm, theo thứ tự:
   1. Phiên bản · hệ điều hành
   2. Mô tả ngắn
-  3. **Tác giả trên một dòng**: `Phát triển bởi tinsoftware · tinsoftware.net · email` (link gạch chân, bỏ `https://`)
-  4. Link Hướng dẫn (F1)
-  5. Quyền riêng tư + nơi lưu dữ liệu
-  6. Mục riêng của app (bản quyền nội dung, Pro…)
-  7. Phím tắt
-  8. Dòng lệnh, phông & giấy phép biểu tượng (chữ mờ)
+  3. **Khối tác giả** – nền `Soft`, viền `Line` bo góc, vạch màu `Primary` 3px bên trái (tách khỏi phần mô tả), gồm 2 dòng có biểu tượng đầu dòng:
+     dòng tác giả `code-xml` · `Phát triển bởi tinsoftware · tinsoftware.net · email` (link gạch chân, bỏ `https://`) và dòng Ủng hộ (mục 4)
+  4. **Ủng hộ – đúng một dòng ngay dưới dòng tác giả, trong khối tác giả** (phần trong ngoặc không vừa thì xuống dòng, thẳng hàng chữ): biểu tượng `heart` đỏ · "Thấy app hữu ích?" · **Ủng hộ tinsoftware** (link đậm) · "(cà phê giúp code chạy nhanh hơn)" chữ mờ (bản mẫu `src/tfa_aboutform.pas`)
+  5. **Hướng dẫn** – tiêu đề riêng; các link **cùng một dòng** dưới tiêu đề, mỗi link có biểu tượng: `book-open` Hướng dẫn sử dụng (F1)    `square-terminal` Hướng dẫn dòng lệnh (app có CLI)
+  6. Quyền riêng tư + nơi lưu dữ liệu
+  7. Mục riêng của app (bản quyền nội dung, Pro…)
+  8. Phím tắt
+  9. Dòng lệnh, phông & giấy phép biểu tượng (chữ mờ)
 
   Chân hộp thoại: **Kiểm tra bản mới** (+ nút riêng của app như Kích hoạt Pro) · **ĐÓNG**. Mở được từ nút Giới thiệu, **bấm logo góc trái**
   và nút phiên bản (khi đang là bản mới nhất).
+- **Ủng hộ (Donate) – Chuẩn tKit 12/2026**, gọn và không làm phiền:
+  - Chỉ **một dòng trong hộp Giới thiệu, ngay dưới dòng tác giả**: biểu tượng Lucide `heart` + *"Thấy app hữu ích? Ủng hộ tinsoftware (cà phê giúp code chạy nhanh hơn)"* –
+    chữ "Ủng hộ tinsoftware" là link tới **tinsoftware.net/gioi-thieu#lien-he** (EN *"Find it useful? Support tinsoftware (coffee makes the code run faster)"* · `/en/about#lien-he`).
+  - **Không ghi số tài khoản / ví trong app**: tài khoản ngân hàng, MoMo, Buy Me a Coffee, PayPal… soạn một chỗ ở Quản trị › Giới thiệu ›
+    Liên hệ & Ủng hộ (TS-SKILL mục 3) – đổi tài khoản không phải phát hành lại app.
+  - Câu trong ngoặc vui nhẹ nhưng **không được gợi ý ủng hộ để có tính năng / mở khoá** (không bắt buộc, không liên quan Pro).
+  - Không thêm nút ở chân hộp thoại, không hộp thoại nhắc, không hiện ở thanh đầu / thanh trạng thái, không gắn với số lần mở app.
+  - **Ủng hộ ≠ mua Pro**: không mở khoá tính năng, không thay mã kích hoạt; ai cần Pro thì nút Kích hoạt Pro / trang mua riêng. Đã có Pro vẫn hiện dòng này.
+  - Bản phát hành qua cửa hàng (Microsoft Store, Mac App Store…) **ẩn dòng Ủng hộ** (cửa hàng cấm thanh toán ngoài – giống `storeApp` của tVietCalendar).
 - Hộp xác nhận thao tác sửa đổi: nêu rõ số lượng / phạm vi, nút chính ghi đúng hành động (ví dụ XOÁ 12 FILE). Có chạy thử thì hiện kết quả chạy thử trước.
 - Mỗi hộp thoại có biến môi trường để chụp ảnh / kiểm thử (`TFA_DEMO=about`, `TVA_DLG=about`…). CI chụp ảnh Windows để kiểm tra.
 

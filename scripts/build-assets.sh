@@ -11,8 +11,9 @@ TMP=$(mktemp -d)
 python3 scripts/gen_assets.py "$TMP/lucide/package/icons"
 python3 scripts/gen_oui.py "$TMP/oui/package/index.json"
 rm -f assets/tnk_assets.res assets/tnk_data.res
-# lazres nhận tham số "file=TÊN"; chạy theo lô để tránh dòng lệnh quá dài
-xargs -a assets/gen/reslist.txt lazres assets/tnk_assets.res >/dev/null
+# lazres nhận tham số "file=TÊN" và GHI ĐÈ tệp .res mỗi lần gọi → phải gọi đúng MỘT lần: nâng bộ đệm xargs (mặc định 128 KB –
+# đường dẫn dài sẽ bị chia lô, chỉ còn lô cuối) và dừng nếu vẫn bị chia
+xargs -s 2000000 -x -a assets/gen/reslist.txt lazres assets/tnk_assets.res >/dev/null
 lazres assets/tnk_data.res assets/data/oui.z=OUI_DB >/dev/null
 rm -rf "$TMP"
 ls -la assets/tnk_assets.res assets/tnk_data.res

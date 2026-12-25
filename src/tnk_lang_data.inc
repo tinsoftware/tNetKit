@@ -3,7 +3,7 @@
 const
   EMB_LANGS = 'en';
 
-  EMB_EN: array[0..7447] of string = (
+  EMB_EN: array[0..7457] of string = (
     '  (portable – cạnh file exe)',
     '  (portable – next to the exe)',
     ' (+%d mục)',
@@ -298,6 +298,8 @@ const
     '(no site)',
     '(chưa đặt tên)',
     '(no name)',
+    '(cà phê giúp code chạy nhanh hơn)',
+    '(coffee makes the code run faster)',
     '(của hệ thống)',
     '(system)',
     '(dùng %s của hệ thống)',
@@ -2074,6 +2076,10 @@ const
     'Today',
     'Hướng',
     'Direction',
+    'Hướng dẫn',
+    'Guides',
+    'Hướng dẫn dòng lệnh',
+    'Command-line guide',
     'Hướng dẫn sử dụng (F1)',
     'User guide (F1)',
     'Hướng dẫn sử dụng tNetKit (F1 – mở đúng mục của thẻ đang xem)',
@@ -5039,6 +5045,8 @@ const
     'Usually a QEMU / KVM virtual machine (Proxmox, libvirt)',
     'Thấp',
     'Low',
+    'Thấy app hữu ích?',
+    'Find it useful?',
     'Thẻ Wi-Fi khách: tên mạng, mật khẩu, mã QR quét bằng camera điện thoại.',
     'Guest Wi-Fi card: network name, password, QR code to scan with a phone camera.',
     'Thẻ dựng bàn (gấp đôi)',
@@ -7423,6 +7431,8 @@ const
     'OK',
     'Ở 2.4 GHz chỉ dùng kênh 1, 6 hoặc 11 (không chồng lấn). Gợi ý: kênh %d.',
     'On 2.4 GHz use only channels 1, 6 or 11 (non-overlapping). Suggested: channel %d.',
+    'Ủng hộ tinsoftware',
+    'Support tinsoftware',
     'ỨNG DỤNG DÙNG MẠNG NHIỀU (từ %s)',
     'TOP NETWORK APPS (since %s)',
     'Ứng dụng',
