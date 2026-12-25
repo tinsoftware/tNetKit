@@ -121,8 +121,8 @@ Không dùng màu logo làm màu chữ hay màu nút, vì không đủ tương p
   2. Mô tả ngắn
   3. **Khối tác giả** – nền `Soft`, viền `Line` bo góc, vạch màu `Primary` 3px bên trái (tách khỏi phần mô tả), gồm 2 dòng có biểu tượng đầu dòng:
      dòng tác giả `code-xml` · `Phát triển bởi tinsoftware · tinsoftware.net · email` (link gạch chân, bỏ `https://`) và dòng Ủng hộ (mục 4)
-  4. **Ủng hộ – đúng một dòng ngay dưới dòng tác giả, trong khối tác giả** (phần trong ngoặc không vừa thì xuống dòng, thẳng hàng chữ): biểu tượng `heart` đỏ · "Thấy app hữu ích?" · **Ủng hộ tinsoftware** (link đậm) · "(không bắt buộc – nhưng cà phê giúp code chạy nhanh hơn)" chữ mờ (bản mẫu `src/tfa_aboutform.pas`)
-  5. **Hướng dẫn** – tiêu đề riêng, mỗi link một dòng có biểu tượng: `book-open` Hướng dẫn sử dụng (F1) · `square-terminal` Hướng dẫn dòng lệnh (app có CLI)
+  4. **Ủng hộ – đúng một dòng ngay dưới dòng tác giả, trong khối tác giả** (phần trong ngoặc không vừa thì xuống dòng, thẳng hàng chữ): biểu tượng `heart` đỏ · "Thấy app hữu ích?" · **Ủng hộ tinsoftware** (link đậm) · "(cà phê giúp code chạy nhanh hơn)" chữ mờ (bản mẫu `src/tfa_aboutform.pas`)
+  5. **Hướng dẫn** – tiêu đề riêng; các link **cùng một dòng** dưới tiêu đề, mỗi link có biểu tượng: `book-open` Hướng dẫn sử dụng (F1)    `square-terminal` Hướng dẫn dòng lệnh (app có CLI)
   6. Quyền riêng tư + nơi lưu dữ liệu
   7. Mục riêng của app (bản quyền nội dung, Pro…)
   8. Phím tắt
@@ -131,8 +131,8 @@ Không dùng màu logo làm màu chữ hay màu nút, vì không đủ tương p
   Chân hộp thoại: **Kiểm tra bản mới** (+ nút riêng của app như Kích hoạt Pro) · **ĐÓNG**. Mở được từ nút Giới thiệu, **bấm logo góc trái**
   và nút phiên bản (khi đang là bản mới nhất).
 - **Ủng hộ (Donate) – Chuẩn tKit 12/2026**, gọn và không làm phiền:
-  - Chỉ **một dòng trong hộp Giới thiệu, ngay dưới dòng tác giả**: biểu tượng Lucide `heart` + *"Thấy app hữu ích? Ủng hộ tinsoftware (không bắt buộc – nhưng cà phê giúp code chạy nhanh hơn)"* –
-    chữ "Ủng hộ tinsoftware" là link tới **tinsoftware.net/gioi-thieu#lien-he** (EN *"Find it useful? Support tinsoftware (optional – but coffee makes the code run faster)"* · `/en/about#lien-he`).
+  - Chỉ **một dòng trong hộp Giới thiệu, ngay dưới dòng tác giả**: biểu tượng Lucide `heart` + *"Thấy app hữu ích? Ủng hộ tinsoftware (cà phê giúp code chạy nhanh hơn)"* –
+    chữ "Ủng hộ tinsoftware" là link tới **tinsoftware.net/gioi-thieu#lien-he** (EN *"Find it useful? Support tinsoftware (coffee makes the code run faster)"* · `/en/about#lien-he`).
   - **Không ghi số tài khoản / ví trong app**: tài khoản ngân hàng, MoMo, Buy Me a Coffee, PayPal… soạn một chỗ ở Quản trị › Giới thiệu ›
     Liên hệ & Ủng hộ (TS-SKILL mục 3) – đổi tài khoản không phải phát hành lại app.
   - Câu trong ngoặc vui nhẹ nhưng **không được gợi ý ủng hộ để có tính năng / mở khoá** (không bắt buộc, không liên quan Pro).
