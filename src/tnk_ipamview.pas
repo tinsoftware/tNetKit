@@ -57,7 +57,7 @@ function PickFreeIp(AOwner: TComponent; const Near: string; Demo: Boolean): stri
 implementation
 
 uses
-  tnk_i18n, tnk_model, tnk_pro, tnk_proform, tnk_panels;
+  tnk_i18n, tnk_model, tnk_pro, tnk_proform, tnk_panels, tnk_dialogs;
 
 function IpStateColor(S: TIpState): TColor;
 begin
@@ -553,21 +553,155 @@ begin
   end;
 end;
 
+type
+  { Collect (tới 30 lần quét) + SuggestFree (ping, TCP, ARP) ở luồng nền; sở hữu Plan / Facts, tự giải phóng }
+  TPickFreeThread = class(TThread)
+  protected
+    procedure Execute; override;
+  public
+    Plan: TIpPlan;
+    Facts: TIpFacts;
+    Net: TIpNet;
+    Near: TIPv4;
+    Demo: Boolean;
+    Found: TIpArray;
+    destructor Destroy; override;
+  end;
+
+  { hộp nhỏ "Đang kiểm tra…" – đồng hồ hỏi Finished, không để luồng gọi ngược giao diện }
+  TPickWaitDlg = class(TForm)
+  private
+    procedure Tick(Sender: TObject);
+    procedure CancelClick(Sender: TObject);
+  public
+    Th: TPickFreeThread;
+  end;
+
+var
+  PickOrphans: TList;   // luồng bị Huỷ giữa chừng: chạy nốt rồi giải phóng sau
+
+procedure TPickFreeThread.Execute;
+begin
+  try
+    Facts.Collect(nil, IfThen(Demo, 0, 30));
+    Found := SuggestFree(Net, Facts, Near, 3, not Demo);
+  except
+    Found := nil;
+  end;
+end;
+
+destructor TPickFreeThread.Destroy;
+begin
+  Facts.Free;
+  Plan.Free;
+  inherited Destroy;
+end;
+
+procedure TPickWaitDlg.Tick(Sender: TObject);
+begin
+  if Th.Finished then
+    ModalResult := mrOk;
+end;
+
+procedure TPickWaitDlg.CancelClick(Sender: TObject);
+begin
+  ModalResult := mrCancel;
+end;
+
+procedure FreeOrphans(Wait: Boolean);
+var
+  i: Integer;
+begin
+  if PickOrphans = nil then
+    Exit;
+  for i := PickOrphans.Count - 1 downto 0 do
+    if Wait or TPickFreeThread(PickOrphans[i]).Finished then
+    begin
+      TPickFreeThread(PickOrphans[i]).WaitFor;
+      TPickFreeThread(PickOrphans[i]).Free;
+      PickOrphans.Delete(i);
+    end;
+end;
+
+{ chờ luồng xong (True) hoặc người dùng bấm Huỷ (False) }
+function WaitPick(AOwner: TComponent; Th: TPickFreeThread; const Cidr: string): Boolean;
+var
+  f: TPickWaitDlg;
+  hd: TTnkHeader;
+  ft: TPanel;
+  lb: TLabel;
+  tm: TTimer;
+  b: TTnkButton;
+  w: Integer;
+  txt: string;
+begin
+  { phần lớn xong rất nhanh (bản mẫu, ít lịch sử): khỏi hiện hộp }
+  tm := nil;
+  w := 0;
+  while (w < 15) and not Th.Finished do
+  begin
+    Sleep(20);
+    Inc(w);
+  end;
+  if Th.Finished then
+    Exit(True);
+  f := TPickWaitDlg.CreateNew(AOwner, 1);
+  try
+    f.Th := Th;
+    f.Caption := _('Tìm IP trống');
+    f.BorderStyle := bsDialog;
+    f.Position := poOwnerFormCenter;
+    f.Font.Name := UIFontBody;
+    f.Font.Size := FS(9);
+    f.Color := clWhite;
+    w := S(440);
+    f.ClientWidth := w;
+    hd := TTnkHeader.Create(f);
+    hd.Parent := f;
+    hd.Align := alTop;
+    hd.Height := S(60);
+    hd.SubTitle := _('Tìm IP trống');
+    ft := MakeFooter(f, w);
+    b := DlgButton(f, ft, _('Hủy'), '', bkLight, 0, @f.CancelClick);
+    b.Left := w - S(24) - b.Width;
+    b.Tag := 1;
+    txt := Format(_('Đang kiểm tra %s… (đọc lịch sử quét, thử ping + ARP từng IP ứng viên – vài giây)'), [Cidr]);
+    lb := TLabel.Create(f);
+    lb.Parent := f;
+    lb.AutoSize := False;
+    lb.WordWrap := True;
+    lb.ShowAccelChar := False;
+    lb.Font.Color := ClrInk;
+    lb.Caption := txt;
+    lb.SetBounds(S(24), hd.Height + S(18), w - S(48), WrapH(txt, lb.Font, w - S(48)) + S(4));
+    f.ClientHeight := lb.Top + lb.Height + S(20) + ft.Height;
+    tm := TTimer.Create(f);
+    tm.Interval := 150;
+    tm.OnTimer := @f.Tick;
+    tm.Enabled := True;
+    f.ActiveControl := b;
+    Screen.Cursor := crDefault;
+    Result := (f.ShowModal = mrOk) and Th.Finished;
+    tm.Enabled := False;
+  finally
+    f.Free;
+  end;
+end;
+
 function PickFreeIp(AOwner: TComponent; const Near: string; Demo: Boolean): string;
 var
   plan: TIpPlan;
-  f: TIpFacts;
   n: TIpNet;
   a: TIPv4;
   fr: TIpArray;
-  err, msg: string;
+  err, msg, cidr: string;
   nets: TStringArray;
   i: Integer;
+  th: TPickFreeThread;
 begin
   Result := '';
+  FreeOrphans(False);
   plan := TIpPlan.Create;
-  f := TIpFacts.Create;
-  Screen.Cursor := crHourGlass;
   try
     plan.Load(IpPlanFile);
     if (plan.Count = 0) and Demo then
@@ -589,33 +723,60 @@ begin
     end;
     if n = nil then
     begin
-      Screen.Cursor := crDefault;
       MessageDlg(_('Không tìm thấy mạng của máy này – ghi rõ: --ip-plan 192.168.1.0/24'), mtWarning, [mbOK], 0);
+      plan.Free;
       Exit;
     end;
-    f.Collect(nil, IfThen(Demo, 0, 30));
-    AuditLog('ip-plan', 'free ' + n.Cidr);  {noi18n}
-    fr := SuggestFree(n, f, a, 3, not Demo);
-    Screen.Cursor := crDefault;
-    if Length(fr) = 0 then
+  except
+    plan.Free;
+    raise;
+  end;
+  cidr := n.Cidr;
+  AuditLog('ip-plan', 'free ' + cidr);  {noi18n}
+  { luồng nền nhận quyền sở hữu plan (n thuộc plan) }
+  th := TPickFreeThread.Create(True);
+  th.FreeOnTerminate := False;
+  th.Plan := plan;
+  th.Facts := TIpFacts.Create;
+  th.Net := n;
+  th.Near := a;
+  th.Demo := Demo;
+  th.Start;
+  Screen.Cursor := crHourGlass;
+  try
+    if not WaitPick(AOwner, th, cidr) then
     begin
-      MessageDlg(_('Không còn IP trống ngoài vùng DHCP.'), mtInformation, [mbOK], 0);
+      { Huỷ: không chờ ping xong – luồng chạy nốt rồi được giải phóng lần sau / khi thoát }
+      if PickOrphans = nil then
+        PickOrphans := TList.Create;
+      PickOrphans.Add(th);
       Exit;
     end;
-    msg := Format(_('IP trống trong %s (đã thử ping + ARP, ngoài vùng DHCP, chưa giữ chỗ, chưa từng thấy):'), [n.Cidr]) + LineEnding;
-    for i := 0 to High(fr) do
-      msg := msg + LineEnding + '  ' + IpToStr(fr[i]);
-    msg := msg + LineEnding + LineEnding + Format(_('Dùng %s?'), [IpToStr(fr[0])]);
-    if MessageDlg(_('Tìm IP trống'), msg, mtConfirmation, [mbOK, mbCancel], 0) = mrOk then
-    begin
-      Result := IpToStr(fr[0]);
-      Clipboard.AsText := Result;
-    end;
+    fr := Copy(th.Found);
+    th.WaitFor;
+    th.Free;
   finally
     Screen.Cursor := crDefault;
-    f.Free;
-    plan.Free;
+  end;
+  if Length(fr) = 0 then
+  begin
+    MessageDlg(_('Không còn IP trống ngoài vùng DHCP.'), mtInformation, [mbOK], 0);
+    Exit;
+  end;
+  msg := Format(_('IP trống trong %s (đã thử ping + ARP, ngoài vùng DHCP, chưa giữ chỗ, chưa từng thấy):'), [cidr]) + LineEnding;
+  for i := 0 to High(fr) do
+    msg := msg + LineEnding + '  ' + IpToStr(fr[i]);
+  msg := msg + LineEnding + LineEnding + Format(_('Dùng %s?'), [IpToStr(fr[0])]);
+  if MessageDlg(_('Tìm IP trống'), msg, mtConfirmation, [mbOK, mbCancel], 0) = mrOk then
+  begin
+    Result := IpToStr(fr[0]);
+    Clipboard.AsText := Result;
   end;
 end;
+
+finalization
+  SuggestFreeCancel := True;   // luồng đã Hủy dừng ở ứng viên kế tiếp thay vì thử hết
+  FreeOrphans(True);
+  PickOrphans.Free;
 
 end.

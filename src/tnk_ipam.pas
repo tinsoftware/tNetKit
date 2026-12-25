@@ -85,6 +85,10 @@ function IpPlanFile: string;
 { trạng thái từng địa chỉ của mạng }
 function BuildCells(N: TIpNet; F: TIpFacts): TIpCells;
 { IP trống đề xuất (ngoài DHCP, chưa giữ chỗ, chưa từng thấy), gần Near nếu có; Verify = thử ping + ARP từng IP }
+var
+  { True khi thoát app: SuggestFree đang thử lại (ping / ARP) dừng sớm – app không phải chờ các lần Tìm IP trống đã Hủy }
+  SuggestFreeCancel: Boolean = False;
+
 function SuggestFree(N: TIpNet; F: TIpFacts; Near: TIPv4; Count: Integer; Verify: Boolean): TIpArray;
 { IP còn trống thật: không trả lời ping / TCP, không có trong bảng ARP }
 function VerifyFree(A: TIPv4): Boolean;
@@ -622,7 +626,7 @@ begin
     end;
   for i := 0 to High(cand) do
   begin
-    if Length(Result) >= Count then
+    if (Length(Result) >= Count) or SuggestFreeCancel then
       Break;
     if Verify and not VerifyFree(cand[i]) then
       Continue;

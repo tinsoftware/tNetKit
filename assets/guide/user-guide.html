@@ -254,7 +254,7 @@ footer{margin-top:48px;padding-top:14px;border-top:1px solid var(--line);color:v
 <h2 id="13-faq">13. FAQ</h2>
 <p><strong>Does scanning slow the network?</strong> Barely: a few small packets per address. Scanning <em>All 1–65535</em> ports on many hosts is best done after hours.</p>
 <p><strong>Do I need Npcap / WinPcap?</strong> No. tNetKit uses the operating system's built-in networking.</p>
-<p><strong>Where is data stored?</strong> In the data folder (Settings › Scope &amp; audit › Data folder): <code>settings.json</code>, <code>inventory.json</code>, <code>history/</code>, <code>audit.log</code>. Nothing is sent anywhere.</p>
+<p><strong>Where is data stored?</strong> In the data folder (Settings › Scope &amp; audit › Data folder): <code>settings.json</code>, <code>inventory.json</code>, <code>history/</code>, <code>audit.log</code>. Nothing is sent anywhere. Scan history is kept for <strong>365 days</strong> on a new install (upgrading from an older version: kept forever as before) – change it in Settings › Scan › <em>Keep scan history (days)</em>, 0 = keep forever; older scans are deleted when a new one is saved, and the 20 most recent are always kept – frequent scheduled scans do not fill the disk or slow the app.</p>
 <p><strong>Wrong device type?</strong> Types are guessed from ports and vendor – set a name and group in the Inventory.</p>
 <h2 id="14-monitoring--alerts">14. Monitoring &amp; alerts</h2>
 <p>The <strong>Monitoring</strong> tab has 6 pages: <strong>Uptime</strong> (below) · <strong>Device logs</strong> – syslog / SNMP trap receiver (section 19) · <strong>Connection quality</strong> (section 22) · <strong>Expiry</strong> (section 28) · <strong>Traffic</strong> (section 31) · <strong>Printers &amp; UPS</strong> (section 29).</p>
@@ -263,6 +263,7 @@ footer{margin-top:48px;padding-top:14px;border-top:1px solid var(--line);color:v
 <li>Enter a <strong>target</strong>: <code>192.168.1.1</code> (ping) · <code>192.168.1.10:3389</code> (TCP port) · <code>https://intranet.example.local</code> (web page), a name and a check interval (seconds), then <strong>Add</strong>. From the Scan tab: right-click a device › <strong>Add to monitoring</strong>.</li>
 <li>The list shows <em>Up</em> / <em>Down</em>, recent latency and uptime. <strong>Check now</strong>, <strong>Pause / resume</strong>, <strong>Delete</strong>.</li>
 <li>A target is only reported down after <strong>several failures in a row</strong> (fewer false alarms) and is up again on the first reply.</li>
+<li>Up to 8 targets are checked <strong>at the same time</strong> – one slow web page does not delay the others. The summary line above the table shows <em>monitoring is running · last check</em> (time), <em>off</em> or <em>not responding</em> (restart the app).</li>
 </ul>
 <p><strong>Alerts</strong> (Settings › Alerts &amp; scheduled scans) are sent by <strong>Telegram</strong> (bot token + chat id), <strong>email</strong> (SMTP server) or <strong>webhook</strong> (JSON POST to your own system – Slack, Teams, n8n…). Every channel has a <strong>Send test</strong> button. Choose what to alert on:</p>
 <ul>

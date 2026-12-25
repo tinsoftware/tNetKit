@@ -34,6 +34,9 @@ type
   TInvServer = class(TThread)
   private
     FCs: TCriticalSection;
+    FStoreCs: TCriticalSection;    // chống phát lại + ghi endpoints/<id>.json, changes.jsonl, outbox (thứ tự khoá: FStoreCs → FCs)
+    FActive: Integer;              // số luồng kết nối đang chạy (FCs)
+    FRelay: TThread;               // luồng chuyển tiếp lên máy nhận trung tâm
     FDemo: Boolean;
     FList: TEndpointArray;
     FDemoReports: TJSONArray;
@@ -64,6 +67,7 @@ type
     procedure PumpAlerts;
     procedure QueueAlert(Kind: TAlertKind; Level: Integer; const Key, Ip, Title, Detail: string);
     procedure Note(const Msg: string);
+    procedure ConnDone;
   protected
     procedure Execute; override;
   public
@@ -103,6 +107,32 @@ uses
 const
   RATE_PER_MIN = 20;
   MAX_CHANGES_MB = 5;
+  MAX_CONN = 32;            // số kết nối xử lý đồng thời; quá thì trả 503 ngay
+  FIRST_BYTE_MS = 5000;     // chờ byte đầu tiên
+  READ_MS = 20000;          // chờ cả yêu cầu
+
+type
+  { mỗi kết nối một luồng ngắn – không chặn vòng accept }
+  TInvConnThread = class(TThread)
+  private
+    FOwner: TInvServer;
+    FSk: TSock;
+    FIp: TIPv4;
+  protected
+    procedure Execute; override;
+  public
+    constructor Create(AOwner: TInvServer; Sk: TSock; Ip: TIPv4);
+  end;
+
+  { chuyển tiếp outbox lên máy nhận trung tâm (tối đa 10 báo cáo × 20 giây) – ngoài vòng accept }
+  TInvRelayThread = class(TThread)
+  private
+    FOwner: TInvServer;
+  protected
+    procedure Execute; override;
+  public
+    constructor Create(AOwner: TInvServer);
+  end;
 
 function EndpointDir: string;
 begin
@@ -317,6 +347,57 @@ begin
   end;
 end;
 
+{ ---------- luồng kết nối / chuyển tiếp ---------- }
+
+constructor TInvConnThread.Create(AOwner: TInvServer; Sk: TSock; Ip: TIPv4);
+begin
+  FOwner := AOwner;
+  FSk := Sk;
+  FIp := Ip;
+  FreeOnTerminate := True;
+  inherited Create(False);
+end;
+
+procedure TInvConnThread.Execute;
+begin
+  try
+    try
+      FOwner.Handle(FSk, FIp);
+    finally
+      SockClose(FSk);
+    end;
+  except
+    on E: Exception do
+    begin
+      FOwner.FCs.Enter;
+      FOwner.FError := E.Message;
+      FOwner.FCs.Leave;
+    end;
+  end;
+  FOwner.ConnDone;   // việc cuối cùng: sau đó máy nhận có thể giải phóng
+end;
+
+constructor TInvRelayThread.Create(AOwner: TInvServer);
+begin
+  FOwner := AOwner;
+  FreeOnTerminate := False;
+  inherited Create(False);
+end;
+
+procedure TInvRelayThread.Execute;
+begin
+  try
+    FOwner.PumpRelay;
+  except
+    on E: Exception do
+    begin
+      FOwner.FCs.Enter;
+      FOwner.FRelayErr := E.Message;
+      FOwner.FCs.Leave;
+    end;
+  end;
+end;
+
 { ---------- máy nhận ---------- }
 
 constructor TInvServer.Create(S: TSettings; ADemo: Boolean);
@@ -325,6 +406,7 @@ var
   bind: TIPv4;
 begin
   FCs := TCriticalSection.Create;
+  FStoreCs := TCriticalSection.Create;
   FDemo := ADemo;
   FLsn := BAD_SOCK;
   FPort := S.InvPort;
@@ -375,7 +457,13 @@ end;
 destructor TInvServer.Destroy;
 begin
   Terminate;
-  WaitFor;
+  if not Finished then
+    WaitFor;   // Execute chờ các luồng kết nối + chuyển tiếp kết thúc (bên gọi có thể đã WaitFor)
+  if FRelay <> nil then
+  begin
+    // Execute đã WaitFor luồng chuyển tiếp; TThread.Destroy tự join nếu chưa – không WaitFor lần hai (pthread_join hai lần)
+    FRelay.Free;
+  end;
   if FSender <> nil then
   begin
     FSender.WaitFor;
@@ -391,6 +479,7 @@ begin
   FLastTs.Free;
   FOffAlerted.Free;
   FLog.Free;
+  FStoreCs.Free;
   FCs.Free;
   inherited Destroy;
 end;
@@ -405,6 +494,13 @@ begin
   finally
     FCs.Leave;
   end;
+end;
+
+procedure TInvServer.ConnDone;
+begin
+  FCs.Enter;
+  Dec(FActive);
+  FCs.Leave;
 end;
 
 function TInvServer.TakeLog: string;
@@ -548,13 +644,18 @@ procedure TInvServer.QueueAlert(Kind: TAlertKind; Level: Integer; const Key, Ip,
 begin
   if not FAlertOn then
     Exit;
-  AddAlert(FPendAlerts, Kind, Level, Key, Ip, Title, Detail);
+  FCs.Enter;   // CheckOffline gọi khi đã giữ FCs – TCriticalSection cho vào lại cùng luồng
+  try
+    AddAlert(FPendAlerts, Kind, Level, Key, Ip, Title, Detail);
+  finally
+    FCs.Leave;
+  end;
 end;
 
 procedure TInvServer.PumpAlerts;
+var
+  a: TAlertArray;
 begin
-  if Length(FPendAlerts) = 0 then
-    Exit;
   if FSender <> nil then
   begin
     if not FSender.Finished then
@@ -562,9 +663,19 @@ begin
     FSender.Free;
     FSender := nil;
   end;
-  FSender := TInvSendThread.Create(FPendAlerts);
-  FPendAlerts := nil;
+  FCs.Enter;
+  try
+    a := FPendAlerts;
+    FPendAlerts := nil;
+  finally
+    FCs.Leave;
+  end;
+  if Length(a) > 0 then
+    FSender := TInvSendThread.Create(a);
 end;
+
+var
+  GChangeCs: TRTLCriticalSection;   // khoá lá cho changes.jsonl (gọi từ luồng kết nối và từ kiểm tra mất liên lạc)
 
 procedure AppendChange(const Id, Name, Site: string; Level: Integer; const Code, Txt: string);
 var
@@ -573,6 +684,8 @@ var
   fn: string;
 begin
   fn := ChangesFile;
+  EnterCriticalSection(GChangeCs);
+  try
   try
     if FileSizeOf(fn) > MAX_CHANGES_MB * 1024 * 1024 then
     begin
@@ -603,10 +716,14 @@ begin
     end;
   except
   end;
+  finally
+    LeaveCriticalSection(GChangeCs);
+  end;
 end;
 
 procedure TInvServer.StoreReport(R: TJSONObject; Ip: TIPv4);
 var
+  tries: Integer;
   old: TJSONObject;
   ch: TInvChangeArray;
   e, prev: TEndpoint;
@@ -694,7 +811,18 @@ begin
     if (FUpUrl <> '') and (FUpToken <> '') and ProAllowed(pfMultiSite) then
     begin
       ForceDirectories(IncludeTrailingPathDelimiter(EndpointDir) + 'outbox');   {noi18n}
-      WriteText(IncludeTrailingPathDelimiter(EndpointDir) + 'outbox' + PathDelim + R.Get('id', '') + '.json', R.AsJSON);   {noi18n}
+      { ghi tệp tạm rồi đổi tên: luồng chuyển tiếp không đọc phải tệp ghi dở }
+      who := IncludeTrailingPathDelimiter(EndpointDir) + 'outbox' + PathDelim + R.Get('id', '') + '.json';   {noi18n}
+      WriteText(who + '.tmp', R.AsJSON);   {noi18n}
+      // Windows: luồng chuyển tiếp đang mở bản cũ thì xoá / đổi tên thất bại – thử lại vài lần
+      tries := 0;
+      repeat
+        DeleteFile(who);
+        if RenameFile(who + '.tmp', who) then   {noi18n}
+          Break;
+        Inc(tries);
+        Sleep(100);
+      until tries >= 10;
     end;
   finally
     old.Free;
@@ -724,12 +852,18 @@ begin
     Msg := 'clock skew';   {noi18n}
     Exit(409);
   end;
-  last := StrToInt64Def(FLastTs.Values[id], 0);
+  FStoreCs.Enter;
+  try
+    last := StrToInt64Def(FLastTs.Values[id], 0);
+  finally
+    FStoreCs.Leave;
+  end;
   if ts <= last then
   begin
     Msg := 'replay';   {noi18n}
     Exit(409);
   end;
+  { giải mã ngoài khoá; phần kiểm tra lại + ghi giữ FStoreCs (nhiều kết nối cùng lúc) }
   if not OpenReport(FToken, Body, r, err) then
   begin
     Msg := err;
@@ -737,7 +871,14 @@ begin
       Exit(401);
     Exit(400);
   end;
+  FStoreCs.Enter;
   try
+    { gói khác của cùng máy vừa được nhận trong lúc giải mã }
+    if ts <= StrToInt64Def(FLastTs.Values[id], 0) then
+    begin
+      Msg := 'replay';   {noi18n}
+      Exit(409);
+    end;
     { bản miễn phí: nhận tối đa FREE_ENDPOINTS máy trạm (máy đã có vẫn cập nhật bình thường) }
     if not ProAllowed(pfEndpoints) then
     begin
@@ -761,6 +902,7 @@ begin
     FLastTs.Values[id] := IntToStr(ts);
     StoreReport(r, Ip);
   finally
+    FStoreCs.Leave;
     r.Free;
   end;
   Result := 200;
@@ -807,14 +949,19 @@ begin
     Reply(403, '{"ok":false,"error":"source not allowed"}')   {noi18n}
   else
   begin
-    if GetTickCount64 div 60000 <> FRateMin then
-    begin
-      FRate.Clear;
-      FRateMin := GetTickCount64 div 60000;
-    end;
     k := IntToStr(Ip);
-    n := StrToIntDef(FRate.Values[k], 0) + 1;
-    FRate.Values[k] := IntToStr(n);
+    FCs.Enter;
+    try
+      if GetTickCount64 div 60000 <> FRateMin then
+      begin
+        FRate.Clear;
+        FRateMin := GetTickCount64 div 60000;
+      end;
+      n := StrToIntDef(FRate.Values[k], 0) + 1;
+      FRate.Values[k] := IntToStr(n);
+    finally
+      FCs.Leave;
+    end;
     if n > RATE_PER_MIN then
       Reply(429, '{"ok":false,"error":"rate limit"}');   {noi18n}
   end;
@@ -852,7 +999,8 @@ begin
       end;
       if (p > 0) and (Length(data) - (p + 3) >= clen) then
         Break;
-    until closed or (GetTickCount64 - t0 > 20000);
+    until closed or Terminated or (GetTickCount64 - t0 > READ_MS) or
+      ((data = '') and (GetTickCount64 - t0 > FIRST_BYTE_MS));
     if p = 0 then
       Reply(400, '{"ok":false,"error":"bad request"}')   {noi18n}
     else if (clen < 0) or (clen > INV_MAX_BODY) then
@@ -932,7 +1080,7 @@ end;
 procedure TInvServer.PumpRelay;
 var
   sr: TSearchRec;
-  dir, fn, resp, err: string;
+  dir, fn, resp, err, orig: string;
   r: TJSONObject;
   d: TJSONData;
   st, n, i: Integer;
@@ -960,7 +1108,8 @@ begin
       fn := dir + sr.Name;
       r := nil;
       try
-        d := GetJSON(ReadText(fn));
+        orig := ReadText(fn);
+        d := GetJSON(orig);
         if d is TJSONObject then
           r := TJSONObject(d)
         else
@@ -970,7 +1119,14 @@ begin
       end;
       if r = nil then
       begin
-        DeleteFile(fn);
+        // tệp hỏng: xoá dưới khoá ghi outbox – không xoá nhầm bản máy trạm vừa ghi vào đúng lúc này
+        FStoreCs.Enter;
+        try
+          if ReadText(fn) = orig then
+            DeleteFile(fn);
+        finally
+          FStoreCs.Leave;
+        end;
         Continue;
       end;
       try
@@ -982,7 +1138,14 @@ begin
           r.Strings['site'] := FSiteName;   {noi18n}
         if HttpPost(ReportUrl(FUpUrl), SealReport(FUpToken, r), 20000, st, resp, err) and (st = 200) then
         begin
-          DeleteFile(fn);
+          { chỉ xoá khi máy trạm chưa gửi bản mới hơn trong lúc chuyển tiếp }
+          FStoreCs.Enter;
+          try
+            if ReadText(fn) = orig then
+              DeleteFile(fn);
+          finally
+            FStoreCs.Leave;
+          end;
           Note(Format(_('Đã chuyển tiếp %s lên máy nhận trung tâm'), [r.Get('id', '')]));   {noi18n}
           FCs.Enter;
           Inc(FStats.Relayed);
@@ -1012,6 +1175,7 @@ var
   sk: TSock;
   ip: TIPv4;
   lastOff, lastRelay: QWord;
+  busy: Boolean;
 begin
   lastOff := GetTickCount64;
   lastRelay := 0;
@@ -1022,10 +1186,27 @@ begin
       begin
         sk := TcpAccept(FLsn, 200, ip);
         if sk <> BAD_SOCK then
-        try
-          Handle(sk, ip);
-        finally
-          SockClose(sk);
+        begin
+          FCs.Enter;
+          busy := FActive >= MAX_CONN;
+          if not busy then
+            Inc(FActive);
+          FCs.Leave;
+          if busy then
+          begin
+            { quá nhiều kết nối cùng lúc: trả 503 ngay, agent gửi lại sau }
+            SockSendAll(sk, 'HTTP/1.1 503 Service Unavailable'#13#10'Content-Type: application/json'#13#10 +   {noi18n}
+              'Content-Length: 27'#13#10'Connection: close'#13#10'Retry-After: 30'#13#10#13#10 +   {noi18n}
+              '{"ok":false,"error":"busy"}');   {noi18n}
+            SockClose(sk);
+          end
+          else
+            try
+              TInvConnThread.Create(Self, sk, ip);
+            except
+              SockClose(sk);
+              ConnDone;
+            end;
         end;
       end
       else
@@ -1036,10 +1217,14 @@ begin
         if not FDemo then
           CheckOffline;
       end;
-      if (not FDemo) and (GetTickCount64 - lastRelay > 60 * 1000) then
+      if (not FDemo) and (GetTickCount64 - lastRelay > 60 * 1000) and
+        ((FRelay = nil) or FRelay.Finished) then
       begin
         lastRelay := GetTickCount64;
-        PumpRelay;
+        if FRelay <> nil then
+          FreeAndNil(FRelay);
+        if (FUpUrl <> '') and (FUpToken <> '') then
+          FRelay := TInvRelayThread.Create(Self);
       end;
       PumpAlerts;
     except
@@ -1051,6 +1236,24 @@ begin
       end;
     end;
   end;
+  { dừng: chờ các kết nối đang xử lý (đọc dở thì thoát ngay nhờ Terminated) }
+  while True do
+  begin
+    FCs.Enter;
+    busy := FActive > 0;
+    FCs.Leave;
+    if not busy then
+      Break;
+    Sleep(20);
+  end;
+  if FRelay <> nil then
+    FRelay.WaitFor;
 end;
+
+initialization
+  InitCriticalSection(GChangeCs);
+
+finalization
+  DoneCriticalSection(GChangeCs);
 
 end.

@@ -133,7 +133,7 @@ LI	**Bị chặn "địa chỉ công cộng":** xem mục 9.
 H2	13-câu-hỏi-thường-gặp	13. Câu hỏi thường gặp
 P	**Quét có làm chậm mạng không?** Không đáng kể: mỗi địa chỉ chỉ vài gói tin nhỏ. Quét *Tất cả 1–65535* cổng trên nhiều máy thì nên làm ngoài giờ.
 P	**Có cần Npcap / WinPcap không?** Không. tNetKit dùng chức năng mạng có sẵn của Windows / Linux.
-P	**Dữ liệu lưu ở đâu?** Trong thư mục dữ liệu (Cài đặt › Phạm vi & nhật ký › Thư mục dữ liệu): `settings.json`, `inventory.json` (kho thiết bị), `history/` (các lần quét), `audit.log`. Không gửi đi đâu.
+P	**Dữ liệu lưu ở đâu?** Trong thư mục dữ liệu (Cài đặt › Phạm vi & nhật ký › Thư mục dữ liệu): `settings.json`, `inventory.json` (kho thiết bị), `history/` (các lần quét), `audit.log`. Không gửi đi đâu. Lịch sử quét giữ **365 ngày** với bản cài mới (nâng cấp từ bản cũ: giữ mãi như trước) – đổi ở Cài đặt › Quét › *Giữ lịch sử quét (ngày)*, 0 = giữ mãi; lần cũ hơn tự xóa khi lưu lần mới, luôn giữ 20 lần gần nhất – quét theo lịch dày cũng không làm đầy ổ hay chậm app.
 P	**Loại thiết bị đoán sai?** Việc đoán dựa trên cổng mở và nhà sản xuất nên có thể sai – đặt tên và nhóm trong Kho thiết bị.
 H2	14-giám-sát--cảnh-báo	14. Giám sát & cảnh báo
 P	**Thẻ Giám sát** có 6 trang: **Uptime** (dưới đây) · **Nhật ký thiết bị** – nhận syslog / SNMP trap (mục 19) · **Đường truyền** (mục 22) · **Hạn dùng** (mục 28) · **Lưu lượng** (mục 31) · **Máy in & UPS** (mục 29).
@@ -141,6 +141,7 @@ P	**Uptime** theo dõi liên tục những máy quan trọng (router, máy chủ
 LI	Gõ **mục tiêu**: `192.168.1.1` (ping) · `192.168.1.10:3389` (cổng TCP) · `https://intranet.congty.local` (trang web), đặt tên và chu kỳ kiểm tra (giây) rồi bấm **Thêm**. Từ thẻ Quét mạng: nhấp phải thiết bị › **Thêm vào giám sát**.
 LI	Bảng hiện trạng thái *Hoạt động* / *Mất kết nối*, độ trễ gần đây, tỉ lệ hoạt động. **Kiểm tra ngay**, **Tạm dừng / chạy**, **Xóa**.
 LI	Một mục chỉ bị coi là mất kết nối khi lỗi **nhiều lần liền** (tránh báo nhầm), có lại ngay lần đầu trả lời.
+LI	Tối đa 8 mục được kiểm tra **cùng lúc** – một trang web chậm không làm trễ các mục khác. Dòng tóm tắt trên bảng cho biết *giám sát đang chạy · kiểm tra gần nhất* (giờ), *đang tắt* hoặc *không phản hồi* (mở lại app).
 P	**Cảnh báo** (Cài đặt › Cảnh báo & lịch quét) gửi qua **Telegram** (mã bot + chat id), **email** (máy chủ SMTP) hoặc **webhook** (POST JSON tới hệ thống của bạn – Slack, Teams, n8n…). Mỗi kênh có nút **Gửi thử**. Chọn loại cảnh báo:
 LI	**Thiết bị lạ** – thiết bị chưa có trong Kho thiết bị xuất hiện.
 LI	**MAC router thay đổi** – cổng mặc định đổi địa chỉ MAC, hoặc một MAC mang nhiều IP: có thể bị thay thiết bị hoặc **giả mạo ARP**.

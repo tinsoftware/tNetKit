@@ -47,14 +47,22 @@ var
   i: Integer;
 const
   ALPHA = 'abcdefghjkmnpqrstuvwxyz23456789';  {noi18n}
+var
+  b: RawByteString;
 begin
-  Result := Store.Settings.ServeToken;
-  if Result <> '' then
-    Exit;
-  Randomize;
-  for i := 1 to 24 do
-    Result := Result + ALPHA[1 + Random(Length(ALPHA))];
-  Store.Settings.ServeToken := Result;
+  // bộ sinh ngẫu nhiên của hệ điều hành (RandomBytes – như mã đăng ký máy nhận), không dùng Random gieo theo giờ
+  Store.Lock;
+  try
+    Result := Store.Settings.ServeToken;
+    if Result <> '' then
+      Exit;
+    b := RandomBytes(24);
+    for i := 1 to 24 do
+      Result := Result + ALPHA[1 + Ord(b[i]) mod Length(ALPHA)];
+    Store.Settings.ServeToken := Result;
+  finally
+    Store.Unlock;
+  end;
   Store.Save;
 end;
 

@@ -566,9 +566,17 @@ end;
 procedure TNaAppsPanel.MnBlock(Sender: TObject);
 var
   a: TNaApp;
+  cur: string;
 begin
   if not SelApp(a) then
     Exit;
+  // đọc lại đường dẫn của tiến trình đang chạy ngay lúc chặn (đường dẫn trong bảng có thể cũ)
+  if (not FDemo) and (Length(a.Pids) > 0) then
+  begin
+    cur := ProcessPathOf(a.Pids[0]);
+    if cur <> '' then
+      a.Path := cur;
+  end;
   if Trim(a.Path) = '' then
   begin
     MessageDlg(AppName, _('Không đọc được đường dẫn tệp của tiến trình này nên không tạo được quy tắc chặn.'),

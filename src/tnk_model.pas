@@ -43,6 +43,7 @@ type
     AllowPublic: Boolean;
     ExtraScope: string;        // dải công cộng được phép thêm, VD "203.0.113.0/28"
     SaveHistory: Boolean;
+    HistoryDays: Integer;      // giữ lịch sử quét N ngày (0 = giữ mãi) – dọn khi lưu lần quét mới, luôn giữ HIST_KEEP_MIN lần gần nhất
     { cảnh báo (tnk_watch): bật chung, từng loại }
     AlertOn, AlertNew, AlertArp, AlertPorts, AlertGone: Boolean;
     { hoạt động mạng (tnk_netact): ghi mức dùng dữ liệu theo ứng dụng (PRO), cảnh báo ứng dụng dùng quá NetAlertMbps
@@ -173,6 +174,10 @@ function LoadScan(const FileName: string; out Target: string; out When: TDateTim
 function LoadScanRoutes(const FileName: string): TScanRoutes;
 function RoutesToJson(const Routes: TScanRoutes): TJSONArray;
 function JsonToRoutes(A: TJSONArray): TScanRoutes;
+const
+  HIST_KEEP_MIN = 20;   // dọn lịch sử theo ngày vẫn giữ ít nhất số lần quét gần nhất này
+{ xoá lần quét cũ hơn Days ngày (0 = giữ mãi) – gọi sau mỗi SaveScan }
+procedure PruneHistory(Days: Integer);
 function ListHistory: THistArray;
 { so sánh hai lần quét (Old có thể rỗng) }
 function DiffScans(const OldDevs, NewDevs: TDeviceArray): TDiffArray;
@@ -286,6 +291,7 @@ begin
   Banners := False;
   TraceRoutes := True;
   SaveHistory := True;
+  HistoryDays := 365;
   RecentTargets := TStringList.Create;
   AlertOn := True;
   AlertNew := True;
@@ -434,6 +440,7 @@ begin
       AllowPublic := o.Get('allowPublic', AllowPublic);
       ExtraScope := o.Get('extraScope', ExtraScope);
       SaveHistory := o.Get('saveHistory', SaveHistory);
+      HistoryDays := o.Get('historyDays', 0);   // cài đặt cũ (trước bản này) chưa có khoá → giữ mãi như trước; cài mới mặc định 365
       AlertOn := o.Get('alertOn', AlertOn);
       AlertNew := o.Get('alertNew', AlertNew);
       AlertArp := o.Get('alertArp', AlertArp);
@@ -572,6 +579,7 @@ begin
         o.Add('allowPublic', AllowPublic);
         o.Add('extraScope', ExtraScope);
         o.Add('saveHistory', SaveHistory);
+        o.Add('historyDays', HistoryDays);
         o.Add('alertOn', AlertOn);
         o.Add('alertNew', AlertNew);
         o.Add('alertArp', AlertArp);
@@ -1194,6 +1202,7 @@ begin
   finally
     o.Free;
   end;
+  PruneHistory(Store.Settings.HistoryDays);
 end;
 
 function LoadScan(const FileName: string; out Target: string; out When: TDateTime): TDeviceArray;
@@ -1243,14 +1252,170 @@ begin
   end;
 end;
 
+var
+  GHistLock: TRTLCriticalSection;
+  GHistKeys: TStringList = nil;    // tên tệp (đã sắp xếp – tra nhị phân) → Objects = chỉ số trong GHistVals
+  GHistVals: TStringList = nil;    // target #9 time #9 alive (tệp lịch sử không đổi sau khi ghi)
+
+{ đọc target / time / alive từ phần đầu tệp (đứng trước mảng devices) – không phân tích cả tệp }
+function ReadHistHead(const FileName: string; out Target, Time: string; out Alive: Integer): Boolean;
+var
+  fs: TFileStream;
+  buf: RawByteString;
+  n: Integer;
+
+  function StrField(const Key: string): string;
+  var
+    p, q: Integer;
+  begin
+    Result := '';
+    p := Pos('"' + Key + '"', buf);
+    if p = 0 then
+      Exit;
+    p := PosEx(':', buf, p);
+    p := PosEx('"', buf, p);
+    if p = 0 then
+      Exit;
+    q := PosEx('"', buf, p + 1);
+    while (q > 0) and (buf[q - 1] = '\') do
+      q := PosEx('"', buf, q + 1);
+    if q > 0 then
+      Result := Copy(buf, p + 1, q - p - 1);
+  end;
+
+  function IntField(const Key: string): Integer;
+  var
+    p, q: Integer;
+  begin
+    Result := -1;
+    p := Pos('"' + Key + '"', buf);
+    if p = 0 then
+      Exit;
+    p := PosEx(':', buf, p) + 1;
+    while (p <= Length(buf)) and (buf[p] = ' ') do
+      Inc(p);
+    q := p;
+    while (q <= Length(buf)) and (buf[q] in ['0'..'9']) do
+      Inc(q);
+    Result := StrToIntDef(Copy(buf, p, q - p), -1);
+  end;
+
+begin
+  Result := False;
+  Target := '';
+  Time := '';
+  Alive := 0;
+  try
+    fs := TFileStream.Create(FileName, fmOpenRead or fmShareDenyNone);
+    try
+      n := Min(fs.Size, 4096);
+      SetLength(buf, n);
+      if n > 0 then
+        fs.ReadBuffer(buf[1], n);
+    finally
+      fs.Free;
+    end;
+  except
+    Exit;
+  end;
+  // chỉ tin phần đầu khi các trường đứng trước "devices" (định dạng của SaveScan)
+  n := Pos('"devices"', buf);
+  if (n = 0) or (Pos('"alive"', buf) = 0) or (Pos('"alive"', buf) > n) or (Pos('"time"', buf) > n) then
+    Exit;
+  Target := StrField('target');
+  Time := StrField('time');
+  Alive := IntField('alive');
+  Result := (Time <> '') and (Alive >= 0) and (Pos('\', Target) = 0);   // có ký tự thoát → đọc đầy đủ cho chắc
+end;
+
 function ListHistory: THistArray;
+var
+  sr: TSearchRec;
+  sl, nk, nv: TStringList;
+  i, k: Integer;
+  j: TJSONData;
+  t, tm, v, nm, key: string;
+  al: Integer;
+  p1, p2: Integer;
+begin
+  Result := nil;
+  sl := TStringList.Create;
+  try
+    // "tên|giờ sửa|cỡ": khoá nhớ đệm đổi khi tệp bị ghi lại (cùng giây) – tên cố định độ dài nên sắp xếp vẫn theo tên
+    if FindFirst(Store.HistoryDir + 'scan-*.json', faAnyFile, sr) = 0 then
+    begin
+      repeat
+        sl.Add(sr.Name + '|' + IntToStr(sr.Time) + '|' + IntToStr(sr.Size));
+      until FindNext(sr) <> 0;
+      FindClose(sr);
+    end;
+    sl.Sort;
+    SetLength(Result, sl.Count);
+    nk := TStringList.Create;
+    nk.Sorted := True;
+    nk.Duplicates := dupIgnore;
+    nv := TStringList.Create;
+    EnterCriticalSection(GHistLock);
+    try
+      // mới nhất trước; nhớ đệm dựng lại chỉ gồm tệp còn tồn tại (tệp đã dọn không nằm mãi trong bộ nhớ)
+      for i := 0 to sl.Count - 1 do
+      begin
+        key := Store.HistoryDir + sl[sl.Count - 1 - i];
+        nm := Copy(sl[sl.Count - 1 - i], 1, Pos('|', sl[sl.Count - 1 - i]) - 1);
+        Result[i].FileName := Store.HistoryDir + nm;
+        if (GHistKeys <> nil) and GHistKeys.Find(key, k) then
+          v := GHistVals[PtrInt(GHistKeys.Objects[k])]
+        else
+        begin
+          if not ReadHistHead(Result[i].FileName, t, tm, al) then
+          begin
+            t := '';
+            tm := '';
+            al := 0;
+            j := ParseJson(ReadText(Result[i].FileName));
+            if j is TJSONObject then
+            begin
+              t := TJSONObject(j).Get('target', '');
+              tm := TJSONObject(j).Get('time', '');
+              al := TJSONObject(j).Get('alive', 0);
+            end;
+            j.Free;
+          end;
+          if Pos(#9, t) > 0 then
+            t := StringReplace(t, #9, ' ', [rfReplaceAll]);
+          v := t + #9 + tm + #9 + IntToStr(al);
+        end;
+        p1 := Pos(#9, v);
+        p2 := PosEx(#9, v, p1 + 1);
+        Result[i].Target := Copy(v, 1, p1 - 1);
+        Result[i].When := StrToDt(Copy(v, p1 + 1, p2 - p1 - 1));
+        Result[i].Alive := StrToIntDef(Copy(v, p2 + 1, MaxInt), 0);
+        if Copy(v, p1 + 1, p2 - p1 - 1) <> '' then
+          nk.AddObject(key, TObject(PtrInt(nv.Add(v))));
+      end;
+      FreeAndNil(GHistKeys);
+      FreeAndNil(GHistVals);
+      GHistKeys := nk;
+      GHistVals := nv;
+    finally
+      LeaveCriticalSection(GHistLock);
+    end;
+  finally
+    sl.Free;
+  end;
+end;
+
+procedure PruneHistory(Days: Integer);
 var
   sr: TSearchRec;
   sl: TStringList;
   i: Integer;
-  j: TJSONData;
+  cut: string;
 begin
-  Result := nil;
+  if Days <= 0 then
+    Exit;
+  // tên tệp scan-yyyymmdd-hhnnss.json → so chuỗi ngày, không cần mở tệp
+  cut := 'scan-' + FormatDateTime('yyyymmdd', Date - Days);
   sl := TStringList.Create;
   try
     if FindFirst(Store.HistoryDir + 'scan-*.json', faAnyFile, sr) = 0 then
@@ -1261,20 +1426,9 @@ begin
       FindClose(sr);
     end;
     sl.Sort;
-    SetLength(Result, sl.Count);
-    // mới nhất trước
-    for i := 0 to sl.Count - 1 do
-    begin
-      Result[i].FileName := Store.HistoryDir + sl[sl.Count - 1 - i];
-      j := ParseJson(ReadText(Result[i].FileName));
-      if j is TJSONObject then
-      begin
-        Result[i].Target := TJSONObject(j).Get('target', '');
-        Result[i].When := StrToDt(TJSONObject(j).Get('time', ''));
-        Result[i].Alive := TJSONObject(j).Get('alive', 0);
-      end;
-      j.Free;
-    end;
+    for i := 0 to sl.Count - 1 - HIST_KEEP_MIN do
+      if Copy(sl[i], 1, Length(cut)) < cut then
+        DeleteFile(Store.HistoryDir + sl[i]);
   finally
     sl.Free;
   end;
@@ -1660,9 +1814,13 @@ begin
 end;
 
 initialization
+  InitCriticalSection(GHistLock);
   Store := TStore.Create;
 
 finalization
   FreeAndNil(Store);
+  FreeAndNil(GHistKeys);
+  FreeAndNil(GHistVals);
+  DoneCriticalSection(GHistLock);
 
 end.

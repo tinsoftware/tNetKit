@@ -254,7 +254,7 @@ footer{margin-top:48px;padding-top:14px;border-top:1px solid var(--line);color:v
 <h2 id="13-câu-hỏi-thường-gặp">13. Câu hỏi thường gặp</h2>
 <p><strong>Quét có làm chậm mạng không?</strong> Không đáng kể: mỗi địa chỉ chỉ vài gói tin nhỏ. Quét <em>Tất cả 1–65535</em> cổng trên nhiều máy thì nên làm ngoài giờ.</p>
 <p><strong>Có cần Npcap / WinPcap không?</strong> Không. tNetKit dùng chức năng mạng có sẵn của Windows / Linux.</p>
-<p><strong>Dữ liệu lưu ở đâu?</strong> Trong thư mục dữ liệu (Cài đặt › Phạm vi &amp; nhật ký › Thư mục dữ liệu): <code>settings.json</code>, <code>inventory.json</code> (kho thiết bị), <code>history/</code> (các lần quét), <code>audit.log</code>. Không gửi đi đâu.</p>
+<p><strong>Dữ liệu lưu ở đâu?</strong> Trong thư mục dữ liệu (Cài đặt › Phạm vi &amp; nhật ký › Thư mục dữ liệu): <code>settings.json</code>, <code>inventory.json</code> (kho thiết bị), <code>history/</code> (các lần quét), <code>audit.log</code>. Không gửi đi đâu. Lịch sử quét giữ <strong>365 ngày</strong> với bản cài mới (nâng cấp từ bản cũ: giữ mãi như trước) – đổi ở Cài đặt › Quét › <em>Giữ lịch sử quét (ngày)</em>, 0 = giữ mãi; lần cũ hơn tự xóa khi lưu lần mới, luôn giữ 20 lần gần nhất – quét theo lịch dày cũng không làm đầy ổ hay chậm app.</p>
 <p><strong>Loại thiết bị đoán sai?</strong> Việc đoán dựa trên cổng mở và nhà sản xuất nên có thể sai – đặt tên và nhóm trong Kho thiết bị.</p>
 <h2 id="14-giám-sát--cảnh-báo">14. Giám sát &amp; cảnh báo</h2>
 <p><strong>Thẻ Giám sát</strong> có 6 trang: <strong>Uptime</strong> (dưới đây) · <strong>Nhật ký thiết bị</strong> – nhận syslog / SNMP trap (mục 19) · <strong>Đường truyền</strong> (mục 22) · <strong>Hạn dùng</strong> (mục 28) · <strong>Lưu lượng</strong> (mục 31) · <strong>Máy in &amp; UPS</strong> (mục 29).</p>
@@ -263,6 +263,7 @@ footer{margin-top:48px;padding-top:14px;border-top:1px solid var(--line);color:v
 <li>Gõ <strong>mục tiêu</strong>: <code>192.168.1.1</code> (ping) · <code>192.168.1.10:3389</code> (cổng TCP) · <code>https://intranet.congty.local</code> (trang web), đặt tên và chu kỳ kiểm tra (giây) rồi bấm <strong>Thêm</strong>. Từ thẻ Quét mạng: nhấp phải thiết bị › <strong>Thêm vào giám sát</strong>.</li>
 <li>Bảng hiện trạng thái <em>Hoạt động</em> / <em>Mất kết nối</em>, độ trễ gần đây, tỉ lệ hoạt động. <strong>Kiểm tra ngay</strong>, <strong>Tạm dừng / chạy</strong>, <strong>Xóa</strong>.</li>
 <li>Một mục chỉ bị coi là mất kết nối khi lỗi <strong>nhiều lần liền</strong> (tránh báo nhầm), có lại ngay lần đầu trả lời.</li>
+<li>Tối đa 8 mục được kiểm tra <strong>cùng lúc</strong> – một trang web chậm không làm trễ các mục khác. Dòng tóm tắt trên bảng cho biết <em>giám sát đang chạy · kiểm tra gần nhất</em> (giờ), <em>đang tắt</em> hoặc <em>không phản hồi</em> (mở lại app).</li>
 </ul>
 <p><strong>Cảnh báo</strong> (Cài đặt › Cảnh báo &amp; lịch quét) gửi qua <strong>Telegram</strong> (mã bot + chat id), <strong>email</strong> (máy chủ SMTP) hoặc <strong>webhook</strong> (POST JSON tới hệ thống của bạn – Slack, Teams, n8n…). Mỗi kênh có nút <strong>Gửi thử</strong>. Chọn loại cảnh báo:</p>
 <ul>
