@@ -142,11 +142,11 @@ msgstr ""
 msgid "Tải & cài tự động"
 msgstr ""
 
-#: src/tkit_link.pas:650 src/tnk_dialogs.pas:702
+#: src/tkit_link.pas:650 src/tnk_dialogs.pas:774
 msgid "Mở trang tải"
 msgstr ""
 
-#: src/tkit_link.pas:652 src/tnk_cfgview.pas:532 src/tnk_dialogs.pas:256 src/tnk_invview.pas:530
+#: src/tkit_link.pas:652 src/tnk_cfgview.pas:532 src/tnk_dialogs.pas:276 src/tnk_invview.pas:530
 msgid "Đóng"
 msgstr ""
 
@@ -1290,7 +1290,7 @@ msgstr ""
 msgid "TFTP không mã hoá, không xác thực – chỉ bật trong mạng quản trị tin cậy. Máy nhận chỉ nhận ghi, không bao giờ phát tệp ra, và chỉ nhận từ địa chỉ trong phạm vi cho phép."
 msgstr ""
 
-#: src/tnk_cfgview.pas:466 src/tnk_dialogs.pas:425 src/tnk_dialogs.pas:556 src/tnk_expview.pas:429
+#: src/tnk_cfgview.pas:466 src/tnk_dialogs.pas:497 src/tnk_dialogs.pas:628 src/tnk_expview.pas:429
 msgid "Lưu"
 msgstr ""
 
@@ -1322,7 +1322,7 @@ msgstr ""
 msgid "Đã lưu: "
 msgstr ""
 
-#: src/tnk_cfgview.pas:639 src/tnk_cli.pas:129 src/tnk_devinfo.pas:248 src/tnk_dialogs.pas:457
+#: src/tnk_cfgview.pas:639 src/tnk_cli.pas:129 src/tnk_devinfo.pas:248 src/tnk_dialogs.pas:529
 msgid "Tên"
 msgstr ""
 
@@ -1518,7 +1518,7 @@ msgstr ""
 msgid "ngôn ngữ"
 msgstr ""
 
-#: src/tnk_cli.pas:129 src/tnk_devinfo.pas:234 src/tnk_dialogs.pas:586 src/tnk_doctor.pas:105
+#: src/tnk_cli.pas:129 src/tnk_devinfo.pas:234 src/tnk_dialogs.pas:658 src/tnk_doctor.pas:105
 msgid "Địa chỉ IP"
 msgstr ""
 
@@ -2250,7 +2250,7 @@ msgstr ""
 msgid "Cổng mặc định (gateway)"
 msgstr ""
 
-#: src/tnk_devinfo.pas:233 src/tnk_dialogs.pas:594 src/tnk_handover.pas:131 src/tnk_netplanview.pas:447
+#: src/tnk_devinfo.pas:233 src/tnk_dialogs.pas:666 src/tnk_handover.pas:131 src/tnk_netplanview.pas:447
 msgid "Vai trò"
 msgstr ""
 
@@ -2278,11 +2278,11 @@ msgstr ""
 msgid "Kho thiết bị"
 msgstr ""
 
-#: src/tnk_devinfo.pas:249 src/tnk_dialogs.pas:465 src/tnk_expview.pas:424 src/tnk_main.pas:984
+#: src/tnk_devinfo.pas:249 src/tnk_dialogs.pas:537 src/tnk_expview.pas:424 src/tnk_main.pas:984
 msgid "Nhóm"
 msgstr ""
 
-#: src/tnk_devinfo.pas:250 src/tnk_dialogs.pas:474 src/tnk_dialogs.pas:605 src/tnk_expview.pas:426
+#: src/tnk_devinfo.pas:250 src/tnk_dialogs.pas:546 src/tnk_dialogs.pas:677 src/tnk_expview.pas:426
 msgid "Ghi chú"
 msgstr ""
 
@@ -2326,159 +2326,179 @@ msgstr ""
 msgid "Đã sao chép chi tiết thiết bị."
 msgstr ""
 
-#: src/tnk_dialogs.pas:228
+#: src/tnk_dialogs.pas:248
 msgid "Giới thiệu "
 msgstr ""
 
-#: src/tnk_dialogs.pas:245 src/tnk_main.pas:1730
+#: src/tnk_dialogs.pas:265 src/tnk_main.pas:1730
 msgid "Kiểm tra bản mới"
 msgstr ""
 
-#: src/tnk_dialogs.pas:251 src/tnk_proform.pas:91 src/tnk_proform.pas:104
+#: src/tnk_dialogs.pas:271 src/tnk_proform.pas:91 src/tnk_proform.pas:104
 msgid "Kích hoạt Pro"
 msgstr ""
 
-#: src/tnk_dialogs.pas:263
+#: src/tnk_dialogs.pas:283
 msgid "Phiên bản "
 msgstr ""
 
-#: src/tnk_dialogs.pas:267
+#: src/tnk_dialogs.pas:287
 msgid "Quét mạng tìm thiết bị (IP, MAC, nhà sản xuất, tên máy), quét cổng dịch vụ, kho thiết bị có tên & ghi chú."
 msgstr ""
 
-#: src/tnk_dialogs.pas:268
+#: src/tnk_dialogs.pas:288
 msgid "So sánh giữa các lần quét, công cụ mạng (ping, subnet, Wake-on-LAN) và báo cáo HTML / CSV."
 msgstr ""
 
-#: src/tnk_dialogs.pas:271
+#: src/tnk_dialogs.pas:305
 msgid "Phát triển bởi "
 msgstr ""
 
-#: src/tnk_dialogs.pas:278
+#: src/tnk_dialogs.pas:319
+msgid "Thấy app hữu ích?"
+msgstr ""
+
+#: src/tnk_dialogs.pas:320
+msgid "Ủng hộ tinsoftware"
+msgstr ""
+
+#: src/tnk_dialogs.pas:321
+msgid "(không bắt buộc – nhưng cà phê giúp code chạy nhanh hơn)"
+msgstr ""
+
+#: src/tnk_dialogs.pas:332
+msgid "Hướng dẫn"
+msgstr ""
+
+#: src/tnk_dialogs.pas:335
 msgid "Hướng dẫn sử dụng (F1)"
 msgstr ""
 
-#: src/tnk_dialogs.pas:281
+#: src/tnk_dialogs.pas:339
+msgid "Hướng dẫn dòng lệnh"
+msgstr ""
+
+#: src/tnk_dialogs.pas:342
 msgid "Quyền riêng tư"
 msgstr ""
 
-#: src/tnk_dialogs.pas:283
+#: src/tnk_dialogs.pas:344
 msgid "Dữ liệu lưu tại: "
 msgstr ""
 
-#: src/tnk_dialogs.pas:283
+#: src/tnk_dialogs.pas:344
 msgid "  (portable – cạnh file exe)"
 msgstr ""
 
-#: src/tnk_dialogs.pas:285 src/tnk_main.pas:1497
+#: src/tnk_dialogs.pas:346 src/tnk_main.pas:1497
 msgid "Phạm vi được phép quét"
 msgstr ""
 
-#: src/tnk_dialogs.pas:287
+#: src/tnk_dialogs.pas:348
 msgid "Mặc định chỉ quét dải mạng nội bộ; mọi lần quét được ghi vào nhật ký kiểm toán (audit.log)."
 msgstr ""
 
-#: src/tnk_dialogs.pas:289
+#: src/tnk_dialogs.pas:350
 msgid "Phím tắt"
 msgstr ""
 
-#: src/tnk_dialogs.pas:290
+#: src/tnk_dialogs.pas:351
 msgid "F5 quét · Esc dừng · Ctrl+F lọc · F2 đặt tên thiết bị · F1 hướng dẫn · Ctrl+, cài đặt"
 msgstr ""
 
-#: src/tnk_dialogs.pas:292
+#: src/tnk_dialogs.pas:353
 msgid "Dòng lệnh: tNetKit-cli --help · Quét bằng API thường của hệ điều hành – không cần Npcap, không cần quyền quản trị."
 msgstr ""
 
-#: src/tnk_dialogs.pas:294
+#: src/tnk_dialogs.pas:355
 msgid "Dữ liệu nhà sản xuất: IEEE OUI (%d mục, gói oui-data – BSD-2-Clause)."
 msgstr ""
 
-#: src/tnk_dialogs.pas:295
+#: src/tnk_dialogs.pas:356
 msgid "Phông Chakra Petch, Exo 2 (SIL OFL) · biểu tượng Lucide (ISC)."
 msgstr ""
 
-#: src/tnk_dialogs.pas:398 src/tnk_dialogs.pas:410
+#: src/tnk_dialogs.pas:470 src/tnk_dialogs.pas:482
 msgid "Đặt tên & ghi chú thiết bị"
 msgstr ""
 
-#: src/tnk_dialogs.pas:414 src/tnk_dialogs.pas:545 src/tnk_exportform.pas:332 src/tnk_formkit.pas:196
+#: src/tnk_dialogs.pas:486 src/tnk_dialogs.pas:617 src/tnk_exportform.pas:332 src/tnk_formkit.pas:196
 msgid "Hủy"
 msgstr ""
 
-#: src/tnk_dialogs.pas:462
+#: src/tnk_dialogs.pas:534
 msgid "VD Máy in tầng 2, Camera cổng chính"
 msgstr ""
 
-#: src/tnk_dialogs.pas:483
+#: src/tnk_dialogs.pas:555
 msgid "Đã duyệt – thiết bị được phép trong mạng"
 msgstr ""
 
-#: src/tnk_dialogs.pas:529 src/tnk_dialogs.pas:541
+#: src/tnk_dialogs.pas:601 src/tnk_dialogs.pas:613
 msgid "Thiết bị trên sơ đồ"
 msgstr ""
 
-#: src/tnk_dialogs.pas:572
+#: src/tnk_dialogs.pas:644
 msgid "VD Switch tầng 2, Wi-Fi phòng họp"
 msgstr ""
 
-#: src/tnk_dialogs.pas:574 src/tnk_dns.pas:965 src/tnk_expview.pas:198 src/tnk_expview.pas:421
+#: src/tnk_dialogs.pas:646 src/tnk_dns.pas:965 src/tnk_expview.pas:198 src/tnk_expview.pas:421
 msgid "Loại"
 msgstr ""
 
-#: src/tnk_dialogs.pas:591 src/tnk_exportform.pas:411
+#: src/tnk_dialogs.pas:663 src/tnk_exportform.pas:411
 msgid "Không bắt buộc"
 msgstr ""
 
-#: src/tnk_dialogs.pas:602
+#: src/tnk_dialogs.pas:674
 msgid "Vai trò trong cấu trúc mạng (theo địa chỉ IP) – dùng khi vẽ lại sơ đồ. Tự nhận = theo dò đường lúc quét."
 msgstr ""
 
-#: src/tnk_dialogs.pas:683 src/tnk_dialogs.pas:695
+#: src/tnk_dialogs.pas:755 src/tnk_dialogs.pas:767
 msgid "Có bản mới"
 msgstr ""
 
-#: src/tnk_dialogs.pas:697
+#: src/tnk_dialogs.pas:769
 msgid "Bỏ qua bản này"
 msgstr ""
 
-#: src/tnk_dialogs.pas:698 src/tnk_dialogs.pas:840
+#: src/tnk_dialogs.pas:770 src/tnk_dialogs.pas:912
 msgid "Để sau"
 msgstr ""
 
-#: src/tnk_dialogs.pas:700
+#: src/tnk_dialogs.pas:772
 msgid "Cập nhật ngay"
 msgstr ""
 
-#: src/tnk_dialogs.pas:722
+#: src/tnk_dialogs.pas:794
 msgid "Bạn đang dùng bản %s. Bản mới được tải từ trang phát hành chính thức, kiểm tra mã SHA-256 rồi cài; tNetKit tự mở lại."
 msgstr ""
 
-#: src/tnk_dialogs.pas:724
+#: src/tnk_dialogs.pas:796
 msgid "Bạn đang dùng bản %s. Bản này không tự cài được (Linux hoặc thư mục app không ghi được) – mở trang tải để tải bản mới."
 msgstr ""
 
-#: src/tnk_dialogs.pas:740
+#: src/tnk_dialogs.pas:812
 msgid "Có gì mới"
 msgstr ""
 
-#: src/tnk_dialogs.pas:750
+#: src/tnk_dialogs.pas:822
 msgid "Chưa có ghi chú cho bản này."
 msgstr ""
 
-#: src/tnk_dialogs.pas:784
+#: src/tnk_dialogs.pas:856
 msgid "Đã tải và kiểm tra xong tNetKit %s. App sẽ khởi động lại sau %d giây để cài bản mới."
 msgstr ""
 
-#: src/tnk_dialogs.pas:823 src/tnk_dialogs.pas:838
+#: src/tnk_dialogs.pas:895 src/tnk_dialogs.pas:910
 msgid "Cập nhật tNetKit"
 msgstr ""
 
-#: src/tnk_dialogs.pas:841
+#: src/tnk_dialogs.pas:913
 msgid "Khởi động lại ngay"
 msgstr ""
 
-#: src/tnk_dialogs.pas:854
+#: src/tnk_dialogs.pas:926
 msgid "Để sau: bản mới sẽ được cài khi bạn thoát tNetKit."
 msgstr ""
 
