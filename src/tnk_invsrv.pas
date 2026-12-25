@@ -457,10 +457,11 @@ end;
 destructor TInvServer.Destroy;
 begin
   Terminate;
-  WaitFor;   // Execute chờ các luồng kết nối + chuyển tiếp kết thúc
+  if not Finished then
+    WaitFor;   // Execute chờ các luồng kết nối + chuyển tiếp kết thúc (bên gọi có thể đã WaitFor)
   if FRelay <> nil then
   begin
-    FRelay.WaitFor;
+    // Execute đã WaitFor luồng chuyển tiếp; TThread.Destroy tự join nếu chưa – không WaitFor lần hai (pthread_join hai lần)
     FRelay.Free;
   end;
   if FSender <> nil then
@@ -673,6 +674,9 @@ begin
     FSender := TInvSendThread.Create(a);
 end;
 
+var
+  GChangeCs: TRTLCriticalSection;   // khoá lá cho changes.jsonl (gọi từ luồng kết nối và từ kiểm tra mất liên lạc)
+
 procedure AppendChange(const Id, Name, Site: string; Level: Integer; const Code, Txt: string);
 var
   o: TJSONObject;
@@ -680,6 +684,8 @@ var
   fn: string;
 begin
   fn := ChangesFile;
+  EnterCriticalSection(GChangeCs);
+  try
   try
     if FileSizeOf(fn) > MAX_CHANGES_MB * 1024 * 1024 then
     begin
@@ -710,10 +716,14 @@ begin
     end;
   except
   end;
+  finally
+    LeaveCriticalSection(GChangeCs);
+  end;
 end;
 
 procedure TInvServer.StoreReport(R: TJSONObject; Ip: TIPv4);
 var
+  tries: Integer;
   old: TJSONObject;
   ch: TInvChangeArray;
   e, prev: TEndpoint;
@@ -804,8 +814,15 @@ begin
       { ghi tệp tạm rồi đổi tên: luồng chuyển tiếp không đọc phải tệp ghi dở }
       who := IncludeTrailingPathDelimiter(EndpointDir) + 'outbox' + PathDelim + R.Get('id', '') + '.json';   {noi18n}
       WriteText(who + '.tmp', R.AsJSON);   {noi18n}
-      DeleteFile(who);
-      RenameFile(who + '.tmp', who);   {noi18n}
+      // Windows: luồng chuyển tiếp đang mở bản cũ thì xoá / đổi tên thất bại – thử lại vài lần
+      tries := 0;
+      repeat
+        DeleteFile(who);
+        if RenameFile(who + '.tmp', who) then   {noi18n}
+          Break;
+        Inc(tries);
+        Sleep(100);
+      until tries >= 10;
     end;
   finally
     old.Free;
@@ -1102,7 +1119,14 @@ begin
       end;
       if r = nil then
       begin
-        DeleteFile(fn);
+        // tệp hỏng: xoá dưới khoá ghi outbox – không xoá nhầm bản máy trạm vừa ghi vào đúng lúc này
+        FStoreCs.Enter;
+        try
+          if ReadText(fn) = orig then
+            DeleteFile(fn);
+        finally
+          FStoreCs.Leave;
+        end;
         Continue;
       end;
       try
@@ -1225,5 +1249,11 @@ begin
   if FRelay <> nil then
     FRelay.WaitFor;
 end;
+
+initialization
+  InitCriticalSection(GChangeCs);
+
+finalization
+  DoneCriticalSection(GChangeCs);
 
 end.

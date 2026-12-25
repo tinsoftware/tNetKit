@@ -775,6 +775,7 @@ begin
 end;
 
 finalization
+  SuggestFreeCancel := True;   // luồng đã Hủy dừng ở ứng viên kế tiếp thay vì thử hết
   FreeOrphans(True);
   PickOrphans.Free;
 

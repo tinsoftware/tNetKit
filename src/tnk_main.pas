@@ -2029,11 +2029,14 @@ var
   cancelled: Boolean;
   before: TStringList;
   al: TAlertArray;
+  scanErr: string;
 begin
   al := nil;
   sc := FScanner;
   FScanner := nil;
-  cancelled := sc.Cancelled;
+  // quét lỗi giữa chừng: xử lý như dừng – không lưu lịch sử / kho, không cảnh báo "biến mất" sai
+  scanErr := sc.Error;
+  cancelled := sc.Cancelled or (scanErr <> '');
   FreeDevices(FDevs);
   FDevs := sc.Snapshot;
   FRoutes := sc.Routes;
@@ -2089,7 +2092,9 @@ begin
     LblDiff.Caption := Format(_('%d thay đổi so với lần quét trước (xem thẻ Lịch sử)'), [Length(FDiff)])
   else
     LblDiff.Caption := '';
-  if cancelled then
+  if scanErr <> '' then
+    SetStatus(Format(_('Quét bị lỗi, không lưu kết quả: %s'), [scanErr]))
+  else if cancelled then
     SetStatus(Format(_('Đã dừng · %d thiết bị đang bật.'), [Length(FDevs)]))
   else if Length(FOffline) > 0 then
     SetStatus(Format(_('Xong · %d thiết bị đang bật · %d offline · %d lần đầu thấy · %s'), [Length(FDevs), Length(FOffline),

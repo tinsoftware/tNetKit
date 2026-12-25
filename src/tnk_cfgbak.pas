@@ -179,7 +179,7 @@ begin
       Result.On := o.Get('on', False);  {noi18n}
       Result.TftpPort := EnsureRange(o.Get('tftpPort', CFG_TFTP_PORT), 0, 65535);  {noi18n}
       Result.HttpPort := EnsureRange(o.Get('httpPort', CFG_HTTP_PORT), 0, 65535);  {noi18n}
-      Result.Token := Unprotect(o.Get('token', ''));  {noi18n}
+      Result.Token := o.Get('token', '');  {noi18n}
     end;
   finally
     d.Free;
@@ -200,7 +200,7 @@ begin
     o.Add('on', C.On);  {noi18n}
     o.Add('tftpPort', C.TftpPort);  {noi18n}
     o.Add('httpPort', C.HttpPort);  {noi18n}
-    o.Add('token', Protect(C.Token));  {noi18n}
+    o.Add('token', C.Token);  {noi18n}
     WriteText(CfgFile, o.FormatJSON);
   finally
     o.Free;
@@ -915,7 +915,9 @@ begin
   Terminate;
   if Suspended then
     Start;   // chưa từng chạy: Execute thoát ngay vì Terminated
-  WaitFor;
+  // bên gọi thường đã WaitFor trước Free – trên Unix WaitFor lần hai = pthread_join hai lần (không xác định)
+  if not Finished then
+    WaitFor;
   SockClose(FUdp);
   SockClose(FTcp);
   FLock.Free;

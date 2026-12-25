@@ -555,13 +555,13 @@ begin
   try
   try
   n := Min(FOpt.Threads, Max(1, Length(FTargets)));
-  SetLength(ws, n);
+  SetLength(ws, n);   // phần tử mới = nil
   for i := 0 to n - 1 do
     ws[i] := TScanWorker.Create(Self);
   for i := 0 to n - 1 do
   begin
     ws[i].WaitFor;
-    ws[i].Free;
+    FreeAndNil(ws[i]);
   end;
   {$IFNDEF WINDOWS}
   // lượt cuối (Linux / macOS): máy chặn cả ping lẫn TCP nhưng vẫn trả lời ARP (cùng mạng LAN) → coi là đang bật
@@ -607,7 +607,17 @@ begin
   end;
   except
     on E: Exception do
+    begin
       FError := E.Message;
+      // luồng con đã tạo vẫn dùng Self: dừng và chờ hết trước khi báo xong (giao diện sẽ giải phóng scanner)
+      FCancel := True;
+      for i := 0 to High(ws) do
+        if ws[i] <> nil then
+        begin
+          ws[i].WaitFor;
+          FreeAndNil(ws[i]);
+        end;
+    end;
   end;
   finally
     FTracing := False;

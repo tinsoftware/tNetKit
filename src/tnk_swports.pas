@@ -99,7 +99,7 @@ procedure DemoSwitches(Book: TSwitchBook);
 implementation
 
 uses
-  StrUtils, Math, DateUtils, fpjson, jsonparser, tnk_sys, tnk_i18n, tnk_model, tnk_snmpwalk, tnk_discover, tnk_watch;
+  StrUtils, Math, DateUtils, fpjson, jsonparser, tnk_sys, tnk_i18n, tnk_model, tnk_snmpwalk, tnk_discover;
 
 const
   OID_IFDESCR = '1.3.6.1.2.1.2.2.1.2';                 {noi18n}
@@ -276,7 +276,7 @@ begin
     begin
       jo := ja.Objects[i];
       sw := Add(jo.Get('ip', ''));  {noi18n}
-      sw.Community := Unprotect(jo.Get('community', ''));  {noi18n}
+      sw.Community := jo.Get('community', '');  {noi18n}
       sw.Name := jo.Get('name', '');  {noi18n}
       sw.Descr := jo.Get('descr', '');  {noi18n}
       sw.Err := jo.Get('err', '');  {noi18n}
@@ -337,7 +337,7 @@ begin
       so := TJSONObject.Create;
       so.Add('ip', sw.Ip);  {noi18n}
       if sw.Community <> '' then
-        so.Add('community', Protect(sw.Community));  {noi18n}
+        so.Add('community', sw.Community);  {noi18n}
       so.Add('name', sw.Name);  {noi18n}
       so.Add('descr', sw.Descr);  {noi18n}
       so.Add('err', sw.Err);  {noi18n}

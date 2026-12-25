@@ -315,7 +315,7 @@ nên làm ngoài giờ.
 
 **Dữ liệu lưu ở đâu?** Trong thư mục dữ liệu (Cài đặt › Phạm vi & nhật ký › Thư mục dữ liệu): `settings.json`, `inventory.json`
 (kho thiết bị), `history/` (các lần quét), `audit.log`. Không gửi đi đâu.
-Lịch sử quét giữ **365 ngày** (đổi ở Cài đặt › Quét › *Giữ lịch sử quét (ngày)*, 0 = giữ mãi); lần cũ hơn tự xóa khi lưu lần mới,
+Lịch sử quét giữ **365 ngày** với bản cài mới (nâng cấp từ bản cũ: giữ mãi như trước) – đổi ở Cài đặt › Quét › *Giữ lịch sử quét (ngày)*, 0 = giữ mãi; lần cũ hơn tự xóa khi lưu lần mới,
 luôn giữ 20 lần gần nhất – quét theo lịch dày cũng không làm đầy ổ hay chậm app.
 
 **Loại thiết bị đoán sai?** Việc đoán dựa trên cổng mở và nhà sản xuất nên có thể sai – đặt tên và nhóm trong Kho thiết bị.

@@ -204,7 +204,7 @@ var
 implementation
 
 uses
-  jsonparser, DateUtils, StrUtils, Math, tnk_sys, tnk_brand, tnk_i18n, tnk_ports, tnk_watch;
+  jsonparser, DateUtils, StrUtils, Math, tnk_sys, tnk_brand, tnk_i18n, tnk_ports;
 
 const
   ISO = 'yyyy"-"mm"-"dd"T"hh":"nn":"ss';
@@ -440,7 +440,7 @@ begin
       AllowPublic := o.Get('allowPublic', AllowPublic);
       ExtraScope := o.Get('extraScope', ExtraScope);
       SaveHistory := o.Get('saveHistory', SaveHistory);
-      HistoryDays := o.Get('historyDays', HistoryDays);
+      HistoryDays := o.Get('historyDays', 0);   // cài đặt cũ (trước bản này) chưa có khoá → giữ mãi như trước; cài mới mặc định 365
       AlertOn := o.Get('alertOn', AlertOn);
       AlertNew := o.Get('alertNew', AlertNew);
       AlertArp := o.Get('alertArp', AlertArp);
@@ -465,10 +465,10 @@ begin
       SchedEvery := Max(5, o.Get('schedEvery', SchedEvery));
       TrayClose := o.Get('trayClose', TrayClose);
       DeepIdentify := o.Get('deepIdentify', DeepIdentify);
-      SnmpCommunity := Unprotect(o.Get('snmpCommunity', Protect(SnmpCommunity)));   // lưu mã hoá (DPAPI / b64), đọc được giá trị cũ chưa mã hoá
+      SnmpCommunity := o.Get('snmpCommunity', SnmpCommunity);
       McpScan := o.Get('mcpScan', McpScan);
       ServePort := o.Get('servePort', ServePort);
-      ServeToken := Unprotect(o.Get('serveToken', ServeToken));
+      ServeToken := o.Get('serveToken', ServeToken);
       LogOn := o.Get('logOn', LogOn);
       LogSyslogOn := o.Get('logSyslogOn', LogSyslogOn);
       LogTcpOn := o.Get('logTcpOn', LogTcpOn);
@@ -604,10 +604,10 @@ begin
         o.Add('schedEvery', SchedEvery);
         o.Add('trayClose', TrayClose);
         o.Add('deepIdentify', DeepIdentify);
-        o.Add('snmpCommunity', Protect(SnmpCommunity));
+        o.Add('snmpCommunity', SnmpCommunity);
         o.Add('mcpScan', McpScan);
         o.Add('servePort', ServePort);
-        o.Add('serveToken', Protect(ServeToken));
+        o.Add('serveToken', ServeToken);
         o.Add('logOn', LogOn);
         o.Add('logSyslogOn', LogSyslogOn);
         o.Add('logTcpOn', LogTcpOn);
@@ -1331,68 +1331,72 @@ end;
 function ListHistory: THistArray;
 var
   sr: TSearchRec;
-  sl: TStringList;
+  sl, nk, nv: TStringList;
   i, k: Integer;
   j: TJSONData;
-  t, tm, v: string;
+  t, tm, v, nm, key: string;
   al: Integer;
   p1, p2: Integer;
 begin
   Result := nil;
   sl := TStringList.Create;
   try
+    // "tên|giờ sửa|cỡ": khoá nhớ đệm đổi khi tệp bị ghi lại (cùng giây) – tên cố định độ dài nên sắp xếp vẫn theo tên
     if FindFirst(Store.HistoryDir + 'scan-*.json', faAnyFile, sr) = 0 then
     begin
       repeat
-        sl.Add(sr.Name);
+        sl.Add(sr.Name + '|' + IntToStr(sr.Time) + '|' + IntToStr(sr.Size));
       until FindNext(sr) <> 0;
       FindClose(sr);
     end;
     sl.Sort;
     SetLength(Result, sl.Count);
+    nk := TStringList.Create;
+    nk.Sorted := True;
+    nk.Duplicates := dupIgnore;
+    nv := TStringList.Create;
     EnterCriticalSection(GHistLock);
     try
-      if GHistKeys = nil then
-      begin
-        GHistKeys := TStringList.Create;
-        GHistKeys.Sorted := True;
-        GHistKeys.Duplicates := dupIgnore;
-        GHistVals := TStringList.Create;
-      end;
-      // mới nhất trước
+      // mới nhất trước; nhớ đệm dựng lại chỉ gồm tệp còn tồn tại (tệp đã dọn không nằm mãi trong bộ nhớ)
       for i := 0 to sl.Count - 1 do
       begin
-        Result[i].FileName := Store.HistoryDir + sl[sl.Count - 1 - i];
-        if GHistKeys.Find(Result[i].FileName, k) then
+        key := Store.HistoryDir + sl[sl.Count - 1 - i];
+        nm := Copy(sl[sl.Count - 1 - i], 1, Pos('|', sl[sl.Count - 1 - i]) - 1);
+        Result[i].FileName := Store.HistoryDir + nm;
+        if (GHistKeys <> nil) and GHistKeys.Find(key, k) then
+          v := GHistVals[PtrInt(GHistKeys.Objects[k])]
+        else
         begin
-          v := GHistVals[PtrInt(GHistKeys.Objects[k])];
-          p1 := Pos(#9, v);
-          p2 := PosEx(#9, v, p1 + 1);
-          Result[i].Target := Copy(v, 1, p1 - 1);
-          Result[i].When := StrToDt(Copy(v, p1 + 1, p2 - p1 - 1));
-          Result[i].Alive := StrToIntDef(Copy(v, p2 + 1, MaxInt), 0);
-          Continue;
-        end;
-        if not ReadHistHead(Result[i].FileName, t, tm, al) then
-        begin
-          t := '';
-          tm := '';
-          al := 0;
-          j := ParseJson(ReadText(Result[i].FileName));
-          if j is TJSONObject then
+          if not ReadHistHead(Result[i].FileName, t, tm, al) then
           begin
-            t := TJSONObject(j).Get('target', '');
-            tm := TJSONObject(j).Get('time', '');
-            al := TJSONObject(j).Get('alive', 0);
+            t := '';
+            tm := '';
+            al := 0;
+            j := ParseJson(ReadText(Result[i].FileName));
+            if j is TJSONObject then
+            begin
+              t := TJSONObject(j).Get('target', '');
+              tm := TJSONObject(j).Get('time', '');
+              al := TJSONObject(j).Get('alive', 0);
+            end;
+            j.Free;
           end;
-          j.Free;
+          if Pos(#9, t) > 0 then
+            t := StringReplace(t, #9, ' ', [rfReplaceAll]);
+          v := t + #9 + tm + #9 + IntToStr(al);
         end;
-        Result[i].Target := t;
-        Result[i].When := StrToDt(tm);
-        Result[i].Alive := al;
-        if (tm <> '') and (Pos(#9, t) = 0) then
-          GHistKeys.AddObject(Result[i].FileName, TObject(PtrInt(GHistVals.Add(t + #9 + tm + #9 + IntToStr(al)))));
+        p1 := Pos(#9, v);
+        p2 := PosEx(#9, v, p1 + 1);
+        Result[i].Target := Copy(v, 1, p1 - 1);
+        Result[i].When := StrToDt(Copy(v, p1 + 1, p2 - p1 - 1));
+        Result[i].Alive := StrToIntDef(Copy(v, p2 + 1, MaxInt), 0);
+        if Copy(v, p1 + 1, p2 - p1 - 1) <> '' then
+          nk.AddObject(key, TObject(PtrInt(nv.Add(v))));
       end;
+      FreeAndNil(GHistKeys);
+      FreeAndNil(GHistVals);
+      GHistKeys := nk;
+      GHistVals := nv;
     finally
       LeaveCriticalSection(GHistLock);
     end;

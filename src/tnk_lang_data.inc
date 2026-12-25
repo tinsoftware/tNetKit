@@ -3,7 +3,7 @@
 const
   EMB_LANGS = 'en';
 
-  EMB_EN: array[0..7457] of string = (
+  EMB_EN: array[0..7459] of string = (
     '  (portable – cạnh file exe)',
     '  (portable – next to the exe)',
     ' (+%d mục)',
@@ -4318,6 +4318,8 @@ const
     'Scan Wi-Fi',
     'Quét bằng tFolderAudit',
     'Scan with tFolderAudit',
+    'Quét bị lỗi, không lưu kết quả: %s',
+    'Scan failed, results not saved: %s',
     'Quét cập nhật',
     'Update scan',
     'Quét cập nhật: giữ thiết bị đã biết trong dải (kho thiết bị) – máy không trả lời hiện mờ, ghi Offline & lần cuối thấy.',

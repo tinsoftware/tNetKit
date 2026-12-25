@@ -65,6 +65,7 @@ type
     FThread: TMonitorThread;
     FVersion: LongInt;
     FBeat: QWord;          // GetTickCount64 lần cuối luồng giám sát chạy vòng (0 = chưa chạy)
+    FInFlight: LongInt;    // số lần kiểm tra đang chạy (TMonCheckThread) – ở danh sách vì luồng con có thể sống lâu hơn luồng điều phối
     function GetCount: Integer;
     function GetItem(I: Integer): TMonTarget;
   public
@@ -94,7 +95,6 @@ type
   TMonitorThread = class(TThread)
   private
     FOwner: TMonitorList;
-    FInFlight: LongInt;   // số lần kiểm tra đang chạy song song (TMonCheckThread)
   protected
     procedure Execute; override;
   public
@@ -723,6 +723,18 @@ end;
 
 { ---------- luồng giám sát ---------- }
 
+procedure WaitMonChecks(Ms: Integer);
+var
+  i: Integer;
+begin
+  i := 0;
+  while (Monitors.FInFlight > 0) and (i < Ms div 50) do
+  begin
+    Sleep(50);
+    Inc(i);
+  end;
+end;
+
 const
   MON_PARALLEL = 8;   // tối đa số đích kiểm tra cùng lúc – một trang web chậm không làm trễ các đích khác
 
@@ -731,18 +743,16 @@ type
   TMonCheckThread = class(TThread)
   private
     FOwner: TMonitorList;
-    FParent: TMonitorThread;
     FId: string;
   protected
     procedure Execute; override;
   public
-    constructor Create(AOwner: TMonitorList; AParent: TMonitorThread; const AId: string);
+    constructor Create(AOwner: TMonitorList; const AId: string);
   end;
 
-constructor TMonCheckThread.Create(AOwner: TMonitorList; AParent: TMonitorThread; const AId: string);
+constructor TMonCheckThread.Create(AOwner: TMonitorList; const AId: string);
 begin
   FOwner := AOwner;
-  FParent := AParent;
   FId := AId;
   FreeOnTerminate := True;
   inherited Create(False);
@@ -769,7 +779,7 @@ begin
       end;
     end;
   finally
-    InterLockedDecrement(FParent.FInFlight);
+    InterLockedDecrement(FOwner.FInFlight);
   end;
 end;
 
@@ -792,7 +802,7 @@ begin
     FOwner.FBeat := GetTickCount64;
     // lấy một mục đến hạn, chạy ở luồng riêng (tối đa MON_PARALLEL cùng lúc)
     due := '';
-    if FInFlight >= MON_PARALLEL then
+    if FOwner.FInFlight >= MON_PARALLEL then
     begin
       Sleep(100);
       Continue;
@@ -821,11 +831,11 @@ begin
     end;
     if due <> '' then
     begin
-      InterLockedIncrement(FInFlight);
+      InterLockedIncrement(FOwner.FInFlight);
       try
-        TMonCheckThread.Create(FOwner, Self, due);
+        TMonCheckThread.Create(FOwner, due);
       except
-        InterLockedDecrement(FInFlight);   // không tạo được luồng: đích sẽ được chọn lại ở lượt sau
+        InterLockedDecrement(FOwner.FInFlight);   // không tạo được luồng: đích sẽ được chọn lại ở lượt sau
       end;
     end
     else
@@ -833,19 +843,20 @@ begin
         if not Terminated then
           Sleep(100);
   end;
-  // chờ các lần kiểm tra đang chạy xong (mỗi lần ≤ ~15 giây) trước khi danh sách có thể bị giải phóng
-  i := 0;
-  while (FInFlight > 0) and (i < 400) do
-  begin
-    Sleep(50);
-    Inc(i);
-  end;
 end;
 
 initialization
   Monitors := TMonitorList.Create;
 
 finalization
-  FreeAndNil(Monitors);
+  // lần kiểm tra đang chạy (curl / DNS chậm) vẫn dùng danh sách: chờ tối đa ~5 giây; còn thì để hệ điều hành dọn khi thoát
+  // (không giải phóng vùng nhớ luồng con còn dùng)
+  if Monitors <> nil then
+  begin
+    Monitors.Stop;
+    WaitMonChecks(5000);
+    if Monitors.FInFlight = 0 then
+      FreeAndNil(Monitors);
+  end;
 
 end.

@@ -1880,10 +1880,11 @@ procedure TLogServer.Flush;
 var
   fs: TFileStream;
   fn, line: string;
-  i: Integer;
+  i, done: Integer;
 begin
   if Length(FPend) = 0 then
     Exit;
+  done := 0;
   try
     ForceDirectories(LogDir);
     fn := DayFile(Date);
@@ -1899,6 +1900,7 @@ begin
       begin
         line := EventToJson(FPend[i]) + #10;
         fs.WriteBuffer(line[1], Length(line));
+        done := i + 1;
       end;
     finally
       fs.Free;
@@ -1907,7 +1909,10 @@ begin
     on Ex: Exception do
     begin
       SetErrors('logs: ' + Ex.Message);   {noi18n}
-      // ghi tệp lỗi (ổ đầy, bị khoá…): giữ lại để thử ở lần sau, có giới hạn để không phình bộ nhớ
+      // ghi tệp lỗi (ổ đầy, bị khoá…): bỏ phần đã ghi được, giữ phần còn lại để thử ở lần sau (không ghi trùng),
+      // có giới hạn để không phình bộ nhớ
+      if done > 0 then
+        Delete(FPend, 0, done);
       if Length(FPend) < 20000 then
         Exit;
     end;

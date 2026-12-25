@@ -325,7 +325,7 @@ after hours.
 
 **Where is data stored?** In the data folder (Settings › Scope & audit › Data folder): `settings.json`, `inventory.json`,
 `history/`, `audit.log`. Nothing is sent anywhere.
-Scan history is kept for **365 days** (change it in Settings › Scan › *Keep scan history (days)*, 0 = keep forever); older scans are
+Scan history is kept for **365 days** on a new install (upgrading from an older version: kept forever as before) – change it in Settings › Scan › *Keep scan history (days)*, 0 = keep forever; older scans are
 deleted when a new one is saved, and the 20 most recent are always kept – frequent scheduled scans do not fill the disk or slow the app.
 
 **Wrong device type?** Types are guessed from ports and vendor – set a name and group in the Inventory.
