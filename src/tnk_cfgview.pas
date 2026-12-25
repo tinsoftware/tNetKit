@@ -281,7 +281,7 @@ end;
 
 procedure TCfgPanel.FillVers;
 var
-  d, i, ad, rm: Integer;
+  d, i: Integer;
   it: TListItem;
 begin
   LvVer.Items.BeginUpdate;
@@ -294,13 +294,15 @@ begin
         it := LvVer.Items.Add;
         it.Caption := FormatDateTime('dd"/"mm"/"yyyy hh:nn', FDevs[d].Vers[i].When);  {noi18n}
         it.SubItems.Add(UpperCase(FDevs[d].Vers[i].Via));
-        LoadVer(FDevs[d].Vers[i]);
-        it.SubItems.Add(FormatFloat('#,##0', Length(FDevs[d].Vers[i].Data)) + ' B');  {noi18n}
+        { cỡ theo tệp, +/− từ meta.json – không đọc nội dung mọi bản (bản mẫu: Data có sẵn) }
+        if FDevs[d].Vers[i].FileName <> '' then
+          it.SubItems.Add(FormatFloat('#,##0', FDevs[d].Vers[i].Size) + ' B')  {noi18n}
+        else
+          it.SubItems.Add(FormatFloat('#,##0', Length(FDevs[d].Vers[i].Data)) + ' B');  {noi18n}
         if i < High(FDevs[d].Vers) then
         begin
-          LoadVer(FDevs[d].Vers[i + 1]);
-          CfgDiff(FDevs[d].Vers[i + 1].Data, FDevs[d].Vers[i].Data, False, ad, rm);
-          it.SubItems.Add(Format('+%d / −%d', [ad, rm]));  {noi18n}
+          EnsureVerDiff(FDevs[d], i);   // bản cũ chưa có trong meta: tính một lần rồi ghi lại
+          it.SubItems.Add(Format('+%d / −%d', [FDevs[d].Vers[i].Added, FDevs[d].Vers[i].Removed]));  {noi18n}
         end
         else
           it.SubItems.Add(_('bản đầu tiên'));

@@ -35,6 +35,8 @@ type
     Size: Int64;
     Via: string;           // tftp / http / file
     Data: string;          // nội dung (đọc khi cần – LoadVer)
+    DiffKnown: Boolean;    // Added / Removed đã có (meta.json "diffs")
+    Added, Removed: Integer; // số dòng thêm / bỏ so với bản trước
   end;
   TCfgVers = array of TCfgVer;
 
@@ -70,9 +72,11 @@ type
     FEvents: TCfgEvents;
     FAlerts: TAlertArray;
     FVersion: Integer;
+    FActive: Integer;      // số luồng HTTP đang chạy (FLock)
     procedure AddEvent(const E: TCfgEvent);
     procedure Tftp(const Pkt: RawByteString; Peer: TIPv4; PeerPort: Word);
     procedure Http(C: TSock; Peer: TIPv4);
+    procedure ConnDone;
     procedure Receive(Peer: TIPv4; const AName, Via: string; const Data: RawByteString; out Msg: string; out Ok: Boolean);
   protected
     procedure Execute; override;
@@ -92,6 +96,8 @@ procedure SaveCfgCfg(const C: TCfgCfg);
 { danh sách thiết bị đã có bản sao lưu (mới nhận trước); Data chưa đọc }
 function LoadCfgDevs: TCfgDevs;
 procedure LoadVer(var V: TCfgVer);
+{ điền +/− cho bản v so với bản v+1 nếu meta chưa có (tính một lần rồi ghi lại meta.json) }
+procedure EnsureVerDiff(var D: TCfgDev; V: Integer);
 function FindCfgDev(const Devs: TCfgDevs; const KeyOrName: string): Integer;
 { lưu một bản: so với bản mới nhất (bỏ dòng tự đổi) – trùng thì chỉ cập nhật LastSeen }
 function StoreConfig(const Ip, AName, Via: string; const Data: RawByteString; out Added, Removed: Integer;
@@ -236,9 +242,11 @@ begin
   Result := Copy(Trim(Result), 1, 64);
 end;
 
-function ReadMeta(const Dir: string; var D: TCfgDev): Boolean;
+function ReadMeta(const Dir: string; var D: TCfgDev; Diffs: TStringList): Boolean;
 var
   dj: TJSONData;
+  df: TJSONObject;
+  i: Integer;
 begin
   Result := False;
   dj := nil;
@@ -253,6 +261,12 @@ begin
       D.Ip := TJSONObject(dj).Get('ip', '');  {noi18n}
       D.Name := TJSONObject(dj).Get('name', '');  {noi18n}
       D.LastSeen := IsoDt(TJSONObject(dj).Get('lastSeen', ''));  {noi18n}
+      df := TJSONObject(dj).Get('diffs', TJSONObject(nil));  {noi18n}
+      if (Diffs <> nil) and (df <> nil) then
+        for i := 0 to df.Count - 1 do
+          if (df.Items[i].JSONType = jtArray) and (TJSONArray(df.Items[i]).Count >= 2) then
+            Diffs.Values[df.Names[i]] := IntToStr(TJSONArray(df.Items[i]).Integers[0]) + ',' +
+              IntToStr(TJSONArray(df.Items[i]).Integers[1]);
       Result := True;
     end;
   finally
@@ -262,13 +276,20 @@ end;
 
 procedure WriteMeta(const D: TCfgDev);
 var
-  o: TJSONObject;
+  o, df: TJSONObject;
+  i: Integer;
 begin
   o := TJSONObject.Create;
   try
     o.Add('ip', D.Ip);  {noi18n}
     o.Add('name', D.Name);  {noi18n}
     o.Add('lastSeen', IsoStr(D.LastSeen));  {noi18n}
+    { +/− mỗi bản so với bản trước – trang Sao lưu cấu hình đọc thẳng, không phải so lại }
+    df := TJSONObject.Create;
+    for i := 0 to High(D.Vers) do
+      if D.Vers[i].DiffKnown and (D.Vers[i].FileName <> '') then
+        df.Add(ExtractFileName(D.Vers[i].FileName), TJSONArray.Create([D.Vers[i].Added, D.Vers[i].Removed]));
+    o.Add('diffs', df);  {noi18n}
     WriteText(IncludeTrailingPathDelimiter(CfgDir) + D.Key + PathDelim + 'meta.json', o.FormatJSON);  {noi18n}
   finally
     o.Free;
@@ -300,16 +321,17 @@ function LoadDev(const Key: string): TCfgDev;
 var
   dir: string;
   sr: TSearchRec;
-  L: TStringList;
+  L, df: TStringList;
   i: Integer;
-  b: string;
+  b, dv: string;
 begin
   Result := Default(TCfgDev);
   Result.Key := Key;
   dir := IncludeTrailingPathDelimiter(CfgDir) + Key;
-  ReadMeta(dir, Result);
+  df := TStringList.Create;
   L := TStringList.Create;
   try
+    ReadMeta(dir, Result, df);
     if FindFirst(IncludeTrailingPathDelimiter(dir) + '*.cfg', faAnyFile, sr) = 0 then  {noi18n}
     begin
       repeat
@@ -334,9 +356,17 @@ begin
           Via := IfThen(Length(b) > 16, Copy(b, 17, 10), '');
         Via := StringReplace(Via, '_', '', [rfReplaceAll]);
         Data := '';
+        dv := df.Values[ExtractFileName(FileName)];
+        DiffKnown := Pos(',', dv) > 0;
+        if DiffKnown then
+        begin
+          Added := StrToIntDef(Copy(dv, 1, Pos(',', dv) - 1), 0);
+          Removed := StrToIntDef(Copy(dv, Pos(',', dv) + 1, 20), 0);
+        end;
       end;
   finally
     L.Free;
+    df.Free;
   end;
   if Length(Result.Vers) > 0 then
   begin
@@ -385,6 +415,47 @@ begin
     V.Data := ReadText(V.FileName);
 end;
 
+var
+  StoreCs: TCriticalSection;   // StoreConfig / ghi meta.json (máy nhận nhiều luồng + giao diện nhập tệp)
+
+procedure EnsureVerDiff(var D: TCfgDev; V: Integer);
+var
+  a, b: string;
+  fresh: TCfgDev;
+  i: Integer;
+begin
+  if (V < 0) or (V >= High(D.Vers)) or D.Vers[V].DiffKnown then
+    Exit;
+  { đọc tạm – không giữ nội dung trong D (bản mẫu đã có sẵn Data) }
+  a := D.Vers[V + 1].Data;
+  if (a = '') and (D.Vers[V + 1].FileName <> '') then
+    a := ReadText(D.Vers[V + 1].FileName);
+  b := D.Vers[V].Data;
+  if (b = '') and (D.Vers[V].FileName <> '') then
+    b := ReadText(D.Vers[V].FileName);
+  CfgDiff(a, b, False, D.Vers[V].Added, D.Vers[V].Removed);
+  D.Vers[V].DiffKnown := True;
+  if (D.Vers[V].FileName = '') or (D.Key = '') then
+    Exit;
+  { ghi lại meta (đọc mới để không đè thay đổi của máy nhận) }
+  StoreCs.Enter;
+  try
+    fresh := LoadDev(D.Key);
+    for i := 0 to High(fresh.Vers) do
+      if fresh.Vers[i].FileName = D.Vers[V].FileName then
+      begin
+        fresh.Vers[i].DiffKnown := True;
+        fresh.Vers[i].Added := D.Vers[V].Added;
+        fresh.Vers[i].Removed := D.Vers[V].Removed;
+        if DirectoryExists(IncludeTrailingPathDelimiter(CfgDir) + D.Key) then
+          WriteMeta(fresh);
+        Break;
+      end;
+  finally
+    StoreCs.Leave;
+  end;
+end;
+
 function FindCfgDev(const Devs: TCfgDevs; const KeyOrName: string): Integer;
 var
   i: Integer;
@@ -430,13 +501,14 @@ begin
   end;
 end;
 
-function StoreConfig(const Ip, AName, Via: string; const Data: RawByteString; out Added, Removed: Integer;
+function StoreConfigLocked(const Ip, AName, Via: string; const Data: RawByteString; out Added, Removed: Integer;
   out Msg: string): TCfgStore;
 var
   key, fn, nm: string;
   d: TCfgDev;
   prev: TCfgVer;
   isNew: Boolean;
+  i: Integer;
 begin
   Added := 0;
   Removed := 0;
@@ -483,11 +555,31 @@ begin
   while FileExists(fn) do
     fn := ChangeFileExt(fn, '') + '_.cfg';  {noi18n}
   WriteText(fn, Data);
+  { thêm bản mới (kèm +/−) vào đầu danh sách để meta.json ghi luôn số dòng đổi }
+  SetLength(d.Vers, Length(d.Vers) + 1);
+  for i := High(d.Vers) downto 1 do
+    d.Vers[i] := d.Vers[i - 1];
+  d.Vers[0] := Default(TCfgVer);
+  d.Vers[0].FileName := fn;
+  d.Vers[0].DiffKnown := Result = csChanged;
+  d.Vers[0].Added := Added;
+  d.Vers[0].Removed := Removed;
   WriteMeta(d);
   if Result = csChanged then
     Msg := Format(_('Cấu hình đã đổi: +%d / −%d dòng.'), [Added, Removed])
   else
     Msg := _('Bản sao lưu đầu tiên.');
+end;
+
+function StoreConfig(const Ip, AName, Via: string; const Data: RawByteString; out Added, Removed: Integer;
+  out Msg: string): TCfgStore;
+begin
+  StoreCs.Enter;
+  try
+    Result := StoreConfigLocked(Ip, AName, Via, Data, Added, Removed, Msg);
+  finally
+    StoreCs.Leave;
+  end;
 end;
 
 procedure DeleteCfgDev(const Key: string);
@@ -514,9 +606,14 @@ procedure RenameCfgDev(const Key, NewName: string);
 var
   d: TCfgDev;
 begin
-  d := LoadDev(SafeKey(Key));
-  d.Name := Copy(Trim(NewName), 1, 64);
-  WriteMeta(d);
+  StoreCs.Enter;
+  try
+    d := LoadDev(SafeKey(Key));
+    d.Name := Copy(Trim(NewName), 1, 64);
+    WriteMeta(d);
+  finally
+    StoreCs.Leave;
+  end;
 end;
 
 { ---------------------------------------------------------------- so sánh & che }
@@ -593,15 +690,20 @@ var
   ops: array of Char;      // ' ' giữ, '-' bỏ, '+' thêm
   lines: array of string;
   lnA: array of Integer;
+  cnt: Integer;            // số phần tử đã dùng trong ops / lines / lnA
 
   procedure Push(C: Char; const S: string; LA: Integer);
   begin
-    SetLength(ops, Length(ops) + 1);
-    SetLength(lines, Length(lines) + 1);
-    SetLength(lnA, Length(lnA) + 1);
-    ops[High(ops)] := C;
-    lines[High(lines)] := S;
-    lnA[High(lnA)] := LA;
+    if cnt >= Length(ops) then
+    begin
+      SetLength(ops, Max(64, cnt * 2));
+      SetLength(lines, Length(ops));
+      SetLength(lnA, Length(ops));
+    end;
+    ops[cnt] := C;
+    lines[cnt] := S;
+    lnA[cnt] := LA;
+    Inc(cnt);
   end;
 
   function Show(const S: string): string;
@@ -633,6 +735,11 @@ begin
         b[i] := TrimRight(b[i]);
     n := a.Count;
     m := b.Count;
+    { cấp trước: tổng số dòng ≤ n + m }
+    cnt := 0;
+    SetLength(ops, n + m + 1);
+    SetLength(lines, n + m + 1);
+    SetLength(lnA, n + m + 1);
     pre := 0;
     while (pre < n) and (pre < m) and (a[pre] = b[pre]) do
       Inc(pre);
@@ -681,6 +788,9 @@ begin
     end;
     for i := 0 to suf - 1 do
       Push(' ', a[n - suf + i], n - suf + i + 1);
+    SetLength(ops, cnt);
+    SetLength(lines, cnt);
+    SetLength(lnA, cnt);
     // in: chỉ vùng có đổi + CTX dòng ngữ cảnh
     last := -1;
     for k := 0 to High(ops) do
@@ -727,6 +837,51 @@ end;
 
 { ---------------------------------------------------------------- máy nhận }
 
+const
+  CFG_MAX_CONN = 16;   // số kết nối HTTP xử lý đồng thời
+
+type
+  { mỗi kết nối HTTP một luồng ngắn – thân lớn / máy gửi chậm không chặn TFTP }
+  TCfgHttpThread = class(TThread)
+  private
+    FOwner: TCfgServer;
+    FSk: TSock;
+    FPeer: TIPv4;
+  protected
+    procedure Execute; override;
+  public
+    constructor Create(AOwner: TCfgServer; Sk: TSock; Peer: TIPv4);
+  end;
+
+constructor TCfgHttpThread.Create(AOwner: TCfgServer; Sk: TSock; Peer: TIPv4);
+begin
+  FOwner := AOwner;
+  FSk := Sk;
+  FPeer := Peer;
+  FreeOnTerminate := True;
+  inherited Create(False);
+end;
+
+procedure TCfgHttpThread.Execute;
+begin
+  try
+    try
+      FOwner.Http(FSk, FPeer);
+    finally
+      SockClose(FSk);
+    end;
+  except
+  end;
+  FOwner.ConnDone;   // việc cuối cùng: sau đó máy nhận có thể giải phóng
+end;
+
+procedure TCfgServer.ConnDone;
+begin
+  FLock.Enter;
+  Dec(FActive);
+  FLock.Leave;
+end;
+
 constructor TCfgServer.Create(const ACfg: TCfgCfg);
 var
   e: string;
@@ -756,6 +911,11 @@ end;
 
 destructor TCfgServer.Destroy;
 begin
+  { dừng luồng trước khi giải phóng khoá: Execute chờ các luồng HTTP (dùng FLock) kết thúc }
+  Terminate;
+  if Suspended then
+    Start;   // chưa từng chạy: Execute thoát ngay vì Terminated
+  WaitFor;
   SockClose(FUdp);
   SockClose(FTcp);
   FLock.Free;
@@ -1074,6 +1234,7 @@ var
   peer: TIPv4;
   port: Word;
   c: TSock;
+  busy: Boolean;
 begin
   while not Terminated do
   begin
@@ -1091,16 +1252,37 @@ begin
       c := TcpAccept(FTcp, IfThen(FUdp <> BAD_SOCK, 100, 300), peer);
       if c <> BAD_SOCK then
       begin
-        try
-          Http(c, peer);
-        except
-        end;
-        SockClose(c);
+        FLock.Enter;
+        busy := FActive >= CFG_MAX_CONN;
+        if not busy then
+          Inc(FActive);
+        FLock.Leave;
+        if busy then
+        begin
+          SockSendAll(c, 'HTTP/1.1 503 Service Unavailable'#13#10'Content-Length: 0'#13#10 +  {noi18n}
+            'Connection: close'#13#10'Retry-After: 30'#13#10#13#10);  {noi18n}
+          SockClose(c);
+        end
+        else
+          try
+            TCfgHttpThread.Create(Self, c, peer);
+          except
+            SockClose(c);
+            ConnDone;
+          end;
       end;
     end;
     if (FUdp = BAD_SOCK) and (FTcp = BAD_SOCK) then
       Sleep(300);
   end;
+  { dừng: chờ các kết nối HTTP đang xử lý (vòng đọc thoát ngay nhờ Terminated) }
+  repeat
+    FLock.Enter;
+    busy := FActive > 0;
+    FLock.Leave;
+    if busy then
+      Sleep(20);
+  until not busy;
 end;
 
 { ---------------------------------------------------------------- gửi thử TFTP }
@@ -1344,5 +1526,11 @@ begin
       'end' + #10 + 'config system admin' + #10 + '    edit "admin"' + #10 + '        set password ENC SH2demo' + #10 + 'end' + #10;  {noi18n}
   end;
 end;
+
+initialization
+  StoreCs := TCriticalSection.Create;
+
+finalization
+  StoreCs.Free;
 
 end.
