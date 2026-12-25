@@ -57,171 +57,199 @@ msgstr "This key was activated for another computer (machine ID %s). This comput
 msgid "mọi app tKit (tFolderAudit, tNetKit, tCleanKit, tVideoAuto, tMediaKit…), cả app ra sau"
 msgstr "every tKit app (tFolderAudit, tNetKit, tCleanKit, tVideoAuto, tMediaKit…), including future apps"
 
-#: src/tkit_link.pas:568
+#: src/tkit_link.pas:575
 msgid "Ứng dụng liên kết"
 msgstr "Linked apps"
 
-#: src/tkit_link.pas:574
+#: src/tkit_link.pas:581
 msgid "Các app máy tính của tinsoftware tự tìm thấy nhau trên máy này (mỗi app tự ghi danh khi mở – không cần cài đặt, không cần quyền quản trị) để gửi việc qua lại."
 msgstr "tinsoftware desktop apps find each other on this machine (each app registers itself when opened – no installer, no admin rights) to hand work to one another."
 
-#: src/tkit_link.pas:575
+#: src/tkit_link.pas:582
 msgid "App chưa có thì cài tự động từ trang phát hành chính thức (kiểm tra SHA-256)."
 msgstr "Missing apps can be installed automatically from the official release page (SHA-256 checked)."
 
-#: src/tkit_link.pas:581
+#: src/tkit_link.pas:588
 msgid "Kiểm kê dung lượng & phân quyền thư mục, file trùng lặp, báo cáo cho IT."
 msgstr "Audits folder size & permissions, duplicate files, reports for IT."
 
-#: src/tkit_link.pas:583
+#: src/tkit_link.pas:590
 msgid "Quét mạng nội bộ, kho thiết bị, giám sát – tìm thư mục chia sẻ rồi gửi sang tFolderAudit kiểm kê."
 msgstr "Local network scan, device inventory, monitoring – finds shared folders and sends them to tFolderAudit for auditing."
 
-#: src/tkit_link.pas:585
+#: src/tkit_link.pas:592
 msgid "Tải video / playlist theo quy tắc, quản lý thư viện video và xử lý hàng loạt (cắt, đổi khung, tốc độ…)."
 msgstr "Downloads videos / playlists by rules, manages a video library and batch-processes videos (trim, reframe, speed…)."
 
-#: src/tkit_link.pas:587
+#: src/tkit_link.pas:594
 msgid "Dọn rác hệ thống, trình duyệt, Zalo, cache AI & lập trình an toàn – xem trước, cách ly, hoàn tác."
 msgstr "Safely cleans system, browser, Zalo, AI & developer caches – preview, quarantine, undo."
 
-#: src/tkit_link.pas:599
+#: src/tkit_link.pas:596
+msgid "Dựng video, làm karaoke, sửa audio và ảnh trong một app – xử lý hết trên máy."
+msgstr "Video editing, karaoke making, audio and image editing in one app – everything processed on your computer."
+
+#: src/tkit_link.pas:598
+msgid "Điều khiển máy tính từ xa trong mạng nội bộ / VPN (mã hóa đầu cuối, không tài khoản), truyền tệp, trình chiếu và quay màn hình."
+msgstr "Remote desktop over your local network / VPN (end-to-end encrypted, no account), file transfer, presenting and screen recording."
+
+#: src/tkit_link.pas:600
+msgid "Xem, tìm, ghi hình camera mọi hãng trên một màn hình (ONVIF / RTSP), sức khoẻ camera & đầu ghi."
+msgstr "View, search and record cameras of any brand on one screen (ONVIF / RTSP), camera & NVR health."
+
+#: src/tkit_link.pas:612
 msgid "Chưa có trên máy này."
 msgstr "Not on this machine."
 
-#: src/tkit_link.pas:604
+#: src/tkit_link.pas:617
 msgid "Đã có · phiên bản %s · %s"
 msgstr "Installed · version %s · %s"
 
-#: src/tkit_link.pas:606
+#: src/tkit_link.pas:619
 msgid "Đã có · %s"
 msgstr "Installed · %s"
 
-#: src/tkit_link.pas:608
+#: src/tkit_link.pas:621
 msgid "(đường dẫn tự chọn)"
 msgstr "(custom path)"
 
-#: src/tkit_link.pas:614 src/tnk_doctor.pas:482
+#: src/tkit_link.pas:627 src/tnk_doctor.pas:482
 msgid "Mở"
 msgstr "Open"
 
-#: src/tkit_link.pas:615
+#: src/tkit_link.pas:628
 msgid "Cài / cài lại…"
 msgstr "Install / reinstall…"
 
-#: src/tkit_link.pas:616 src/tkit_link.pas:649
+#: src/tkit_link.pas:629 src/tkit_link.pas:680
 msgid "Chọn đường dẫn…"
 msgstr "Choose path…"
 
-#: src/tkit_link.pas:617 src/tnk_main.pas:1743
+#: src/tkit_link.pas:630 src/tnk_main.pas:1743
 msgid "Di chuyển…"
 msgstr "Move…"
 
-#: src/tkit_link.pas:619
+#: src/tkit_link.pas:632
 msgid "Giới thiệu"
 msgstr "About"
 
-#: src/tkit_link.pas:634 src/tkit_link.pas:1024 src/tnk_kitlink.pas:89 src/tnk_kitlink.pas:237
-msgid "%s chưa có trên máy này."
-msgstr "%s is not on this machine."
+#: src/tkit_link.pas:653
+msgid "%s đã có trên máy này (phiên bản %s)."
+msgstr "%s is already on this computer (version %s)."
 
-#: src/tkit_link.pas:638
+#: src/tkit_link.pas:655
+msgid "%s đã có trên máy này."
+msgstr "%s is already on this computer."
+
+#: src/tkit_link.pas:658
+msgid "Tải & cài lại: tải bản mới nhất từ trang phát hành chính thức (kiểm tra SHA-256) và cài đè vào %s – giữ nguyên cấu hình, không cần quyền quản trị. Đóng %s trước khi cài lại."
+msgstr "Download & reinstall: downloads the latest version from the official release page (SHA-256 checked) and installs it over %s – settings are kept, no administrator rights needed. Close %s before reinstalling."
+
+#: src/tkit_link.pas:661 src/tkit_link.pas:669
 msgid "Linux: cài gói .deb hoặc .tar.gz ở trang tải, rồi mở lại."
 msgstr "Linux: install the .deb or .tar.gz package from the download page, then try again."
 
-#: src/tkit_link.pas:640
+#: src/tkit_link.pas:665 src/tkit_link.pas:1086 src/tnk_kitlink.pas:89 src/tnk_kitlink.pas:237
+msgid "%s chưa có trên máy này."
+msgstr "%s is not on this machine."
+
+#: src/tkit_link.pas:671
 msgid "Tải & cài tự động: tải bản mới nhất từ trang phát hành chính thức (kiểm tra SHA-256), giải nén vào %s – không cần quyền quản trị."
 msgstr "Download & install automatically: gets the latest version from the official release page (SHA-256 checked) and extracts it to %s – no admin rights needed."
 
-#: src/tkit_link.pas:641
+#: src/tkit_link.pas:672
 msgid "Bấm Tải & cài tự động để chọn thư mục khác."
 msgstr "Click Download & install to choose another folder."
 
-#: src/tkit_link.pas:648
+#: src/tkit_link.pas:679
 msgid "Tải & cài tự động"
 msgstr "Download & install"
 
-#: src/tkit_link.pas:650 src/tnk_dialogs.pas:773
+#: src/tkit_link.pas:681 src/tnk_dialogs.pas:773
 msgid "Mở trang tải"
 msgstr "Open download page"
 
-#: src/tkit_link.pas:652 src/tnk_cfgview.pas:532 src/tnk_dialogs.pas:276 src/tnk_invview.pas:530
+#: src/tkit_link.pas:682
+msgid "Tải & cài lại"
+msgstr "Download & reinstall"
+
+#: src/tkit_link.pas:684 src/tnk_cfgview.pas:532 src/tnk_dialogs.pas:276 src/tnk_invview.pas:530
 msgid "Đóng"
 msgstr "Close"
 
-#: src/tkit_link.pas:880
+#: src/tkit_link.pas:942
 msgid "Không chép được %s: %s"
 msgstr "Could not copy %s: %s"
 
-#: src/tkit_link.pas:891 src/tkit_link.pas:1324
+#: src/tkit_link.pas:953 src/tkit_link.pas:1386
 msgid "Không tạo được thư mục %s (cần quyền quản trị?)"
 msgstr "Could not create folder %s (administrator rights needed?)"
 
-#: src/tkit_link.pas:1030 src/tkit_link.pas:1088
+#: src/tkit_link.pas:1092 src/tkit_link.pas:1150
 msgid "Thư mục mới trùng hoặc nằm trong thư mục đang cài."
 msgstr "The new folder is the same as, or inside, the current install folder."
 
-#: src/tkit_link.pas:1035 src/tkit_link.pas:1093
+#: src/tkit_link.pas:1097 src/tkit_link.pas:1155
 msgid "Thư mục %s không trống – chọn thư mục trống hoặc chưa có."
 msgstr "Folder %s is not empty – choose an empty or new folder."
 
-#: src/tkit_link.pas:1040
+#: src/tkit_link.pas:1102
 msgid "%s đang chạy – đóng app rồi thử lại."
 msgstr "%s is running – close it and try again."
 
-#: src/tkit_link.pas:1043 src/tkit_link.pas:1097
+#: src/tkit_link.pas:1105 src/tkit_link.pas:1159
 msgid "Đang chép %s → %s…"
 msgstr "Copying %s → %s…"
 
-#: src/tkit_link.pas:1054 src/tkit_link.pas:1105
+#: src/tkit_link.pas:1116 src/tkit_link.pas:1167
 msgid "Bản chép không đủ tệp – giữ nguyên chỗ cũ."
 msgstr "The copy is incomplete – the old location is kept."
 
-#: src/tkit_link.pas:1058
+#: src/tkit_link.pas:1120
 msgid "Đang xoá thư mục cũ…"
 msgstr "Deleting the old folder…"
 
-#: src/tkit_link.pas:1060
+#: src/tkit_link.pas:1122
 msgid "Đã chuyển nhưng còn sót tệp ở %s – xoá tay giúp."
 msgstr "Moved, but some files remain in %s – please delete them by hand."
 
-#: src/tkit_link.pas:1197
+#: src/tkit_link.pas:1259
 msgid "Linux: cài bằng gói .deb / .tar.gz ở trang tải (%s)"
 msgstr "Linux: install the .deb / .tar.gz package from the download page (%s)"
 
-#: src/tkit_link.pas:1201
+#: src/tkit_link.pas:1263
 msgid "Đang hỏi bản phát hành mới nhất…"
 msgstr "Checking the latest release…"
 
-#: src/tkit_link.pas:1247
+#: src/tkit_link.pas:1309
 msgid "Bản phát hành %s không có %s"
 msgstr "Release %s has no %s"
 
-#: src/tkit_link.pas:1270
+#: src/tkit_link.pas:1332
 msgid "Bản phát hành %s không có mã SHA-256 – không cài"
 msgstr "Release %s has no SHA-256 checksum – not installing"
 
-#: src/tkit_link.pas:1276
+#: src/tkit_link.pas:1338
 msgid "Đang tải %s %s…"
 msgstr "Downloading %s %s…"
 
-#: src/tkit_link.pas:1286
+#: src/tkit_link.pas:1348
 msgid "SHA-256 không khớp – gói tải về bị hỏng hoặc bị sửa, đã huỷ"
 msgstr "SHA-256 mismatch – the download is corrupted or tampered with, cancelled"
 
-#: src/tkit_link.pas:1291
+#: src/tkit_link.pas:1353
 msgid "Đang giải nén vào %s…"
 msgstr "Extracting to %s…"
 
-#: src/tkit_link.pas:1303
+#: src/tkit_link.pas:1365
 msgid "Giải nén: "
 msgstr "Unzip: "
 
-#: src/tkit_link.pas:1341
+#: src/tkit_link.pas:1403
 msgid "Gói %s không có %s"
 msgstr "Package %s does not contain %s"
 
-#: src/tkit_link.pas:1373
+#: src/tkit_link.pas:1435
 msgid "Ứng dụng khác của tinsoftware – đã có trên máy thì bấm để mở, chưa có thì mở trang giới thiệu"
 msgstr "Another tinsoftware app – click to open it if installed, otherwise its web page"
 

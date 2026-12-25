@@ -3,7 +3,7 @@
 const
   EMB_LANGS = 'en';
 
-  EMB_EN: array[0..7443] of string = (
+  EMB_EN: array[0..7457] of string = (
     '  (portable – cạnh file exe)',
     '  (portable – next to the exe)',
     ' (+%d mục)',
@@ -244,6 +244,10 @@ const
     '%s is free (no device replied).',
     '%s đã có máy dùng %s – chọn địa chỉ khác để tránh trùng IP.',
     '%s is already used by %s – choose another address to avoid an IP conflict.',
+    '%s đã có trên máy này (phiên bản %s).',
+    '%s is already on this computer (version %s).',
+    '%s đã có trên máy này.',
+    '%s is already on this computer.',
     '%s đã hoạt động lại',
     '%s is up again',
     '%s ở 2.4 GHz dùng độ rộng kênh 40 MHz.',
@@ -1802,6 +1806,8 @@ const
     'Full data for other software or the tNetKit web version.',
     'Dựng video, karaoke, audio & ảnh',
     'Video editing, karaoke, audio & photo',
+    'Dựng video, làm karaoke, sửa audio và ảnh trong một app – xử lý hết trên máy.',
+    'Video editing, karaoke making, audio and image editing in one app – everything processed on your computer.',
     'Elasticsearch trả dữ liệu không cần xác thực',
     'Elasticsearch returns data without authentication',
     'Email (SMTP)',
@@ -5427,6 +5433,10 @@ const
     'Load %d%% – near overload',
     'Tải %d%% – nên giảm tải',
     'Load %d%% – reduce load',
+    'Tải & cài lại',
+    'Download & reinstall',
+    'Tải & cài lại: tải bản mới nhất từ trang phát hành chính thức (kiểm tra SHA-256) và cài đè vào %s – giữ nguyên cấu hình, không cần quyền quản trị. Đóng %s trước khi cài lại.',
+    'Download & reinstall: downloads the latest version from the official release page (SHA-256 checked) and installs it over %s – settings are kept, no administrator rights needed. Close %s before reinsta''lling.',
     'Tải & cài tự động',
     'Download & install',
     'Tải & cài tự động: tải bản mới nhất từ trang phát hành chính thức (kiểm tra SHA-256), giải nén vào %s – không cần quyền quản trị.',
@@ -5887,6 +5897,8 @@ const
     'Preview · %d A4 pages',
     'Xem đầy đủ ở thẻ Giám sát › Nhật ký thiết bị.',
     'See all in Monitoring › Device logs.',
+    'Xem, tìm, ghi hình camera mọi hãng trên một màn hình (ONVIF / RTSP), sức khoẻ camera & đầu ghi.',
+    'View, search and record cameras of any brand on one screen (ONVIF / RTSP), camera & NVR health.',
     'Xin lại IP',
     'Renew IP',
     'Xin lại địa chỉ IP (DHCP renew)',
@@ -6751,6 +6763,8 @@ const
     'Via (gateway / VPN)',
     'Điền tay khi bàn giao. Hồ sơ này KHÔNG chứa mật khẩu: lưu tài khoản quản trị trong trình quản lý mật khẩu của đơn vị, ghi rõ ai giữ.',
     'Fill in by hand at handover. This pack contains NO passwords: keep admin accounts in your organization''s password manager and note who holds them.',
+    'Điều khiển máy tính từ xa trong mạng nội bộ / VPN (mã hóa đầu cuối, không tài khoản), truyền tệp, trình chiếu và quay màn hình.',
+    'Remote desktop over your local network / VPN (end-to-end encrypted, no account), file transfer, presenting and screen recording.',
     'Điểm',
     'Score',
     'Điểm phát %s (kênh %d, %d dBm) phát tên mạng của bạn nhưng không mật khẩu.',
