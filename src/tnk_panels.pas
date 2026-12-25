@@ -94,6 +94,7 @@ type
     LblSum: TLabel;
     Lv: TListView;
     FVer: Integer;
+    FSumAt: QWord;
     FCheck: TBgTask;
     procedure AddClick(Sender: TObject);
     procedure CheckClick(Sender: TObject);
@@ -658,7 +659,7 @@ begin
   LblSum.Parent := bar2;
   LblSum.ShowAccelChar := False;
   LblSum.Font.Color := ClrMuted;
-  LblSum.SetBounds(x, S(16), S(600), S(20));
+  LblSum.SetBounds(x, S(16), S(900), S(20));
   Lv := MkLv(Self, Self, [_('Tên'), _('Mục tiêu'), _('Loại'), _('Trạng thái'), _('Độ trễ'), _('Trễ trung bình'),
     _('Hoạt động'), _('Kiểm tra lúc'), _('Ghi chú')], [170, 240, 90, 110, 70, 120, 90, 110, 240]);
   Lv.OnCustomDrawSubItem := @LvDraw;
@@ -724,7 +725,8 @@ begin
   if Lv.Items.Count = 0 then
     LblSum.Caption := _('Thêm máy chủ, router, camera, trang web… cần theo dõi. Mất kết nối sẽ có cảnh báo.')
   else
-    LblSum.Caption := Format(_('%d mục · %d hoạt động · %d mất kết nối'), [Lv.Items.Count, up, down]);
+    LblSum.Caption := Format(_('%d mục · %d hoạt động · %d mất kết nối'), [Lv.Items.Count, up, down]) +
+      ' · ' + Monitors.StatusText;
 end;
 
 procedure TMonitorPanel.AddTarget(const Target, AName: string);
@@ -857,9 +859,11 @@ begin
     Monitors.Save;
     FVer := -1;
   end;
-  if Monitors.Version <> FVer then
+  // làm mới cả khi không có thay đổi (~15 giây) để dòng trạng thái giám sát luôn đúng giờ
+  if (Monitors.Version <> FVer) or (GetTickCount64 - FSumAt > 15000) then
   begin
     FVer := Monitors.Version;
+    FSumAt := GetTickCount64;
     RefreshList;
   end;
   ev := Monitors.TakeEvents;

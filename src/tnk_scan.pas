@@ -551,6 +551,9 @@ begin
     FFinished := True;
     Exit;
   end;
+  // lỗi bất ngờ (dò đường, bảng ARP…) không được làm giao diện kẹt ở "Đang quét": luôn báo xong ở finally
+  try
+  try
   n := Min(FOpt.Threads, Max(1, Length(FTargets)));
   SetLength(ws, n);
   for i := 0 to n - 1 do
@@ -602,9 +605,16 @@ begin
     TraceRoutes;
     FTracing := False;
   end;
-  FFinishedAt := Now;
-  FFinished := True;
-  InterLockedIncrement(FVersion);
+  except
+    on E: Exception do
+      FError := E.Message;
+  end;
+  finally
+    FTracing := False;
+    FFinishedAt := Now;
+    FFinished := True;
+    InterLockedIncrement(FVersion);
+  end;
 end;
 
 procedure TScanner.TraceRoutes;

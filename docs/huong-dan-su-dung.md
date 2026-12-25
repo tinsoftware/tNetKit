@@ -315,6 +315,8 @@ nên làm ngoài giờ.
 
 **Dữ liệu lưu ở đâu?** Trong thư mục dữ liệu (Cài đặt › Phạm vi & nhật ký › Thư mục dữ liệu): `settings.json`, `inventory.json`
 (kho thiết bị), `history/` (các lần quét), `audit.log`. Không gửi đi đâu.
+Lịch sử quét giữ **365 ngày** (đổi ở Cài đặt › Quét › *Giữ lịch sử quét (ngày)*, 0 = giữ mãi); lần cũ hơn tự xóa khi lưu lần mới,
+luôn giữ 20 lần gần nhất – quét theo lịch dày cũng không làm đầy ổ hay chậm app.
 
 **Loại thiết bị đoán sai?** Việc đoán dựa trên cổng mở và nhà sản xuất nên có thể sai – đặt tên và nhóm trong Kho thiết bị.
 
@@ -329,6 +331,8 @@ nên làm ngoài giờ.
   và chu kỳ kiểm tra (giây) rồi bấm **Thêm**. Từ thẻ Quét mạng: nhấp phải thiết bị › **Thêm vào giám sát**.
 - Bảng hiện trạng thái *Hoạt động* / *Mất kết nối*, độ trễ gần đây, tỉ lệ hoạt động. **Kiểm tra ngay**, **Tạm dừng / chạy**, **Xóa**.
 - Một mục chỉ bị coi là mất kết nối khi lỗi **nhiều lần liền** (tránh báo nhầm), có lại ngay lần đầu trả lời.
+- Tối đa 8 mục được kiểm tra **cùng lúc** – một trang web chậm không làm trễ các mục khác. Dòng tóm tắt trên bảng cho biết
+  *giám sát đang chạy · kiểm tra gần nhất* (giờ), *đang tắt* hoặc *không phản hồi* (mở lại app).
 
 **Cảnh báo** (Cài đặt › Cảnh báo & lịch quét) gửi qua **Telegram** (mã bot + chat id), **email** (máy chủ SMTP) hoặc **webhook**
 (POST JSON tới hệ thống của bạn – Slack, Teams, n8n…). Mỗi kênh có nút **Gửi thử**. Chọn loại cảnh báo:

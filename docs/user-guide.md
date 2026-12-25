@@ -325,6 +325,8 @@ after hours.
 
 **Where is data stored?** In the data folder (Settings › Scope & audit › Data folder): `settings.json`, `inventory.json`,
 `history/`, `audit.log`. Nothing is sent anywhere.
+Scan history is kept for **365 days** (change it in Settings › Scan › *Keep scan history (days)*, 0 = keep forever); older scans are
+deleted when a new one is saved, and the 20 most recent are always kept – frequent scheduled scans do not fill the disk or slow the app.
 
 **Wrong device type?** Types are guessed from ports and vendor – set a name and group in the Inventory.
 
@@ -339,6 +341,8 @@ The **Monitoring** tab has 6 pages: **Uptime** (below) · **Device logs** – sy
   name and a check interval (seconds), then **Add**. From the Scan tab: right-click a device › **Add to monitoring**.
 - The list shows *Up* / *Down*, recent latency and uptime. **Check now**, **Pause / resume**, **Delete**.
 - A target is only reported down after **several failures in a row** (fewer false alarms) and is up again on the first reply.
+- Up to 8 targets are checked **at the same time** – one slow web page does not delay the others. The summary line above the table
+  shows *monitoring is running · last check* (time), *off* or *not responding* (restart the app).
 
 **Alerts** (Settings › Alerts & scheduled scans) are sent by **Telegram** (bot token + chat id), **email** (SMTP server) or **webhook**
 (JSON POST to your own system – Slack, Teams, n8n…). Every channel has a **Send test** button. Choose what to alert on:

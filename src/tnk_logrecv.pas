@@ -114,6 +114,7 @@ type
     FSender: TThread;
     FCleanTick: QWord;
     FDemo: Boolean;
+    procedure SetErrors(const E: string);
     procedure OpenSockets(S: TSettings);
     procedure CloseSockets;
     procedure HandleSyslog(const Pkt: RawByteString; Ip: TIPv4);
@@ -1904,9 +1905,25 @@ begin
     end;
   except
     on Ex: Exception do
-      FErrors := 'logs: ' + Ex.Message;   {noi18n}
+    begin
+      SetErrors('logs: ' + Ex.Message);   {noi18n}
+      // ghi tệp lỗi (ổ đầy, bị khoá…): giữ lại để thử ở lần sau, có giới hạn để không phình bộ nhớ
+      if Length(FPend) < 20000 then
+        Exit;
+    end;
   end;
   FPend := nil;
+end;
+
+{ chuỗi trạng thái đọc từ giao diện (ErrorText) – gán qua khoá vì chuỗi đếm tham chiếu không an toàn giữa luồng }
+procedure TLogServer.SetErrors(const E: string);
+begin
+  FCs.Enter;
+  try
+    FErrors := E;
+  finally
+    FCs.Leave;
+  end;
 end;
 
 procedure TLogServer.Housekeep;
@@ -2145,7 +2162,7 @@ begin
       Housekeep;
     except
       on Ex: Exception do
-        FErrors := Ex.Message;
+        SetErrors(Ex.Message);
     end;
     if (busy = 0) and (FUdpSys = BAD_SOCK) and (FUdpTrap = BAD_SOCK) then
       Sleep(20);
@@ -2207,7 +2224,13 @@ end;
 
 function TLogServer.ErrorText: string;
 begin
-  Result := FErrors;
+  FCs.Enter;
+  try
+    Result := FErrors;
+    UniqueString(Result);
+  finally
+    FCs.Leave;
+  end;
 end;
 
 { ---------- gửi thử ---------- }

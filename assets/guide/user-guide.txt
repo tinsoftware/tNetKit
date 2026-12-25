@@ -133,7 +133,7 @@ LI	**Blocked as "public address":** see section 9.
 H2	13-faq	13. FAQ
 P	**Does scanning slow the network?** Barely: a few small packets per address. Scanning *All 1–65535* ports on many hosts is best done after hours.
 P	**Do I need Npcap / WinPcap?** No. tNetKit uses the operating system's built-in networking.
-P	**Where is data stored?** In the data folder (Settings › Scope & audit › Data folder): `settings.json`, `inventory.json`, `history/`, `audit.log`. Nothing is sent anywhere.
+P	**Where is data stored?** In the data folder (Settings › Scope & audit › Data folder): `settings.json`, `inventory.json`, `history/`, `audit.log`. Nothing is sent anywhere. Scan history is kept for **365 days** (change it in Settings › Scan › *Keep scan history (days)*, 0 = keep forever); older scans are deleted when a new one is saved, and the 20 most recent are always kept – frequent scheduled scans do not fill the disk or slow the app.
 P	**Wrong device type?** Types are guessed from ports and vendor – set a name and group in the Inventory.
 H2	14-monitoring--alerts	14. Monitoring & alerts
 P	The **Monitoring** tab has 6 pages: **Uptime** (below) · **Device logs** – syslog / SNMP trap receiver (section 19) · **Connection quality** (section 22) · **Expiry** (section 28) · **Traffic** (section 31) · **Printers & UPS** (section 29).
@@ -141,6 +141,7 @@ P	**Uptime** keeps watching important hosts (router, servers, cameras, intranet 
 LI	Enter a **target**: `192.168.1.1` (ping) · `192.168.1.10:3389` (TCP port) · `https://intranet.example.local` (web page), a name and a check interval (seconds), then **Add**. From the Scan tab: right-click a device › **Add to monitoring**.
 LI	The list shows *Up* / *Down*, recent latency and uptime. **Check now**, **Pause / resume**, **Delete**.
 LI	A target is only reported down after **several failures in a row** (fewer false alarms) and is up again on the first reply.
+LI	Up to 8 targets are checked **at the same time** – one slow web page does not delay the others. The summary line above the table shows *monitoring is running · last check* (time), *off* or *not responding* (restart the app).
 P	**Alerts** (Settings › Alerts & scheduled scans) are sent by **Telegram** (bot token + chat id), **email** (SMTP server) or **webhook** (JSON POST to your own system – Slack, Teams, n8n…). Every channel has a **Send test** button. Choose what to alert on:
 LI	**Unknown device** – a device not in the Inventory appears.
 LI	**Router MAC changed** – the default gateway changed MAC, or one MAC holds several IPs: replaced hardware or **ARP spoofing**.

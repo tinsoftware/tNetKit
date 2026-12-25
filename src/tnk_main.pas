@@ -152,7 +152,7 @@ type
     LblUpd, LblClean, LblPro: TLabel;
     FKitLbl: array[0..High(KIT_APPS)] of TLabel;   // Cài đặt › Ứng dụng liên kết – trạng thái từng app
     XPromo, XAutoUpd, XAutoInst, XResolve, XNetBios, XBanners, XTrace, XSaveHist, XAllowPublic: TCheckBox;
-    SThreads, STimeout: TTnkSpin;
+    SThreads, STimeout, SHistDays: TTnkSpin;
     EProxy, EExtraScope: TEdit;
     // thanh trạng thái
     StatusBar: TPanel;
@@ -1486,6 +1486,8 @@ begin
   XBanners := Cb(_('Đọc dòng chào dịch vụ trên cổng mở (banner – phiên bản SSH, máy chủ web…)'));
   XTrace := Cb(_('Dò đường (traceroute) tới Internet & từng mạng ở xa – sơ đồ vẽ đúng router biên, cổng VPN, mạng con'));
   XSaveHist := Cb(_('Lưu lịch sử quét & so sánh với lần trước'));
+  SHistDays := Sp(_('Giữ lịch sử quét (ngày)'), 0, 3650,
+    _('Lần quét cũ hơn được xóa khi lưu lần mới (luôn giữ 20 lần gần nhất). 0 = giữ mãi.'));
   Sec(_('Nhận diện thiết bị'));
   XDeep := Cb(_('Hỏi tên mDNS (.local) cho thiết bị chưa có tên khi quét'));
   ESnmpComm := Ed(_('SNMP community (chỉ đọc)'),
@@ -4064,6 +4066,7 @@ begin
   EProxy.Text := st.Proxy;
   SThreads.Value := st.Threads;
   STimeout.Value := st.TimeoutMs;
+  SHistDays.Value := st.HistoryDays;
   XResolve.Checked := st.Resolve;
   XNetBios.Checked := st.NetBios;
   XBanners.Checked := st.Banners;
@@ -4154,6 +4157,7 @@ begin
       Proxy := Trim(EProxy.Text);
       Threads := SThreads.Value;
       TimeoutMs := STimeout.Value;
+      HistoryDays := SHistDays.Value;
       Resolve := XResolve.Checked;
       NetBios := XNetBios.Checked;
       Banners := XBanners.Checked;
@@ -4796,6 +4800,26 @@ begin
     HostPanel.RefreshHost;
 end;
 
+{ thêm dòng vào ô kết quả công cụ; ping liên tục cả ngày không làm ô phình mãi – chỉ giữ ~2000 dòng cuối }
+procedure MemoAddCapped(M: TMemo; const Line: string);
+const
+  MEMO_MAX_LINES = 2000;
+  MEMO_TRIM = 500;
+var
+  i: Integer;
+begin
+  M.Lines.BeginUpdate;
+  try
+    M.Lines.Add(Line);
+    if M.Lines.Count > MEMO_MAX_LINES then
+      for i := 1 to MEMO_TRIM do
+        M.Lines.Delete(0);
+  finally
+    M.Lines.EndUpdate;
+  end;
+  M.SelStart := Length(M.Text);
+end;
+
 procedure TMainForm.TimerTick(Sender: TObject);
 var
   v: Integer;
@@ -4815,7 +4839,8 @@ begin
           Format('%d / %d · %s %d', [FScanner.DoneCount, FScanner.Total, _('đang bật'), FScanner.AliveCount]), 101);
     if FScanner.Finished then
       ScanFinished
-    else if (v <> FLastVer) and (FTick mod 3 = 0) then
+    // vẽ lại bảng ~1 giây một lần; nhiều thiết bị (> 300 đang bật) thì ~2,4 giây – bảng lớn dựng lại tốn thời gian, đỡ giật
+    else if (v <> FLastVer) and (FTick mod IfThen(FScanner.AliveCount > 300, 8, 3) = 0) then
     begin
       FLastVer := v;
       FreeDevices(FDevs);
@@ -4831,15 +4856,9 @@ begin
     if t <> '' then
     begin
       if FTool.Kind = tkPing then
-      begin
-        MPing.Lines.Add(t);
-        MPing.SelStart := Length(MPing.Text);
-      end
+        MemoAddCapped(MPing, t)
       else
-      begin
-        MPorts.Lines.Add(t);
-        MPorts.SelStart := Length(MPorts.Text);
-      end;
+        MemoAddCapped(MPorts, t);
     end;
     if FTool.Finished and (t = '') then
       StopTool;

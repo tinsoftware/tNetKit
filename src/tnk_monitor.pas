@@ -64,6 +64,7 @@ type
     FEvents: TMonEventArray;
     FThread: TMonitorThread;
     FVersion: LongInt;
+    FBeat: QWord;          // GetTickCount64 lần cuối luồng giám sát chạy vòng (0 = chưa chạy)
     function GetCount: Integer;
     function GetItem(I: Integer): TMonTarget;
   public
@@ -79,6 +80,8 @@ type
     procedure Start;
     procedure Stop;
     function Running: Boolean;
+    { trạng thái luồng giám sát cho dòng tóm tắt: đang chạy (giờ kiểm tra gần nhất) · đã tắt · không phản hồi }
+    function StatusText: string;
     { lấy và xóa các sự kiện đổi trạng thái đang chờ }
     function TakeEvents: TMonEventArray;
     { kiểm tra ngay một mục (luồng gọi) – dùng cho nút "Kiểm tra" và dòng lệnh }
@@ -91,6 +94,7 @@ type
   TMonitorThread = class(TThread)
   private
     FOwner: TMonitorList;
+    FInFlight: LongInt;   // số lần kiểm tra đang chạy song song (TMonCheckThread)
   protected
     procedure Execute; override;
   public
@@ -688,7 +692,86 @@ begin
   Result := FThread <> nil;
 end;
 
+function TMonitorList.StatusText: string;
+var
+  i, n: Integer;
+  last: TDateTime;
+begin
+  if FThread = nil then
+    Exit(_('giám sát đang tắt'));
+  if FThread.Finished or ((FBeat > 0) and (GetTickCount64 - FBeat > 60000)) then
+    Exit(_('luồng giám sát không phản hồi – mở lại app'));
+  last := 0;
+  n := 0;
+  Lock;
+  try
+    for i := 0 to Count - 1 do
+      if Items[i].Enabled then
+      begin
+        Inc(n);
+        if Items[i].LastCheck > last then
+          last := Items[i].LastCheck;
+      end;
+  finally
+    Unlock;
+  end;
+  if (n = 0) or (last = 0) then
+    Result := _('giám sát đang chạy')
+  else
+    Result := Format(_('giám sát đang chạy · kiểm tra gần nhất %s'), [FormatDateTime('hh:nn:ss', last)]);
+end;
+
 { ---------- luồng giám sát ---------- }
+
+const
+  MON_PARALLEL = 8;   // tối đa số đích kiểm tra cùng lúc – một trang web chậm không làm trễ các đích khác
+
+type
+  { một lần kiểm tra chạy riêng; lỗi bất ngờ ghi vào LastErr của đích, không làm dừng giám sát }
+  TMonCheckThread = class(TThread)
+  private
+    FOwner: TMonitorList;
+    FParent: TMonitorThread;
+    FId: string;
+  protected
+    procedure Execute; override;
+  public
+    constructor Create(AOwner: TMonitorList; AParent: TMonitorThread; const AId: string);
+  end;
+
+constructor TMonCheckThread.Create(AOwner: TMonitorList; AParent: TMonitorThread; const AId: string);
+begin
+  FOwner := AOwner;
+  FParent := AParent;
+  FId := AId;
+  FreeOnTerminate := True;
+  inherited Create(False);
+end;
+
+procedure TMonCheckThread.Execute;
+var
+  T: TMonTarget;
+begin
+  try
+    try
+      FOwner.CheckNow(FId);
+    except
+      on E: Exception do
+      begin
+        FOwner.Lock;
+        try
+          T := FOwner.Find(FId);
+          if T <> nil then
+            T.LastErr := E.Message;
+        finally
+          FOwner.Unlock;
+        end;
+      end;
+    end;
+  finally
+    InterLockedDecrement(FParent.FInFlight);
+  end;
+end;
 
 constructor TMonitorThread.Create(AOwner: TMonitorList);
 begin
@@ -706,8 +789,14 @@ var
 begin
   while not Terminated do
   begin
-    // lấy một mục đến hạn (kiểm tra lần lượt – mỗi lần ≤ 15 giây)
+    FOwner.FBeat := GetTickCount64;
+    // lấy một mục đến hạn, chạy ở luồng riêng (tối đa MON_PARALLEL cùng lúc)
     due := '';
+    if FInFlight >= MON_PARALLEL then
+    begin
+      Sleep(100);
+      Continue;
+    end;
     now64 := GetTickCount64;
     pro := ProAllowed(pfMonitors);
     n := 0;
@@ -731,11 +820,25 @@ begin
       FOwner.Unlock;
     end;
     if due <> '' then
-      FOwner.CheckNow(due)
+    begin
+      InterLockedIncrement(FInFlight);
+      try
+        TMonCheckThread.Create(FOwner, Self, due);
+      except
+        InterLockedDecrement(FInFlight);   // không tạo được luồng: đích sẽ được chọn lại ở lượt sau
+      end;
+    end
     else
       for i := 1 to 5 do
         if not Terminated then
           Sleep(100);
+  end;
+  // chờ các lần kiểm tra đang chạy xong (mỗi lần ≤ ~15 giây) trước khi danh sách có thể bị giải phóng
+  i := 0;
+  while (FInFlight > 0) and (i < 400) do
+  begin
+    Sleep(50);
+    Inc(i);
   end;
 end;
 

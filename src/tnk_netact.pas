@@ -761,7 +761,13 @@ begin
   try
     FConnRows := rows;
     if nm <> nil then
+    begin
       FNames.Assign(nm);
+      // PID đã thoát (Windows dùng lại PID) → bỏ đường dẫn cũ, lần sau đọc lại – tránh chặn / mở nhầm tệp chạy
+      for i := FPaths.Count - 1 downto 0 do
+        if nm.IndexOfName(FPaths.Names[i]) < 0 then
+          FPaths.Delete(i);
+    end;
     FLocal.Clear;
     FLocal.Add('127.0.0.1');  {noi18n}
     FLocal.Add('::1');  {noi18n}
@@ -1352,6 +1358,9 @@ begin
   FLock.Enter;
   FSnap.Method := FMethod;
   FLock.Leave;
+  // lỗi bất ngờ: báo lỗi, vẫn dọn phiên ETW, ghi mức dùng dữ liệu và tắt cờ Running (finally)
+  try
+  try
   if e <> '' then
   begin
     SetErr(e, needAdm);
@@ -1415,6 +1424,11 @@ begin
     if FSeconds mod 60 = 0 then
       Prune(GetTickCount64);
   end;
+  except
+    on E: Exception do
+      SetErr(E.Message, False);
+  end;
+  finally
   {$IFDEF WINDOWS}
   if FEtwThread <> nil then
   begin
@@ -1431,6 +1445,7 @@ begin
   FSnap.Running := False;
   Inc(FVersion);
   FLock.Leave;
+  end;
 end;
 
 function SampleFor(Seconds: Integer; Demo, Rec: Boolean): TNaSnapshot;

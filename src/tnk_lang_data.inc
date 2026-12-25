@@ -3,7 +3,7 @@
 const
   EMB_LANGS = 'en';
 
-  EMB_EN: array[0..7433] of string = (
+  EMB_EN: array[0..7445] of string = (
     '  (portable – cạnh file exe)',
     '  (portable – next to the exe)',
     ' (+%d mục)',
@@ -1932,6 +1932,8 @@ const
     'Reserve…',
     'Giữ cấu hình mạng mới?',
     'Keep the new network settings?',
+    'Giữ lịch sử quét (ngày)',
+    'Keep scan history (days)',
     'Giữ nguyên bảng để xem (vẫn đo ở nền).',
     'Freeze the table to read it (measuring continues in the background).',
     'Giữ thay đổi',
@@ -2926,6 +2928,8 @@ const
     'Scan %s at %s: %d devices online.',
     'Lần quét %s: %d thiết bị đang bật.',
     'Scan %s: %d devices online.',
+    'Lần quét cũ hơn được xóa khi lưu lần mới (luôn giữ 20 lần gần nhất). 0 = giữ mãi.',
+    'Older scans are deleted when a new one is saved (the 20 most recent are always kept). 0 = keep forever.',
     'Lần quét gần nhất',
     'Latest scan',
     'Lần quét gần nhất không có máy in / UPS mới.',
@@ -6131,6 +6135,12 @@ const
     'legacy protocol, should be off',
     'giám sát ping / cổng TCP / web',
     'monitor ping / TCP port / web',
+    'giám sát đang chạy',
+    'monitoring is running',
+    'giám sát đang chạy · kiểm tra gần nhất %s',
+    'monitoring is running · last check %s',
+    'giám sát đang tắt',
+    'monitoring is off',
     'giữ chỗ',
     'reserved',
     'gói SNMP hỏng',
@@ -6255,6 +6265,8 @@ const
     'for (minutes)',
     'liệt kê trợ lý AI trên máy (Claude Desktop, Claude Code, Cursor, Windsurf, Antigravity, Gemini CLI, VS Code…)',
     'list AI assistants on this computer (Claude Desktop, Claude Code, Cursor, Windsurf, Antigravity, Gemini CLI, VS Code…)',
+    'luồng giám sát không phản hồi – mở lại app',
+    'monitoring thread not responding – restart the app',
     'lúc này: ',
     'now: ',
     'lưu tại ',
