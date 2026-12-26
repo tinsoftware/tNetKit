@@ -257,6 +257,11 @@ end;
 
 { ---------------------------------------------------------------- gộp }
 
+const
+  FLOW_OTHER = '…';  {noi18n}
+  FLOW_MAX_EXP = 256;   // số nguồn gửi ghi nhận tối đa (gói giả nguồn không làm danh sách phình mãi)
+  FLOW_MAX_REC_BYTES = Int64(1) shl 42;   // 4 TB một bản ghi – lớn hơn thì là dữ liệu hỏng
+
 constructor TFlowAgg.Create;
 begin
   FList := TStringList.Create;
@@ -278,9 +283,11 @@ var
 begin
   if not FList.Find(Key, i) then
   begin
-    if FList.Count >= 50000 then   // giới hạn bộ nhớ: gộp phần dư vào "khác"
+    // giới hạn bộ nhớ: gộp phần dư vào "…" – chính mục "…" luôn được tạo (trước đây gọi lại Add('…') khi đã đầy
+    // mà "…" chưa có → đệ quy vô hạn, tràn ngăn xếp luồng máy nhận)
+    if (FList.Count >= 50000) and (Key <> FLOW_OTHER) then
     begin
-      Add('…', B, P);  {noi18n}
+      Add(FLOW_OTHER, B, P);
       Exit;
     end;
     c := TCounter.Create;
@@ -419,6 +426,8 @@ begin
       Exit(FExp[i].Accepted);
     end;
   end;
+  if Length(FExp) >= FLOW_MAX_EXP then
+    Exit(False);
   SetLength(FExp, Length(FExp) + 1);
   i := High(FExp);
   FExp[i].Ip := Ip;
@@ -440,7 +449,8 @@ begin
     FlushHour;
   for i := 0 to High(R) do
   begin
-    if R[i].Bytes <= 0 then
+    // bỏ bản ghi vô lý (gói hỏng / giả: bộ đếm 8 byte × tỉ lệ lấy mẫu) – tổng Int64 không tràn thành số âm
+    if (R[i].Bytes <= 0) or (R[i].Bytes > FLOW_MAX_REC_BYTES) or (R[i].Pkts < 0) or (R[i].Pkts > FLOW_MAX_REC_BYTES) then
       Continue;
     a := IpToStr(R[i].Src);
     b := IpToStr(R[i].Dst);
@@ -532,7 +542,7 @@ var
   key, def, kind: string;
   domain: Int64;
   defs: TStringList;
-  ipfix: Boolean;
+  ipfix, cut: Boolean;
   fields: array of record T, L: Integer; end;
 
   procedure ParseDef(const D: string);
@@ -680,6 +690,7 @@ begin
               Break;
             rec := Default(TFlowRec);
             sampling := 1;
+            cut := False;
             for j := 0 to High(fields) do
             begin
               len := fields[j].L;
@@ -687,17 +698,28 @@ begin
               begin
                 // IPFIX độ dài biến đổi
                 if p >= setEnd then
+                begin
+                  cut := True;
                   Break;
+                end;
                 len := U8(Pkt, p);
                 Inc(p);
                 if len = 255 then
                 begin
+                  if p + 2 > setEnd then   // không đọc quá cuối gói
+                  begin
+                    cut := True;
+                    Break;
+                  end;
                   len := U16(Pkt, p);
                   Inc(p, 2);
                 end;
               end;
               if p + len > setEnd then
+              begin
+                cut := True;
                 Break;
+              end;
               case fields[j].T of
                 1, 85, 23: if rec.Bytes = 0 then rec.Bytes := UN(Pkt, p, len);
                 2, 86, 24: if rec.Pkts = 0 then rec.Pkts := UN(Pkt, p, len);
@@ -706,10 +728,13 @@ begin
                 11: rec.DPort := UN(Pkt, p, len);
                 8: if len = 4 then rec.Src := TIPv4(U32(Pkt, p));
                 12: if len = 4 then rec.Dst := TIPv4(U32(Pkt, p));
-                34, 305: sampling := Max(1, UN(Pkt, p, len));
+                34, 305: sampling := EnsureRange(UN(Pkt, p, len), 1, 1000000);
               end;
               Inc(p, len);
             end;
+            // bản ghi cụt (gói hỏng / giả): bỏ, không đọc tiếp từ giữa bản ghi
+            if cut then
+              Break;
             rec.Bytes := rec.Bytes * sampling;
             rec.Pkts := rec.Pkts * sampling;
             if (rec.Src <> 0) or (rec.Dst <> 0) then
@@ -738,7 +763,7 @@ end;
 { sFlow v5: mẫu gói Ethernet → IPv4 }
 procedure TFlowCollector.HandleSf(const Pkt: RawByteString; From: TIPv4);
 var
-  off, ns, i, fmt, slen, sEnd, rate, nr, k, rfmt, rlen, rEnd, frameLen, hdrLen, h, eth, ihl: Integer;
+  off, ns, i, fmt, slen, sEnd, rate, nr, k, rfmt, rlen, rEnd, frameLen, h, eth, ihl: Integer;
   r: TFlowRecs;
   rec: TFlowRec;
 begin
@@ -760,6 +785,9 @@ begin
     if off + 8 > Length(Pkt) then
       Break;
     fmt := U32(Pkt, off) and $FFF;
+    // độ dài 32 bit không dấu từ gói: kiểm tra bằng Int64 – gán thẳng vào Integer thành số âm, đọc ngoài gói
+    if U32(Pkt, off + 4) > Length(Pkt) then
+      Break;
     slen := U32(Pkt, off + 4);
     Inc(off, 8);
     sEnd := off + slen;
@@ -768,43 +796,43 @@ begin
     if (fmt = 1) or (fmt = 3) then
     begin
       if fmt = 1 then
-      begin
-        rate := U32(Pkt, off + 8);
-        k := off + 32;
-      end
+        k := off + 32
       else
-      begin
-        rate := U32(Pkt, off + 12);
         k := off + 44;
-      end;
       if k > sEnd then
         Break;
-      nr := U32(Pkt, k - 4);
+      if fmt = 1 then
+        rate := Min(U32(Pkt, off + 8), 1000000)
+      else
+        rate := Min(U32(Pkt, off + 12), 1000000);
+      nr := Min(U32(Pkt, k - 4), 1000);
       if rate < 1 then
         rate := 1;
       while (nr > 0) and (k + 8 <= sEnd) do
       begin
         Dec(nr);
         rfmt := U32(Pkt, k) and $FFF;
+        if U32(Pkt, k + 4) > sEnd then
+          Break;
         rlen := U32(Pkt, k + 4);
         Inc(k, 8);
         rEnd := k + rlen;
         if rEnd > sEnd then
           Break;
-        if (rfmt = 1) and (U32(Pkt, k) = 1) then   // raw packet header, Ethernet
+        // raw packet header, Ethernet: đủ 16 byte đầu bản ghi + 14 byte Ethernet mới đọc
+        if (rfmt = 1) and (k + 30 <= rEnd) and (U32(Pkt, k) = 1) then
         begin
-          frameLen := U32(Pkt, k + 4);
-          hdrLen := U32(Pkt, k + 12);
+          frameLen := Min(U32(Pkt, k + 4), 65535);
           h := k + 16;
-          if h + Min(hdrLen, 14) > rEnd then
-          begin
-            k := rEnd;
-            Continue;
-          end;
           eth := U16(Pkt, h + 12);
           Inc(h, 14);
           if eth = $8100 then
           begin
+            if h + 4 > rEnd then
+            begin
+              k := rEnd;
+              Continue;
+            end;
             eth := U16(Pkt, h + 2);
             Inc(h, 4);
           end;

@@ -684,9 +684,7 @@ begin
   sl := TStringList.Create;
   try
     sl.Text := root.FormatJSON;
-    ForceDirectories(DataDir);
-    sl.WriteBOM := False;
-    sl.SaveToFile(PowerPlanFile, TEncoding.UTF8);
+    SaveListAtomic(sl, PowerPlanFile);   // ghi .tmp rồi đổi tên – không mất lịch khi mất điện giữa chừng
   finally
     sl.Free;
     root.Free;
@@ -962,22 +960,27 @@ begin
     Exit;
   exe := PowerCliExe;
   fn := IncludeTrailingPathDelimiter(DataDir) + 'power-task.xml';  {noi18n}
-  SaveUtf16(fn, WakeTaskXml(P, exe));
-  if RunCapture('schtasks', ['/Create', '/TN', PlanTaskName(P.Id, True), '/XML', fn, '/F'], o, 30000) <> 0 then  {noi18n}
-  begin
-    Err := Trim(o);
-    Exit(False);
-  end;
-  if P.SleepAt <> '' then
-  begin
-    SaveUtf16(fn, SleepTaskXml(P, exe));
-    if RunCapture('schtasks', ['/Create', '/TN', PlanTaskName(P.Id, False), '/XML', fn, '/F'], o, 30000) <> 0 then  {noi18n}
+  try
+    SaveUtf16(fn, WakeTaskXml(P, exe));
+    if RunCapture('schtasks', ['/Create', '/TN', PlanTaskName(P.Id, True), '/XML', fn, '/F'], o, 30000) <> 0 then  {noi18n}
     begin
       Err := Trim(o);
       Exit(False);
     end;
+    if P.SleepAt <> '' then
+    begin
+      SaveUtf16(fn, SleepTaskXml(P, exe));
+      if RunCapture('schtasks', ['/Create', '/TN', PlanTaskName(P.Id, False), '/XML', fn, '/F'], o, 30000) <> 0 then  {noi18n}
+      begin
+        Err := Trim(o);
+        // không để lại nửa kế hoạch (dậy mà không ngủ) khi tạo tác vụ ngủ lỗi
+        RemovePlanTasks(P.Id, o);
+        Exit(False);
+      end;
+    end;
+  finally
+    SysUtils.DeleteFile(fn);   // cả khi schtasks lỗi – không để lại power-task.xml
   end;
-  SysUtils.DeleteFile(fn);
   {$ELSE}
   Err := _('Hẹn giờ theo lịch chỉ có trên Windows. Linux / macOS: dùng "Ngủ ngay, dậy lúc…" (rtcwake / pmset, cần quyền quản trị).');
   Result := False;
@@ -1143,9 +1146,7 @@ begin
   sl := TStringList.Create;
   try
     sl.Text := root.FormatJSON;
-    ForceDirectories(DataDir);
-    sl.WriteBOM := False;
-    sl.SaveToFile(WolSchedFile, TEncoding.UTF8);
+    SaveListAtomic(sl, WolSchedFile);   // ghi .tmp rồi đổi tên – không mất lịch khi mất điện giữa chừng
   finally
     sl.Free;
     root.Free;

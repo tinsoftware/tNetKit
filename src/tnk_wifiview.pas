@@ -88,7 +88,15 @@ const
 
 procedure TWifiThread.Execute;
 begin
-  Ok := ScanWifi(Aps, Err);
+  try
+    Ok := ScanWifi(Aps, Err);
+  except
+    on E: Exception do
+    begin
+      Ok := False;
+      Err := E.Message;
+    end;
+  end;
 end;
 
 constructor TWifiPanel.CreatePanel(AOwner: TComponent; AParent: TWinControl; ADemo: Boolean);
