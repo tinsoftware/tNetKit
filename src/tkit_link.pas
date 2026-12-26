@@ -953,10 +953,12 @@ function KitCopyTree(const Src, Dst: string; out Files: Integer; out Bytes: Int6
       Err := Format(_('Không tạo được thư mục %s (cần quyền quản trị?)'), [D]);
       Exit;
     end;
-    if FindFirst(S + '*', faAnyFile, sr) = 0 then
+    if FindFirst(S + '*', faAnyFile or faSymLink{%H-}, sr) = 0 then
     try
       repeat
-        if (sr.Name = '.') or (sr.Name = '..') then
+        // thư mục liên kết (junction / symlink): không đi theo – không chép nội dung chỗ khác vào thư mục cài
+        if (sr.Name = '.') or (sr.Name = '..') or
+          (((sr.Attr and faSymLink{%H-}) <> 0) and ((sr.Attr and faDirectory) <> 0)) then
           Continue;
         if (sr.Attr and faDirectory) <> 0 then
         begin
@@ -987,7 +989,7 @@ begin
   d := IncludeTrailingPathDelimiter(Dir);
   if (Dir = '') or not DirectoryExists(Dir) then
     Exit;
-  if FindFirst(d + '*', faAnyFile, sr) = 0 then
+  if FindFirst(d + '*', faAnyFile or faSymLink{%H-}, sr) = 0 then
   try
     repeat
       if (sr.Name = '.') or (sr.Name = '..') then
@@ -999,9 +1001,11 @@ begin
       end
       else
       begin
+        // tệp thường, hoặc liên kết (symlink / junction) – chỉ gỡ liên kết, không đụng nội dung đích
         FileSetAttr(d + sr.Name, 0);
         if not SysUtils.DeleteFile(d + sr.Name) then
-          Result := False;
+          if ((sr.Attr and faSymLink{%H-}) = 0) or not RemoveDir(d + sr.Name) then
+            Result := False;
       end;
     until FindNext(sr) <> 0;
   finally
@@ -1018,11 +1022,12 @@ var
   d: string;
 begin
   d := IncludeTrailingPathDelimiter(Dir);
-  if FindFirst(d + '*', faAnyFile, sr) = 0 then
+  if FindFirst(d + '*', faAnyFile or faSymLink{%H-}, sr) = 0 then
   try
     repeat
-      if (sr.Name = '.') or (sr.Name = '..') then
-        Continue;
+      if (sr.Name = '.') or (sr.Name = '..') or
+        (((sr.Attr and faSymLink{%H-}) <> 0) and ((sr.Attr and faDirectory) <> 0)) then
+        Continue;   // cùng quy ước với KitCopyTree: thư mục liên kết không tính
       if (sr.Attr and faDirectory) <> 0 then
         TreeStat(d + sr.Name, Files, Bytes)
       else
