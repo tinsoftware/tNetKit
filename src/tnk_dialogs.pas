@@ -251,7 +251,7 @@ begin
   Font.Name := UIFontBody;
   Font.Size := FS(9);
   Color := clWhite;
-  w := S(580);
+  w := S(640);   // dòng tác giả (tên · website · email) và dòng Ủng hộ vừa một dòng ở cỡ chữ 100%
   tw := w - S(48) - S(16);   // chừa chỗ thanh cuộn
   ClientWidth := w;
   hd := TTnkHeader.Create(Self);
