@@ -13,43 +13,43 @@ msgstr ""
 msgid "Cốc Cốc"
 msgstr "Cốc Cốc"
 
-#: src/tkit_browser.pas:321
+#: src/tkit_browser.pas:363
 msgid "Không thấy bản dòng lệnh của app: %s"
 msgstr "Command-line version of the app not found: %s"
 
-#: src/tkit_browser.pas:339
+#: src/tkit_browser.pas:381
 msgid "không ghi được registry"
 msgstr "could not write the registry"
 
-#: src/tkit_browser.pas:373 src/tnk_cli.pas:998
+#: src/tkit_browser.pas:415 src/tnk_cli.pas:998
 msgid "đã gỡ"
 msgstr "removed"
 
-#: src/tkit_browser.pas:373
+#: src/tkit_browser.pas:415
 msgid "không xóa được "
 msgstr "could not delete "
 
-#: src/tkit_browser.pas:392
+#: src/tkit_browser.pas:434
 msgid "Không thấy trình duyệt nào hỗ trợ (Chrome, Edge, Chromium, Brave, Cốc Cốc, Firefox)."
 msgstr "No supported browser found (Chrome, Edge, Chromium, Brave, Cốc Cốc, Firefox)."
 
-#: src/tkit_browser.pas:418 src/tnk_cli.pas:1050
+#: src/tkit_browser.pas:460 src/tnk_cli.pas:1050
 msgid "đã kết nối"
 msgstr "connected"
 
-#: src/tkit_browser.pas:418 src/tnk_model.pas:1559
+#: src/tkit_browser.pas:460 src/tnk_model.pas:1559
 msgid "chưa"
 msgstr "no"
 
-#: src/tkit_browser.pas:421
+#: src/tkit_browser.pas:463
 msgid "Không thấy trình duyệt hỗ trợ trên máy này."
 msgstr "No supported browser found on this computer."
 
-#: src/tkit_browser.pas:650
+#: src/tkit_browser.pas:692
 msgid "Không thấy app trên máy này."
 msgstr "App not found on this computer."
 
-#: src/tkit_browser.pas:659
+#: src/tkit_browser.pas:701
 msgid "Không mở được app."
 msgstr "Could not open the app."
 

@@ -15,7 +15,7 @@ unit tkit_browser;
 interface
 
 uses
-  Classes, SysUtils, fpjson;
+  Classes, SysUtils, fpjson, tkit_link;
 
 const
   TKIT_EXT_PROTOCOL = 1;
@@ -67,6 +67,10 @@ procedure KitNativeHostRun(const Key, Version, Caps: string; const Pages: array 
   Handler: TKitNativeHandler);
 { gửi tiến độ của lệnh đang chạy (extension dùng connectNative mới thấy) }
 procedure KitNativeProgress(Done, Total: Integer; const Text: string);
+{ mở app (giao diện) từ chương trình nhận. Windows: trình duyệt chạy chương trình nhận trong một Job – tạo tiến trình TÁCH khỏi Job
+  (CREATE_BREAKAWAY_FROM_JOB) để cửa sổ app không bị đóng theo khi cổng nối đóng, cho cửa sổ lên trước; không tách được → KitLaunch.
+  Args đã KitQuote nếu cần (như KitLaunch). }
+function KitNativeLaunch(const F: TKitFound; const Args: array of string): Boolean;
 
 { dựng kết quả dạng chung (PROTOCOL mục 4) }
 function KitResult(const Title, Summary, Level: string): TJSONObject;
@@ -82,8 +86,46 @@ function KitNativeRead(S: TStream; out Json: string): Boolean;
 implementation
 
 uses
-  {$IFDEF WINDOWS}Registry,{$ENDIF}
-  jsonparser, tkit_link;
+  {$IFDEF WINDOWS}Windows, Registry,{$ENDIF}
+  jsonparser;
+
+{$IFDEF WINDOWS}
+const
+  CREATE_BREAKAWAY_FROM_JOB_ = $01000000;
+function AllowSetForegroundWindow_(dwProcessId: DWORD): BOOL; stdcall; external 'user32.dll' name 'AllowSetForegroundWindow';
+{$ENDIF}
+
+function KitNativeLaunch(const F: TKitFound; const Args: array of string): Boolean;
+{$IFDEF WINDOWS}
+var
+  cmd, a: string;
+  wc, wd: UnicodeString;
+  si: TStartupInfoW;
+  pi: TProcessInformation;
+{$ENDIF}
+begin
+  {$IFDEF WINDOWS}
+  cmd := KitQuote(F.Path);
+  for a in Args do
+    cmd := cmd + ' ' + a;
+  wc := UnicodeString(cmd);
+  wd := UnicodeString(ExtractFileDir(F.Path));
+  FillChar(si, SizeOf(si), 0);
+  si.cb := SizeOf(si);
+  si.dwFlags := STARTF_USESHOWWINDOW;
+  si.wShowWindow := SW_SHOWNORMAL;
+  FillChar(pi, SizeOf(pi), 0);
+  AllowSetForegroundWindow_(DWORD(-1));   // ASFW_ANY: cho cửa sổ app lên trước
+  if CreateProcessW(nil, PWideChar(wc), nil, nil, False, CREATE_BREAKAWAY_FROM_JOB_ or CREATE_NEW_PROCESS_GROUP, nil,
+    PWideChar(wd), si, pi) then
+  begin
+    CloseHandle(pi.hThread);
+    CloseHandle(pi.hProcess);
+    Exit(True);
+  end;
+  {$ENDIF}
+  Result := KitLaunch(F, Args);
+end;
 
 function KitNativeHostName(const Key: string): string;
 begin
@@ -119,16 +161,16 @@ end;
 function HomeDir: string;
 begin
   {$IFDEF WINDOWS}
-  Result := IncludeTrailingPathDelimiter(GetEnvironmentVariable('USERPROFILE'));
+  Result := IncludeTrailingPathDelimiter(SysUtils.GetEnvironmentVariable('USERPROFILE'));
   {$ELSE}
-  Result := IncludeTrailingPathDelimiter(GetEnvironmentVariable('HOME'));
+  Result := IncludeTrailingPathDelimiter(SysUtils.GetEnvironmentVariable('HOME'));
   {$ENDIF}
 end;
 
 {$IFDEF WINDOWS}
 function LocalAppData: string;
 begin
-  Result := IncludeTrailingPathDelimiter(GetEnvironmentVariable('LOCALAPPDATA'));
+  Result := IncludeTrailingPathDelimiter(SysUtils.GetEnvironmentVariable('LOCALAPPDATA'));
 end;
 
 { khoá HKCU\<…>\NativeMessagingHosts của từng trình duyệt }
@@ -154,7 +196,7 @@ begin
     kbBrave: Result := LocalAppData + 'BraveSoftware\Brave-Browser\User Data';
     kbCocCoc: Result := LocalAppData + 'CocCoc\Browser\User Data';
   else
-    Result := IncludeTrailingPathDelimiter(GetEnvironmentVariable('APPDATA')) + 'Mozilla\Firefox';
+    Result := IncludeTrailingPathDelimiter(SysUtils.GetEnvironmentVariable('APPDATA')) + 'Mozilla\Firefox';
   end;
 end;
 
@@ -368,7 +410,7 @@ begin
   end;
   {$ENDIF}
   if FileExists(f) then
-    DeleteFile(f);
+    SysUtils.DeleteFile(f);
   Result := not FileExists(f);
   Msg := KIT_BROWSER_NAMES[B] + ': ' + IfThen(Result, _('đã gỡ'), _('không xóa được ') + f);
 end;
@@ -649,9 +691,9 @@ begin
                 code := 'not_found';
                 emsg := _('Không thấy app trên máy này.');
               end
-              else if (pg = '') and KitLaunch(f, []) then
+              else if (pg = '') and KitNativeLaunch(f, []) then
                 res := TJSONObject.Create(['ok', True])
-              else if (pg <> '') and KitLaunch(f, ['--page', pg]) then
+              else if (pg <> '') and KitNativeLaunch(f, ['--page', pg]) then
                 res := TJSONObject.Create(['ok', True])
               else
               begin
