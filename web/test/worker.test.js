@@ -353,3 +353,20 @@ test('blog: trang Blog, chuyên mục, từng bài – canonical, hreflang cặp
   const noi = await get(artPath('vi', a), undefined, { TNK_BASIC: { basic: { noindex: true }, zones: null } });
   assert.equal(noi.headers.get('x-robots-tag'), 'noindex, nofollow');
 });
+
+test('Mạng nội bộ (qua app): công cụ ?t=lan, chỉ gọi extension (không fetch lên máy chủ), ID extension dev', async () => {
+  assert.ok(TOOLS.includes('lan'));
+  const html = await (await get('/?t=lan')).text();
+  assert.match(html, /<a href="\/\?t=lan" data-t="lan" class="on"/); assert.match(html, /id="app" data-t="lan"/);
+  assert.match(await (await get('/en?t=lan')).text(), /Local network \(via app\)/);
+  assert.ok(ICONS['house-wifi'] && ICONS.puzzle && ICONS.plug);
+  const { readFile } = await import('node:fs/promises');
+  const src = await readFile(new URL('../public/lan.js', import.meta.url), 'utf8');
+  assert.doesNotMatch(src, /\bfetch\(|XMLHttpRequest|sendBeacon|WebSocket/, 'không gửi dữ liệu quét lên máy chủ');
+  assert.match(src, /nijjajgpikhdjfnophlofihfamkgcmfd/);
+  const { EXT_IDS } = await import('../public/lan.js');
+  assert.ok(EXT_IDS.length >= 1 && EXT_IDS.every((x) => /^[a-p]{32}$/.test(x)));
+  // chỉ lệnh dành cho web (PROTOCOL mục 7)
+  for (const m of src.matchAll(/method: '([\w.]+)'/g)) assert.ok(['tkit.hello', 'tnk.local', 'tnk.scan', 'tnk.ping'].includes(m[1]), m[1]);
+  assert.equal(T.vi.app.lSteps.length, T.en.app.lSteps.length);
+});

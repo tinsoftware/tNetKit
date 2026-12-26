@@ -3,7 +3,7 @@
 const
   EMB_LANGS = 'en';
 
-  EMB_EN: array[0..7553] of string = (
+  EMB_EN: array[0..7565] of string = (
     '  (portable – cạnh file exe)',
     '  (portable – next to the exe)',
     ' (+%d mục)',
@@ -158,6 +158,8 @@ const
     '%d devices · %d connections · drag to move (Shift: no grid snap) · scroll to zoom · double-click the background to add · right-click to edit / connect / delete',
     '%d thiết bị đang bật',
     '%d devices online',
+    '%d thiết bị đang bật / %d địa chỉ · %d giây',
+    '%d devices up / %d addresses · %d s',
     '%d thiết bị đang bật.',
     '%d devices online.',
     '%d thư mục chia sẻ.',
@@ -198,6 +200,8 @@ const
     '%s hours',
     '%s không phải object JSON',
     '%s is not a JSON object',
+    '%s không thuộc mạng nội bộ – quét qua trình duyệt chỉ cho dải riêng (192.168.x.x, 10.x.x.x, 172.16–31.x.x).',
+    '%s is not on a local network – scans from the browser only cover private ranges (192.168.x.x, 10.x.x.x, 172.16–31.x.x).',
     '%s không đặt mật khẩu.',
     '%s has no password.',
     '%s khối NAND hỏng phát sinh khi dùng',
@@ -2584,6 +2588,10 @@ const
     'Endpoint "%s" not found.',
     'Không thấy mạng Wi-Fi nào.',
     'No Wi-Fi networks found.',
+    'Không thấy mạng nào',
+    'No network found',
+    'Không thấy thiết bị nào trả lời – thử lại, hoặc mở tNetKit để quét đầy đủ.',
+    'No device answered – try again, or open tNetKit for a full scan.',
     'Không thấy thiết bị này trong bản sao lưu cấu hình.',
     'This device is not in the config backups.',
     'Không thấy trình duyệt hỗ trợ trên máy này.',
@@ -4404,10 +4412,14 @@ const
     'Rescan done: %d / %d addresses online.',
     'Quét mạng',
     'Scan',
+    'Quét mạng %s',
+    'Network scan %s',
     'Quét mạng & kiểm kê thiết bị',
     'Network scan & device inventory',
     'Quét mạng (có quét cổng) rồi bấm KIỂM TRA AN TOÀN. Không dò mật khẩu, không khai thác lỗ hổng.',
     'Scan the network (with port scan) then click SECURITY CHECK. No password guessing, no exploitation.',
+    'Quét mạng của máy này',
+    'Scan this computer''s network',
     'Quét mạng nội bộ, kho thiết bị, giám sát – tìm thư mục chia sẻ rồi gửi sang tFolderAudit kiểm kê.',
     'Local network scan, device inventory, monitoring – finds shared folders and sends them to tFolderAudit for auditing.',
     'Quét mạng tìm thiết bị (IP, MAC, nhà sản xuất, tên máy), quét cổng dịch vụ, kho thiết bị có tên & ghi chú.',

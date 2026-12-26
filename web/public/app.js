@@ -6,8 +6,8 @@ import { fmtNum, fmtMs, subnet4, split4, subnet6, ip4str, parseMac, macInfo, ven
 
 const C = JSON.parse(document.getElementById('cfg').textContent);
 const L = C.lang === 'en' ? 'en' : 'vi';
-const TOOLS = ['subnet', 'mac', 'map', 'ip', 'dns', 'web', 'whois', 'ports'];
-const TOOL_ICONS = { subnet: 'calculator', mac: 'fingerprint', map: 'network', ip: 'globe', dns: 'scan-search', web: 'shield-half', whois: 'landmark', ports: 'radar' };
+const TOOLS = ['subnet', 'mac', 'map', 'ip', 'dns', 'web', 'whois', 'ports', 'lan'];
+const TOOL_ICONS = { subnet: 'calculator', mac: 'fingerprint', map: 'network', ip: 'globe', dns: 'scan-search', web: 'shield-half', whois: 'landmark', ports: 'radar', lan: 'house-wifi' };
 const $ = (s, r = document) => r.querySelector(s), $$ = (s, r = document) => [...r.querySelectorAll(s)];
 const h = (s) => String(s == null ? '' : s).replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' })[c]);
 const N = (n, d = 0) => fmtNum(n, d, L);
@@ -297,5 +297,11 @@ async function vPorts(el) {
   };
 }
 
-const VIEWS = { subnet: vSubnet, mac: vMac, map: vMap, ip: vIp, dns: vDns, web: vWeb, whois: vWhois, ports: vPorts };
+// ── 9. Mạng nội bộ qua app tNetKit trên máy (extension tKit tinsoftware) – tải lười lan.js, không gọi Worker ──
+function vLan(el) {
+  el.innerHTML = busyBox();
+  import('./lan.js').then((m) => { if (tool === 'lan') destroy = m.mount(el, C, () => tool === 'lan'); }).catch(() => { el.innerHTML = errBox(C.err.network); });
+}
+
+const VIEWS = { subnet: vSubnet, mac: vMac, map: vMap, ip: vIp, dns: vDns, web: vWeb, whois: vWhois, ports: vPorts, lan: vLan };
 open(tool, params.get('q') || '', false);

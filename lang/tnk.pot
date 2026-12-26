@@ -1598,7 +1598,7 @@ msgstr ""
 msgid "Nhà sản xuất"
 msgstr ""
 
-#: src/tnk_cli.pas:130 src/tnk_main.pas:969 src/tnk_nativehost.pas:140 src/tnk_panels.pas:663
+#: src/tnk_cli.pas:130 src/tnk_main.pas:969 src/tnk_nativehost.pas:141 src/tnk_panels.pas:663
 msgid "Độ trễ"
 msgstr ""
 
@@ -1622,7 +1622,7 @@ msgstr ""
 msgid "dải quét"
 msgstr ""
 
-#: src/tnk_cli.pas:170
+#: src/tnk_cli.pas:170 src/tnk_nativehost.pas:364 src/tnk_nativehost.pas:542
 msgid "Mạng của máy này"
 msgstr ""
 
@@ -1790,7 +1790,7 @@ msgstr ""
 msgid "Máy nhận kiểm kê đang nghe: "
 msgstr ""
 
-#: src/tnk_cli.pas:645 src/tnk_main.pas:5094 src/tnk_main.pas:6031 src/tnk_nativehost.pas:366
+#: src/tnk_cli.pas:645 src/tnk_main.pas:5094 src/tnk_main.pas:6031 src/tnk_nativehost.pas:530
 msgid "Giám sát"
 msgstr ""
 
@@ -1862,7 +1862,7 @@ msgstr ""
 msgid "Không hiểu địa chỉ / mặt nạ: "
 msgstr ""
 
-#: src/tnk_cli.pas:849 src/tnk_flowview.pas:160 src/tnk_main.pas:3860 src/tnk_nativehost.pas:135
+#: src/tnk_cli.pas:849 src/tnk_flowview.pas:160 src/tnk_main.pas:3860 src/tnk_nativehost.pas:136
 msgid "Địa chỉ"
 msgstr ""
 
@@ -2350,7 +2350,7 @@ msgstr ""
 msgid "Người dùng (NetBIOS)"
 msgstr ""
 
-#: src/tnk_devinfo.pas:247 src/tnk_main.pas:1048 src/tnk_nativehost.pas:364
+#: src/tnk_devinfo.pas:247 src/tnk_main.pas:1048 src/tnk_nativehost.pas:528
 msgid "Kho thiết bị"
 msgstr ""
 
@@ -5426,7 +5426,7 @@ msgstr ""
 msgid "Đã sao chép kết quả chẩn đoán."
 msgstr ""
 
-#: src/tnk_hostview.pas:1794 src/tnk_main.pas:5169 src/tnk_nativehost.pas:367 src/tnk_netinfo.pas:458
+#: src/tnk_hostview.pas:1794 src/tnk_main.pas:5169 src/tnk_nativehost.pas:531 src/tnk_netinfo.pas:458
 msgid "Máy này"
 msgstr ""
 
@@ -5702,7 +5702,7 @@ msgstr ""
 msgid "Địa chỉ máy nhận không hợp lệ"
 msgstr ""
 
-#: src/tnk_inv.pas:1321 src/tnk_nativehost.pas:99 src/tnk_nativehost.pas:168 src/tnk_tls.pas:902
+#: src/tnk_inv.pas:1321 src/tnk_nativehost.pas:100 src/tnk_nativehost.pas:169 src/tnk_tls.pas:902
 msgid "Không phân giải được tên %s"
 msgstr ""
 
@@ -6710,11 +6710,11 @@ msgstr ""
 msgid "Dùng %s?"
 msgstr ""
 
-#: src/tnk_jobs.pas:119 src/tnk_jobs.pas:127 src/tnk_main.pas:1976
+#: src/tnk_jobs.pas:119 src/tnk_jobs.pas:127 src/tnk_main.pas:1976 src/tnk_nativehost.pas:413
 msgid "Dải quá lớn – tối đa %d địa chỉ mỗi lần quét."
 msgstr ""
 
-#: src/tnk_jobs.pas:138 src/tnk_main.pas:2022
+#: src/tnk_jobs.pas:138 src/tnk_main.pas:2022 src/tnk_nativehost.pas:448
 msgid "Đang quét %d địa chỉ (%s)…"
 msgstr ""
 
@@ -7270,7 +7270,7 @@ msgstr ""
 msgid "Nhỏ nhất – lớn nhất"
 msgstr ""
 
-#: src/tnk_linequal.pas:1138 src/tnk_nativehost.pas:146
+#: src/tnk_linequal.pas:1138 src/tnk_nativehost.pas:147
 msgid "Mất gói"
 msgstr ""
 
@@ -8026,7 +8026,7 @@ msgstr ""
 msgid "Sẵn sàng. Chọn dải mạng rồi bấm QUÉT (F5)."
 msgstr ""
 
-#: src/tnk_main.pas:918 src/tnk_nativehost.pas:363
+#: src/tnk_main.pas:918 src/tnk_nativehost.pas:527
 msgid "Quét mạng"
 msgstr ""
 
@@ -8062,7 +8062,7 @@ msgstr ""
 msgid "Thu gọn tất cả (Ctrl + −)"
 msgstr ""
 
-#: src/tnk_main.pas:970 src/tnk_nativehost.pas:330
+#: src/tnk_main.pas:970 src/tnk_nativehost.pas:331
 msgid "Cổng switch"
 msgstr ""
 
@@ -8222,7 +8222,7 @@ msgstr ""
 msgid "Sơ đồ mạng: nối %d dây theo cổng switch."
 msgstr ""
 
-#: src/tnk_main.pas:1163 src/tnk_nativehost.pas:368
+#: src/tnk_main.pas:1163 src/tnk_nativehost.pas:532
 msgid "Công cụ"
 msgstr ""
 
@@ -8234,7 +8234,7 @@ msgstr ""
 msgid "Máy hoặc địa chỉ IP, VD 192.168.1.1, google.com"
 msgstr ""
 
-#: src/tnk_main.pas:1177 src/tnk_nativehost.pas:147 src/tnk_nativehost.pas:372
+#: src/tnk_main.pas:1177 src/tnk_nativehost.pas:148 src/tnk_nativehost.pas:536
 msgid "Quét cổng"
 msgstr ""
 
@@ -8286,7 +8286,7 @@ msgstr ""
 msgid "Máy này đã sẵn sàng nhận Wake-on-LAN chưa: Máy này › Nguồn & đánh thức › Kiểm tra & Wake-on-LAN."
 msgstr ""
 
-#: src/tnk_main.pas:1221 src/tnk_nativehost.pas:222
+#: src/tnk_main.pas:1221 src/tnk_nativehost.pas:223
 msgid "Tra MAC"
 msgstr ""
 
@@ -8986,7 +8986,7 @@ msgstr ""
 msgid "@local – tự theo mạng đang dùng (lịch quét, đổi Wi-Fi / DHCP)"
 msgstr ""
 
-#: src/tnk_main.pas:3561
+#: src/tnk_main.pas:3561 src/tnk_nativehost.pas:377
 msgid "card ảo / VPN"
 msgstr ""
 
@@ -10330,95 +10330,119 @@ msgstr ""
 msgid "giám sát đang chạy · kiểm tra gần nhất %s"
 msgstr ""
 
-#: src/tnk_nativehost.pas:79
+#: src/tnk_nativehost.pas:80
 msgid "Chưa có địa chỉ / tên máy."
 msgstr ""
 
-#: src/tnk_nativehost.pas:132
+#: src/tnk_nativehost.pas:133
 msgid "%d/%d trả lời · trung bình %d ms"
 msgstr ""
 
-#: src/tnk_nativehost.pas:134
+#: src/tnk_nativehost.pas:135
 msgid "Không trả lời (%d lần)"
 msgstr ""
 
-#: src/tnk_nativehost.pas:137
+#: src/tnk_nativehost.pas:138
 msgid "Cách đo"
 msgstr ""
 
-#: src/tnk_nativehost.pas:137
+#: src/tnk_nativehost.pas:138
 msgid "bắt tay TCP (máy này không cho gửi ICMP)"
 msgstr ""
 
-#: src/tnk_nativehost.pas:145
+#: src/tnk_nativehost.pas:146
 msgid "Thiết bị có thể đang tắt, chặn ping (tường lửa) hoặc ở mạng khác. Thử Quét cổng – nhiều máy chặn ping nhưng vẫn mở cổng dịch vụ."
 msgstr ""
 
-#: src/tnk_nativehost.pas:148 src/tnk_nativehost.pas:202
+#: src/tnk_nativehost.pas:149 src/tnk_nativehost.pas:203 src/tnk_nativehost.pas:498
 msgid "Mở trong tNetKit"
 msgstr ""
 
-#: src/tnk_nativehost.pas:175
+#: src/tnk_nativehost.pas:176 src/tnk_nativehost.pas:429
 msgid "%s nằm ngoài phạm vi được phép quét (Cài đặt › Phạm vi). Chỉ quét mạng bạn quản lý hoặc được cho phép."
 msgstr ""
 
-#: src/tnk_nativehost.pas:188
+#: src/tnk_nativehost.pas:189
 msgid "Đang quét %d cổng của %s…"
 msgstr ""
 
-#: src/tnk_nativehost.pas:190
+#: src/tnk_nativehost.pas:191
 msgid "Cổng mở – %s"
 msgstr ""
 
-#: src/tnk_nativehost.pas:197
+#: src/tnk_nativehost.pas:198
 msgid "giao thức cũ, không mã hóa"
 msgstr ""
 
-#: src/tnk_nativehost.pas:199
+#: src/tnk_nativehost.pas:200
 msgid "%d / %d cổng nhanh đang mở"
 msgstr ""
 
-#: src/tnk_nativehost.pas:201
+#: src/tnk_nativehost.pas:202
 msgid "Không thấy cổng nào trong bộ cổng nhanh đang mở (hoặc tường lửa chặn)."
 msgstr ""
 
-#: src/tnk_nativehost.pas:219
+#: src/tnk_nativehost.pas:220
 msgid "Không thấy địa chỉ MAC trong chữ đã chọn."
 msgstr ""
 
-#: src/tnk_nativehost.pas:229
+#: src/tnk_nativehost.pas:230
 msgid "Không rõ nhà sản xuất"
 msgstr ""
 
-#: src/tnk_nativehost.pas:313
+#: src/tnk_nativehost.pas:314
 msgid "%s chưa có trong Kho thiết bị – quét mạng bằng tNetKit trước."
 msgstr ""
 
-#: src/tnk_nativehost.pas:334
+#: src/tnk_nativehost.pas:335
 msgid "Mở Kho thiết bị"
 msgstr ""
 
-#: src/tnk_nativehost.pas:350
+#: src/tnk_nativehost.pas:364
+msgid "Không thấy mạng nào"
+msgstr ""
+
+#: src/tnk_nativehost.pas:381 src/tnk_nativehost.pas:543
+msgid "Quét mạng của máy này"
+msgstr ""
+
+#: src/tnk_nativehost.pas:422
+msgid "%s không thuộc mạng nội bộ – quét qua trình duyệt chỉ cho dải riêng (192.168.x.x, 10.x.x.x, 172.16–31.x.x)."
+msgstr ""
+
+#: src/tnk_nativehost.pas:474
+msgid "Quét mạng %s"
+msgstr ""
+
+#: src/tnk_nativehost.pas:475
+msgid "%d thiết bị đang bật / %d địa chỉ · %d giây"
+msgstr ""
+
+#: src/tnk_nativehost.pas:497
+msgid "Không thấy thiết bị nào trả lời – thử lại, hoặc mở tNetKit để quét đầy đủ."
+msgstr ""
+
+#: src/tnk_nativehost.pas:514
 msgid "Lần quét gần nhất: %s · %d thiết bị"
 msgstr ""
 
-#: src/tnk_nativehost.pas:352
+#: src/tnk_nativehost.pas:516
 msgid "Chưa quét mạng lần nào."
 msgstr ""
 
-#: src/tnk_nativehost.pas:353
+#: src/tnk_nativehost.pas:517
 msgid "Kho thiết bị: %d"
 msgstr ""
 
-#: src/tnk_nativehost.pas:373
+#: src/tnk_nativehost.pas:537
 msgid "Tra trong Kho thiết bị"
 msgstr ""
 
-#: src/tnk_nativehost.pas:374
+#: src/tnk_nativehost.pas:538
 msgid "Tra MAC (nhà sản xuất)"
 msgstr ""
 
-#: src/tnk_nativehost.pas:376 src/tnk_panels.pas:322
+#: src/tnk_nativehost.pas:540 src/tnk_panels.pas:322
 msgid "Tra DNS"
 msgstr ""
 

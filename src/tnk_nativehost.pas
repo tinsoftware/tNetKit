@@ -1,6 +1,7 @@
 { tNetKit – chương trình nhận của extension trình duyệt "tKit tinsoftware" (Native Messaging, tkit_browser).
   Trình duyệt chạy tNetKit-cli với tham số chrome-extension://… → NativeHostRun. Lệnh tnk.* gọi lõi sẵn có, cùng luật với dòng lệnh:
-  quét cổng theo CheckScope + audit.log; không trả mật khẩu / khoá; không tự nâng quyền. Hợp đồng: PROTOCOL.md (repo tKit-extension). }
+  quét cổng theo CheckScope + audit.log; không trả mật khẩu / khoá; không tự nâng quyền. Hợp đồng: PROTOCOL.md (repo tKit-extension).
+  Đợt 2: tnk.local (mạng của máy này) · tnk.scan (quét LAN chỉ dải nội bộ ≤ /22, cho popup và bản web tnetkit.tinsoftware.net). }
 unit tnk_nativehost;
 
 {$mode objfpc}{$H+}
@@ -338,6 +339,169 @@ begin
   end;
 end;
 
+{ ---------------------------------------------------------------- đợt 2: mạng của máy này & quét LAN (cầu nối bản web) }
+
+const
+  WEB_SCAN_MAX = 1024;   // tnk.scan tối đa /22
+  KIND_IDS: array[TDevKind] of string = ('unknown', 'router', 'pc', 'server', 'printer', 'camera', 'nas', 'phone', 'iot',
+    'network', 'vm');   {noi18n}
+
+{ tnk.local – các dải nội bộ (LocalSubnets), IP máy, gateway, tên card }
+function DoLocal: TJSONData;
+var
+  ifs: TNetIfaceArray;
+  nets: TStringArray;
+  na, ia: TJSONArray;
+  res: TJSONObject;
+  i: Integer;
+  v: string;
+begin
+  nets := LocalSubnets(0);
+  ifs := ListIfaces;
+  na := TJSONArray.Create;
+  for v in nets do
+    na.Add(v);
+  res := KitResult(_('Mạng của máy này'), IfThen(Length(nets) > 0, String.Join(', ', nets), _('Không thấy mạng nào')),
+    IfThen(Length(nets) > 0, 'info', 'warn'));
+  ia := TJSONArray.Create;
+  for i := 0 to High(ifs) do
+  begin
+    if (ifs[i].Ip shr 24) = 127 then
+      Continue;
+    ia.Add(TJSONObject.Create(['name', ifs[i].Name, 'desc', ifs[i].Desc, 'ip', IpToStr(ifs[i].Ip),
+      'prefix', MaskToPrefix(ifs[i].Mask), 'mask', IpToStr(ifs[i].Mask),
+      'gateway', IfThen(ifs[i].Gateway <> 0, IpToStr(ifs[i].Gateway), ''), 'mac', ifs[i].Mac,
+      'net', IfaceSubnet(ifs[i]), 'virtual', IfaceIsVirtual(ifs[i]) or IfaceIsTunnel(ifs[i])]));
+    KitResultRow(res, IfThen(ifs[i].Name <> '', ifs[i].Name, '?'), Format('%s/%d', [IpToStr(ifs[i].Ip), MaskToPrefix(ifs[i].Mask)]) +
+      IfThen(ifs[i].Gateway <> 0, ' · gateway ' + IpToStr(ifs[i].Gateway), '') +
+      IfThen(IfaceIsVirtual(ifs[i]) or IfaceIsTunnel(ifs[i]), ' · ' + _('card ảo / VPN'), ''));
+  end;
+  res.Add('nets', na);
+  res.Add('ifaces', ia);
+  KitResultButton(res, _('Quét mạng của máy này'), 'tnk.scan', TJSONObject.Create);
+  Result := res;
+end;
+
+{ tnk.scan – quét LAN cho bản web / popup: CHỈ dải nội bộ (kể cả khi Cài đặt cho phép công cộng), tối đa /22, CheckScope,
+  audit.log; dùng TScanner như thẻ Quét mạng nhưng KHÔNG ghi lịch sử / Kho thiết bị / cảnh báo }
+function DoScan(P: TJSONObject; out ErrCode, ErrMsg: string): TJSONData;
+var
+  spec, err, blocked, nm: string;
+  list: TIpArray;
+  i, k, lastDone, alive: Integer;
+  opt: TScanOptions;
+  sc: TScanner;
+  devs: TDeviceArray;
+  d: TDevice;
+  res: TJSONObject;
+  cols, rows, row, dl, pa: TJSONArray;
+  t0: QWord;
+begin
+  Result := nil;
+  spec := Trim(P.Get('value', ''));
+  if (spec = '') or SameText(spec, '@local') then   {noi18n}
+  begin
+    // mạng của máy này; rộng hơn /22 thì lấy /24 quanh địa chỉ của từng card
+    spec := String.Join(' ', LocalSubnets(0));
+    if not ParseTargets(spec, list, err, WEB_SCAN_MAX) then
+      spec := String.Join(' ', LocalSubnets(1));
+  end;
+  if not ParseTargets(spec, list, err, WEB_SCAN_MAX) then
+  begin
+    ErrCode := 'bad_params';
+    if err = 'too-many' then
+      ErrMsg := Format(_('Dải quá lớn – tối đa %d địa chỉ mỗi lần quét.'), [WEB_SCAN_MAX])
+    else
+      ErrMsg := _('Không hiểu dải / cổng: ') + err;
+    Exit;
+  end;
+  for i := 0 to High(list) do
+    if not IsPrivateIp(list[i]) then
+    begin
+      ErrCode := 'scope';
+      ErrMsg := Format(_('%s không thuộc mạng nội bộ – quét qua trình duyệt chỉ cho dải riêng (192.168.x.x, 10.x.x.x, 172.16–31.x.x).'),
+        [IpToStr(list[i])]);
+      Exit;
+    end;
+  if not CheckScope(spec, Store.Settings, blocked) then
+  begin
+    ErrCode := 'scope';
+    ErrMsg := Format(_('%s nằm ngoài phạm vi được phép quét (Cài đặt › Phạm vi). Chỉ quét mạng bạn quản lý hoặc được cho phép.'), [blocked]);
+    Exit;
+  end;
+  opt := DefaultScanOptions;
+  opt.Targets := spec;
+  opt.TimeoutMs := Max(300, Store.Settings.TimeoutMs);
+  opt.PortSpec := 'quick';
+  opt.Resolve := Store.Settings.Resolve;
+  opt.NetBios := Store.Settings.NetBios;
+  opt.Mdns := Store.Settings.DeepIdentify;
+  opt.Routes := False;
+  opt.Shares := False;
+  if not TScanner.Validate(opt, k, err) then
+  begin
+    ErrCode := 'bad_params';
+    ErrMsg := _('Không hiểu dải / cổng: ') + err;
+    Exit;
+  end;
+  AuditLog('extension-web-scan', spec + ' ports=quick');   {noi18n}
+  KitNativeProgress(0, k, Format(_('Đang quét %d địa chỉ (%s)…'), [k, spec]));
+  t0 := GetTickCount64;
+  sc := TScanner.Create(opt);
+  try
+    lastDone := -1;
+    while not sc.Finished do
+    begin
+      Sleep(250);
+      if sc.DoneCount <> lastDone then
+      begin
+        lastDone := sc.DoneCount;
+        KitNativeProgress(lastDone, sc.Total, Format('%d / %d · %s: %d', [lastDone, sc.Total, _('đang bật'), sc.AliveCount]));
+      end;
+    end;
+    if sc.Error <> '' then
+    begin
+      ErrCode := 'internal';
+      ErrMsg := sc.Error;
+      Exit;
+    end;
+    devs := sc.Snapshot;
+  finally
+    sc.Free;
+  end;
+  try
+    alive := Length(devs);
+    res := KitResult(Format(_('Quét mạng %s'), [spec]),
+      Format(_('%d thiết bị đang bật / %d địa chỉ · %d giây'), [alive, k, (GetTickCount64 - t0 + 500) div 1000]),
+      IfThen(alive > 0, 'ok', 'warn'));
+    res.Add('range', spec);
+    res.Add('total', k);
+    cols := TJSONArray.Create(['IP', _('Tên'), 'MAC', _('Nhà sản xuất'), _('Loại'), _('Cổng mở')]);
+    rows := TJSONArray.Create;
+    dl := TJSONArray.Create;
+    for i := 0 to High(devs) do
+    begin
+      d := devs[i];
+      nm := d.DisplayName;
+      row := TJSONArray.Create([d.IpText, nm, d.Mac, d.Vendor, KindName(d.Kind), d.PortsText(20)]);
+      rows.Add(row);
+      pa := TJSONArray.Create;
+      for k := 0 to High(d.Ports) do
+        pa.Add(Integer(d.Ports[k].Port));
+      dl.Add(TJSONObject.Create(['ip', d.IpText, 'name', nm, 'mac', d.Mac, 'vendor', d.Vendor, 'kind', KindName(d.Kind),
+        'kindId', KIND_IDS[d.Kind], 'ports', pa, 'self', d.IsSelf, 'gateway', d.IsGateway]));
+    end;
+    res.Add('table', TJSONObject.Create(['cols', cols, 'rows', rows]));
+    res.Add('devices', dl);
+    if alive = 0 then
+      KitResultText(res, _('Không thấy thiết bị nào trả lời – thử lại, hoặc mở tNetKit để quét đầy đủ.'));
+    KitResultButton(res, _('Mở trong tNetKit'), 'tkit.open', TJSONObject.Create(['page', 'scan']));
+    Result := res;
+  finally
+    FreeDevices(devs);
+  end;
+end;
+
 function DoStatus: TJSONData;
 var
   lines: TJSONArray;
@@ -374,6 +538,9 @@ begin
   ac.Add(KitAction('tnk.vendor', _('Tra MAC (nhà sản xuất)'), 'fingerprint', 'selection', 'mac', 'read'));
   ac.Add(KitAction('tnk.whois', 'WHOIS', 'globe', 'selection,page', 'ipOrHost', 'read'));
   ac.Add(KitAction('tnk.dns', _('Tra DNS'), 'search', 'selection,page', 'host', 'read'));
+  // nút trong popup (không cần giá trị) – cũng là lệnh bản web gọi qua cầu nối
+  ac.Add(KitAction('tnk.local', _('Mạng của máy này'), 'network', 'popup', 'any', 'read'));
+  ac.Add(KitAction('tnk.scan', _('Quét mạng của máy này'), 'radar', 'popup', 'any', 'action'));
   H.Add('actions', ac);
   H.Add('pro', ProState in [psTrial, psLicensed]);
   H.Add('update', IfThen(KitCompareVersions(Store.Settings.UpdLatest, AppVersion) > 0, Store.Settings.UpdLatest, ''));
@@ -397,6 +564,10 @@ begin
     Result := DoDns(Params, ErrCode, ErrMsg)
   else if Method = 'tnk.device' then
     Result := DoDevice(Params, ErrCode, ErrMsg)
+  else if Method = 'tnk.local' then
+    Result := DoLocal
+  else if Method = 'tnk.scan' then
+    Result := DoScan(Params, ErrCode, ErrMsg)
   else if Method = 'tkit.status' then
     Result := DoStatus
   else

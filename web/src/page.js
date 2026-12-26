@@ -10,8 +10,8 @@ export const SITE = 'https://tnetkit.tinsoftware.net';
 export const VERSION = '0.1.0';
 // mọi gọi ra ngoài đi qua Worker (connect-src 'self'); ảnh blob: để xuất PNG sơ đồ; style nội tuyến cho thanh % / vị trí
 export const CSP = "default-src 'self'; img-src 'self' data: blob:; style-src 'self' 'unsafe-inline'; font-src 'self'; script-src 'self'; connect-src 'self'; frame-ancestors 'none'; base-uri 'none'; form-action 'self'; object-src 'none'";
-export const TOOLS = ['subnet', 'mac', 'map', 'ip', 'dns', 'web', 'whois', 'ports'];
-export const TOOL_ICONS = { subnet: 'calculator', mac: 'fingerprint', map: 'network', ip: 'globe', dns: 'scan-search', web: 'shield-half', whois: 'landmark', ports: 'radar' };
+export const TOOLS = ['subnet', 'mac', 'map', 'ip', 'dns', 'web', 'whois', 'ports', 'lan'];
+export const TOOL_ICONS = { subnet: 'calculator', mac: 'fingerprint', map: 'network', ip: 'globe', dns: 'scan-search', web: 'shield-half', whois: 'landmark', ports: 'radar', lan: 'house-wifi' };
 
 export const T = {
   vi: {
@@ -35,6 +35,7 @@ export const T = {
       web: ['Kiểm tra web', 'Theo từng bước chuyển hướng, mã trả lời, thời gian, tiêu đề bảo mật còn thiếu và chấm điểm A–F.'],
       whois: ['WHOIS', 'Chủ sở hữu, nhà đăng ký, ngày đăng ký / hết hạn, máy chủ tên của tên miền; dải IP, số AS – qua RDAP.'],
       ports: ['Cổng mở', 'Kiểm tra từ Internet xem IP công cộng của chính bạn đang mở cổng nào (RDP, SMB, CSDL…). Chỉ kiểm tra IP của chính bạn.'],
+      lan: ['Mạng nội bộ (qua app)', 'Quét mạng LAN của bạn bằng app tNetKit trên máy, qua extension tKit tinsoftware: IP, tên, MAC, nhà sản xuất, loại, cổng mở. Kết quả chỉ hiện trong trình duyệt.'],
     },
     deskH: 'Cần nhiều hơn? Dùng bản máy tính',
     desk: [
@@ -49,7 +50,7 @@ export const T = {
     plat: 'Có trên', platNote: 'Bản máy tính Windows · macOS · Linux và bản web',
     faqH: 'Hỏi đáp',
     faq: [
-      ['Bản web tNetKit có quét được mạng LAN của tôi không?', 'Không. Trình duyệt không được phép dò các máy trong mạng nội bộ. Quét cả mạng LAN (IP, MAC, nhà sản xuất, cổng mở), kho thiết bị và cảnh báo thiết bị lạ có ở bản máy tính tNetKit – chạy ngay, không cần Npcap hay quyền quản trị.'],
+      ['Bản web tNetKit có quét được mạng LAN của tôi không?', 'Tự trình duyệt thì không – trình duyệt không được phép dò các máy trong mạng nội bộ. Công cụ Mạng nội bộ (qua app) nhờ app tNetKit trên máy bạn quét giúp qua extension tKit tinsoftware (lần đầu extension hỏi bạn có cho phép không; chỉ dải nội bộ, kết quả chỉ hiện trong trình duyệt). Kho thiết bị, lịch sử và cảnh báo thiết bị lạ có trong bản máy tính tNetKit – chạy ngay, không cần Npcap hay quyền quản trị.'],
       ['Làm sao vẽ sơ đồ mạng?', 'Mở thẻ Sơ đồ mạng, bấm loại thiết bị để thêm nút, kéo để di chuyển, chọn chế độ Nối dây rồi bấm lần lượt hai nút. Bấm Tự sắp xếp để xếp dạng cây Internet → router → switch → thiết bị. Xuất PNG, SVG, JSON hoặc in; sơ đồ tự lưu trên trình duyệt này, không gửi lên máy chủ.'],
       ['Mở sơ đồ từ bản máy tính được không?', 'Được. Bản web và bản máy tính dùng chung định dạng JSON (app "tNetKit", kind "netmap"). Bấm Nhập JSON để mở sơ đồ xuất từ bản máy tính; sơ đồ thiếu toạ độ sẽ được tự sắp xếp.'],
       ['Vì sao kiểm tra cổng chỉ cho IP của chính tôi?', 'Quét cổng máy của người khác khi chưa được phép có thể vi phạm pháp luật. Công cụ này chỉ kết nối tới IP công cộng mà bạn đang dùng để vào trang (có giới hạn số lần kiểm tra). Quét thiết bị trong mạng bạn quản lý: dùng bản máy tính.'],
@@ -124,6 +125,26 @@ export const T = {
       nHint: 'Bấm loại thiết bị để thêm · kéo nút để di chuyển · kéo nền để cuộn · lăn chuột / chụm 2 ngón để phóng to. Chọn một nút hoặc dây để sửa.',
       nHintAuto: 'Đang chọn một nút thì thiết bị mới tự nối vào nút đó.', nHintConnect: 'Chế độ nối dây: bấm nút thứ nhất rồi bấm nút thứ hai.', nPickSecond: 'Bấm nút thứ hai để nối.', nImportErr: 'File không phải sơ đồ tNetKit (JSON).', nImported: 'Đã nhập {n} thiết bị.',
       nVendorLookup: 'Tra theo MAC', nDup: 'Hai nút này đã có dây.', nEmpty: 'Sơ đồ trống – bấm một loại thiết bị ở trên hoặc mở Sơ đồ mẫu.',
+      // mạng nội bộ qua app (extension tKit tinsoftware – public/lan.js)
+      lCheck: 'Đang tìm extension tKit tinsoftware…', lReady: 'Đã kết nối – extension tKit tinsoftware {e} · tNetKit {v}',
+      lScan: 'QUÉT MẠNG CỦA TÔI', lRange: 'Dải quét (tuỳ chọn)', lPh: 'Để trống = mạng của máy này · VD: 192.168.1.0/24',
+      lAsk: 'Lần đầu, extension mở cửa sổ hỏi bạn có cho phép trang này dùng tNetKit không – bấm CHO PHÉP.',
+      lLimit: 'Chỉ dải nội bộ (192.168.x.x, 10.x.x.x, 172.16–31.x.x), tối đa 1024 địa chỉ mỗi lần.',
+      lPrivacy: 'Kết quả quét chỉ hiện trong trình duyệt của bạn – không gửi lên máy chủ tnetkit.tinsoftware.net.',
+      lLocal: 'Mạng của máy này', lNets: 'Dải nội bộ', lIface: 'Card mạng', lMyIp: 'IP máy này', lGw: 'Gateway',
+      lProg: 'Đang quét…', lDevs: '{n} thiết bị đang bật / {t} địa chỉ', lNone: 'Không thấy thiết bị nào trả lời.',
+      lColIp: 'IP', lColName: 'Tên', lColMac: 'MAC', lColVendor: 'Nhà sản xuất', lColKind: 'Loại', lColPorts: 'Cổng mở', lSelf: 'máy này', lGwTag: 'gateway',
+      lMore: 'Lưu vào Kho thiết bị, so sánh lần quét, cảnh báo thiết bị lạ: mở tNetKit trên máy.',
+      lSetupH: 'Cần app tNetKit trên máy + extension tKit tinsoftware',
+      lSetupWhy: 'Trình duyệt không tự quét được mạng nội bộ. App tNetKit trên máy bạn quét giúp, extension là cầu nối – không mở cổng mạng nào.',
+      lSteps: ['Tải và cài bản máy tính tNetKit (Windows · macOS · Linux).', 'Cài extension tKit tinsoftware cho Chrome, Edge, Brave hoặc Cốc Cốc.', 'Trong tNetKit mở Cài đặt › Ứng dụng liên kết › Trình duyệt, bấm KẾT NỐI TRÌNH DUYỆT.', 'Quay lại trang này, bấm THỬ LẠI.'],
+      lNoApp: 'Đã có extension tKit tinsoftware nhưng chưa kết nối được app tNetKit – làm bước 1 và 3.',
+      lBrowser: 'Cần Chrome, Edge, Brave hoặc Cốc Cốc trên máy tính – trình duyệt này chưa hỗ trợ extension tKit tinsoftware nối với trang web.',
+      lGetApp: 'TẢI tNetKit', lGetExt: 'Extension tKit tinsoftware', lRetry: 'THỬ LẠI',
+      lErr: { denied: 'Bạn đã từ chối cho trang này dùng tNetKit. Mở Tuỳ chọn của extension tKit tinsoftware › Trang web dùng app › XOÁ để được hỏi lại.',
+        forbidden: 'Extension không cho trang này gọi lệnh đó.', scope: 'Dải này không thuộc mạng nội bộ – chỉ quét được dải riêng.', bad_params: 'Dải quét chưa đúng hoặc quá 1024 địa chỉ.',
+        busy: 'Đang có một lần quét – chờ xong rồi thử lại.', native: 'Không gọi được app tNetKit – mở tNetKit › Cài đặt › Ứng dụng liên kết › Trình duyệt › KẾT NỐI TRÌNH DUYỆT.',
+        gone: 'Mất kết nối với extension – thử lại.', internal: 'App tNetKit báo lỗi.' },
       nFoot: 'Vẽ bằng tNetKit – tnetkit.tinsoftware.net',
     },
   },
@@ -148,6 +169,7 @@ export const T = {
       web: ['Website check', 'Follows each redirect, status codes, timing, missing security headers and an A–F grade.'],
       whois: ['WHOIS', 'Owner, registrar, registration / expiry dates, name servers of a domain; IP ranges and AS numbers – via RDAP.'],
       ports: ['Open ports', 'Checks from the Internet which ports your own public IP exposes (RDP, SMB, databases…). Only your own IP.'],
+      lan: ['Local network (via app)', 'Scan your LAN with the tNetKit app on this computer, through the tKit tinsoftware extension: IP, name, MAC, vendor, type, open ports. Results stay in your browser.'],
     },
     deskH: 'Need more? Use the desktop app',
     desk: [
@@ -162,7 +184,7 @@ export const T = {
     plat: 'Available on', platNote: 'Desktop app for Windows · macOS · Linux and the web version',
     faqH: 'FAQ',
     faq: [
-      ['Can the tNetKit web version scan my LAN?', 'No. Browsers are not allowed to probe devices on your internal network. Whole-LAN scanning (IP, MAC, vendor, open ports), device inventory and new-device alerts are in the tNetKit desktop app – it runs right away, no Npcap or admin rights needed.'],
+      ['Can the tNetKit web version scan my LAN?', 'Not by itself – browsers are not allowed to probe devices on your internal network. The Local network (via app) tool asks the tNetKit app on your computer to scan for you through the tKit tinsoftware extension (the extension asks for your permission the first time; private ranges only, results stay in your browser). Device inventory, history and new-device alerts are in the tNetKit desktop app – it runs right away, no Npcap or admin rights needed.'],
       ['How do I draw a network diagram?', 'Open the Network diagram tab, click a device type to add a node, drag to move it, switch to Connect mode and click two nodes in turn. Auto layout arranges a tree Internet → router → switch → devices. Export PNG, SVG, JSON or print; the diagram is saved in this browser and never uploaded.'],
       ['Can I open a diagram from the desktop app?', 'Yes. The web and desktop versions share one JSON format (app "tNetKit", kind "netmap"). Press Import JSON to open a diagram exported by the desktop app; diagrams without coordinates are laid out automatically.'],
       ['Why does the port check only test my own IP?', 'Scanning someone else’s machines without permission may be illegal. This tool only connects to the public IP you are using to visit the page (the number of checks is limited). To scan devices on a network you manage, use the desktop app.'],
@@ -229,6 +251,26 @@ export const T = {
       nHint: 'Click a device type to add it · drag nodes to move · drag the background to pan · wheel / pinch to zoom. Select a node or link to edit it.',
       nHintAuto: 'With a node selected, new devices are linked to it automatically.', nHintConnect: 'Connect mode: click the first node, then the second.', nPickSecond: 'Click the second node to connect.', nImportErr: 'Not a tNetKit diagram (JSON).', nImported: 'Imported {n} devices.',
       nVendorLookup: 'Look up from MAC', nDup: 'These two nodes are already linked.', nEmpty: 'Empty diagram – click a device type above or open the Sample diagram.',
+      // local network via the app (tKit tinsoftware extension – public/lan.js)
+      lCheck: 'Looking for the tKit tinsoftware extension…', lReady: 'Connected – tKit tinsoftware extension {e} · tNetKit {v}',
+      lScan: 'SCAN MY NETWORK', lRange: 'Range (optional)', lPh: 'Empty = this computer’s network · e.g. 192.168.1.0/24',
+      lAsk: 'The first time, the extension opens a window asking whether this page may use tNetKit – press ALLOW.',
+      lLimit: 'Private ranges only (192.168.x.x, 10.x.x.x, 172.16–31.x.x), up to 1024 addresses per scan.',
+      lPrivacy: 'Scan results stay in your browser – nothing is sent to the tnetkit.tinsoftware.net server.',
+      lLocal: 'This computer’s network', lNets: 'Local ranges', lIface: 'Adapter', lMyIp: 'This computer’s IP', lGw: 'Gateway',
+      lProg: 'Scanning…', lDevs: '{n} devices up / {t} addresses', lNone: 'No device answered.',
+      lColIp: 'IP', lColName: 'Name', lColMac: 'MAC', lColVendor: 'Vendor', lColKind: 'Type', lColPorts: 'Open ports', lSelf: 'this computer', lGwTag: 'gateway',
+      lMore: 'Save to the device inventory, compare scans, alert on new devices: open tNetKit on your computer.',
+      lSetupH: 'Needs the tNetKit app on this computer + the tKit tinsoftware extension',
+      lSetupWhy: 'Browsers cannot scan your internal network by themselves. The tNetKit app on your computer scans for you; the extension is the bridge – no network port is opened.',
+      lSteps: ['Download and install the tNetKit desktop app (Windows · macOS · Linux).', 'Install the tKit tinsoftware extension for Chrome, Edge, Brave or Cốc Cốc.', 'In tNetKit open Settings › Linked apps › Browser and press CONNECT BROWSERS.', 'Come back to this page and press TRY AGAIN.'],
+      lNoApp: 'The tKit tinsoftware extension is installed but cannot reach the tNetKit app – do steps 1 and 3.',
+      lBrowser: 'Needs Chrome, Edge, Brave or Cốc Cốc on a computer – this browser does not support connecting the tKit tinsoftware extension to web pages yet.',
+      lGetApp: 'GET tNetKit', lGetExt: 'tKit tinsoftware extension', lRetry: 'TRY AGAIN',
+      lErr: { denied: 'You denied this page access to tNetKit. Open the tKit tinsoftware extension Options › Websites using the apps › REMOVE to be asked again.',
+        forbidden: 'The extension does not allow this page to call that command.', scope: 'This range is not a local network – only private ranges can be scanned.', bad_params: 'The range is invalid or larger than 1024 addresses.',
+        busy: 'A scan is already running – wait for it to finish.', native: 'Cannot reach the tNetKit app – open tNetKit › Settings › Linked apps › Browser › CONNECT BROWSERS.',
+        gone: 'Lost the connection to the extension – try again.', internal: 'The tNetKit app reported an error.' },
       nFoot: 'Drawn with tNetKit – tnetkit.tinsoftware.net',
     },
   },
