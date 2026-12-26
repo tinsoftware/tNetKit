@@ -110,7 +110,7 @@ export function mount(el, C, active) {
       const r = await stream(ext.id, { type: 'tkit', app: 'tnk', method: 'tnk.scan', params: range ? { value: range } : {}, lang: L }, (p) => {
         if (!alive) return;
         const pct = p.total ? Math.min(100, Math.round((p.done / p.total) * 100)) : 0;
-        res.innerHTML = `<p class="prog">${ic('loader-circle', 'ic spin')}<span>${h(C.lProg)} ${p.total ? `${p.done}/${p.total}` : ''}</span></p><div class="bar"><i style="width:${pct}%"></i></div>`;
+        res.innerHTML = `<p class="prog">${ic('loader-circle', 'ic spin')}<span>${h(C.lProg)} ${p.total ? h(`${p.done}/${p.total}`) : ''}</span></p><div class="bar"><i style="width:${pct}%"></i></div>`;
       });
       if (!alive) return;
       res.innerHTML = r.ok ? scanHtml(r.result) : errBox(errMsg(r.error));
