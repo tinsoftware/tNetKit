@@ -91,6 +91,7 @@ type
     {$ENDIF}
     procedure RefreshTables;
     procedure Tick(NowMs: QWord);
+    procedure FillNewPaths;
     procedure SampleSs(First: Boolean);
     procedure SampleNettop(First: Boolean);
     procedure SampleDemo;
@@ -1077,34 +1078,35 @@ procedure TNetActSampler.Prune(NowMs: QWord);
 var
   keep: array of TNaAcc;
   old: TStringList;
-  i, k: Integer;
+  i, k, n: Integer;
   key: string;
 begin
   FLock.Enter;
   try
     if Length(FAcc) < 3000 then
       Exit;
-    keep := nil;
+    SetLength(keep, Length(FAcc));   // cấp một lần, cắt bớt ở cuối (không SetLength(+1) trong vòng ~3000 mục)
+    n := 0;
     old := TStringList.Create;
+    old.Sorted := True;
     try
       for i := 0 to High(FAcc) do
         if (FAcc[i].C.RemoteAddr = '') or (NowMs - FAcc[i].C.LastT < 300000) or (FAcc[i].DSend + FAcc[i].DRecv > 0) or
           (FMethod in [nmSs, nmNettop]) and FAcc[i].Base and (NowMs - FAcc[i].C.LastT < 900000) then
         begin
-          SetLength(keep, Length(keep) + 1);
-          keep[High(keep)] := FAcc[i];
+          keep[n] := FAcc[i];
+          Inc(n);
         end
         else
         begin
           key := IntToStr(FAcc[i].C.Pid) + '|-|||';  {noi18n}
-          k := old.IndexOf(key);
-          if k < 0 then
+          if not old.Find(key, k) then
           begin
-            SetLength(keep, Length(keep) + 1);
-            keep[High(keep)] := Default(TNaAcc);
-            keep[High(keep)].C.Pid := FAcc[i].C.Pid;
-            keep[High(keep)].C.Proto := '-';
-            k := old.AddObject(key, TObject(PtrInt(High(keep))));
+            keep[n] := Default(TNaAcc);
+            keep[n].C.Pid := FAcc[i].C.Pid;
+            keep[n].C.Proto := '-';
+            k := old.AddObject(key, TObject(PtrInt(n)));
+            Inc(n);
           end;
           with keep[PtrInt(old.Objects[k])] do
           begin
@@ -1115,6 +1117,7 @@ begin
           end;
         end;
       // gộp mục "cũ" trùng PID đã có từ lần trước
+      SetLength(keep, n);
       FAcc := keep;
       FKeys.Clear;
       for i := 0 to High(FAcc) do
@@ -1143,43 +1146,76 @@ begin
   Result := LowerCase(N);
 end;
 
+{ chỉ mục tìm nhanh cho danh sách "pid=giá trị" (IndexOfName / Values của TStrings là tìm tuyến tính):
+  danh sách sắp xếp theo tên, Objects = vị trí trong L; tên trùng giữ mục đầu như Values[] }
+function NameIndex(L: TStrings): TStringList;
+var
+  i: Integer;
+begin
+  Result := TStringList.Create;
+  Result.Sorted := True;
+  Result.Duplicates := dupIgnore;
+  Result.Capacity := L.Count;
+  for i := 0 to L.Count - 1 do
+    Result.AddObject(L.Names[i], TObject(PtrInt(i)));
+end;
+
+function IndexedValue(L: TStrings; Idx: TStringList; const Name: string): string;
+var
+  k: Integer;
+begin
+  if Idx.Find(Name, k) then
+    Result := L.ValueFromIndex[PtrInt(Idx.Objects[k])]
+  else
+    Result := '';
+end;
+
 procedure TNetActSampler.Tick(NowMs: QWord);
 var
-  i, j, k, a: Integer;
+  i, j, k, a, nc: Integer;
   apps: TNaAppArray;
-  idx: TStringList;
-  nm, key, net, day: string;
+  idx, nameIdx, pathIdx, netIdx: TStringList;
+  nm, key, net, day, pidS: string;
   sB, rB: Double;
   hb: TNaHistBox;
-  top: TStringList;
+  topTot: array of QWord;   // nơi trao đổi nhiều nhất: tổng byte theo chỉ số ứng dụng
   tot: QWord;
   conns: TNaConnArray;
-  connCount: TStringList;
+  connCount: TStringList;   // pid (sắp xếp) → Objects = số kết nối
   tmp: TNaApp;
 begin
   day := FormatDateTime('yyyy-mm-dd', Now);  {noi18n}
   idx := TStringList.Create;
   idx.Sorted := True;
-  top := TStringList.Create;
   connCount := TStringList.Create;
+  connCount.Sorted := True;
+  nameIdx := nil;
+  pathIdx := nil;
+  netIdx := nil;
+  topTot := nil;
   FLock.Enter;
   try
     Inc(FSeconds);
     apps := nil;
     conns := nil;
+    // tra theo PID mỗi giây cho tới ~3000 kết nối: dựng chỉ mục một lần thay vì Values[] tuyến tính từng kết nối
+    nameIdx := NameIndex(FNames);
+    pathIdx := NameIndex(FPaths);
+    netIdx := NameIndex(FIfNet);
     // số kết nối mỗi tiến trình (TCP đang thiết lập + UDP)
     for i := 0 to High(FConnRows) do
       if (FConnRows[i].Proto = 'UDP') or (FConnRows[i].State = 'ESTABLISHED') then  {noi18n}
       begin
         key := IntToStr(FConnRows[i].Pid);
-        j := connCount.IndexOfName(key);
-        if j < 0 then
-          connCount.Values[key] := '1'
+        if connCount.Find(key, j) then
+          connCount.Objects[j] := TObject(PtrInt(connCount.Objects[j]) + 1)
         else
-          connCount.ValueFromIndex[j] := IntToStr(StrToIntDef(connCount.ValueFromIndex[j], 0) + 1);
+          connCount.AddObject(key, TObject(PtrInt(1)));
       end;
     sB := 0;
     rB := 0;
+    SetLength(conns, Length(FAcc));
+    nc := 0;
     for i := 0 to High(FAcc) do
       with FAcc[i] do
       begin
@@ -1193,8 +1229,9 @@ begin
         rB := rB + C.RecvBps;
         DSend := 0;
         DRecv := 0;
+        pidS := IntToStr(C.Pid);
         if C.Pid >= 0 then
-          nm := FNames.Values[IntToStr(C.Pid)]
+          nm := IndexedValue(FNames, nameIdx, pidS)
         else
           nm := '';
         if C.Pid = 4 then
@@ -1203,11 +1240,11 @@ begin
           if C.Pid < 0 then
             nm := _('(tiến trình khác – cần quyền root)')
           else
-            nm := 'PID ' + IntToStr(C.Pid);  {noi18n}
+            nm := 'PID ' + pidS;  {noi18n}
         // sổ mức dùng
         if FRecord and (USend + URecv > 0) then
         begin
-          net := FIfNet.Values[C.LocalAddr];
+          net := IndexedValue(FIfNet, netIdx, C.LocalAddr);
           if net = '' then
             if (C.RemoteAddr = '127.0.0.1') or (C.RemoteAddr = '::1') then  {noi18n}
               net := _('Nội bộ máy (loopback)')
@@ -1222,8 +1259,8 @@ begin
         end;
         if (C.RemoteAddr <> '') and (NowMs - C.LastT < 120000) then
         begin
-          SetLength(conns, Length(conns) + 1);
-          conns[High(conns)] := C;
+          conns[nc] := C;
+          Inc(nc);
         end;
         if C.SendTotal + C.RecvTotal = 0 then
           Continue;
@@ -1232,8 +1269,10 @@ begin
         begin
           a := Length(apps);
           SetLength(apps, a + 1);
+          SetLength(topTot, a + 1);
           apps[a] := Default(TNaApp);
           apps[a].App := nm;
+          topTot[a] := 0;
           idx.AddObject(key, TObject(PtrInt(a)));
         end
         else
@@ -1243,7 +1282,7 @@ begin
         Inc(apps[a].SendTotal, C.SendTotal);
         Inc(apps[a].RecvTotal, C.RecvTotal);
         if (apps[a].Path = '') and (C.Pid > 0) then
-          apps[a].Path := Trim(FPaths.Values[IntToStr(C.Pid)]);
+          apps[a].Path := Trim(IndexedValue(FPaths, pathIdx, pidS));
         k := -1;
         for j := 0 to High(apps[a].Pids) do
           if apps[a].Pids[j] = C.Pid then
@@ -1252,27 +1291,24 @@ begin
         begin
           SetLength(apps[a].Pids, Length(apps[a].Pids) + 1);
           apps[a].Pids[High(apps[a].Pids)] := C.Pid;
-          apps[a].Conns := apps[a].Conns + StrToIntDef(connCount.Values[IntToStr(C.Pid)], 0);
+          if connCount.Find(pidS, j) then
+            apps[a].Conns := apps[a].Conns + PtrInt(connCount.Objects[j]);
         end;
         // nơi trao đổi nhiều nhất
         if C.RemoteAddr <> '' then
         begin
-          j := top.IndexOfName(key);
           tot := C.SendTotal + C.RecvTotal;
-          if (j < 0) or (StrToQWordDef(Copy(top.ValueFromIndex[j], 1, Pos('|', top.ValueFromIndex[j]) - 1), 0) < tot) then
+          if (apps[a].TopRemote = '') or (topTot[a] < tot) then
           begin
-            if j >= 0 then
-              top.Delete(j);
-            top.Add(key + '=' + IntToStr(tot) + '|' + AddrPort(C.RemoteAddr, C.RemotePort, C.V6));
+            topTot[a] := tot;
+            apps[a].TopRemote := AddrPort(C.RemoteAddr, C.RemotePort, C.V6);
           end;
         end;
       end;
+    SetLength(conns, nc);
     for a := 0 to High(apps) do
     begin
       key := AppKey(apps[a].App);
-      j := top.IndexOfName(key);
-      if j >= 0 then
-        apps[a].TopRemote := Copy(top.ValueFromIndex[j], Pos('|', top.ValueFromIndex[j]) + 1, MaxInt);
       if not FHist.Find(key, k) then
       begin
         hb := TNaHistBox.Create;
@@ -1310,8 +1346,10 @@ begin
   finally
     FLock.Leave;
     idx.Free;
-    top.Free;
     connCount.Free;
+    nameIdx.Free;
+    pathIdx.Free;
+    netIdx.Free;
   end;
   if FRecord and (NowMs - FLastFlush >= 60000) then
   begin
@@ -1320,12 +1358,62 @@ begin
   end;
 end;
 
+{ đường dẫn tệp chạy của PID chưa biết: tìm PID thiếu trong khoá (chỉ mục sắp xếp, không IndexOfName tuyến tính
+  mỗi kết nối), đọc đường dẫn NGOÀI khoá (gọi hệ điều hành – không giữ khoá làm giao diện chờ Snapshot), rồi ghi lại }
+procedure TNetActSampler.FillNewPaths;
+var
+  idx, need: TStringList;
+  i, k, minPid: Integer;
+  pidS: string;
+  found: array of string;
+begin
+  {$IFDEF WINDOWS}
+  minPid := 5;
+  {$ELSE}
+  minPid := 1;
+  {$ENDIF}
+  need := TStringList.Create;
+  need.Sorted := True;
+  need.Duplicates := dupIgnore;
+  idx := nil;
+  try
+    FLock.Enter;
+    try
+      idx := NameIndex(FPaths);
+      for i := 0 to High(FAcc) do
+        if FAcc[i].C.Pid >= minPid then
+        begin
+          pidS := IntToStr(FAcc[i].C.Pid);
+          if not idx.Find(pidS, k) then
+            need.Add(pidS);
+        end;
+    finally
+      FLock.Leave;
+    end;
+    if need.Count = 0 then
+      Exit;
+    SetLength(found, need.Count);
+    for i := 0 to need.Count - 1 do
+      found[i] := ProcessPathOf(StrToInt(need[i])) + ' ';
+    FLock.Enter;
+    try
+      for i := 0 to need.Count - 1 do
+        if FPaths.IndexOfName(need[i]) < 0 then
+          FPaths.Add(need[i] + '=' + found[i]);
+    finally
+      FLock.Leave;
+    end;
+  finally
+    idx.Free;
+    need.Free;
+  end;
+end;
+
 procedure TNetActSampler.Execute;
 var
   nextT, lastRef, t: QWord;
   needAdm, first: Boolean;
   e: string;
-  i: Integer;
 begin
   FLastFlush := GetTickCount64;
   RefreshTables;
@@ -1397,29 +1485,11 @@ begin
       RefreshTables;
       lastRef := GetTickCount64;
     end;
-    {$IFDEF WINDOWS}
     // đường dẫn tệp chạy của tiến trình mới
-    FLock.Enter;
-    try
-      for i := 0 to High(FAcc) do
-        if (FAcc[i].C.Pid > 4) and (FPaths.IndexOfName(IntToStr(FAcc[i].C.Pid)) < 0) then
-          FPaths.Values[IntToStr(FAcc[i].C.Pid)] := ProcessPathOf(FAcc[i].C.Pid) + ' ';
-    finally
-      FLock.Leave;
-    end;
-    {$ELSE}
+    {$IFNDEF WINDOWS}
     if not FDemo then
-    begin
-      FLock.Enter;
-      try
-        for i := 0 to High(FAcc) do
-          if (FAcc[i].C.Pid > 0) and (FPaths.IndexOfName(IntToStr(FAcc[i].C.Pid)) < 0) then
-            FPaths.Values[IntToStr(FAcc[i].C.Pid)] := ProcessPathOf(FAcc[i].C.Pid) + ' ';
-      finally
-        FLock.Leave;
-      end;
-    end;
     {$ENDIF}
+      FillNewPaths;
     Tick(GetTickCount64);
     if FSeconds mod 60 = 0 then
       Prune(GetTickCount64);
@@ -1816,28 +1886,39 @@ begin
   end;
 end;
 
-procedure MergeLine(Map: TStringList; const Key: string; S, R: QWord);
+type
+  TUsageVal = record
+    S, R: QWord;
+  end;
+  TUsageValArray = array of TUsageVal;
+
+{ cộng dồn một dòng ngày · ứng dụng · mạng: Keys sắp xếp (Find nhị phân – tệp tháng có thể vài nghìn dòng,
+  IndexOfName tuyến tính mỗi dòng thành O(n²) mỗi phút), Objects = chỉ số trong Vals }
+procedure MergeLine(Keys: TStringList; var Vals: TUsageValArray; const Key: string; S, R: QWord);
 var
-  i, c: Integer;
-  v: string;
+  i, n: Integer;
 begin
-  i := Map.IndexOfName(Key);
-  if i < 0 then
-    Map.Add(Key + '=' + IntToStr(S) + '|' + IntToStr(R))
+  if Keys.Find(Key, i) then
+    n := PtrInt(Keys.Objects[i])
   else
   begin
-    v := Map.ValueFromIndex[i];
-    c := Pos('|', v);
-    Map.ValueFromIndex[i] := IntToStr(StrToQWordDef(Copy(v, 1, c - 1), 0) + S) + '|' +
-      IntToStr(StrToQWordDef(Copy(v, c + 1, 30), 0) + R);
+    n := Keys.Count;
+    if n > High(Vals) then
+      SetLength(Vals, Max(64, Length(Vals) * 2));
+    Vals[n].S := 0;
+    Vals[n].R := 0;
+    Keys.AddObject(Key, TObject(PtrInt(n)));
   end;
+  Inc(Vals[n].S, S);
+  Inc(Vals[n].R, R);
 end;
 
 procedure UsageFlush;
 var
   pend, months, map, sl: TStringList;
-  i, j, c: Integer;
-  m, fn, k, v: string;
+  i, j, c, n: Integer;
+  m, fn, v: string;
+  vals: TUsageValArray;
   f: TStringArray;
   sr: TSearchRec;
   cut: string;
@@ -1864,6 +1945,8 @@ begin
       m := months[i];
       fn := IncludeTrailingPathDelimiter(UsageDir) + m + '.tsv';  {noi18n}
       map := TStringList.Create;
+      map.Sorted := True;
+      vals := nil;
       sl := TStringList.Create;
       try
         if FileExists(fn) then
@@ -1873,7 +1956,7 @@ begin
           begin
             f := sl[j].Split([#9]);
             if Length(f) >= 5 then
-              MergeLine(map, f[0] + #9 + f[1] + #9 + f[2], StrToQWordDef(f[3], 0), StrToQWordDef(f[4], 0));
+              MergeLine(map, vals, f[0] + #9 + f[1] + #9 + f[2], StrToQWordDef(f[3], 0), StrToQWordDef(f[4], 0));
           end;
         end;
         for j := 0 to pend.Count - 1 do
@@ -1881,18 +1964,15 @@ begin
           begin
             v := pend.ValueFromIndex[j];
             c := Pos('|', v);
-            MergeLine(map, pend.Names[j], StrToQWordDef(Copy(v, 1, c - 1), 0), StrToQWordDef(Copy(v, c + 1, 30), 0));
+            MergeLine(map, vals, pend.Names[j], StrToQWordDef(Copy(v, 1, c - 1), 0), StrToQWordDef(Copy(v, c + 1, 30), 0));
           end;
         sl.Clear;
         for j := 0 to map.Count - 1 do
         begin
-          k := map.Names[j];
-          v := map.ValueFromIndex[j];
-          c := Pos('|', v);
-          sl.Add(k + #9 + Copy(v, 1, c - 1) + #9 + Copy(v, c + 1, 30));
+          n := PtrInt(map.Objects[j]);
+          sl.Add(map[j] + #9 + IntToStr(vals[n].S) + #9 + IntToStr(vals[n].R));
         end;
-        sl.WriteBOM := False;
-        sl.SaveToFile(fn, TEncoding.UTF8);
+        SaveListAtomic(sl, fn);   // ghi .tmp rồi đổi tên – mất điện giữa chừng không mất số liệu cả tháng
       finally
         map.Free;
         sl.Free;
@@ -2139,7 +2219,7 @@ begin
   if changed then
     try
       ForceDirectories(DataDir);
-      St.Known.SaveToFile(KnownFile);
+      SaveListAtomic(St.Known, KnownFile);
     except
     end;
 end;

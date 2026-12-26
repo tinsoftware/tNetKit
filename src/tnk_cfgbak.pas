@@ -72,11 +72,13 @@ type
     FEvents: TCfgEvents;
     FAlerts: TAlertArray;
     FVersion: Integer;
-    FActive: Integer;      // số luồng HTTP đang chạy (FLock)
+    FActive: Integer;      // số luồng HTTP / TFTP đang chạy (FLock)
+    FTftpPeers: TStringList;  // phiên TFTP đang nhận "ip:cổng" (FLock) – WRQ gửi lại không mở phiên thứ hai
     procedure AddEvent(const E: TCfgEvent);
     procedure Tftp(const Pkt: RawByteString; Peer: TIPv4; PeerPort: Word);
     procedure Http(C: TSock; Peer: TIPv4);
     procedure ConnDone;
+    procedure TftpSession(const Pkt: RawByteString; Peer: TIPv4; PeerPort: Word);
     procedure Receive(Peer: TIPv4; const AName, Via: string; const Data: RawByteString; out Msg: string; out Ok: Boolean);
   protected
     procedure Execute; override;
@@ -875,6 +877,59 @@ begin
   FOwner.ConnDone;   // việc cuối cùng: sau đó máy nhận có thể giải phóng
 end;
 
+type
+  { mỗi lần nhận TFTP một luồng ngắn – thiết bị gửi chậm / bỏ dở (chờ tới ~18 giây) không chặn HTTP và thiết bị khác }
+  TCfgTftpThread = class(TThread)
+  private
+    FOwner: TCfgServer;
+    FPkt: RawByteString;
+    FPeer: TIPv4;
+    FPort: Word;
+  protected
+    procedure Execute; override;
+  public
+    constructor Create(AOwner: TCfgServer; const Pkt: RawByteString; Peer: TIPv4; Port: Word);
+  end;
+
+constructor TCfgTftpThread.Create(AOwner: TCfgServer; const Pkt: RawByteString; Peer: TIPv4; Port: Word);
+begin
+  FOwner := AOwner;
+  FPkt := Pkt;
+  FPeer := Peer;
+  FPort := Port;
+  FreeOnTerminate := True;
+  inherited Create(False);
+end;
+
+procedure TCfgTftpThread.Execute;
+begin
+  try
+    FOwner.TftpSession(FPkt, FPeer, FPort);
+  except
+  end;
+  FOwner.ConnDone;   // việc cuối cùng: sau đó máy nhận có thể giải phóng
+end;
+
+procedure TCfgServer.TftpSession(const Pkt: RawByteString; Peer: TIPv4; PeerPort: Word);
+var
+  key: string;
+  i: Integer;
+begin
+  key := IpToStr(Peer) + ':' + IntToStr(PeerPort);
+  try
+    Tftp(Pkt, Peer, PeerPort);
+  finally
+    FLock.Enter;
+    try
+      i := FTftpPeers.IndexOf(key);
+      if i >= 0 then
+        FTftpPeers.Delete(i);
+    finally
+      FLock.Leave;
+    end;
+  end;
+end;
+
 procedure TCfgServer.ConnDone;
 begin
   FLock.Enter;
@@ -889,6 +944,7 @@ begin
   inherited Create(True);
   FreeOnTerminate := False;
   FLock := TCriticalSection.Create;
+  FTftpPeers := TStringList.Create;
   FCfg := ACfg;
   FUdp := BAD_SOCK;
   FTcp := BAD_SOCK;
@@ -920,6 +976,7 @@ begin
     WaitFor;
   SockClose(FUdp);
   SockClose(FTcp);
+  FTftpPeers.Free;
   FLock.Free;
   inherited Destroy;
 end;
@@ -1237,15 +1294,38 @@ var
   port: Word;
   c: TSock;
   busy: Boolean;
+  key: string;
 begin
   while not Terminated do
   begin
     if FUdp <> BAD_SOCK then
     begin
       pkt := UdpRecvFrom(FUdp, IfThen(FTcp <> BAD_SOCK, 100, 300), peer, port);
-      if pkt <> '' then
+      if (Length(pkt) >= 4) and (Ord(pkt[1]) = 0) and (Ord(pkt[2]) = TFTP_WRQ) then
+      begin
+        // nhận ghi: luồng riêng (giới hạn chung CFG_MAX_CONN); WRQ gửi lại của phiên đang chạy – bỏ qua
+        key := IpToStr(peer) + ':' + IntToStr(port);
+        FLock.Enter;
+        busy := (FActive >= CFG_MAX_CONN) or (FTftpPeers.IndexOf(key) >= 0);
+        if not busy then
+        begin
+          Inc(FActive);
+          FTftpPeers.Add(key);
+        end;
+        FLock.Leave;
+        if not busy then
+          try
+            TCfgTftpThread.Create(Self, pkt, peer, port);
+          except
+            FLock.Enter;
+            FTftpPeers.Delete(FTftpPeers.IndexOf(key));
+            FLock.Leave;
+            ConnDone;
+          end;
+      end
+      else if pkt <> '' then
         try
-          Tftp(pkt, peer, port);
+          Tftp(pkt, peer, port);   // RRQ (từ chối) / gói lạc – trả lời ngay
         except
         end;
     end;

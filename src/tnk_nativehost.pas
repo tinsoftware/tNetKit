@@ -51,7 +51,8 @@ begin
     I18nInit(Store.Settings.Lang);
 end;
 
-{ "https://router.local:8443/a" → "router.local"; "192.168.1.1/24" → "192.168.1.1"; bỏ khoảng trắng }
+{ "https://router.local:8443/a" → "router.local"; "192.168.1.1/24" → "192.168.1.1"; "https://site.com/@ten" → "site.com";
+  bỏ khoảng trắng }
 function HostOf(const V: string): string;
 var
   p: Integer;
@@ -60,12 +61,13 @@ begin
   p := Pos('://', Result);
   if p > 0 then
     Delete(Result, 1, p + 2);
-  p := Pos('@', Result);
-  if p > 0 then
-    Delete(Result, 1, p);
+  // bỏ đường dẫn TRƯỚC rồi mới bỏ "user@" – URL kiểu https://medium.com/@ten không thành "ten"
   p := Pos('/', Result);
   if p > 0 then
     Result := Copy(Result, 1, p - 1);
+  p := RPos('@', Result);
+  if p > 0 then
+    Delete(Result, 1, p);
   if (Pos('[', Result) = 0) and (Length(Result) - Length(StringReplace(Result, ':', '', [rfReplaceAll])) = 1) then
     Result := Copy(Result, 1, Pos(':', Result) - 1);   // tên:cổng (IPv4 / tên máy)
 end;

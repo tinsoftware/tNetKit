@@ -60,6 +60,8 @@ function SafeFileName(const S: string; MaxLen: Integer = 120): string;
 function HumanBytes(B: Int64): string;
 function HumanDuration(Sec: Int64): string;
 function FileSizeOf(const FN: string): Int64;
+{ ghi danh sách dòng (UTF-8, không BOM) an toàn: ghi FN.tmp rồi mới thay tệp cũ – mất điện / ổ đầy giữa chừng không mất tệp cũ }
+procedure SaveListAtomic(L: TStrings; const FN: string);
 procedure OpenInShell(const PathOrUrl: string);
 { chỉ cho một phiên tNetKit dùng một thư mục dữ liệu (giao diện hoặc --watch) – False nếu đã có phiên khác }
 function AcquireInstanceLock: Boolean;
@@ -557,6 +559,27 @@ begin
     Result := Format('%d:%.2d:%.2d', [Sec div 3600, (Sec div 60) mod 60, Sec mod 60])
   else
     Result := Format('%.2d:%.2d', [Sec div 60, Sec mod 60]);
+end;
+
+procedure SaveListAtomic(L: TStrings; const FN: string);
+var
+  tmp: string;
+  bom: Boolean;
+begin
+  ForceDirectories(ExtractFileDir(FN));
+  tmp := FN + '.tmp';  {noi18n}
+  bom := L.WriteBOM;
+  L.WriteBOM := False;
+  try
+    L.SaveToFile(tmp, TEncoding.UTF8);
+  finally
+    L.WriteBOM := bom;
+  end;
+  // Windows: RenameFile không ghi đè tệp có sẵn
+  if FileExists(FN) then
+    SysUtils.DeleteFile(FN);
+  if not RenameFile(tmp, FN) then
+    raise EInOutError.CreateFmt('Cannot write %s', [FN]);  {noi18n}
 end;
 
 function FileSizeOf(const FN: string): Int64;

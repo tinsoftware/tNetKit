@@ -520,7 +520,8 @@ msgs = [{"id": 1, "method": "tkit.hello", "lang": "vi"},
         {"id": 6, "method": "tnk.local", "lang": "vi"},
         {"id": 7, "method": "tnk.scan", "params": {"value": "127.0.0.1/32"}, "lang": "vi"},
         {"id": 8, "method": "tnk.scan", "params": {"value": "8.8.8.0/24"}, "lang": "vi"},
-        {"id": 9, "method": "tnk.scan", "params": {"value": "10.0.0.0/21"}, "lang": "vi"}]
+        {"id": 9, "method": "tnk.scan", "params": {"value": "10.0.0.0/21"}, "lang": "vi"},
+        {"id": 10, "method": "tnk.device", "params": {"value": "https://192.168.77.5/@admin"}, "lang": "vi"}]
 p = subprocess.run([sys.argv[1], 'chrome-extension://nijjajgpikhdjfnophlofihfamkgcmfd/'], input=b''.join(enc(m) for m in msgs),
                    capture_output=True, timeout=60)
 d = p.stdout; i = 0
@@ -541,6 +542,7 @@ check "native host: tnk.scan 127.0.0.1/32 trả bảng" '"id" : 7, "result" : { 
 check "native host: tnk.scan trả devices" '"devices" : \[{ "ip" : "127.0.0.1"' $T/o.txt
 check "native host: tnk.scan dải công cộng bị chặn" '"id" : 8, "error" : { "code" : "scope"' $T/o.txt
 check "native host: tnk.scan quá /22 bị chặn" '"id" : 9, "error" : { "code" : "bad_params"' $T/o.txt
+check "native host: URL có /@ trong đường dẫn vẫn lấy đúng tên máy" '"id" : 10, "error" : { "code" : "not_found", "message" : "192.168.77.5 ' $T/o.txt
 check "native host: audit.log ghi extension-web-scan" "extension-web-scan" $TNK_DATA/audit.log
 grep -lsq '127.0.0.1/32' $TNK_DATA/history/*.json && bad "tnk.scan ghi lịch sử quét" || ok "tnk.scan không ghi lịch sử quét"
 grep -sq '127.0.0.1/32' $TNK_DATA/inventory.json && bad "tnk.scan ghi Kho thiết bị" || ok "tnk.scan không ghi Kho thiết bị"

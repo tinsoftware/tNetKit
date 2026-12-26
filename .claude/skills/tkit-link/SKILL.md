@@ -75,11 +75,13 @@ Gọi sớm lúc khởi động, ở **cả bản giao diện lẫn bản dòng 
 | tFolderAudit | `source-set` | `--source-set <tên>` | quét bộ nguồn đã lưu |
 | tFolderAudit | `import-sources`, `list-sources` | (dòng lệnh) `--import-sources <tệp> [--name]`, `--list-sources` | nhập / liệt kê bộ nguồn |
 | tFolderAudit | `mcp` | (dòng lệnh) `--mcp` | máy chủ MCP cho trợ lý AI |
+| extension → tFolderAudit | (Native Messaging `net.tinsoftware.tfa`) | `tfa.open {value, page}` · `tfa.downloads` · `tkit.open {page}` | **extension trình duyệt tKit tinsoftware** (mục 7d, `tfa_nativehost`): `tfa.open` – chuột phải chữ chọn / link / trang (`match: path`): đường dẫn `C:\…`, `\\máy\chia sẻ\…` hoặc `file:///…` (giải mã `%XX`; link tới file → thư mục chứa) + `page` `tree` (mặc định) · `perm` · `files` · `types` · `ages` · `dup` · `security` · `volume` · `disk` → mở `"<thư mục>" --page …` (thư mục không có → lỗi `not_found`); `tfa.downloads` – nút popup: thư mục Tải về (Windows `FOLDERID_Downloads`, Linux `XDG_DOWNLOAD_DIR` / `~/Downloads`) `--page files`; `tkit.open` chỉ trang mở thẳng không quét (`TFA_DIRECT_PAGES`: access · growth · tempaccess · migrate · canary · review · openfiles · permfix · copy). Chương trình nhận chỉ mở app – không quét, không đọc tệp |
 | tNetKit | `page` | `--page shares [--for tfa]` | mở thẻ Quét mạng (kết quả gần nhất, mở rộng mọi dòng) – hiện thư mục chia sẻ SMB của từng máy, chuột phải › **Mở bằng tFolderAudit** gọi lại tFA |
 | tNetKit | `page` | `--page scan\|inventory\|endpoints\|map\|monitor\|logs\|security\|host\|host-shares\|net-apps\|connections\|listening\|net-usage\|power\|tools\|history\|settings` | mở thẳng thẻ / trang (`endpoints` = Kho thiết bị › Máy trạm, `logs` = Giám sát › Nhật ký thiết bị, `host-shares` = Máy này › Chia sẻ, `net-apps` / `connections` / `listening` / `net-usage` = Máy này › Hoạt động mạng › Ứng dụng / Kết nối / Cổng đang nghe / Mức dùng dữ liệu, `power` = Máy này › Nguồn & đánh thức) |
 | tNetKit | `net-structure` | (dòng lệnh) `--net-structure [--json]` | cấu trúc mạng: tình huống nhận ra, các mạng, router |
 | tNetKit | `shares` | (dòng lệnh) `--shares [--csv <tệp>] [--tfa]` | thư mục chia sẻ của máy trạm (agent) → CSV / mở tFA |
 | tNetKit | `mcp` | (dòng lệnh) `--mcp` | máy chủ MCP cho trợ lý AI |
+| tVideoAuto | `page` | `--page queue\|history\|library\|channels\|rules\|process\|schedule\|settings` | mở thẳng thẻ; tVideoAuto đang chạy → phiên đang chạy hiện cửa sổ & chuyển thẻ (inbox) – từ bản có extension |
 | tVideoAuto | `download` | (dòng lệnh) `--download "<link>" [--rule <tên>] [--out <thư mục>]` | tải một video / playlist theo quy tắc (chờ xong rồi thoát) |
 | tVideoAuto | `find-videos` | (dòng lệnh) `--find-videos ["<thư mục>"] [--csv <tệp>]` | liệt kê video trên máy (Thư viện) |
 | tVideoAuto | `process` | (dòng lệnh) `--process <chuỗi \| mẫu> <file…> [--out <thư mục>]` | xử lý video (cắt, đổi khung, tốc độ…) |
@@ -340,6 +342,23 @@ Mỗi app làm xong: đánh ✔ + số phiên bản ở bảng này **trong bả
 - **Mở dòng lệnh tại đây ▸** (menu con lồng): cmd / PowerShell (pwsh 7 nếu có) / Windows Terminal, thường & quyền quản trị (`HasLUAShield`,
   ShellExecute `runas`); cmd dùng `pushd` để vào được `\\máy\chia sẻ`; "C:\" → Windows Terminal `-d "C:\."`. Mỗi app tKit cần thì dùng
   chung cách này (một nơi trong menu của app, không lặp ở app khác).
+
+## 7d. Extension trình duyệt **tKit tinsoftware** – QUY TẮC CHUNG mọi app tKit
+- Phương án: `docs/tkit-extension.md` (tFolderAudit) · mã extension + hợp đồng giao thức: repo `tinsoftware/tKit-extension` (`PROTOCOL.md`).
+- Unit chung **`tkit_browser.pas`** (bản gốc tFolderAudit, chép y nguyên): đăng ký chương trình nhận `net.tinsoftware.<key>` (Native Messaging –
+  Chrome / Edge / Chromium / Brave / Cốc Cốc / Firefox, HKCU / home, không cần quyền quản trị), khung tin, vòng phục vụ có sẵn `tkit.hello` ·
+  `tkit.open` (chỉ trang app cho phép) · `tkit.status`. Thêm ID cửa hàng vào `TKIT_EXT_IDS` ở bản gốc rồi chép.
+- Mỗi app: bản dòng lệnh gọi `KitNativeHostRun` khi `KitIsNativeHostLaunch` (tham số `chrome-extension://…` / `tkit@tinsoftware.net`); lệnh riêng
+  `<key>.*` theo luật của app (phạm vi, nhật ký, Pro) – không trả mật khẩu / khoá; `Hello` khai `pages` + `actions` (`KitAction`).
+- Giao diện: cuối trang Cài đặt › Ứng dụng liên kết – khối **Trình duyệt – extension tKit tinsoftware**: dòng trạng thái `KitBrowserSummary`,
+  nút **KẾT NỐI TRÌNH DUYỆT** (`KitBrowserInstallAll`) · **Gỡ kết nối**; dòng lệnh `--browser-status` / `--browser-install [ds]` / `--browser-uninstall [ds]`;
+  sau Di chuyển… gọi `KitBrowserRefresh`. Chỉ đăng ký khi người dùng bấm. Bản đầu tiên: tNetKit (`tnk.ping/ports/vendor/whois/dns/device`).
+- **Đã dùng:** tNetKit (`tnk_nativehost`) · **tFolderAudit** (`tfa_nativehost`: `tfa.open`, `tfa.downloads` – chỉ mở bản giao diện với tham số mục 5;
+  bản giao diện `tFolderAudit.exe` cũng nhận làm chương trình nhận khi máy chỉ có exe đó). Ngữ cảnh mới tFA cần extension hỗ trợ: `contexts: popup`
+  (nút trong popup, không cần chọn chữ) · `match: path` (đường dẫn Windows / UNC / `file://`).
+- Windows: trình duyệt có thể chạy chương trình nhận trong một Job – mở app chính bằng `CreateProcessW` + `CREATE_BREAKAWAY_FROM_JOB` (bị từ chối
+  thì dự phòng `KitLaunch`) để cửa sổ app không bị đóng theo khi cổng nối đóng (tFA làm trong `tfa_nativehost.LaunchGui`; `tkit.open` của
+  `tkit_browser` hiện dùng `KitLaunch` – cần thử trên Windows thật, nếu cửa sổ bị đóng theo thì chuyển cách này vào bản gốc `tkit_browser`).
 
 ## 8. Kiểm tra trước khi commit
 
