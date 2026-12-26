@@ -110,6 +110,7 @@ Không dùng màu logo làm màu chữ hay màu nút, vì không đủ tương p
 │ [Nút phụ] [Nút phụ]                kẻ 1px Line)  [ĐÓNG]  │
 └──────────────────────────────────────────────────────────┘
 ```
+- **Bề rộng hộp Giới thiệu: `S(640)`** (640px ở 100%, tự nhân theo DPI / cỡ chữ) – đủ cho dòng tác giả và dòng Ủng hộ nằm gọn một dòng.
 - Chiều cao: `ClientHeight := Min(đầu + nội dung + chân, Screen.WorkAreaHeight * 85 div 100 - S(40))`. Nội dung ngắn thì hộp vừa khít; màn hình thấp thì phần nội dung cuộn, chân vẫn thấy.
 - Bề rộng nội dung = bề rộng hộp − lề 2×`S(24)` − `S(16)` chừa chỗ thanh cuộn.
 - **Đo trước khi đặt.** Nhãn chưa hiện thì `AutoSize` chưa tính được, nên bề rộng là 0 và các nhãn đè lên nhau. Vì vậy:
