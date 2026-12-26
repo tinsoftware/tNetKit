@@ -684,9 +684,7 @@ begin
   sl := TStringList.Create;
   try
     sl.Text := root.FormatJSON;
-    ForceDirectories(DataDir);
-    sl.WriteBOM := False;
-    sl.SaveToFile(PowerPlanFile, TEncoding.UTF8);
+    SaveListAtomic(sl, PowerPlanFile);   // ghi .tmp rồi đổi tên – không mất lịch khi mất điện giữa chừng
   finally
     sl.Free;
     root.Free;
@@ -1143,9 +1141,7 @@ begin
   sl := TStringList.Create;
   try
     sl.Text := root.FormatJSON;
-    ForceDirectories(DataDir);
-    sl.WriteBOM := False;
-    sl.SaveToFile(WolSchedFile, TEncoding.UTF8);
+    SaveListAtomic(sl, WolSchedFile);   // ghi .tmp rồi đổi tên – không mất lịch khi mất điện giữa chừng
   finally
     sl.Free;
     root.Free;
