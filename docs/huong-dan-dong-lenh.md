@@ -42,6 +42,10 @@ Scheduler), hoặc ghép vào script. Dữ liệu (kho thiết bị, lịch sử
 | `--mcp-clients` | Liệt kê trợ lý AI trên máy (Claude Desktop, Claude Code, Cursor, Windsurf, Antigravity, Gemini CLI, VS Code, Cline, Codex, LM Studio) và trạng thái: đã thêm / có trên máy – chưa thêm / không thấy / cấu hình lỗi |
 | `--mcp-install <tên\|all>` | Tự thêm máy chủ `tnetkit` vào cấu hình trợ lý AI (`all` = mọi trợ lý có trên máy); sao lưu `<tệp>.bak-tnk-<thời gian>`, tự sửa tệp có hai khối `{ }` / `mcpServers` đặt nhầm trong `preferences`. Mã thoát 1 = có lỗi, 2 = tên lạ |
 | `--mcp-uninstall <tên\|all>` | Gỡ `tnetkit` khỏi cấu hình trợ lý AI |
+| `--browser-status` | Trình duyệt trên máy và trạng thái kết nối extension **tKit tinsoftware** (Chrome, Edge, Chromium, Brave, Cốc Cốc, Firefox) |
+| `--browser-install [chrome,edge,chromium,brave,cốc cốc,firefox]` | Đăng ký chương trình nhận `net.tinsoftware.tnk` (Native Messaging) cho trình duyệt – không ghi danh sách = mọi trình duyệt có trên máy; chỉ tài khoản hiện tại (HKCU / thư mục home). Quản trị viên chạy được qua GPO / script |
+| `--browser-uninstall [ds]` | Gỡ đăng ký |
+| *(trình duyệt tự gọi)* `tnetkit-cli chrome-extension://<id>/` | Chế độ chương trình nhận của extension: khung tin 4 byte độ dài + JSON (giao thức: `PROTOCOL.md` của repo tKit-extension) – không dùng tay |
 | `--topology <file.html> [--target <dải>]` | Sơ đồ mạng từ lần quét gần nhất (thêm vào `--scan` cũng được) |
 | `--map-templates` | In 10 mẫu sơ đồ mạng (JSON `kind:netmap`, dùng cho bản web – `scripts/gen-web-templates.sh`) |
 | `--export-inventory <file.csv>` / `--import-inventory <file.csv>` | Xuất / nhập kho thiết bị |
