@@ -112,3 +112,7 @@ svg.nm .gd{fill:var(--grid)}svg.nm [data-n]{cursor:pointer}svg.nm.connect [data-
 .acard{display:block;background:var(--card);border:1px solid var(--line);border-radius:14px;padding:14px;text-decoration:none;color:var(--ink)}.acard:hover{border-color:var(--c)}
 .acard h3{display:flex;gap:8px;align-items:flex-start;font-size:16px;margin:0 0 6px}.acard h3 .ic{margin-top:2px}.acard p{margin:0;color:var(--muted);font-size:14px}
 .tchips a[aria-current]{border-color:var(--c);color:var(--c);font-weight:700}
+/* Mạng nội bộ (qua app) – public/lan.js */
+.card h3 .ic{color:var(--c);margin-right:6px;vertical-align:-4px}.steps{margin:6px 0 4px;padding-left:22px}.steps li{margin:4px 0}
+.bar{height:8px;border-radius:99px;background:var(--soft);overflow:hidden;border:1px solid var(--line);margin:6px 0 10px}.bar>i{display:block;height:100%;background:var(--c);transition:width .25s}
+table.lan td{white-space:normal}table.lan .tag{font-size:11px;padding:1px 7px;margin-left:4px}
