@@ -630,9 +630,22 @@ end;
 
 procedure TNaFwThread.Execute;
 begin
-  ReadFirewall(Fw);
-  List := ListListening(Rows, Fw);
-  Done := True;
+  // Done luôn bật (finally) – lỗi bất ngờ khi đọc tường lửa không làm trang Cổng đang nghe chờ mãi
+  try
+    try
+      ReadFirewall(Fw);
+      List := ListListening(Rows, Fw);
+    except
+      // giữ bảng cổng (không có cột tường lửa) như lúc vừa mở
+      try
+        List := ListListening(Rows, Default(TFwInfo));
+      except
+        List := nil;
+      end;
+    end;
+  finally
+    Done := True;
+  end;
 end;
 
 constructor TNaListenPanel.CreatePanel(AOwner: TComponent; AParent: TWinControl; ADemo: Boolean);

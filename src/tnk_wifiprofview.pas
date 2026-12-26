@@ -81,11 +81,20 @@ const
 
 procedure TWpThread.Execute;
 begin
-  Ok := ListWifiProfiles(Profs, Err, True);
-  if Ok then
-  begin
-    ListWifiSessions(Sess, SessErr);
-    MergeSessions(Profs, Sess);
+  try
+    Ok := ListWifiProfiles(Profs, Err, True);
+    if Ok then
+    begin
+      ListWifiSessions(Sess, SessErr);
+      MergeSessions(Profs, Sess);
+    end;
+  except
+    on E: Exception do
+    begin
+      // lỗi bất ngờ: báo lỗi thay vì danh sách trống không lời giải thích
+      Ok := False;
+      Err := E.Message;
+    end;
   end;
 end;
 
