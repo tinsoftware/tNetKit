@@ -15,8 +15,31 @@ const h = (s) => String(s == null ? '' : s).replace(/[&<>"']/g, (c) => ({ '&': '
 const tr = (s, o = {}) => String(s).replace(/\{(\w+)\}/g, (_, x) => (o[x] != null ? o[x] : ''));
 const rt = () => globalThis.chrome && globalThis.chrome.runtime;
 
+// Firefox: không có chrome.runtime.sendMessage(id) từ trang → content script fxbridge.js của extension chuyển tin qua postMessage
+// (chỉ chạy trên trang này). id 'fx' = đường này.
+const FX = 'fx';
+let fxSeq = 0;
+function fxRequest(msg, stream, onProgress, timeoutMs = 0) {
+  return new Promise((res) => {
+    const id = ++fxSeq;
+    let timer;
+    const done = (v) => { clearTimeout(timer); window.removeEventListener('message', on); res(v); };
+    const on = (ev) => {
+      if (ev.source !== window || ev.origin !== location.origin) return;
+      const d = ev.data;
+      if (!d || d.type !== 'tkit-res' || d.id !== id) return;
+      if (d.progress) { onProgress && onProgress(d.progress); return; }
+      done(d.reply || null);
+    };
+    window.addEventListener('message', on);
+    if (timeoutMs) timer = setTimeout(() => done(null), timeoutMs);
+    window.postMessage({ type: 'tkit-req', id, msg, stream: !!stream }, location.origin);
+  });
+}
+
 /** gửi một tin tới extension (dạng callback để đọc lastError khi extension không có) */
 function send(id, msg, timeoutMs = 0) {
+  if (id === FX) return fxRequest(msg, false, null, timeoutMs);
   return new Promise((res) => {
     let done = false, timer;
     const fin = (v) => { if (!done) { done = true; clearTimeout(timer); res(v); } };
@@ -29,16 +52,21 @@ function send(id, msg, timeoutMs = 0) {
 
 /** tìm extension: { id, info } hoặc null */
 export async function findExt() {
-  if (!rt() || typeof rt().sendMessage !== 'function') return null;
-  for (const id of EXT_IDS) {
-    const r = await send(id, { type: 'tkit-ping' }, 2500);
-    if (r && r.ok && r.result && r.result.ext === 'tkit') return { id, info: r.result };
+  if (rt() && typeof rt().sendMessage === 'function') {
+    for (const id of EXT_IDS) {
+      const r = await send(id, { type: 'tkit-ping' }, 2500);
+      if (r && r.ok && r.result && r.result.ext === 'tkit') return { id, info: r.result };
+    }
   }
+  // Firefox (hoặc trình duyệt không cho trang gọi thẳng extension): thử cầu nối postMessage
+  const r = await send(FX, { type: 'tkit-ping' }, 1500);
+  if (r && r.ok && r.result && r.result.ext === 'tkit') return { id: FX, info: r.result };
   return null;
 }
 
 /** lệnh qua cổng connect (có tiến độ) → { ok, result | error } */
 function stream(id, msg, onProgress) {
+  if (id === FX) return fxRequest(msg, true, onProgress).then((r) => r || { ok: false, error: { code: 'gone' } });
   return new Promise((res) => {
     let port, done = false;
     try { port = rt().connect(id); } catch { res({ ok: false, error: { code: 'gone' } }); return; }
