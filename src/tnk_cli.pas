@@ -14,7 +14,7 @@ implementation
 uses
   {$IFDEF UNIX}BaseUnix,{$ENDIF} Classes, SysUtils, StrUtils, Math, tnk_brand, tnk_sys, tnk_i18n, tnk_types, tnk_net,
   tnk_sock, tnk_ports, tnk_scan, tnk_model, tnk_oui, tnk_update, tnk_watch, tnk_jobs, tnk_monitor, tnk_topo, tnk_mcp,
-  tnk_serve, tnk_clitools, tnk_hostcli, tnk_logcli, tnk_logrecv, tnk_invcli, tnk_invsrv, tnk_report, tnk_maplib, tnk_license, tnk_pro, tkit_link, tnk_kitlink, tnk_mcpclients, tnk_fieldcli, tnk_opscli, tnk_powercli, tnk_power;
+  tnk_serve, tnk_clitools, tnk_hostcli, tnk_logcli, tnk_logrecv, tnk_invcli, tnk_invsrv, tnk_report, tnk_maplib, tnk_license, tnk_pro, tkit_link, tnk_kitlink, tnk_mcpclients, tkit_browser, tnk_fieldcli, tnk_opscli, tnk_powercli, tnk_power;
 
 function HasOpt(const Name: string): Boolean;
 var
@@ -45,7 +45,7 @@ begin
     HasOpt('--topology') or HasOpt('--export-inventory') or HasOpt('--import-inventory') or HasOpt('--serve-token') or
     HasOpt('--alerts') or HasOpt('--license') or HasOpt('--machine-id') or HasOpt('--activate') or HasOpt('--deactivate') or
     HasOpt('--capabilities') or HasOpt('--find-app') or HasOpt('--mcp-clients') or HasOpt('--mcp-install') or
-    HasOpt('--mcp-uninstall') or
+    HasOpt('--mcp-uninstall') or HasOpt('--browser-status') or HasOpt('--browser-install') or HasOpt('--browser-uninstall') or
     ExtraCliMode or HostCliMode or PowerCliMode or LogCliMode or InvCliMode or FieldCliMode or OpsCliMode;
 end;
 
@@ -1025,6 +1025,51 @@ begin
   Result := 0;
 end;
 
+{ extension trình duyệt tKit tinsoftware: --browser-status · --browser-install [chrome,edge,…] · --browser-uninstall [ds] }
+function CmdBrowser: Integer;
+var
+  b: TKitBrowser;
+  st: TKitBrowserState;
+  lst, m: string;
+  ok: Boolean;
+begin
+  Result := 0;
+  if HasOpt('--browser-install') then
+    lst := LowerCase(OptVal('--browser-install'))
+  else if HasOpt('--browser-uninstall') then
+    lst := LowerCase(OptVal('--browser-uninstall'))
+  else
+    lst := '';
+  if (lst <> '') and (lst[1] = '-') then
+    lst := '';
+  for b := Low(TKitBrowser) to High(TKitBrowser) do
+  begin
+    st := KitBrowserState('tnk', b);   {noi18n}
+    if HasOpt('--browser-status') then
+    begin
+      WriteLn(Format('%-15s %s', [KIT_BROWSER_NAMES[b], IfThen(not st.Present, _('không có'), IfThen(st.Registered, _('đã kết nối'), _('chưa kết nối')))]));   {noi18n}
+      if st.Registered then
+        WriteLn('                ' + st.Detail);   {noi18n}
+      Continue;
+    end;
+    // không ghi danh sách → mọi trình duyệt có trên máy; có danh sách → đúng các trình duyệt đó (kể cả chưa thấy thư mục)
+    if lst = '' then
+    begin
+      if not st.Present then
+        Continue;
+    end
+    else if Pos(LowerCase(StringReplace(StringReplace(KIT_BROWSER_NAMES[b], 'Google ', '', []), 'Microsoft ', '', [])), lst) = 0 then
+      Continue;
+    if HasOpt('--browser-install') then
+      ok := KitBrowserInstall('tnk', McpCliExe, b, m)   {noi18n}
+    else
+      ok := KitBrowserUninstall('tnk', b, m);   {noi18n}
+    WriteLn(m);
+    if not ok then
+      Result := 1;
+  end;
+end;
+
 function RunCli: Integer;
 var
   u: TUpdateInfo;
@@ -1075,6 +1120,8 @@ begin
     Result := CmdInventory
   else if HasOpt('--mcp-clients') or HasOpt('--mcp-install') or HasOpt('--mcp-uninstall') then
     Result := CmdMcpClients
+  else if HasOpt('--browser-status') or HasOpt('--browser-install') or HasOpt('--browser-uninstall') then
+    Result := CmdBrowser
   else if HasOpt('--mcp-config') then
     WriteLn(McpConfigSnippet)
   else if HasOpt('--mcp') then

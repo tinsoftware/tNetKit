@@ -506,5 +506,34 @@ check "--wol-schedule ghi lần gửi cuối" "lần gửi cuối" $T/o.txt
 TNK_DEMO=1 $PC --power > $T/o.txt 2>&1
 check "--power bản mẫu: nguồn đánh thức" "UpdateOrchestrator" $T/o.txt
 
+echo "== Extension trình duyệt (Native Messaging)"
+# trình duyệt chạy bản dòng lệnh với tham số chrome-extension://<id>/ – khung tin 4 byte độ dài + JSON
+python3 - "$CLI" > $T/o.txt 2>&1 <<'PY'
+import json, struct, subprocess, sys
+def enc(o):
+    b = json.dumps(o).encode(); return struct.pack('<I', len(b)) + b
+msgs = [{"id": 1, "method": "tkit.hello", "lang": "vi"},
+        {"id": 2, "method": "tnk.vendor", "params": {"value": "BC:AD:28:11:22:31"}},
+        {"id": 3, "method": "tnk.ports", "params": {"value": "8.8.8.8"}},
+        {"id": 4, "method": "tkit.open", "params": {"page": "khong-co"}},
+        {"id": 5, "method": "khong.co"}]
+p = subprocess.run([sys.argv[1], 'chrome-extension://nijjajgpikhdjfnophlofihfamkgcmfd/'], input=b''.join(enc(m) for m in msgs),
+                   capture_output=True, timeout=60)
+d = p.stdout; i = 0
+while i < len(d):
+    n = struct.unpack('<I', d[i:i + 4])[0]; print(d[i + 4:i + 4 + n].decode()); i += 4 + n
+PY
+check "native host: tkit.hello" '"key" : "tnk"' $T/o.txt
+check "native host: hành động tnk.ports" '"tnk.ports"' $T/o.txt
+check "native host: tra MAC" 'Hikvision' $T/o.txt
+check "native host: quét ngoài phạm vi bị chặn" '"code" : "scope"' $T/o.txt
+check "native host: trang lạ bị từ chối" '"code" : "bad_params"' $T/o.txt
+check "native host: lệnh lạ" '"code" : "unknown_method"' $T/o.txt
+HOME=$T/home $CLI --browser-install chromium > $T/o.txt 2>&1
+check "--browser-install chromium" "net.tinsoftware.tnk.json" $T/o.txt
+check "tệp khai báo đúng ID extension" "nijjajgpikhdjfnophlofihfamkgcmfd" $T/home/.config/chromium/NativeMessagingHosts/net.tinsoftware.tnk.json
+HOME=$T/home $CLI --browser-uninstall chromium > /dev/null 2>&1
+[ ! -f $T/home/.config/chromium/NativeMessagingHosts/net.tinsoftware.tnk.json ] && ok "--browser-uninstall" || bad "--browser-uninstall còn tệp"
+
 [ $fail -eq 0 ] && echo "== TẤT CẢ ĐẠT" || echo "== CÓ LỖI"
 exit $fail

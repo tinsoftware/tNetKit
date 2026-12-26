@@ -14,7 +14,7 @@ uses
   tnk_i18n, tnk_sys, tnk_net, tnk_sock, tnk_ports, tnk_scan, tnk_model, tnk_oui, tnk_update, tnk_guideform,
   tnk_dialogs, tnk_types, tnk_watch, tnk_monitor, tnk_jobs, tnk_topo, tnk_secaudit, tnk_panels, tnk_mcp, tnk_serve,
   tnk_netmap, tnk_mapview, tnk_exportform, tnk_report, tnk_admin, tnk_hostview, tnk_powerview, tnk_netview, tnk_logview, tnk_lqview, tnk_expview, tnk_healthview, tnk_cfgview, tnk_rogueview, tnk_flowview, tnk_bwview, tnk_swview, tnk_ipamview, tnk_labels, tnk_labelform, tnk_swports, tnk_invview,
-  tnk_license, tnk_pro, tnk_proform, tnk_devinfo, tnk_tfaui, tkit_link, tnk_kitlink, tnk_refview, tnk_mcpclients, tnk_power, tnk_startup;
+  tnk_license, tnk_pro, tnk_proform, tnk_devinfo, tnk_tfaui, tkit_link, tnk_kitlink, tnk_refview, tnk_mcpclients, tnk_power, tnk_startup, tkit_browser;
 
 type
   { TUpdTask – kiểm tra / tải bản mới }
@@ -151,6 +151,7 @@ type
     CLang, CZoom: TTnkCombo;
     LblUpd, LblClean, LblPro: TLabel;
     FKitLbl: array[0..High(KIT_APPS)] of TLabel;   // Cài đặt › Ứng dụng liên kết – trạng thái từng app
+    FBrowserLbl: TLabel;                           // Ứng dụng liên kết › Trình duyệt (extension tKit tinsoftware – tkit_browser)
     XPromo, XAutoUpd, XAutoInst, XResolve, XNetBios, XBanners, XTrace, XSaveHist, XAllowPublic: TCheckBox;
     SThreads, STimeout, SHistDays: TTnkSpin;
     EProxy, EExtraScope: TEdit;
@@ -376,6 +377,9 @@ type
     procedure RefApp(const Target: string);
     procedure RefreshKitApps;
     procedure KitActClick(Sender: TObject);
+    procedure BrowserConnectClick(Sender: TObject);
+    procedure BrowserRemoveClick(Sender: TObject);
+    procedure RefreshBrowser;
     procedure TestAsync(Data: PtrInt);
   public
     constructor Create(AOwner: TComponent); override;
@@ -1706,6 +1710,16 @@ begin
     Inc(y, S(44));
   end;
   RefreshKitApps;
+  { extension trình duyệt tKit tinsoftware (Native Messaging – tkit_browser, giống hệt mọi app tKit) }
+  Sec(_('Trình duyệt – extension tKit tinsoftware'));
+  KitNote(_('Kết nối để extension tKit tinsoftware (Chrome, Edge, Brave, Cốc Cốc, Firefox) gọi được tNetKit trên máy này.') + ' ' +
+    _('Chuột phải lên IP / MAC / tên miền › ping, quét cổng, tra MAC, WHOIS, tra Kho thiết bị. Không mở cổng mạng; extension không đọc lịch sử duyệt web.'), 40);
+  FBrowserLbl := KitNote('', 22);
+  b := MkBtnAt(box, _('Kết nối trình duyệt'), 'link', bkPrimary, @BrowserConnectClick, lx, y);
+  b.Upper := True;
+  MkBtnAt(box, _('Gỡ kết nối'), 'unlink', bkLight, @BrowserRemoveClick, b.Left + b.Width + S(10), y);
+  Inc(y, S(48));
+  RefreshBrowser;
   { Bản quyền & cập nhật – bố cục giống tFolderAudit (trang cuối của Cài đặt) }
   Page(_('Bản quyền & cập nhật'), 'badge-check');
   Sec(_('Bản quyền Pro'));
@@ -5711,9 +5725,46 @@ begin
       Inc(nm);
   if StartupEnabled then
     SetStartup(True, err);
+  KitBrowserRefresh('tnk', McpCliExe);   // extension trình duyệt: ghi lại đường dẫn bản dòng lệnh mới   {noi18n}
   GAfterMoveMsg := Format(_('Đã sửa: %d hẹn giờ ngủ / dậy, %d trợ lý AI, khởi động cùng máy, lối tắt Desktop / Start menu.'), [np, nm]);
   if bad > 0 then
     GAfterMoveMsg := GAfterMoveMsg + LineEnding + Format(_('%d hẹn giờ chưa sửa được – mở Máy này › Nguồn & đánh thức, tắt rồi bật lại.'), [bad]);
+end;
+
+procedure TMainForm.RefreshBrowser;
+begin
+  if FBrowserLbl <> nil then
+    FBrowserLbl.Caption := KitBrowserSummary('tnk');   {noi18n}
+end;
+
+procedure TMainForm.BrowserConnectClick(Sender: TObject);
+var
+  msg: string;
+  n: Integer;
+begin
+  n := KitBrowserInstallAll('tnk', McpCliExe, msg);   {noi18n}
+  RefreshBrowser;
+  if n > 0 then
+    MessageDlg(AppName, Format(_('Đã kết nối %d trình duyệt. Cài extension tKit tinsoftware rồi bấm Làm mới trong extension.'), [n]) +
+      LineEnding + LineEnding + Trim(msg), mtInformation, [mbOK], 0)
+  else
+    MessageDlg(AppName, Trim(msg), mtWarning, [mbOK], 0);
+end;
+
+procedure TMainForm.BrowserRemoveClick(Sender: TObject);
+var
+  b: TKitBrowser;
+  m, all: string;
+begin
+  all := '';
+  for b := Low(TKitBrowser) to High(TKitBrowser) do
+    if KitBrowserState('tnk', b).Registered then   {noi18n}
+    begin
+      KitBrowserUninstall('tnk', b, m);   {noi18n}
+      all := all + m + LineEnding;
+    end;
+  RefreshBrowser;
+  MessageDlg(AppName, IfThen(all <> '', Trim(all), _('Chưa kết nối trình duyệt nào.')), mtInformation, [mbOK], 0);
 end;
 
 { chụp ảnh / kiểm thử: TNK_TAB=0..8 (thẻ), TNK_TOOL=0..11 (trang Công cụ), TNK_REF=<mục> (Tra cứu), TNK_MAC=<chữ> (tự tra MAC), TNK_HOSTPAGE=0..5 (thẻ Máy này), TNK_MONPAGE=0..1 (thẻ Giám sát), TNK_DEVPAGE=0..1 (thẻ Kho thiết bị), TNK_SETPAGE=0..5,
