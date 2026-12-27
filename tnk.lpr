@@ -9,7 +9,8 @@ program tnk;
 
 uses
   {$IFDEF UNIX}cthreads,{$ENDIF}
-  Interfaces, Forms, Dialogs, SysUtils, tnk_sys,
+  {$IFDEF WINDOWS}Windows,{$ENDIF}
+  Interfaces, Forms, Dialogs, SysUtils, Classes, tnk_sys,
   tnk_brand, tnk_cli, tnk_ui, tnk_i18n, tnk_model, tnk_update, tnk_kitlink, tnk_main;
 
 {$R *.res}
@@ -34,6 +35,49 @@ begin
   end;
 end;
 
+{$IFDEF WINDOWS}
+function AllowSetForegroundWindow(dwProcessId: DWORD): BOOL; stdcall; external 'user32.dll';   {noi18n}
+{$ENDIF}
+
+{ tNetKit đang chạy: chuyển yêu cầu (--page / --for, hoặc chỉ hiện cửa sổ) cho phiên đang chạy qua tệp open-request.txt
+  (phiên đó đọc mỗi 300 ms – TMainForm.TimerTick). True = phiên kia đã nhận trong 3 giây. }
+function ForwardToRunning: Boolean;
+var
+  f, tmp: string;
+  sl: TStringList;
+  i: Integer;
+begin
+  Result := False;
+  f := DataDir + 'open-request.txt';   {noi18n}
+  tmp := f + '.tmp';   {noi18n}
+  sl := TStringList.Create;
+  try
+    for i := 1 to ParamCount - 1 do
+      if SameText(ParamStr(i), '--page') then sl.Values['page'] := ParamStr(i + 1)   {noi18n}
+      else if SameText(ParamStr(i), '--for') then sl.Values['for'] := ParamStr(i + 1);   {noi18n}
+    sl.Values['show'] := '1';   {noi18n}
+    try
+      sl.SaveToFile(tmp);
+      if FileExists(f) then DeleteFile(f);
+      if not RenameFile(tmp, f) then Exit;
+    except
+      Exit;
+    end;
+  finally
+    sl.Free;
+  end;
+  {$IFDEF WINDOWS}
+  AllowSetForegroundWindow(DWORD(-1));   // ASFW_ANY: cho phiên đang chạy đưa cửa sổ lên trước
+  {$ENDIF}
+  for i := 1 to 30 do
+  begin
+    Sleep(100);
+    if not FileExists(f) then
+      Exit(True);
+  end;
+  DeleteFile(f);   // phiên kia không nhận (treo?) – không để yêu cầu cũ áp sau này
+end;
+
 begin
   if IsCliMode then
   begin
@@ -46,6 +90,8 @@ begin
   KitLinkInit;   // tKit Link: ghi danh tNetKit để app tinsoftware khác tìm thấy
   if not RelaunchLock then
   begin
+    if ForwardToRunning then
+      Halt(0);
     Application.Initialize;
     MessageDlg(AppName, _('tNetKit đang chạy.'), mtInformation, [mbOK], 0);
     Halt(0);
