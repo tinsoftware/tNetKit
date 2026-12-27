@@ -337,6 +337,7 @@ type
     procedure PromoShowClick(Sender: TObject);
     procedure PagesChange(Sender: TObject);
     procedure TimerTick(Sender: TObject);
+    procedure CheckOpenRequest;
     procedure FormKey(Sender: TObject; var Key: Word; Shift: TShiftState);
     procedure FormCloseQuery(Sender: TObject; var CanClose: Boolean);
     procedure FormDestroy(Sender: TObject);
@@ -4839,12 +4840,44 @@ begin
   M.SelStart := Length(M.Text);
 end;
 
+{ phiên mới mở khi tNetKit đang chạy (VD extension trình duyệt bấm "Mở trong app", app tKit khác gọi --page) ghi
+  open-request.txt rồi thoát → phiên này hiện cửa sổ và chuyển trang }
+procedure TMainForm.CheckOpenRequest;
+var
+  f, pg, forApp: string;
+  sl: TStringList;
+begin
+  f := DataDir + 'open-request.txt';   {noi18n}
+  if not FileExists(f) then
+    Exit;
+  sl := TStringList.Create;
+  try
+    try
+      sl.LoadFromFile(f);
+    except
+      Exit;   // đang ghi dở – lượt sau đọc lại
+    end;
+    DeleteFile(f);
+    pg := LowerCase(Trim(sl.Values['page']));   {noi18n}
+    forApp := LowerCase(Trim(sl.Values['for']));   {noi18n}
+  finally
+    sl.Free;
+  end;
+  TrayShow(nil);
+  if pg <> '' then
+  begin
+    AuditLog('kit-page', pg + IfThen(forApp <> '', ' --for ' + forApp));  {noi18n}
+    GoPage(pg);
+  end;
+end;
+
 procedure TMainForm.TimerTick(Sender: TObject);
 var
   v: Integer;
   t: string;
 begin
   Inc(FTick);
+  CheckOpenRequest;
   TabBar.Sync;
   if FScanner <> nil then
   begin
