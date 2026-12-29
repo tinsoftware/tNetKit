@@ -167,6 +167,8 @@ sleep 1.5
 curl -s --noproxy '*' http://127.0.0.1:18765/api/devices > $T/o.txt; check "/api/devices" "127.0.0.1" $T/o.txt
 code=$(curl -s --noproxy '*' -o /dev/null -w '%{http_code}' -X POST http://127.0.0.1:18765/)
 [ "$code" = 405 ] && ok "chỉ đọc (POST → 405)" || bad "POST trả $code"
+code=$(curl -s --noproxy '*' -o /dev/null -w '%{http_code}' -H 'Host: evil.example:18765' http://127.0.0.1:18765/api/devices)
+[ "$code" = 403 ] && ok "chặn Host lạ khi chỉ nghe 127.0.0.1 – DNS rebinding (403)" || bad "Host lạ trả $code"
 kill $P4 2>/dev/null
 $CLI --serve --port 18766 --bind 127.0.0.2 > /dev/null 2>&1 &
 P4=$!
@@ -429,6 +431,11 @@ $OC --send-cfg 127.0.0.1:16969 $T/c2.cfg --name sw1-confg > /dev/null 2>&1; rc=$
 TOK=$(python3 -c "import json,sys;print(json.load(open(sys.argv[1]))['token'])" $O/cfgbak.json)
 code=$(curl -s -o /dev/null -w "%{http_code}" -T $T/c1.cfg -H "X-Tnk-Token: sai" http://127.0.0.1:18772/cfg/x)
 [ "$code" = "401" ] && ok "HTTP PUT sai mã → 401" || bad "HTTP PUT sai mã trả $code"
+code=$(curl -s -o /dev/null -w "%{http_code}" -T $T/c2.cfg -H "X-Tnk-Token: $TOK" http://127.0.0.1:18772/cfg/sw1-confg)
+[ "$code" = "201" ] && ok "HTTP PUT đúng mã → 201" || bad "HTTP PUT đúng mã trả $code"
+code=$(curl -s -o /dev/null -w "%{http_code}" -T $T/c2.cfg "http://127.0.0.1:18772/cfg/sw1-confg?token=$TOK&x=1")
+[ "$code" = "201" ] && ok "HTTP PUT mã qua ?token= vẫn nhận (thiết bị cũ)" || bad "HTTP PUT ?token= trả $code"
+grep -q "token in URL" $O/audit.log && ok "mã qua URL ghi cảnh báo vào audit.log" || bad "audit.log thiếu cảnh báo token in URL"
 python3 - <<'PY' > $T/rrq.txt
 import socket; s=socket.socket(socket.AF_INET,socket.SOCK_DGRAM); s.settimeout(2)
 s.sendto(b'\x00\x01sw1.cfg\x00octet\x00',('127.0.0.1',16969)); print(s.recvfrom(200)[0][:4].hex())

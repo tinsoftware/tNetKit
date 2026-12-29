@@ -73,13 +73,27 @@ begin
 end;
 
 function NeedHost(P: TJSONObject; out H: string; out ErrCode, ErrMsg: string): Boolean;
+var
+  i: Integer;
 begin
-  H := HostOf(P.Get('value', ''));
+  H := HostOf(Copy(P.Get('value', ''), 1, 2048));
   Result := H <> '';
   if not Result then
   begin
     ErrCode := 'bad_params';
     ErrMsg := _('Chưa có địa chỉ / tên máy.');
+    Exit;
+  end;
+  // chữ chọn trên trang web: tên máy hợp lệ ≤ 253 ký tự, không khoảng trắng / ký tự điều khiển / dấu đặc biệt
+  Result := Length(H) <= 253;
+  for i := 1 to Length(H) do
+    if (H[i] <= ' ') or (H[i] in ['"', '''', '<', '>', '\', '`', '|', ';', '&', '$', '(', ')', '{', '}', '*', '?', ',']) then
+      Result := False;
+  if not Result then
+  begin
+    ErrCode := 'bad_params';
+    ErrMsg := _('Địa chỉ / tên máy không hợp lệ.');
+    H := '';
   end;
 end;
 

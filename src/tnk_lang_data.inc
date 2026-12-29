@@ -3,7 +3,7 @@
 const
   EMB_LANGS = 'en';
 
-  EMB_EN: array[0..7565] of string = (
+  EMB_EN: array[0..7567] of string = (
     '  (portable – cạnh file exe)',
     '  (portable – next to the exe)',
     ' (+%d mục)',
@@ -7285,6 +7285,8 @@ const
     'Address',
     'Địa chỉ %s trả lời bằng MAC %s – trùng MAC router %s. Kiểm tra máy này ngay (có thể đang chặn bắt dữ liệu).',
     'Address %s answers with MAC %s – same as router MAC %s. Check this machine now (it may be intercepting traffic).',
+    'Địa chỉ / tên máy không hợp lệ.',
+    'Invalid address / host name.',
     'Địa chỉ 169.254.x.x (APIPA) – không nhận được IP từ DHCP.',
     '169.254.x.x address (APIPA) – no IP received from DHCP.',
     'Địa chỉ IP',
