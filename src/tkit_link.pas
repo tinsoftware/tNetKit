@@ -509,9 +509,27 @@ begin
 end;
 
 function KitQuote(const S: string): string;
+{$IFNDEF WINDOWS}
+var
+  i: Integer;
+  safe: Boolean;
+{$ENDIF}
 begin
+  {$IFDEF WINDOWS}
   if (S <> '') and (Pos(' ', S) = 0) and (Pos('"', S) = 0) then
     Exit(S);
+  {$ELSE}
+  // shell Unix: chỉ để trần khi toàn ký tự an toàn – ; & $ ` ' ( ) | < > … luôn bọc '…'
+  safe := S <> '';
+  for i := 1 to Length(S) do
+    if not (S[i] in ['A'..'Z', 'a'..'z', '0'..'9', '/', '.', '_', '-', '+', '=', ':', ',', '@', '%']) then
+    begin
+      safe := False;
+      Break;
+    end;
+  if safe then
+    Exit(S);
+  {$ENDIF}
   {$IFDEF WINDOWS}
   // dấu \ cuối trước dấu " đóng phải nhân đôi (\\máy\chia sẻ\ → "\\máy\chia sẻ\\")
   if (S <> '') and (S[Length(S)] = '\') then
@@ -1041,6 +1059,19 @@ begin
   end;
 end;
 
+{$IFDEF WINDOWS}
+{ chuỗi trong '…' của PowerShell: nhân đôi ' và cả ‘ ’ ‚ ‛ (PowerShell cũng coi là nháy đơn) }
+function KitPsEsc(const S: string): string;
+begin
+  Result := StringReplace(S, '''', '''''', [rfReplaceAll]);
+  // PowerShell coi cả ‘ ’ ‚ ‛ là dấu nháy đơn – nhân đôi hết để chuỗi không bị cắt
+  Result := StringReplace(Result, #$E2#$80#$98, #$E2#$80#$98#$E2#$80#$98, [rfReplaceAll]);  {noi18n}
+  Result := StringReplace(Result, #$E2#$80#$99, #$E2#$80#$99#$E2#$80#$99, [rfReplaceAll]);  {noi18n}
+  Result := StringReplace(Result, #$E2#$80#$9A, #$E2#$80#$9A#$E2#$80#$9A, [rfReplaceAll]);  {noi18n}
+  Result := StringReplace(Result, #$E2#$80#$9B, #$E2#$80#$9B#$E2#$80#$9B, [rfReplaceAll]);  {noi18n}
+end;
+{$ENDIF}
+
 function KitFixShortcuts(const OldDir, NewDir: string): Integer;
 {$IFDEF WINDOWS}
 var
@@ -1049,8 +1080,8 @@ var
 begin
   Result := 0;
   {$IFDEF WINDOWS}
-  o := StringReplace(ExcludeTrailingPathDelimiter(OldDir), '''', '''''', [rfReplaceAll]);
-  n := StringReplace(ExcludeTrailingPathDelimiter(NewDir), '''', '''''', [rfReplaceAll]);
+  o := KitPsEsc(ExcludeTrailingPathDelimiter(OldDir));
+  n := KitPsEsc(ExcludeTrailingPathDelimiter(NewDir));
   // Desktop & Start menu (người dùng + chung): .lnk có đích / thư mục làm việc nằm trong thư mục cũ → đổi sang thư mục mới
   ps := '$o=''' + o + '''; $n=''' + n + '''; $w=New-Object -ComObject WScript.Shell; $c=0; ' +
     'foreach($d in @([Environment]::GetFolderPath(''Desktop''),[Environment]::GetFolderPath(''CommonDesktopDirectory''),' +
