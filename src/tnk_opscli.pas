@@ -655,6 +655,7 @@ begin
     end;
     secs := StrToIntDef(OptVal('--seconds'), 0);  {noi18n}
     WriteLn(Format(_('Máy chủ đo băng thông đang nghe TCP %d – Ctrl+C để dừng.'), [srv.Port]));
+    Flush(Output);   // cổng đã mở – script / người chờ dòng này biết là đo được ngay
     AuditLog('bw-server', 'on ' + IntToStr(srv.Port));  {noi18n}
     srv.Start;
     t0 := GetTickCount64;

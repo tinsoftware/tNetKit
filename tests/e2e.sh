@@ -407,11 +407,12 @@ sleep 1
 $OC --send-flow 127.0.0.1:12055 > /dev/null 2>&1
 wait $PF
 check "--flow-collector nhận NetFlow v5" "192.168.1.60" $T/o.txt
-$OC --bw-server --port 18771 --seconds 6 > /dev/null 2>&1 & PB=$!
-sleep 0.5
+$OC --bw-server --port 18771 --seconds 8 > $T/bws.txt 2>&1 & PB=$!
+# chờ máy chủ đo NGHE xong (in dòng "đang nghe" sau khi mở cổng) – sleep cố định 0.5 s từng hụt trên CI chậm
+for i in $(seq 1 50); do grep -q "18771" $T/bws.txt 2>/dev/null && break; sleep 0.1; done
 $OC --bw-client 127.0.0.1:18771 --seconds 1 --mode both > $T/o.txt 2>&1; rc=$?
 wait $PB
-[ $rc -eq 0 ] && ok "--bw-client đo 2 chiều (0)" || bad "--bw-client trả $rc"
+[ $rc -eq 0 ] && ok "--bw-client đo 2 chiều (0)" || { bad "--bw-client trả $rc"; cat $T/o.txt $T/bws.txt; }
 check "--bw-client có Mb/s" "Mb/s" $T/o.txt
 $OC --bw-client 127.0.0.1:18779 --seconds 1 > /dev/null 2>&1; rc=$?
 [ $rc -eq 2 ] && ok "--bw-client không có máy chủ đo (2)" || bad "--bw-client không máy chủ trả $rc"
