@@ -158,19 +158,31 @@ begin
 end;
 
 
+{ biến môi trường chứa thư mục. Windows: đọc bằng API Unicode – bản AnsiString của SysUtils.GetEnvironmentVariable đi qua
+  GetEnvironmentStringsA (bảng mã OEM) nên tên người dùng có dấu (C:\Users\Nguyễn…) thành "Nguy?n…": tệp khai báo ghi sai chỗ,
+  không thấy trình duyệt nào. }
+function EnvDir(const Name: string): string;
+begin
+  {$IFDEF WINDOWS}
+  Result := string(SysUtils.GetEnvironmentVariable(UnicodeString(Name)));
+  {$ELSE}
+  Result := SysUtils.GetEnvironmentVariable(Name);
+  {$ENDIF}
+end;
+
 function HomeDir: string;
 begin
   {$IFDEF WINDOWS}
-  Result := IncludeTrailingPathDelimiter(SysUtils.GetEnvironmentVariable('USERPROFILE'));
+  Result := IncludeTrailingPathDelimiter(EnvDir('USERPROFILE'));
   {$ELSE}
-  Result := IncludeTrailingPathDelimiter(SysUtils.GetEnvironmentVariable('HOME'));
+  Result := IncludeTrailingPathDelimiter(EnvDir('HOME'));
   {$ENDIF}
 end;
 
 {$IFDEF WINDOWS}
 function LocalAppData: string;
 begin
-  Result := IncludeTrailingPathDelimiter(SysUtils.GetEnvironmentVariable('LOCALAPPDATA'));
+  Result := IncludeTrailingPathDelimiter(EnvDir('LOCALAPPDATA'));
 end;
 
 { khoá HKCU\<…>\NativeMessagingHosts của từng trình duyệt }
@@ -196,7 +208,7 @@ begin
     kbBrave: Result := LocalAppData + 'BraveSoftware\Brave-Browser\User Data';
     kbCocCoc: Result := LocalAppData + 'CocCoc\Browser\User Data';
   else
-    Result := IncludeTrailingPathDelimiter(SysUtils.GetEnvironmentVariable('APPDATA')) + 'Mozilla\Firefox';
+    Result := IncludeTrailingPathDelimiter(EnvDir('APPDATA')) + 'Mozilla\Firefox';
   end;
 end;
 
@@ -434,13 +446,35 @@ begin
     Msg := Msg + _('Không thấy trình duyệt nào hỗ trợ (Chrome, Edge, Chromium, Brave, Cốc Cốc, Firefox).');
 end;
 
+{ đã từng đăng ký (còn tệp khai báo / khoá registry) – KỂ CẢ khi exe ghi trong đó không còn: sau Di chuyển… thư mục cũ đã bị xoá
+  trước khi app gọi KitBrowserRefresh, nên KitBrowserState.Registered = False và đăng ký cũ (trỏ vào exe đã mất) không được sửa }
+function WasRegistered(const Key: string; B: TKitBrowser): Boolean;
+{$IFDEF WINDOWS}
+var
+  r: TRegistry;
+{$ENDIF}
+begin
+  Result := FileExists(ManifestFile(Key, B));
+  {$IFDEF WINDOWS}
+  if Result then
+    Exit;
+  r := TRegistry.Create(KEY_READ);
+  try
+    r.RootKey := HKEY_CURRENT_USER;
+    Result := r.KeyExists(RegBase(B) + KitNativeHostName(Key));
+  finally
+    r.Free;
+  end;
+  {$ENDIF}
+end;
+
 procedure KitBrowserRefresh(const Key, CliExe: string);
 var
   b: TKitBrowser;
   m: string;
 begin
   for b := Low(TKitBrowser) to High(TKitBrowser) do
-    if KitBrowserState(Key, b).Registered then
+    if WasRegistered(Key, b) then
       KitBrowserInstall(Key, CliExe, b, m);
 end;
 
@@ -648,15 +682,20 @@ begin
         req := TJSONObject(j);
         GCurId := req.Find('id');
         SendId(resp);
-        method := req.Get('method', '');
-        KitNativeLang := req.Get('lang', '');
-        if req.Find('params') is TJSONObject then
-          params := req.Objects['params']
-        else
+        // tin sai kiểu (method / lang không phải chuỗi, params là chuỗi / mảng / null) trả bad_params / unknown_method –
+        // trước đây req.Get / req.Add('params') trùng tên ném ngoại lệ ngoài try → chương trình nhận sập, không trả lời
+        method := '';
+        if req.Find('method') is TJSONString then
+          method := req.Strings['method'];
+        KitNativeLang := '';
+        if req.Find('lang') is TJSONString then
+          KitNativeLang := req.Strings['lang'];
+        if not (req.Find('params') is TJSONObject) then
         begin
-          params := TJSONObject.Create;
-          req.Add('params', params);
+          req.Delete('params');
+          req.Add('params', TJSONObject.Create);
         end;
+        params := req.Objects['params'];
         res := nil;
         code := '';
         emsg := '';
@@ -686,6 +725,9 @@ begin
             else
             begin
               f := KitFind(Key);
+              // máy chỉ có bản dòng lệnh: KitFind có thể trả chính exe đang chạy (chương trình nhận) – mở lại nó vô ích
+              if f.Ok and SameText(ExpandFileName(f.Path), ExpandFileName(ParamStr(0))) then
+                f.Ok := False;
               if not f.Ok then
               begin
                 code := 'not_found';
