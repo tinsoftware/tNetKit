@@ -29,6 +29,9 @@ import DIAG_SECURITY_4 from './blog/diag-security-4.js';
 // đợt 5 (27/12/2026) – extension tKit tinsoftware + Mạng nội bộ (qua app) · câu hỏi IT hay gặp (SEO + AIO: lead trả lời thẳng, bảng, FAQ 3–5)
 import TKIT_EXT_5 from './blog/tkit-ext-5.js';
 import QUESTIONS_5 from './blog/questions-5.js';
+// đợt 6 (29/12/2026) – hiện trường mạng (subnet mask, camera RTSP, router cũ làm AP, cáp Cat, SNMP, vòng lặp) · chẩn đoán & bảo mật (máy in Offline, speedtest, chuyển hướng HTTPS, kết nối lạ, DoH, PTR)
+import FIELD_6 from './blog/field-6.js';
+import DIAG_WEB_6 from './blog/diag-web-6.js';
 
 export const ART_DATE = '2026-12-20';
 
@@ -66,7 +69,7 @@ export const ART_UI = {
 
 // bài đợt 2, 3 đứng sau bài cùng chủ đề của đợt 1 (trang Blog / chuyên mục lọc theo topic)
 export const ARTICLES = [...IP_SCAN_WIFI, ...IP_SCAN_WIFI_2, ...IP_SCAN_WIFI_3, ...IP_SCAN_WIFI_4, ...DIAG_SECURITY, ...DIAG_SECURITY_2, ...DIAG_SECURITY_3, ...DIAG_SECURITY_4, ...OPERATIONS, ...OPERATIONS_2, ...OPERATIONS_3,
-  ...TKIT_EXT_5, ...QUESTIONS_5];
+  ...TKIT_EXT_5, ...QUESTIONS_5, ...FIELD_6, ...DIAG_WEB_6];
 
 const BY_ID = new Map(ARTICLES.map((a) => [a.id, a]));
 export const articleById = (id) => BY_ID.get(id) || null;
