@@ -14377,15 +14377,15 @@ msgstr "Help"
 msgid "Ứng dụng khác của tinsoftware – bấm để mở trang giới thiệu"
 msgstr "Another tinsoftware app – click to open its page"
 
-#: src/tnk_update.pas:341
+#: src/tnk_update.pas:354
 msgid "chưa có bản phát hành công khai trên GitHub"
 msgstr "no public release on GitHub yet"
 
-#: src/tnk_update.pas:811
+#: src/tnk_update.pas:829
 msgid "Bản %s đã ra %d ngày mà máy này chưa cập nhật."
 msgstr "Version %s has been out for %d days and this computer has not updated."
 
-#: src/tnk_update.pas:813
+#: src/tnk_update.pas:831
 msgid "Bản đang dùng (%s) cách bản mới nhất (%s) %d bản."
 msgstr "The version in use (%0:s) is %2:d releases behind the latest (%1:s)."
 
