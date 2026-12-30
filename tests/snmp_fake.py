@@ -1,8 +1,10 @@
 #!/usr/bin/env python3
 """Switch giả lập SNMP v2c (chỉ GET / GETNEXT / GETBULK) cho e2e của tNetKit – Switch & cổng.
-Dùng: snmp_fake.py <cổng UDP> <community> [switch|printer|ups|router]. switch: 4 cổng Ethernet, Q-BRIDGE FDB (VLAN 1), LLDP hàng
-xóm ở cổng 4, bộ đếm IF-MIB 64 bit tăng theo thời gian (lưu lượng). printer: Printer MIB (RFC 3805) 2 vật tư, kẹt giấy.
-ups: UPS-MIB (RFC 1628) đang chạy pin."""
+Dùng: snmp_fake.py <cổng UDP> <community> [switch|poe|printer|ups|router]. switch: 4 cổng Ethernet, Q-BRIDGE FDB (VLAN 1), LLDP hàng
+xóm ở cổng 4, bộ đếm IF-MIB 64 bit tăng theo thời gian (lưu lượng). poe: switch + sức khoẻ cổng – cổng 2 lỗi CRC / FCS tăng
+(IF-MIB ifInErrors + EtherLike-MIB RFC 3635), cổng 1 chạy 100 Mb/s bán song công có va chạm muộn tăng, cổng 4 nhảy (ifLastChange
+đổi mỗi 3 giây), PoE (RFC 3621): cổng 1 đang cấp, cổng 2 fault, ngân sách 57 / 60 W. printer: Printer MIB (RFC 3805) 2 vật tư,
+kẹt giấy. ups: UPS-MIB (RFC 1628) đang chạy pin."""
 import socket, sys
 
 PORT = int(sys.argv[1]); COMM = sys.argv[2].encode()
@@ -41,7 +43,29 @@ for i in range(1, 5):
     DYN[oid_t('1.3.6.1.2.1.31.1.1.1.10.%d' % i)] = (lambda i=i: int(5e8 * i + (time.time() - T0) * (2.5e6 if i == 4 else 5e4)))
     T[oid_t('1.3.6.1.2.1.31.1.1.1.6.%d' % i)] = (0x46, 0)
     T[oid_t('1.3.6.1.2.1.31.1.1.1.10.%d' % i)] = (0x46, 0)
-if PROFILE == 'printer':
+if PROFILE == 'poe':
+    def up(): return int((time.time() - T0) * 100) + 12345          # sysUpTime (TimeTicks)
+    def dyn(o, tag, f): T[oid_t(o)] = (tag, 0); DYN[oid_t(o)] = f
+    dyn('1.3.6.1.2.1.1.3.0', 0x43, up)
+    put('1.3.6.1.2.1.1.1.0', 4, b'Fake 4-port PoE switch')
+    put('1.3.6.1.2.1.31.1.1.1.15.1', 0x42, 100)
+    for i in range(1, 5):
+        put('1.3.6.1.2.1.2.2.1.13.%d' % i, 0x41, 0)                       # ifInDiscards
+        put('1.3.6.1.2.1.2.2.1.20.%d' % i, 0x41, 0)                       # ifOutErrors
+        put('1.3.6.1.2.1.10.7.2.1.2.%d' % i, 0x41, 0)                     # dot3StatsAlignmentErrors
+        put('1.3.6.1.2.1.10.7.2.1.19.%d' % i, 2, 2 if i == 1 else 3)      # dot3StatsDuplexStatus
+        dyn('1.3.6.1.2.1.31.1.1.1.7.%d' % i, 0x46, (lambda i=i: int(1e6 * i + (time.time() - T0) * 1000)))   # ifHCInUcastPkts
+        dyn('1.3.6.1.2.1.2.2.1.9.%d' % i, 0x43, (lambda i=i: (up() - up() % 300) if i == 4 else 500))     # ifLastChange
+        dyn('1.3.6.1.2.1.2.2.1.14.%d' % i, 0x41, (lambda i=i: int(1000 + (time.time() - T0) * 50) if i == 2 else 0))   # ifInErrors
+        dyn('1.3.6.1.2.1.10.7.2.1.3.%d' % i, 0x41, (lambda i=i: int(990 + (time.time() - T0) * 50) if i == 2 else 0))  # FCS
+        dyn('1.3.6.1.2.1.10.7.2.1.8.%d' % i, 0x41, (lambda i=i: int(7 + (time.time() - T0) * 2) if i == 1 else 0))     # late coll.
+        put('1.3.6.1.2.1.105.1.1.1.3.1.%d' % i, 2, 1)                     # pethPsePortAdminEnable
+        put('1.3.6.1.2.1.105.1.1.1.6.1.%d' % i, 2, {1: 3, 2: 4}.get(i, 2))  # DetectionStatus
+        put('1.3.6.1.2.1.105.1.1.1.10.1.%d' % i, 2, 4 if i == 1 else 1)   # PowerClassifications
+    put('1.3.6.1.2.1.105.1.3.1.1.2.1', 0x42, 60)                          # pethMainPsePower (W)
+    put('1.3.6.1.2.1.105.1.3.1.1.3.1', 2, 1)                              # OperStatus on
+    put('1.3.6.1.2.1.105.1.3.1.1.4.1', 0x42, 57)                          # ConsumptionPower (W)
+elif PROFILE == 'printer':
     T.clear(); DYN.clear()
     put('1.3.6.1.2.1.1.1.0', 4, b'Fake Laser Printer')
     put('1.3.6.1.2.1.1.5.0', 4, b'PRN-TEST')

@@ -14,7 +14,7 @@ implementation
 uses
   {$IFDEF UNIX}BaseUnix,{$ENDIF} Classes, SysUtils, StrUtils, Math, tnk_brand, tnk_sys, tnk_i18n, tnk_types, tnk_net,
   tnk_sock, tnk_ports, tnk_scan, tnk_model, tnk_oui, tnk_update, tnk_watch, tnk_jobs, tnk_monitor, tnk_topo, tnk_mcp,
-  tnk_serve, tnk_clitools, tnk_hostcli, tnk_logcli, tnk_logrecv, tnk_invcli, tnk_invsrv, tnk_report, tnk_maplib, tnk_license, tnk_pro, tkit_link, tnk_kitlink, tnk_mcpclients, tkit_browser, tnk_fieldcli, tnk_opscli, tnk_powercli, tnk_power, tnk_pubcli;
+  tnk_serve, tnk_clitools, tnk_hostcli, tnk_logcli, tnk_logrecv, tnk_invcli, tnk_invsrv, tnk_report, tnk_maplib, tnk_license, tnk_pro, tkit_link, tnk_kitlink, tnk_mcpclients, tkit_browser, tnk_fieldcli, tnk_opscli, tnk_powercli, tnk_power, tnk_infracli, tnk_diagcli, tnk_ntp, tnk_pubcli;
 
 function HasOpt(const Name: string): Boolean;
 var
@@ -46,7 +46,7 @@ begin
     HasOpt('--alerts') or HasOpt('--license') or HasOpt('--machine-id') or HasOpt('--activate') or HasOpt('--deactivate') or
     HasOpt('--capabilities') or HasOpt('--find-app') or HasOpt('--mcp-clients') or HasOpt('--mcp-install') or
     HasOpt('--mcp-uninstall') or HasOpt('--browser-status') or HasOpt('--browser-install') or HasOpt('--browser-uninstall') or
-    ExtraCliMode or HostCliMode or PowerCliMode or LogCliMode or InvCliMode or FieldCliMode or OpsCliMode or PubCliMode;
+    ExtraCliMode or HostCliMode or PowerCliMode or LogCliMode or InvCliMode or FieldCliMode or OpsCliMode or InfraCliMode or DiagCliMode or PubCliMode;
 end;
 
 procedure Help;
@@ -81,10 +81,12 @@ begin
   WriteLn('  --topology <file.html> [--target <dải>]   ' + _('sơ đồ mạng từ lần quét gần nhất'));  {noi18n}
   WriteLn('  --export-inventory <file.csv> | --import-inventory <file.csv>  ' + _('xuất / nhập kho thiết bị'));  {noi18n}
   ExtraHelp;
+  DiagHelp;
   HostHelp;
   PowerHelp;
   FieldHelp;
   OpsHelp;
+  InfraHelp;
   PubHelp;
   LogHelp;
   InvHelp;
@@ -533,8 +535,11 @@ var
   wolT: QWord;
   wj: TWolJobArray;
   wl: TStringList;
+  ntpT: QWord;
+  ntpCfg: TNtpCfg;
 begin
   wolT := 0;
+  ntpT := GetTickCount64 + 30000;
   HookStop;
   th := nil;
   logs := nil;
@@ -647,6 +652,30 @@ begin
         PrintAlerts(al);
         SendAlerts(al, _('Giám sát'), Store.Settings, err);
         Monitors.Save;
+      end;
+      { lệch giờ & NTP định kỳ (ntp.json › autoMin, PRO pfSchedule – cùng luật lịch quét) }
+      if (GetTickCount64 >= ntpT) and NtpAutoAllowed then
+      begin
+        ntpCfg := TNtpCfg.Create;
+        try
+          ntpCfg.Load(NtpFile);
+          if ntpCfg.AutoMin > 0 then
+          begin
+            ntpT := GetTickCount64 + QWord(ntpCfg.AutoMin) * 60000;
+            ntpCfg.Last := NtpRunCheck(ntpCfg.Refs, ntpCfg.Targets, ntpCfg.Port, ntpCfg.Threshold, 'agent', err, err, @CliStop);  {noi18n}
+            al := BuildNtpAlerts(ntpCfg, ntpCfg.Last);
+            ntpCfg.Save(NtpFile);
+            if Length(al) > 0 then
+            begin
+              PrintAlerts(al);
+              SendAlerts(al, _('Lệch giờ & NTP'), Store.Settings, err);
+            end;
+          end
+          else
+            ntpT := GetTickCount64 + 5 * 60000;   // chưa bật: xem lại cấu hình sau 5 phút
+        finally
+          ntpCfg.Free;
+        end;
       end;
       if (target <> '') and (Now >= next) then
       begin
@@ -1161,10 +1190,14 @@ begin
     Result := RunLogCli
   else if InvCliMode then
     Result := RunInvCli
+  else if InfraCliMode then
+    Result := RunInfraCli
   else if FieldCliMode then
     Result := RunFieldCli
   else if OpsCliMode then
     Result := RunOpsCli
+  else if DiagCliMode then
+    Result := RunDiagCli
   else if PubCliMode then
     Result := RunPubCli
   else if HasOpt('--check-update') then

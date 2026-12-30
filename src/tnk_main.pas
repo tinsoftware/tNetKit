@@ -13,7 +13,7 @@ uses
   Clipbrd, Math, StrUtils, Process, tnk_expiry, tnk_field, tnk_ui, tnk_combo, tnk_menu, tnk_subnav, tnk_promo, tnk_brand,
   tnk_i18n, tnk_sys, tnk_net, tnk_sock, tnk_ports, tnk_scan, tnk_model, tnk_oui, tnk_update, tnk_guideform,
   tnk_dialogs, tnk_types, tnk_watch, tnk_monitor, tnk_jobs, tnk_topo, tnk_secaudit, tnk_panels, tnk_mcp, tnk_serve,
-  tnk_netmap, tnk_mapview, tnk_exportform, tnk_report, tnk_admin, tnk_hostview, tnk_powerview, tnk_netview, tnk_logview, tnk_lqview, tnk_expview, tnk_healthview, tnk_cfgview, tnk_rogueview, tnk_speedview, tnk_cveview, tnk_flowview, tnk_bwview, tnk_swview, tnk_ipamview, tnk_labels, tnk_labelform, tnk_swports, tnk_invview,
+  tnk_netmap, tnk_mapview, tnk_exportform, tnk_report, tnk_admin, tnk_hostview, tnk_powerview, tnk_netview, tnk_logview, tnk_lqview, tnk_expview, tnk_healthview, tnk_cfgview, tnk_rogueview, tnk_flowview, tnk_bwview, tnk_mailview, tnk_ntpview, tnk_speedview, tnk_cveview, tnk_swview, tnk_ipamview, tnk_labels, tnk_labelform, tnk_swports, tnk_invview,
   tnk_license, tnk_pro, tnk_proform, tnk_devinfo, tnk_tfaui, tkit_link, tnk_kitlink, tnk_refview, tnk_mcpclients, tnk_power, tnk_startup, tkit_browser;
 
 type
@@ -96,6 +96,8 @@ type
     ToolX: TToolPages;
     RefPanel: TRefPanel;   // Công cụ › Tra cứu
     BwPanel: TBwPanel;     // Công cụ › Đo tốc độ LAN
+    MailPanel: TMailPanel; // Công cụ › Email tên miền
+    NtpPanel: TNtpPanel;   // Công cụ › Lệch giờ & NTP
     Tray: TTrayIcon;
     FJob: TJobThread;
     FNextSched: TDateTime;
@@ -1088,6 +1090,7 @@ begin
   SwPanel.OnStatus := @AuditStatus;
   SwPanel.OnApplyMap := @SwApplyMap;
   SwPanel.OnChanged := @SwChanged;
+  SwPanel.OnAlerts := @HandleAlerts;
   pg3 := DevNav.AddPage(_('Địa chỉ IP'), 'layout-grid');
   DevNav.SetHint(pg3, _('Bảng địa chỉ IP: đang dùng, offline, vùng DHCP, giữ chỗ, trống – tìm IP trống để đặt IP tĩnh.'));
   IpamPanel := TIpamPanel.CreatePanel(Self, pg3, EnvUtf8('TNK_DEMO') <> '');
@@ -1253,12 +1256,22 @@ begin
   pg := ToolNav.AddPage(_('Tra cứu'), 'book-open');
   RefPanel := TRefPanel.CreateRef(Self, pg);
   RefPanel.OnApp := @RefApp;
+  // Kiểm tra email tên miền (TNK_TOOL=13) – nhóm Chẩn đoán, cạnh DNS / SSL/TLS
+  pg := ToolNav.AddPage(_('Email tên miền'), 'mail-check');
+  MailPanel := TMailPanel.CreatePanel(Self, pg, EnvUtf8('TNK_DEMO') <> '');
+  MailPanel.OnStatus := @AuditStatus;
+  // Lệch giờ & NTP (TNK_TOOL=14) – nhóm Mạng nội bộ
+  pg := ToolNav.AddPage(_('Lệch giờ & NTP'), 'clock');
+  NtpPanel := TNtpPanel.CreatePanel(Self, pg, EnvUtf8('TNK_DEMO') <> '');
+  NtpPanel.OnStatus := @AuditStatus;
+  NtpPanel.OnAlerts := @HandleAlerts;
   { xếp theo 3 nhóm (chỉ đổi thứ tự hiển thị – TNK_TOOL / PageAt giữ chỉ số cũ):
-    0 Ping · 1 Quét cổng · 2 Subnet · 3 WoL · 4 Tra MAC · 5 Traceroute · 6 DNS · 7 SSL/TLS · 8 Kiểm tra web · 9 WHOIS · 10 Nhận diện · 11 Đo tốc độ LAN · 12 Tra cứu }
+    0 Ping · 1 Quét cổng · 2 Subnet · 3 WoL · 4 Tra MAC · 5 Traceroute · 6 DNS · 7 SSL/TLS · 8 Kiểm tra web · 9 WHOIS · 10 Nhận diện ·
+    11 Đo tốc độ LAN · 12 Tra cứu · 13 Email tên miền · 14 Lệch giờ & NTP }
   with ToolNav do
   begin
-    SetOrder([PageAt(0), PageAt(5), PageAt(6), PageAt(8), PageAt(7), PageAt(9),
-      PageAt(1), PageAt(10), PageAt(3), PageAt(11),
+    SetOrder([PageAt(0), PageAt(5), PageAt(6), PageAt(13), PageAt(8), PageAt(7), PageAt(9),
+      PageAt(1), PageAt(10), PageAt(3), PageAt(11), PageAt(14),
       PageAt(2), PageAt(4), PageAt(12)]);
     SetGroup(PageAt(0), _('Chẩn đoán'));
     SetGroup(PageAt(1), _('Mạng nội bộ'));
@@ -4988,6 +5001,10 @@ begin
       ShowGuide(gkUser, '31')   { Giám sát › Lưu lượng }
     else if (Pages.ActivePageIndex = 6) and (ToolNav.ActivePage = ToolNav.PageAt(11)) then
       ShowGuide(gkUser, '32')   { Công cụ › Đo tốc độ LAN }
+    else if (Pages.ActivePageIndex = 6) and (ToolNav.ActivePage = ToolNav.PageAt(13)) then
+      ShowGuide(gkUser, '34')   { Công cụ › Email tên miền }
+    else if (Pages.ActivePageIndex = 6) and (ToolNav.ActivePage = ToolNav.PageAt(14)) then
+      ShowGuide(gkUser, '35')   { Công cụ › Lệch giờ & NTP }
     else if (Pages.ActivePageIndex = 1) and (DevNav <> nil) and (DevNav.ActivePage = DevNav.PageAt(4)) then
       ShowGuide(gkUser, '33')   { Kho thiết bị › Sao lưu cấu hình }
     else if (Pages.ActivePageIndex = 3) and (MonNav <> nil) and (MonNav.ActivePage = MonNav.PageAt(6)) then
@@ -5878,8 +5895,8 @@ end;
 { link trong Tra cứu: 'tool:<công cụ>' (trang trong Công cụ) · 'page:<thẻ>' (như --page) }
 procedure TMainForm.RefApp(const Target: string);
 const
-  TOOLS: array[0..11] of string = ('ping', 'ports', 'subnet', 'wol', 'mac', 'trace', 'dns', 'tls', 'http', 'whois',
-    'discover', 'bw');   {noi18n}
+  TOOLS: array[0..14] of string = ('ping', 'ports', 'subnet', 'wol', 'mac', 'trace', 'dns', 'tls', 'http', 'whois',
+    'discover', 'bw', 'ref', 'mail', 'ntp');   {noi18n}
 var
   i: Integer;
 begin

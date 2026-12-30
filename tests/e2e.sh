@@ -3,6 +3,7 @@
 # dựng 2 dịch vụ giả trên 127.0.0.1 (web 18080, "SSH" 12222) → quét dải 127.0.0.1-3 → quét cổng có banner →
 # xuất HTML / CSV / JSON → quét lần 2 so sánh → chặn địa chỉ công cộng (mã thoát 3) → subnet, MAC, Wake-on-LAN →
 # cảnh báo qua webhook giả · giám sát · nhập/xuất kho CSV · máy chủ MCP · bảng điều khiển web · tiêu đề HTTP · kiểm tra an toàn.
+# + kiểm tra email tên miền (DNS giả tests/dns_fake.py) · lệch giờ & NTP (máy chủ NTP giả tests/ntp_fake.py).
 # Chạy sau khi build: fpc -O2 -dTNK_CONSOLE -Fusrc -FUlib/cli -FEbin tnkcli.lpr
 set -uo pipefail
 cd "$(dirname "$0")/.."
@@ -591,6 +592,76 @@ check "MCP internet_speed (chỉ đọc lịch sử)" 'Lần đo gần nhất' $
 unset TNK_NVD_URL TNK_KEV_URL
 kill $PI 2>/dev/null
 
+echo "== Sức khoẻ cổng switch & PoE, chấm điểm cấu hình theo chuẩn"
+I=$T/infra; mkdir -p $I
+IC="env TNK_DATA=$I TNK_LANG=vi $CLI"
+python3 tests/snmp_fake.py 16181 e2epoe poe & PS=$!
+python3 tests/snmp_fake.py 16182 e2esw switch & PS2=$!
+sleep 0.5
+$IC --switch-health 127.0.0.1:16181 --community e2epoe > $T/o.txt 2>&1; rc=$?
+[ $rc -eq 6 ] && ok "--switch-health có vấn đề (6)" || bad "--switch-health trả $rc"
+check "--switch-health PoE fault (RFC 3621)" "ge-0/0/2 – PoE lỗi (fault)" $T/o.txt
+check "--switch-health ngân sách PoE > 90 %" "Ngân sách PoE dùng 95 %" $T/o.txt
+check "--switch-health bán song công (EtherLike-MIB)" "Đang chạy bán song công" $T/o.txt
+check "--switch-health lần đầu: bộ đếm tích luỹ" "lỗi nhận từ khi switch khởi động" $T/o.txt
+$IC --switch-health 127.0.0.1:16181 --community e2epoe --interval 3 > $T/o.txt 2>&1
+check "--switch-health lỗi CRC / FCS tăng giữa 2 lần đọc" "ge-0/0/2 – Lỗi CRC / FCS tăng" $T/o.txt
+check "--switch-health va chạm muộn tăng" "ge-0/0/1 – Va chạm muộn tăng" $T/o.txt
+check "--switch-health cổng nhảy (ifLastChange)" "ge-0/0/4 – Cổng đổi trạng thái" $T/o.txt
+check "--switch-health có cách xử lý + căn cứ" "Căn cứ: IEEE 802.3" $T/o.txt
+$IC --switch-health --json > $T/o.json 2>&1
+python3 -c "import json,sys;a=json.load(open(sys.argv[1]));assert a[0]['poe'] and any(i['level']==2 for i in a[0]['issues'])" $T/o.json && ok "--switch-health --json" || bad "--switch-health --json"
+[ -f $I/swhealth.json ] && ok "lưu swhealth.json" || bad "không lưu swhealth.json"
+$IC --switch-health 127.0.0.1:16182 --community e2esw > $T/o.txt 2>&1; rc=$?
+check "--switch-health switch không có EtherLike / PoE: ẩn gọn" "EtherLike-MIB không · PoE không" $T/o.txt
+$IC --switch-health 127.0.0.1:16182 --community sai > /dev/null 2>&1; rc=$?
+[ $rc -eq 2 ] && ok "--switch-health sai community (2)" || bad "--switch-health sai community trả $rc"
+TNK_PRO_TEST=locked $IC --switch-health --all > /dev/null 2>&1; rc=$?
+[ $rc -eq 4 ] && ok "--switch-health --all khi khoá Pro (4)" || bad "--switch-health --all khi khoá trả $rc"
+$IC --switch-health 8.8.8.8 > /dev/null 2>&1; rc=$?
+[ $rc -eq 3 ] && ok "--switch-health ngoài phạm vi (3)" || bad "--switch-health ngoài phạm vi trả $rc"
+kill $PS $PS2 2>/dev/null
+grep -q "switch-health" $I/audit.log && ok "nhật ký kiểm toán ghi switch-health" || bad "audit.log thiếu switch-health"
+printf '%s\n' '{"jsonrpc":"2.0","id":1,"method":"tools/call","params":{"name":"switch_health","arguments":{"ip":"127.0.0.1:16181"}}}' | $IC --mcp > $T/o.txt 2>/dev/null
+check "MCP switch_health" "Va chạm muộn" $T/o.txt
+$IC --cfg-audit tests/cfg/ios-weak.cfg > $T/o.txt 2>&1; rc=$?
+[ $rc -eq 6 ] && ok "--cfg-audit Cisco yếu: có mục mức cao (6)" || bad "--cfg-audit Cisco yếu trả $rc"
+check "--cfg-audit nhận Cisco IOS" "Họ cấu hình: Cisco IOS" $T/o.txt
+check "--cfg-audit Cisco yếu hạng F" "hạng F" $T/o.txt
+check "--cfg-audit Telnet trên vty" "Chỉ cho SSH vào line vty" $T/o.txt
+check "--cfg-audit tham chiếu CIS + NIST" "NIST SP 800-53: AC-17(2), SC-8" $T/o.txt
+grep -q "Cisco123\|e2e-rw-secret\|0822455D\|045802150C2E" $T/o.txt && bad "--cfg-audit lộ mật khẩu / community" || ok "--cfg-audit che mật khẩu / community"
+$IC --cfg-audit tests/cfg/ios-hardened.cfg > $T/o.txt 2>&1; rc=$?
+[ $rc -eq 0 ] && ok "--cfg-audit Cisco đã gia cố (0)" || bad "--cfg-audit Cisco gia cố trả $rc"
+check "--cfg-audit Cisco đã gia cố 100 điểm" "Điểm 100/100 · hạng A" $T/o.txt
+$IC --cfg-audit tests/cfg/routeros.rsc --pass > $T/o.txt 2>&1
+check "--cfg-audit nhận MikroTik RouterOS" "MikroTik RouterOS" $T/o.txt
+check "--cfg-audit RouterOS: Telnet mặc định bật" "RouterOS mặc định bật" $T/o.txt
+check "--cfg-audit RouterOS: chưa chặn chain input" "Có quy tắc chặn (drop) ở chain input" $T/o.txt
+grep -q "e2e-ros-secret" $T/o.txt && bad "--cfg-audit RouterOS lộ community" || ok "--cfg-audit RouterOS che community"
+$IC --cfg-audit tests/cfg/procurve.cfg > $T/o.txt 2>&1
+check "--cfg-audit nhận HPE / Aruba ProCurve" "ProCurve" $T/o.txt
+check "--cfg-audit ProCurve: community public" "community mặc định public / private" $T/o.txt
+grep -q "e2e-plain-secret" $T/o.txt && bad "--cfg-audit ProCurve lộ mật khẩu" || ok "--cfg-audit ProCurve che mật khẩu"
+$IC --cfg-audit tests/cfg/junos-set.conf --json > $T/o.json 2>&1
+python3 -c "import json,sys;a=json.load(open(sys.argv[1]));assert a['family'].startswith('Juniper') and 0<=a['score']<=74 and any(c['id']=='jn-telnet' and not c['pass'] for c in a['checks'])" $T/o.json && ok "--cfg-audit Juniper (set) --json" || bad "--cfg-audit Juniper --json"
+grep -q "e2e-jn-secret" $T/o.json && bad "--cfg-audit Juniper lộ community" || ok "--cfg-audit Juniper che community"
+$IC --cfg-audit tests/cfg/fortigate.conf > $T/o.txt 2>&1; rc=$?
+[ $rc -eq 2 ] && ok "--cfg-audit họ chưa hỗ trợ (2)" || bad "--cfg-audit FortiGate trả $rc"
+check "--cfg-audit báo chưa hỗ trợ" "chưa hỗ trợ" $T/o.txt
+$IC --cfg-import 10.9.9.9 tests/cfg/ios-weak.cfg --name sw-e2e > /dev/null 2>&1
+sleep 1
+$IC --cfg-import 10.9.9.9 tests/cfg/ios-hardened.cfg --name sw-e2e > /dev/null 2>&1
+$IC --cfg-audit sw-e2e > $T/o.txt 2>&1
+check "--cfg-audit theo thiết bị đã sao lưu: điểm theo phiên bản" "Điểm theo phiên bản (mới nhất trước): .* 100 (A) · .* (F)" $T/o.txt
+printf '%s\n' '{"jsonrpc":"2.0","id":1,"method":"tools/call","params":{"name":"config_audit","arguments":{"device":"10.9.9.9"}}}' | $IC --mcp > $T/o.txt 2>/dev/null
+check "MCP config_audit" "Điểm 100/100" $T/o.txt
+$IC --scan 127.0.0.1 --no-trace > /dev/null 2>&1
+$IC --handover $T/ho4.html > /dev/null 2>&1
+check "hồ sơ bàn giao có chấm điểm cấu hình" "Cấu hình thiết bị – chấm điểm theo chuẩn" $T/ho4.html
+check "hồ sơ bàn giao có sức khoẻ cổng" "Sức khoẻ cổng &amp; PoE" $T/ho4.html
+cp $I/swhealth.json $TNK_DATA/swhealth.json
+
 echo "== Extension trình duyệt (Native Messaging)"
 # trình duyệt chạy bản dòng lệnh với tham số chrome-extension://<id>/ – khung tin 4 byte độ dài + JSON
 TNK_KEV_FILE=tests/data/kev_sample.json python3 - "$CLI" > $T/o.txt 2>&1 <<'PY'
@@ -607,7 +678,10 @@ msgs = [{"id": 1, "method": "tkit.hello", "lang": "vi"},
         {"id": 8, "method": "tnk.scan", "params": {"value": "8.8.8.0/24"}, "lang": "vi"},
         {"id": 9, "method": "tnk.scan", "params": {"value": "10.0.0.0/21"}, "lang": "vi"},
         {"id": 10, "method": "tnk.device", "params": {"value": "https://192.168.77.5/@admin"}, "lang": "vi"},
-        {"id": 11, "method": "tnk.cve", "params": {"value": "CVE-2099-0001"}, "lang": "vi"}]
+        {"id": 11, "method": "tnk.swhealth", "params": {"value": "http://127.0.0.1/"}, "lang": "vi"},
+        {"id": 12, "method": "tnk.swhealth", "params": {"value": "10.9.8.7"}, "lang": "vi"},
+        {"id": 13, "method": "tnk.email", "params": {"value": "khong-phai-ten-mien"}, "lang": "vi"},
+        {"id": 14, "method": "tnk.cve", "params": {"value": "CVE-2099-0001"}, "lang": "vi"}]
 p = subprocess.run([sys.argv[1], 'chrome-extension://nijjajgpikhdjfnophlofihfamkgcmfd/'], input=b''.join(enc(m) for m in msgs),
                    capture_output=True, timeout=60)
 d = p.stdout; i = 0
@@ -616,6 +690,8 @@ while i < len(d):
 PY
 check "native host: tkit.hello" '"key" : "tnk"' $T/o.txt
 check "native host: hành động tnk.ports" '"tnk.ports"' $T/o.txt
+check "native host: hành động tnk.email" '"tnk.email"' $T/o.txt
+check "native host: tnk.email chữ không phải tên miền" '"id" : 13, "error" : { "code" : "bad_params"' $T/o.txt
 check "native host: tra MAC" 'Hikvision' $T/o.txt
 check "native host: quét ngoài phạm vi bị chặn" '"code" : "scope"' $T/o.txt
 check "native host: trang lạ bị từ chối" '"code" : "bad_params"' $T/o.txt
@@ -629,8 +705,10 @@ check "native host: tnk.scan trả devices" '"devices" : \[{ "ip" : "127.0.0.1"'
 check "native host: tnk.scan dải công cộng bị chặn" '"id" : 8, "error" : { "code" : "scope"' $T/o.txt
 check "native host: tnk.scan quá /22 bị chặn" '"id" : 9, "error" : { "code" : "bad_params"' $T/o.txt
 check "native host: URL có /@ trong đường dẫn vẫn lấy đúng tên máy" '"id" : 10, "error" : { "code" : "not_found", "message" : "192.168.77.5 ' $T/o.txt
+check "native host: tnk.swhealth (sức khoẻ cổng đã lưu)" '"id" : 11, "result" : { "title" : "Sức khoẻ cổng' $T/o.txt
+check "native host: tnk.swhealth switch chưa đọc" '"id" : 12, "error" : { "code" : "not_found"' $T/o.txt
 check "native host: hành động popup tnk.speed" '"tnk.speed"' $T/o.txt
-check "native host: tnk.cve tra CISA KEV" '"id" : 11, "result" : { "title" : "CVE-2099-0001", "summary" : "Đang bị khai thác thực tế (CISA KEV)"' $T/o.txt
+check "native host: tnk.cve tra CISA KEV" '"id" : 14, "result" : { "title" : "CVE-2099-0001", "summary" : "Đang bị khai thác thực tế (CISA KEV)"' $T/o.txt
 check "native host: audit.log ghi extension-web-scan" "extension-web-scan" $TNK_DATA/audit.log
 grep -lsq '127.0.0.1/32' $TNK_DATA/history/*.json && bad "tnk.scan ghi lịch sử quét" || ok "tnk.scan không ghi lịch sử quét"
 grep -sq '127.0.0.1/32' $TNK_DATA/inventory.json && bad "tnk.scan ghi Kho thiết bị" || ok "tnk.scan không ghi Kho thiết bị"
@@ -640,6 +718,72 @@ check "--browser-install chromium" "net.tinsoftware.tnk.json" $T/o.txt
 check "tệp khai báo đúng ID extension" "nijjajgpikhdjfnophlofihfamkgcmfd" $T/home/.config/chromium/NativeMessagingHosts/net.tinsoftware.tnk.json
 HOME=$T/home $CLI --browser-uninstall chromium > /dev/null 2>&1
 [ ! -f $T/home/.config/chromium/NativeMessagingHosts/net.tinsoftware.tnk.json ] && ok "--browser-uninstall" || bad "--browser-uninstall còn tệp"
+
+echo "== Kiểm tra email tên miền (DNS giả 127.0.0.1:15353)"
+python3 tests/dns_fake.py 15353 & PDNS=$!
+sleep 0.5
+$CLI --email-check good.example --server 127.0.0.1:15353 > $T/o.txt; rc=$?
+check "email: tên miền tốt – hạng A" "hạng A\|grade A" $T/o.txt
+check "email: DKIM google 2048 bit" "DKIM google" $T/o.txt
+check "email: MTA-STS có TXT nhưng không tải được chính sách" "MTA-STS" $T/o.txt
+$CLI --email-check postmaster@bad.example --server 127.0.0.1:15353 --json > $T/o.json; rc=$?
+[ $rc -eq 6 ] && ok "email: có lỗi → mã thoát 6" || bad "email bad.example mã thoát $rc"
+python3 - $T/o.json <<'PY' && ok "email: JSON – MX là IP, 2 SPF, >10 lần tra, void > 2, +all, DKIM 1024, DMARC p=none không rua" || bad "email: JSON bad.example thiếu phát hiện"
+import json, sys
+d = json.load(open(sys.argv[1]))
+t = ' | '.join(f['title'] for f in d['findings'])
+assert d['domain'] == 'bad.example', d['domain']
+assert d['spf_dns_lookups'] > 10 and d['spf_void_lookups'] > 2, (d['spf_dns_lookups'], d['spf_void_lookups'])
+assert d['dkim'][0]['bits'] == 1024 and d['dkim'][0]['selector'] == 'default'
+for k in ('192.0.2.25', '2 ', '+all', 'ptr', 'p=none', 'rua'):
+    assert k in t, (k, t)
+assert d['grade'] in 'DF'
+PY
+$CLI --email-check nullmx.example --server 127.0.0.1:15353 > $T/o.txt; rc=$?
+check "email: Null MX (RFC 7505)" "Null MX" $T/o.txt
+[ $rc -eq 0 ] && ok "email: Null MX + SPF -all + DMARC reject → mã 0" || bad "email nullmx mã $rc"
+$CLI --email-check cname.example --server 127.0.0.1:15353 --dkim sel9 > $T/o.txt
+check "email: MX trỏ CNAME (RFC 2181)" "CNAME" $T/o.txt
+check "email: selector người nhập không có" "sel9" $T/o.txt
+$CLI --email-check nope.example --server 127.0.0.1:15353 > $T/o.txt; rc=$?
+[ $rc -eq 1 ] && ok "email: NXDOMAIN → mã 1" || bad "email NXDOMAIN mã $rc"
+$CLI --email-check "khong hop le" > /dev/null 2>&1; rc=$?
+[ $rc -eq 2 ] && ok "email: tên miền sai → mã 2" || bad "email tên sai mã $rc"
+TNK_DEMO=1 $CLI --email-check x.example > $T/o.txt; check "email: bản mẫu TNK_DEMO" "example.com" $T/o.txt
+kill $PDNS 2>/dev/null
+
+echo "== Lệch giờ & NTP (máy chủ NTP giả UDP 127.0.0.x:11123)"
+python3 tests/ntp_fake.py 11123 0.25 2 0 127.0.0.1 & PN1=$!
+python3 tests/ntp_fake.py 11123 400 3 0 127.0.0.2 & PN2=$!
+python3 tests/ntp_fake.py 11123 0 16 3 127.0.0.3 & PN3=$!
+sleep 0.5
+$CLI --ntp 127.0.0.2,127.0.0.3 --ntp-ref 127.0.0.1 --ntp-port 11123 --json > $T/o.json; rc=$?
+[ $rc -eq 6 ] && ok "ntp: thiết bị lệch / chưa đồng bộ → mã 6" || bad "ntp mã thoát $rc"
+python3 - $T/o.json <<'PY' && ok "ntp: máy này chậm ~0,25 s, 127.0.0.2 lệch ~400 s (Kerberos), 127.0.0.3 stratum 16" || bad "ntp: số đo sai"
+import json, sys
+d = json.load(open(sys.argv[1]))
+assert d['local_ok'] and abs(d['local_offset_s'] - 0.25) < 0.05, d['local_offset_s']
+t = {x['ip']: x for x in d['targets']}
+assert abs(t['127.0.0.2']['skew_s'] - 399.75) < 0.1 and t['127.0.0.2']['level'] == 2, t['127.0.0.2']
+assert t['127.0.0.3']['stratum'] == 16 and t['127.0.0.3']['leap'] == 3 and t['127.0.0.3']['level'] == 2
+assert t['127.0.0.3']['refid'] == 'INIT'
+PY
+$CLI --ntp 127.0.0.1-6 --ntp-ref 127.0.0.1 --ntp-port 11123 > $T/o.txt
+check "ntp: thăm dò dải – 3 máy trả lời" "(3 " $T/o.txt
+check "ntp: audit.log ghi lần đo" "ntp" $TNK_DATA/audit.log
+$CLI --ntp 8.8.8.8 --ntp-port 11123 > /dev/null 2>&1; rc=$?
+[ $rc -eq 3 ] && ok "ntp: địa chỉ công cộng ngoài phạm vi → mã 3" || bad "ntp 8.8.8.8 mã $rc"
+[ -f $TNK_DATA/ntp.json ] && ok "ntp: lưu ntp.json (lần đo gần nhất)" || bad "ntp: thiếu ntp.json"
+TNK_DEMO=1 $CLI --ntp > $T/o.txt; check "ntp: bản mẫu TNK_DEMO" "192.168.1.20" $T/o.txt
+printf '%s\n' '{"jsonrpc":"2.0","id":1,"method":"initialize","params":{"protocolVersion":"2025-06-18","capabilities":{},"clientInfo":{"name":"t","version":"1"}}}' \
+  '{"jsonrpc":"2.0","id":2,"method":"tools/list"}' \
+  '{"jsonrpc":"2.0","id":3,"method":"tools/call","params":{"name":"ntp_check","arguments":{"targets":"8.8.8.8","references":"127.0.0.1"}}}' \
+  '{"jsonrpc":"2.0","id":4,"method":"tools/call","params":{"name":"email_domain_check","arguments":{"domain":"khong hop le"}}}' | $CLI --mcp > $T/o.txt 2>/dev/null
+check "MCP tools/list có email_domain_check" '"email_domain_check"' $T/o.txt
+check "MCP tools/list có ntp_check" '"ntp_check"' $T/o.txt
+python3 -c "import json,sys;r=[json.loads(l) for l in open(sys.argv[1])];x={o.get('id'):o for o in r};sys.exit(0 if x[3]['result'].get('isError') and x[4]['result'].get('isError') else 1)" $T/o.txt \
+  && ok "MCP ntp_check chặn ngoài phạm vi · email_domain_check báo lỗi tên sai" || bad "MCP ntp_check / email_domain_check không báo lỗi"
+kill $PN1 $PN2 $PN3 2>/dev/null
 
 [ $fail -eq 0 ] && echo "== TẤT CẢ ĐẠT" || echo "== CÓ LỖI"
 exit $fail

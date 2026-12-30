@@ -1,7 +1,8 @@
 { tNetKit – chương trình nhận của extension trình duyệt "tKit tinsoftware" (Native Messaging, tkit_browser).
   Trình duyệt chạy tNetKit-cli với tham số chrome-extension://… → NativeHostRun. Lệnh tnk.* gọi lõi sẵn có, cùng luật với dòng lệnh:
   quét cổng theo CheckScope + audit.log; không trả mật khẩu / khoá; không tự nâng quyền. Hợp đồng: PROTOCOL.md (repo tKit-extension).
-  Đợt 2: tnk.local (mạng của máy này) · tnk.scan (quét LAN chỉ dải nội bộ ≤ /22, cho popup và bản web tnetkit.tinsoftware.net). }
+  Đợt 2: tnk.local (mạng của máy này) · tnk.scan (quét LAN chỉ dải nội bộ ≤ /22, cho popup và bản web tnetkit.tinsoftware.net).
+  tnk.swhealth: sức khoẻ cổng switch lần đọc gần nhất (swhealth.json) cho IP đang chọn / trang quản trị switch – không gửi SNMP. }
 unit tnk_nativehost;
 
 {$mode objfpc}{$H+}
@@ -15,7 +16,7 @@ implementation
 
 uses
   Classes, SysUtils, StrUtils, Math, fpjson, tnk_brand, tnk_i18n, tnk_types, tnk_net, tnk_sock, tnk_ports, tnk_scan,
-  tnk_model, tnk_oui, tnk_dns, tnk_webtools, tnk_swports, tnk_license, tkit_link, tkit_browser, tnk_kitlink, tnk_speed, tnk_cve;
+  tnk_model, tnk_oui, tnk_dns, tnk_webtools, tnk_swports, tnk_swhealth, tnk_watch, tnk_license, tkit_link, tkit_browser, tnk_kitlink, tnk_mailcheck, tnk_speed, tnk_cve;
 
 type
   { gom dòng chữ của các lệnh Run…(Emit) có sẵn }
@@ -291,6 +292,55 @@ begin
   Result := RunText('DNS – ' + h, h, 1);
 end;
 
+{ kiểm tra email tên miền: chữ chọn / trang là tên miền, URL hoặc địa chỉ email (lấy phần sau @) – chỉ tra DNS công khai }
+function DoEmail(P: TJSONObject; out ErrCode, ErrMsg: string): TJSONData;
+var
+  d: string;
+  c: TMailCheck;
+  res: TJSONObject;
+  a: TMailArea;
+  i, lv: Integer;
+  lvl: string;
+begin
+  Result := nil;
+  d := MailDomainOf(Copy(P.Get('value', ''), 1, 2048));
+  if d = '' then
+  begin
+    ErrCode := 'bad_params';
+    ErrMsg := _('Chưa có tên miền / địa chỉ email hợp lệ.');
+    Exit;
+  end;
+  KitNativeProgress(0, 1, 'DNS…');
+  c := MailCheck(d, P.Get('dkim', ''), '');
+  if not c.Ok then
+  begin
+    ErrCode := 'not_found';
+    ErrMsg := c.Err;
+    Exit;
+  end;
+  lv := MailWorst(c);
+  case lv of
+    0: lvl := 'ok';
+    1: lvl := 'info';
+    2: lvl := 'warn';
+  else
+    lvl := 'err';
+  end;
+  res := KitResult(_('Email tên miền') + ' – ' + d, Format(_('%d/100 – hạng %s'), [c.Score, c.Grade]), lvl);
+  for a := Low(TMailArea) to High(TMailArea) do
+  begin
+    lv := -1;
+    for i := 0 to High(c.Findings) do
+      if c.Findings[i].Area = a then
+        lv := Max(lv, c.Findings[i].Level);
+    if lv >= 0 then
+      KitResultRow(res, MailAreaName(a), MailLevelName(lv) + IfThen(c.AreaScore[a] >= 0, Format(' · %d', [c.AreaScore[a]]), ''));
+  end;
+  KitResultText(res, MailText(c));
+  KitResultButton(res, _('Mở Công cụ'), 'tkit.open', TJSONObject.Create(['page', 'tools']));
+  Result := res;
+end;
+
 { thiết bị trong Kho thiết bị theo IP / MAC / URL trang quản trị }
 function DoDevice(P: TJSONObject; out ErrCode, ErrMsg: string): TJSONData;
 var
@@ -518,6 +568,42 @@ begin
   end;
 end;
 
+{ tnk.swhealth – sức khoẻ cổng switch đã lưu (Kho thiết bị › Switch & cổng); chỉ đọc tệp, không hỏi switch }
+function DoSwHealth(P: TJSONObject; out ErrCode, ErrMsg: string): TJSONData;
+var
+  h: TSwHealths;
+  host: string;
+  i, k, w, idx: Integer;
+  res: TJSONObject;
+begin
+  Result := nil;
+  host := HostOf(P.Get('value', ''));
+  h := LoadSwHealth;
+  idx := -1;
+  for i := 0 to High(h) do
+    if SameText(h[i].Ip, host) or SameText(Copy(h[i].Ip, 1, Pos(':', h[i].Ip + ':') - 1), host) or
+      ((h[i].Name <> '') and SameText(h[i].Name, host)) then
+      idx := i;
+  if idx < 0 then
+  begin
+    ErrCode := 'not_found';
+    ErrMsg := Format(_('Chưa đọc sức khoẻ switch %s – mở tNetKit › Kho thiết bị › Switch & cổng, bấm Đọc switch.'), [host]);
+    Exit;
+  end;
+  w := SwhWorst(h[idx]);
+  res := KitResult(Format(_('Sức khoẻ cổng – %s'), [IfThen(h[idx].Name <> '', h[idx].Name, h[idx].Ip)]),
+    IfThen(Length(h[idx].Issues) = 0, _('Không thấy vấn đề.'), Format(_('%d vấn đề · đọc lúc %s'),
+      [Length(h[idx].Issues), FormatDateTime('dd/mm hh:nn', h[idx].At)])),
+    IfThen(w >= 2, 'error', IfThen(w = 1, 'warn', 'ok')));
+  for k := 0 to High(h[idx].Poe) do
+    if h[idx].Poe[k].PowerW > 0 then
+      KitResultRow(res, 'PoE', PoeBudgetText(h[idx].Poe[k]));
+  for k := 0 to Min(High(h[idx].Issues), 11) do
+    KitResultRow(res, h[idx].Issues[k].Port, LevelName(h[idx].Issues[k].Level) + ' · ' + h[idx].Issues[k].Title);
+  KitResultButton(res, _('Mở trong tNetKit'), 'tkit.open', TJSONObject.Create(['page', 'inventory']));
+  Result := res;
+end;
+
 function DoStatus: TJSONData;
 var
   lines: TJSONArray;
@@ -683,6 +769,8 @@ begin
   ac.Add(KitAction('tnk.vendor', _('Tra MAC (nhà sản xuất)'), 'fingerprint', 'selection', 'mac', 'read'));
   ac.Add(KitAction('tnk.whois', 'WHOIS', 'globe', 'selection,page', 'ipOrHost', 'read'));
   ac.Add(KitAction('tnk.dns', _('Tra DNS'), 'search', 'selection,page', 'host', 'read'));
+  ac.Add(KitAction('tnk.email', _('Kiểm tra email tên miền'), 'mail-check', 'selection,page', 'host', 'read'));
+  ac.Add(KitAction('tnk.swhealth', _('Sức khoẻ cổng switch'), 'cable', 'selection,page', 'ipOrHost', 'read'));
   // nút trong popup (không cần giá trị) – cũng là lệnh bản web gọi qua cầu nối
   ac.Add(KitAction('tnk.local', _('Mạng của máy này'), 'network', 'popup', 'any', 'read'));
   ac.Add(KitAction('tnk.scan', _('Quét mạng của máy này'), 'radar', 'popup', 'any', 'action'));
@@ -709,12 +797,16 @@ begin
     Result := DoWhois(Params, ErrCode, ErrMsg)
   else if Method = 'tnk.dns' then
     Result := DoDns(Params, ErrCode, ErrMsg)
+  else if Method = 'tnk.email' then
+    Result := DoEmail(Params, ErrCode, ErrMsg)
   else if Method = 'tnk.device' then
     Result := DoDevice(Params, ErrCode, ErrMsg)
   else if Method = 'tnk.local' then
     Result := DoLocal
   else if Method = 'tnk.scan' then
     Result := DoScan(Params, ErrCode, ErrMsg)
+  else if Method = 'tnk.swhealth' then
+    Result := DoSwHealth(Params, ErrCode, ErrMsg)
   else if Method = 'tnk.speed' then
     Result := DoSpeed
   else if Method = 'tnk.cve' then

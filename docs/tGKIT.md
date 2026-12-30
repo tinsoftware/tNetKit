@@ -193,6 +193,13 @@ Không dùng màu logo làm màu chữ hay màu nút, vì không đủ tương p
     (nhãn có ` · PRO`, người dùng bấm khi chưa Pro → hộp thoại Pro, bỏ đánh dấu) và ở dòng lệnh `--clean` (báo `ProLockedMsg`, bỏ qua);
   - nạp cấu hình cũ có Clean = True khi chưa Pro: không hỏi, chỉ không áp dụng.
 - **Trợ lý AI (MCP):** app có `--mcp` thì Cài đặt › Trợ lý AI (MCP) có nút **Thêm vào mọi trợ lý AI có trên máy** (tự ghi đúng tệp cấu hình, sao lưu, tự sửa tệp lỗi) + `--mcp-clients` / `--mcp-install` / `--mcp-uninstall` – quy ước & kế hoạch áp dụng cho tVideoAuto, tNetKit, tCleanKit: skill **tkit-link** mục 7a, 7b.
+- **Ghi chú phát hành / Nhật ký thay đổi** (hộp "Có gì mới" trong app, Release, trang `tinsoftware.net/app/<app>`): **chỉ tính năng & sửa lỗi
+  người dùng thấy**, viết bằng lời người dùng. **Không** ghi hạ tầng (CI, kiểm thử, build, workflow, bản dịch "số dòng", dựng lại tài nguyên,
+  gộp nhánh, chép unit / lõi chung, tài liệu cho AI như `CLAUDE.md`, skill), tên unit / tệp mã nguồn / tệp dữ liệu nội bộ, máy chủ / hạ tầng
+  bên trong, thông tin cá nhân (email, đường dẫn thư mục người dùng, link phiên làm việc), mã bí mật. Viết tay được thì viết tay
+  (`docs/release-notes/…`); tự soạn từ tiêu đề commit thì chỉ lấy commit chạm mã app (`src/`, `lang/`, tệp dự án) và **luôn** qua bộ lọc chung
+  `scripts/tkit-notes-filter.sh` (bản gốc ở tFolderAudit, chép y nguyên – trang chủ dùng cùng quy tắc ở `src/relnotes.js`). Vì vậy **tiêu đề commit
+  chạm mã app viết như một dòng "Có gì mới"**; việc hạ tầng để commit riêng. Lọc xong không còn dòng nào → "Sửa lỗi nhỏ và cải thiện độ ổn định."
 - **Quyền riêng tư:** ghi rõ ở Giới thiệu là dữ liệu ở trên máy. Chỉ gửi ra ngoài khi người dùng bật (email, đồng bộ…), và ghi rõ gửi tới đâu.
 
 ## 12. Kiểm tra trước khi commit

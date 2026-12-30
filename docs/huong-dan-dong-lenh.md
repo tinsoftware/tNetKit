@@ -64,6 +64,8 @@ Scheduler), hoặc ghép vào script. Dữ liệu (kho thiết bị, lịch sử
 | `--discover [--wait 3000]` | Nhận diện thiết bị qua mDNS & SSDP/UPnP |
 | `--snmp <máy> [--community public]` | Đọc thông tin hệ thống SNMP v2c (theo phạm vi được phép) |
 | `--audit [--target <dải>]` | Kiểm tra bảo mật chỉ đọc trên lần quét gần nhất |
+| `--email-check <tên miền\|email> [--dkim <selector,…>] [--server <ip[:cổng]>] [--json]` | Kiểm tra email tên miền: MX, SPF (≤ 10 lần tra DNS, void ≤ 2), DKIM (độ dài khoá), DMARC, MTA-STS (tải chính sách HTTPS), TLS-RPT, BIMI – điểm, hạng, bản ghi gợi ý (Hướng dẫn mục 34). Mã 6 = có mục cần sửa, 1 = tên miền không tồn tại |
+| `--ntp [<đích,…>] [--ntp-ref <nguồn,…>] [--ntp-port 123] [--threshold <giây>] [--ntp-devices] [--ntp-watch] [--alert] [--json]` | Lệch giờ & NTP: máy này so với nguồn tham chiếu (mặc định `pool.ntp.org, time.cloudflare.com`) và thiết bị (IP / tên / dải theo phạm vi; `--ntp-devices` = thiết bị của lần quét gần nhất, `--ntp-watch` = thêm đích theo dõi trong `ntp.json`); `--alert` gửi cảnh báo (PRO). Lưu lần đo vào `ntp.json`. Mã 6 = lệch ≥ ngưỡng / chưa đồng bộ, 3 = ngoài phạm vi (Hướng dẫn mục 35) |
 
 **Máy này & tổng quan mạng** (chỉ đọc, không cần quyền quản trị)
 
@@ -92,6 +94,7 @@ Scheduler), hoặc ghép vào script. Dữ liệu (kho thiết bị, lịch sử
 | `tNetKit --page <trang> [--for <app>]` | (bản giao diện) mở thẳng: `scan` · `shares` · `inventory` · `endpoints` · `map` · `monitor` · `logs` · `security` · `host` · `host-shares` · `net-apps` · `connections` · `listening` · `net-usage` · `power` · `tools` · `history` · `settings` |
 
 Máy chủ MCP (`--mcp`) có thêm 8 công cụ chỉ đọc: `host_info`, `diagnose_network`, `connections`, `net_summary`, `net_structure`, `top_network_apps` (đo 1–15 giây), `listening_ports`, `net_usage` (PRO), `power_status`.
+Công cụ MCP chỉ đọc của 2 công cụ chẩn đoán: `email_domain_check` (domain, dkim_selector) · `ntp_check` (targets, references, from_last_scan, threshold_s – đích theo phạm vi cho phép).
 
 **Nhật ký thiết bị (syslog / SNMP trap)**
 
@@ -163,9 +166,13 @@ Máy chủ MCP có thêm 4 công cụ: `line_quality`, `switch_ports`, `ip_plan`
 | `--cfg-import <ip\|tên> <tệp> [--name x]` | Nhập tay một bản sao lưu (trên 3 thiết bị là PRO) |
 | `--send-cfg <ip[:cổng]> <tệp> [--name x]` | Gửi tệp cấu hình tới máy nhận bằng TFTP (thử) |
 | `--cfg-howto [ip máy nhận]` | Lệnh mẫu cho Cisco, MikroTik, FortiGate, HPE / Aruba, curl |
+| `--switch-health <ip switch> [--community x] [--interval giây] [--json] [--alert]` | **Sức khoẻ cổng & PoE** (mục 23): lỗi CRC / FCS, lỗi nhận / gửi tăng giữa 2 lần đọc (IF-MIB RFC 2863, EtherLike-MIB RFC 3635), va chạm muộn, bán song công, cổng nhảy (`ifLastChange`), cổng gigabit chạy 100 Mb/s, PoE từng cổng & ngân sách PoE (RFC 3621) – kèm nguyên nhân, cách xử lý, căn cứ. So với lần đọc trước (`swhealth.json`); `--interval N` đọc 2 lần cách N giây |
+| `--switch-health` · `--switch-health --all` | Kết quả đã lưu · đọc mọi switch đã thêm (PRO) |
+| `--cfg-audit [<ip\|tên\|tệp>] [--versions 10] [--pass] [--json]` | **Chấm điểm cấu hình theo chuẩn** (mục 33) từ bản sao lưu đã có / tệp bất kỳ – không kết nối thiết bị: Cisco IOS / IOS-like, MikroTik RouterOS, HPE / Aruba ProCurve, Juniper (`display set`); điểm 0–100 + hạng, mỗi quy tắc có mức, bằng chứng (đã che mật khẩu), cách sửa, tham chiếu CIS / NIST SP 800-53; `--versions` = điểm theo phiên bản, `--pass` = liệt kê cả mục đạt. Họ chưa hỗ trợ trả mã 2 |
 
-Máy chủ MCP có thêm 5 công cụ chỉ đọc: `wifi_profiles` (không mật khẩu), `expiry_list`, `device_health`, `rogue_check`, `config_backups`
-(che mật khẩu). `--expiry --check`, `--device-health`, `--rogue` trả **mã thoát 6** khi có mục cần xử lý.
+Máy chủ MCP có thêm 7 công cụ chỉ đọc: `wifi_profiles` (không mật khẩu), `expiry_list`, `device_health`, `rogue_check`, `config_backups`
+(che mật khẩu), `switch_health` (kết quả đã lưu – không hỏi switch), `config_audit` (từ bản sao lưu, che mật khẩu). `--expiry --check`,
+`--device-health`, `--rogue`, `--switch-health`, `--cfg-audit` trả **mã thoát 6** khi có mục cần xử lý.
 
 **Tốc độ Internet theo lịch & lỗ hổng đã công bố** (Hướng dẫn sử dụng mục 36, 37):
 
@@ -245,7 +252,7 @@ Quét định kỳ mỗi sáng 7:30 (Linux, cron):
 | 2 | Tham số sai / không tìm thấy máy · `--doctor` có bước lỗi |
 | 3 | Bị chặn vì ngoài phạm vi được phép |
 | 4 | Cần tính năng PRO (hết dùng thử, chưa kích hoạt) – xem `--license` |
-| 6 | Có mục cần xử lý: hạn dùng sắp / đã hết (`--expiry --check`), máy in / UPS lỗi (`--device-health`), DHCP / điểm phát lạ (`--rogue`), tốc độ dưới ngưỡng gói cước (`--speedtest`), có CVE đang bị khai thác – KEV (`--cve`, `--cve-all`) |
+| 6 | Có mục cần xử lý: hạn dùng sắp / đã hết (`--expiry --check`), máy in / UPS lỗi (`--device-health`), DHCP / điểm phát lạ (`--rogue`), cổng switch / PoE có vấn đề (`--switch-health`), cấu hình còn mục mức cao (`--cfg-audit`), email tên miền cần sửa (`--email-check`), lệch giờ / chưa đồng bộ (`--ntp`), tốc độ dưới ngưỡng gói cước (`--speedtest`), có CVE đang bị khai thác – KEV (`--cve`, `--cve-all`) |
 
 ## 5. Docker / NAS – máy nhận chạy nền
 

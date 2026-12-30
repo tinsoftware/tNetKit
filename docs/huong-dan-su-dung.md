@@ -50,6 +50,8 @@ Trang sản phẩm: https://tinsoftware.net/app/tnetkit · Hỗ trợ: tinsoftwa
 31. [Lưu lượng](#31-lưu-lượng)
 32. [Đo tốc độ LAN](#32-đo-tốc-độ-lan)
 33. [Sao lưu cấu hình thiết bị](#33-sao-lưu-cấu-hình-thiết-bị)
+34. [Kiểm tra email tên miền](#34-kiểm-tra-email-tên-miền)
+35. [Lệch giờ & NTP](#35-lệch-giờ--ntp)
 
 ## 1. Cài đặt & mở lần đầu
 
@@ -188,8 +190,8 @@ gần nhất, cùng **tên, nhóm, ghi chú** bạn đặt.
 
 ## 6. Công cụ
 
-Cột trái chia 3 nhóm: **Chẩn đoán** (Ping · Traceroute / MTR · Tra DNS · Kiểm tra web (HTTP) · SSL/TLS · WHOIS) ·
-**Mạng nội bộ** (Quét cổng · Nhận diện thiết bị · Wake-on-LAN · Đo tốc độ LAN) · **Tính & tra** (Máy tính subnet · Tra MAC · Tra cứu).
+Cột trái chia 3 nhóm: **Chẩn đoán** (Ping · Traceroute / MTR · Tra DNS · Email tên miền · Kiểm tra web (HTTP) · SSL/TLS · WHOIS) ·
+**Mạng nội bộ** (Quét cổng · Nhận diện thiết bị · Wake-on-LAN · Đo tốc độ LAN · Lệch giờ & NTP) · **Tính & tra** (Máy tính subnet · Tra MAC · Tra cứu).
 
 - **Ping** – ping liên tục một máy, thống kê mất gói và độ trễ. Máy chặn ping: tự thử bằng cổng TCP.
 - **Quét cổng** – quét một máy với danh sách cổng tùy chọn: `common`, `quick`, `all`, hoặc `22,80,443,8000-8100`. Bật **Đọc
@@ -204,6 +206,8 @@ Cột trái chia 3 nhóm: **Chẩn đoán** (Ping · Traceroute / MTR · Tra DNS
 - **Card mạng** – đã chuyển sang thẻ **Máy này** (mục 18), kèm chẩn đoán, đặt IP / DNS, driver.
 - **Traceroute / MTR** – đường đi tới một máy qua từng router (chặng), MTR đo mất gói & độ trễ từng chặng qua nhiều vòng.
 - **Tra DNS** – bản ghi A, AAAA, MX, TXT, NS, CNAME, SOA, SRV, CAA (gõ IP để tra tên ngược); chọn máy chủ DNS riêng nếu cần.
+- **Email tên miền** – MX, SPF, DKIM, DMARC, MTA-STS, TLS-RPT, BIMI theo RFC, điểm & bản ghi gợi ý (mục 34).
+- **Lệch giờ & NTP** – máy này và thiết bị lệch giờ bao nhiêu (NTP), cảnh báo khi vượt ngưỡng (mục 35).
 - **SSL/TLS** – chứng chỉ (ai cấp, hết hạn ngày nào, tên miền khớp chưa), phiên bản TLS. Từ thẻ Quét mạng: nhấp phải › Kiểm tra SSL/TLS.
 - **Kiểm tra web (HTTP)** – mã trả lời, chuỗi chuyển hướng, tiêu đề bảo mật còn thiếu (HSTS, CSP, X-Frame-Options…).
 - **WHOIS · IP công cộng** – tra chủ sở hữu IP / tên miền / số AS (RDAP) và xem IP công cộng của mạng bạn. Cần Internet.
@@ -248,7 +252,7 @@ Nút **Mở kết quả** đưa lần quét đó về thẻ Quét mạng; **Báo
   gần nhất, mở sẵn các thư mục chia sẻ → chuột phải › Mở bằng tFolderAudit).
 - **Trình duyệt – extension tKit tinsoftware** (cuối trang Ứng dụng liên kết): **KẾT NỐI TRÌNH DUYỆT** đăng ký tNetKit cho Chrome, Edge,
   Chromium, Brave, Cốc Cốc, Firefox có trên máy (chỉ tài khoản đang dùng, không cần quyền quản trị) để extension **tKit tinsoftware** gọi được
-  tNetKit: chuột phải lên IP / MAC / tên miền trên trang web › **Ping · Quét cổng · Tra MAC · WHOIS · Tra DNS · Tra trong Kho thiết bị**,
+  tNetKit: chuột phải lên IP / MAC / tên miền trên trang web › **Ping · Quét cổng · Tra MAC · WHOIS · Tra DNS · Kiểm tra email tên miền · Tra trong Kho thiết bị** (email: lấy phần sau `@`),
   kết quả hiện trong cửa sổ nhỏ của extension, nút **Mở trong tNetKit**. Extension nói chuyện với tNetKit qua Native Messaging của trình duyệt –
   **không mở cổng mạng**, không đọc lịch sử duyệt web; quét cổng vẫn theo **Phạm vi được phép quét** và ghi `audit.log`. **Gỡ kết nối** xoá đăng ký.
   Trong popup của extension, khung tNetKit có nút **Mạng của máy này** (dải nội bộ, IP, gateway, card) và **Quét mạng của máy này** (bảng IP ·
@@ -687,7 +691,7 @@ trạm, giám sát kết nối tới 5 mục, bộ cài agent (MSI / GPO).
 | Tính năng | Bản miễn phí khi khoá |
 |---|---|
 | Gửi cảnh báo Telegram / email / webhook | Cảnh báo vẫn ghi `alerts.log` và hiện trong app, chỉ không gửi ra ngoài |
-| Quét định kỳ tự động (trong app, `--agent --target`) | Quét tay; `--agent` vẫn chạy giám sát, nhận nhật ký, máy nhận |
+| Quét định kỳ tự động (trong app, `--agent --target`) · tự đo lệch giờ định kỳ (mục 35) | Quét / đo tay; `--agent` vẫn chạy giám sát, nhận nhật ký, máy nhận |
 | Uptime trên 5 mục | Chỉ kiểm tra 5 mục đầu; không thêm mục mới |
 | Máy nhận kiểm kê trên 10 máy trạm | Máy đã có vẫn cập nhật; máy mới bị từ chối (agent báo *cần kích hoạt Pro trên máy nhận*) |
 | Nhiều chi nhánh (chuyển tiếp lên máy nhận trung tâm) | Không chuyển tiếp; báo cáo vẫn lưu ở chi nhánh |
@@ -779,6 +783,30 @@ theo nhiều switch là **PRO**.
 
 Dòng lệnh: `--switch-ports <ip switch> [--community x]` · `--switch-ports --mac <MAC>` (thiết bị cắm cổng nào) ·
 `--add <ip>` / `--del <ip>` · `--all` (PRO) · `--json`.
+
+**Sức khoẻ cổng & PoE.** Mỗi lần **Đọc switch**, tNetKit đọc thêm bộ đếm lỗi (vẫn SNMP chỉ đọc) và so với lần đọc trước
+(`swhealth.json`): cột **Sức khoẻ** (*Tốt* xanh · chú ý cam · nghiêm trọng đỏ · *(i)* = thông tin) và **PoE** (*Cấp · class n* ·
+*Lỗi* · *Tắt*) trong bảng cổng; khung **Vấn đề** bên dưới ghi từng vấn đề kèm **nguyên nhân, cách xử lý và căn cứ**. Trang tự đọc
+lại sau mỗi **15 phút** khi app đang mở (một switch miễn phí; mọi switch là PRO như *Đọc mọi switch*).
+
+| Kiểm tra | Nguồn (MIB) | Ngưỡng / căn cứ |
+|---|---|---|
+| Lỗi CRC / FCS, lỗi nhận tăng giữa 2 lần đọc | EtherLike-MIB (RFC 3635) `dot3StatsFCSErrors` + `AlignmentErrors`; không có thì IF-MIB (RFC 2863) `ifInErrors` | ≥ 10 lỗi **và** tỉ lệ ≥ 10⁻⁶ số khung = **chú ý** (IEEE 802.3 yêu cầu tỉ lệ lỗi bit ≤ 10⁻¹⁰ ≈ 1 khung 1518 byte lỗi / 800 000 khung); ≥ 0,1 % = **nghiêm trọng** (mất gói từ mức này làm thông lượng TCP giảm rõ – Mathis 1997) |
+| Va chạm muộn tăng | `dot3StatsLateCollisions` | có tăng = **nghiêm trọng** – không thể xảy ra trên đường song công toàn phần: lệch song công hoặc cáp quá dài |
+| Bán song công | `dot3StatsDuplexStatus` = half | **chú ý** – thường do đầu kia ép tốc độ (tự thương lượng chỉ dò được tốc độ, không dò được song công → half) |
+| Tốc độ thấp bất thường | `ifHighSpeed` ≤ 100 Mb/s trên cổng gigabit | vừa chạy ≥ 1 Gb/s nay tụt = **chú ý** (1000BASE-T cần đủ 4 đôi dây, 100BASE-TX chỉ 2 → đứt / tiếp xúc kém một đôi); luôn 100 Mb/s = thông tin (thiết bị chỉ hỗ trợ 100 Mb/s?) |
+| Cổng nhảy | `ifLastChange` đổi giữa 2 lần đọc | 1–2 lần / 24 giờ = **chú ý**, ≥ 3 = **nghiêm trọng** (nhiều lần đổi giữa 2 lần đọc chỉ thấy 1) |
+| Lỗi gửi / gói bị bỏ | `ifOutErrors` · `ifInDiscards` | lỗi gửi ≥ 10 = chú ý; gói bỏ ≥ 0,1 % = thông tin (nghẽn / VLAN / storm-control – không phải lỗi cáp) |
+| PoE từng cổng | POWER-ETHERNET-MIB (RFC 3621) `pethPsePortDetectionStatus` · `PowerClassifications` | *fault* / *otherFault* = **nghiêm trọng** |
+| Ngân sách PoE | `pethMainPsePower` · `ConsumptionPower` · `UsageThreshold` | dùng ≥ ngưỡng của thiết bị (không đặt thì **90 %**) = chú ý, ≥ 100 % = nghiêm trọng |
+
+Lần đọc đầu chỉ có bộ đếm tích luỹ (thông tin) – đọc lại để biết lỗi **có đang tăng**. Switch không có EtherLike-MIB / PoE thì phần
+đó ẩn. Vấn đề mức chú ý trở lên tạo cảnh báo **Sức khoẻ cổng switch** (mục 14 – gửi ra ngoài là PRO như mọi cảnh báo) – chỉ báo lại khi
+tập vấn đề đổi. Hồ sơ mạng bàn giao có bảng vấn đề của lần đọc gần nhất. Extension trình duyệt: chọn IP switch (hoặc đang mở trang
+quản trị switch) → *Sức khoẻ cổng switch* (đọc kết quả đã lưu, không hỏi switch).
+
+Dòng lệnh: `--switch-health <ip switch> [--community x] [--interval giây]` (đọc 2 lần cách N giây để thấy ngay lỗi tăng) ·
+`--switch-health` (kết quả đã lưu) · `--all` (PRO) · `--json` · `--alert`; mã thoát 6 = có vấn đề. MCP: `switch_health`.
 
 ## 24. Địa chỉ IP
 
@@ -953,6 +981,79 @@ Bản miễn phí giữ tới **3 thiết bị**, nhiều hơn là PRO.
 
 Dòng lệnh: `--cfg-server [--tftp-port 69] [--http-port 8772] [--seconds N]` · `--cfg-list [--json] [--changes]` ·
 `--cfg-diff <ip|tên> [--from n] [--to m]` · `--cfg-import <ip|tên> <tệp> [--name x]` · `--send-cfg <ip[:cổng]> <tệp>` · `--cfg-howto [ip]`.
+
+**Chấm điểm theo chuẩn.** Ô xem **Chấm điểm theo chuẩn** (và cột **Điểm** ở danh sách thiết bị / phiên bản) phân tích **bản sao lưu đã
+có** – tNetKit không kết nối thiết bị. Họ cấu hình tự nhận dạng: **Cisco IOS / IOS-XE** và cú pháp giống IOS, **MikroTik RouterOS**
+(`/export`), **HPE / Aruba ProCurve** (ArubaOS-Switch), **Juniper** dạng `set` (`show configuration | display set`); họ khác (FortiOS,
+Junos dạng `{ }`…) báo *chưa hỗ trợ*. Mỗi quy tắc ghi **mức** (cao · trung bình · thấp · thông tin), **bằng chứng** (số dòng + dòng cấu
+hình – mật khẩu / community luôn che), **cách sửa mẫu** và **tham chiếu**: nhóm mục CIS Benchmark (chỉ ghi tên nhóm; RouterOS / ProCurve
+không có CIS Benchmark → tài liệu bảo mật của hãng) + control NIST SP 800-53 Rev. 5 (VD AC-17 truy cập từ xa, AU-2 / AU-6 nhật ký,
+IA-5 mật khẩu, CM-7 dịch vụ tối thiểu, AU-8 / SC-45 đồng bộ giờ).
+
+Quy tắc: Telnet / HTTP quản trị bật · SSH v1 · SNMP community *public* / *private*, quyền ghi, v1 / v2c không ACL · thiếu NTP · thiếu
+syslog · `enable password` / mật khẩu type 7 / dạng thường / MD5 · thiếu banner · phiên quản trị không tự ngắt · thiếu AAA / RADIUS /
+TACACS+ · giới hạn IP quản trị · dịch vụ thừa (small-servers, finger, FTP, proxy, UPnP…) · RouterOS chưa chặn chain *input*, DNS mở ·
+CDP / LLDP trên cổng ra ngoài (thông tin). Một số mặc định của hãng **không hiện** trong bản sao lưu (RouterOS `/export` chỉ ghi giá trị
+khác mặc định, ProCurve bật Telnet mặc định) – tNetKit dựa trên mặc định đó và ghi rõ trong bằng chứng.
+
+**Điểm 0–100** = tỉ lệ trọng số quy tắc đạt (cao 10 · trung bình 5 · thấp 2 · thông tin 0); còn quy tắc mức cao chưa đạt thì tối đa
+**74** – **hạng** A ≥ 90 · B ≥ 75 · C ≥ 60 · D ≥ 40 · F (cùng thang Kiểm tra bảo mật). Điểm từng phiên bản cho thấy cấu hình tốt lên hay
+xấu đi theo thời gian; Hồ sơ mạng bàn giao có bảng điểm của bản mới nhất từng thiết bị.
+
+Dòng lệnh: `--cfg-audit [<ip|tên|tệp>] [--versions 10] [--pass] [--json]` (tệp bất kỳ – không cần đã sao lưu; mã thoát 6 = còn mục
+mức cao, 2 = chưa hỗ trợ). MCP: `config_audit`.
+
+## 34. Kiểm tra email tên miền
+
+**Công cụ › Email tên miền** (nhóm Chẩn đoán) kiểm tra cấu hình email của một tên miền theo chuẩn công khai – nhập **tên miền**
+hoặc **địa chỉ email** (lấy phần sau `@`), thêm **selector DKIM** nếu biết, bấm **Kiểm tra**. Kết quả: **điểm 0–100, hạng A–F**,
+một thẻ điểm cho từng mục, bảng phát hiện có mức (**Tốt · Thông tin · Nên sửa · Lỗi**) và khung chi tiết với **cách sửa / bản ghi
+gợi ý** – **Chép cách sửa** để dán vào trang quản lý DNS.
+
+| Mục | Kiểm tra | Chuẩn |
+|---|---|---|
+| MX | có MX, ưu tiên; không MX → MX ngầm = bản ghi A; **Null MX** `0 .`; MX trỏ **CNAME** (nên sửa); MX là **địa chỉ IP** (sai chuẩn); MX không phân giải được | RFC 5321 §5.1, RFC 7505, RFC 2181 §10.3, RFC 1035 |
+| SPF | đúng **một** bản ghi `v=spf1`; cú pháp (ip4 / ip6 / cơ chế lạ); **≤ 10 lần tra DNS** kể cả include lồng nhau; **≤ 2 lần tra rỗng** (void lookup); `+all` (lỗi) / `?all` / thiếu `all` (nên sửa); `ptr` không khuyến nghị; bản ghi > 450 byte | RFC 7208 §4.5, §4.6.4, §5.5, §3.4 |
+| DKIM | thử selector bạn nhập + danh sách phổ biến (google, selector1, selector2, default, k1, mail…); độ dài khoá **RSA < 1024 bit = lỗi**, < 2048 bit = nên sửa; Ed25519; khoá thu hồi; chế độ thử `t=y` | RFC 6376, RFC 8301 §3.2, RFC 8463 |
+| DMARC | `p=none` (chỉ theo dõi) / `quarantine` / `reject`; `pct`; `rua` / `ruf` (và bản ghi cho phép gửi báo cáo sang tên miền khác); `sp`; căn chỉnh `adkim` / `aspf`; tên miền con dùng DMARC của tên miền tổ chức | RFC 7489 §6.3, §6.6.3, §7.1 |
+| MTA-STS | TXT `_mta-sts` (`v=STSv1; id=…`) + tải chính sách `https://mta-sts.<tên miền>/.well-known/mta-sts.txt` (chỉ HTTPS, không theo chuyển hướng); `mode` enforce / testing / none; `max_age`; MX thật có trong `mx:` của chính sách | RFC 8461 |
+| TLS-RPT | TXT `_smtp._tls` (`v=TLSRPTv1; rua=…`) – cần khi dùng MTA-STS | RFC 8460 |
+| BIMI | `default._bimi` – chỉ thông tin (logo thương hiệu, cần DMARC quarantine / reject) | – |
+
+Selector DKIM do dịch vụ gửi thư đặt và không liệt kê được qua DNS: mở một thư đã gửi → tiêu đề `DKIM-Signature` → thẻ `s=` là
+selector. Công cụ chỉ đọc bản ghi DNS công khai (qua máy chủ DNS của máy này) và tải chính sách MTA-STS qua HTTPS – không gửi thư,
+không dò hộp thư. Extension trình duyệt: chọn chữ / chuột phải trang › **Kiểm tra email tên miền** (mục 8 › Trình duyệt).
+
+Dòng lệnh: `--email-check <tên miền|email> [--dkim <selector,…>] [--server <ip[:cổng]>] [--json]` (mã thoát 6 = có mục cần sửa) ·
+MCP `email_domain_check`.
+
+## 35. Lệch giờ & NTP
+
+**Công cụ › Lệch giờ & NTP** (nhóm Mạng nội bộ) đo đồng hồ của **máy này** và của **thiết bị** bằng gói NTP client (RFC 5905, mode 3,
+UDP 123): **offset**, **độ trễ**, **stratum**, nguồn trên (**refid**), **leap indicator**, **root dispersion**.
+
+- **Máy này**: so với **nguồn tham chiếu** công cộng (mặc định `pool.ntp.org`, `time.cloudflare.com` – đổi được, VD máy chủ giờ nội bộ
+  khi mạng chặn UDP 123 ra ngoài) → dòng *Máy này CHẬM / NHANH …*.
+- **Thiết bị**: nhập IP, tên hoặc dải (VD `192.168.1.1, 192.168.1.0/24`) rồi bấm **Đo**; cột **Lệch giờ chuẩn** = offset của thiết bị
+  trừ offset của nguồn tham chiếu. **Thiết bị trong lần quét** gửi một gói NTP tới các máy của lần quét gần nhất và liệt kê máy nào trả lời.
+- Chỉ đo địa chỉ trong phạm vi cho phép (mục 9); mỗi lần đo ghi `audit.log`. Gói NTP là thăm dò nhẹ (48 byte / máy).
+
+| Mốc | Ý nghĩa | Nguồn |
+|---|---|---|
+| 128 ms | NTP bắt đầu *nhảy* đồng hồ thay vì chỉnh dần – nên xem lại nguồn giờ (mức **Chú ý**) | RFC 5905 (STEPT) |
+| 30 giây | mã OTP / xác thực 2 lớp hay báo sai – **ngưỡng cảnh báo mặc định** (đổi ở ô **Ngưỡng**) | RFC 6238 §5.2 |
+| 5 phút | Kerberos từ chối – đăng nhập domain, thư mục chia sẻ, Exchange lỗi | RFC 4120, mặc định Microsoft |
+| 1000 giây | ntpd mặc định không tự chỉnh – phải đặt giờ tay một lần | RFC 5905 (PANICT) |
+| root distance > 1,5 s | nguồn giờ phía trên kém tin cậy | RFC 5905 (MAXDIST) |
+| stratum 16 / leap 3 | máy chủ **chưa đồng bộ** (mức **Nghiêm trọng**) | RFC 5905 §7.3 |
+
+**Tự đo mỗi … phút** (PRO – cùng luật quét định kỳ) đo lại các đích ở ô trên (bỏ trống = chỉ máy này) khi app đang mở, và `--agent`
+đọc cùng cấu hình (`ntp.json`); lệch ≥ ngưỡng hoặc chưa đồng bộ tạo cảnh báo **Lệch giờ & NTP** (mục 14, mỗi thiết bị tối đa 1 lần / ngày,
+báo lại khi đã đúng giờ). Cách sửa: đặt thiết bị lấy giờ từ một máy chủ NTP đáng tin (router / máy chủ domain / `pool.ntp.org`),
+mở UDP 123 ra ngoài cho máy chủ đó, kiểm tra múi giờ và pin CMOS / RTC.
+
+Dòng lệnh: `--ntp [<đích,…>] [--ntp-ref <nguồn,…>] [--ntp-port 123] [--threshold <giây>] [--ntp-devices] [--ntp-watch] [--alert] [--json]`
+(mã thoát 6 = có lệch / chưa đồng bộ, 3 = ngoài phạm vi) · MCP `ntp_check`.
 
 ## 36. Tốc độ Internet theo lịch
 
