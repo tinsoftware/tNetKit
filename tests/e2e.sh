@@ -514,6 +514,76 @@ check "--wol-schedule ghi lần gửi cuối" "lần gửi cuối" $T/o.txt
 TNK_DEMO=1 $PC --power > $T/o.txt 2>&1
 check "--power bản mẫu: nguồn đánh thức" "UpdateOrchestrator" $T/o.txt
 
+echo "== Sức khoẻ cổng switch & PoE, chấm điểm cấu hình theo chuẩn"
+I=$T/infra; mkdir -p $I
+IC="env TNK_DATA=$I TNK_LANG=vi $CLI"
+python3 tests/snmp_fake.py 16181 e2epoe poe & PS=$!
+python3 tests/snmp_fake.py 16182 e2esw switch & PS2=$!
+sleep 0.5
+$IC --switch-health 127.0.0.1:16181 --community e2epoe > $T/o.txt 2>&1; rc=$?
+[ $rc -eq 6 ] && ok "--switch-health có vấn đề (6)" || bad "--switch-health trả $rc"
+check "--switch-health PoE fault (RFC 3621)" "ge-0/0/2 – PoE lỗi (fault)" $T/o.txt
+check "--switch-health ngân sách PoE > 90 %" "Ngân sách PoE dùng 95 %" $T/o.txt
+check "--switch-health bán song công (EtherLike-MIB)" "Đang chạy bán song công" $T/o.txt
+check "--switch-health lần đầu: bộ đếm tích luỹ" "lỗi nhận từ khi switch khởi động" $T/o.txt
+$IC --switch-health 127.0.0.1:16181 --community e2epoe --interval 3 > $T/o.txt 2>&1
+check "--switch-health lỗi CRC / FCS tăng giữa 2 lần đọc" "ge-0/0/2 – Lỗi CRC / FCS tăng" $T/o.txt
+check "--switch-health va chạm muộn tăng" "ge-0/0/1 – Va chạm muộn tăng" $T/o.txt
+check "--switch-health cổng nhảy (ifLastChange)" "ge-0/0/4 – Cổng đổi trạng thái" $T/o.txt
+check "--switch-health có cách xử lý + căn cứ" "Căn cứ: IEEE 802.3" $T/o.txt
+$IC --switch-health --json > $T/o.json 2>&1
+python3 -c "import json,sys;a=json.load(open(sys.argv[1]));assert a[0]['poe'] and any(i['level']==2 for i in a[0]['issues'])" $T/o.json && ok "--switch-health --json" || bad "--switch-health --json"
+[ -f $I/swhealth.json ] && ok "lưu swhealth.json" || bad "không lưu swhealth.json"
+$IC --switch-health 127.0.0.1:16182 --community e2esw > $T/o.txt 2>&1; rc=$?
+check "--switch-health switch không có EtherLike / PoE: ẩn gọn" "EtherLike-MIB không · PoE không" $T/o.txt
+$IC --switch-health 127.0.0.1:16182 --community sai > /dev/null 2>&1; rc=$?
+[ $rc -eq 2 ] && ok "--switch-health sai community (2)" || bad "--switch-health sai community trả $rc"
+TNK_PRO_TEST=locked $IC --switch-health --all > /dev/null 2>&1; rc=$?
+[ $rc -eq 4 ] && ok "--switch-health --all khi khoá Pro (4)" || bad "--switch-health --all khi khoá trả $rc"
+$IC --switch-health 8.8.8.8 > /dev/null 2>&1; rc=$?
+[ $rc -eq 3 ] && ok "--switch-health ngoài phạm vi (3)" || bad "--switch-health ngoài phạm vi trả $rc"
+kill $PS $PS2 2>/dev/null
+grep -q "switch-health" $I/audit.log && ok "nhật ký kiểm toán ghi switch-health" || bad "audit.log thiếu switch-health"
+printf '%s\n' '{"jsonrpc":"2.0","id":1,"method":"tools/call","params":{"name":"switch_health","arguments":{"ip":"127.0.0.1:16181"}}}' | $IC --mcp > $T/o.txt 2>/dev/null
+check "MCP switch_health" "Va chạm muộn" $T/o.txt
+$IC --cfg-audit tests/cfg/ios-weak.cfg > $T/o.txt 2>&1; rc=$?
+[ $rc -eq 6 ] && ok "--cfg-audit Cisco yếu: có mục mức cao (6)" || bad "--cfg-audit Cisco yếu trả $rc"
+check "--cfg-audit nhận Cisco IOS" "Họ cấu hình: Cisco IOS" $T/o.txt
+check "--cfg-audit Cisco yếu hạng F" "hạng F" $T/o.txt
+check "--cfg-audit Telnet trên vty" "Chỉ cho SSH vào line vty" $T/o.txt
+check "--cfg-audit tham chiếu CIS + NIST" "NIST SP 800-53: AC-17(2), SC-8" $T/o.txt
+grep -q "Cisco123\|e2e-rw-secret\|0822455D\|045802150C2E" $T/o.txt && bad "--cfg-audit lộ mật khẩu / community" || ok "--cfg-audit che mật khẩu / community"
+$IC --cfg-audit tests/cfg/ios-hardened.cfg > $T/o.txt 2>&1; rc=$?
+[ $rc -eq 0 ] && ok "--cfg-audit Cisco đã gia cố (0)" || bad "--cfg-audit Cisco gia cố trả $rc"
+check "--cfg-audit Cisco đã gia cố 100 điểm" "Điểm 100/100 · hạng A" $T/o.txt
+$IC --cfg-audit tests/cfg/routeros.rsc --pass > $T/o.txt 2>&1
+check "--cfg-audit nhận MikroTik RouterOS" "MikroTik RouterOS" $T/o.txt
+check "--cfg-audit RouterOS: Telnet mặc định bật" "RouterOS mặc định bật" $T/o.txt
+check "--cfg-audit RouterOS: chưa chặn chain input" "Có quy tắc chặn (drop) ở chain input" $T/o.txt
+grep -q "e2e-ros-secret" $T/o.txt && bad "--cfg-audit RouterOS lộ community" || ok "--cfg-audit RouterOS che community"
+$IC --cfg-audit tests/cfg/procurve.cfg > $T/o.txt 2>&1
+check "--cfg-audit nhận HPE / Aruba ProCurve" "ProCurve" $T/o.txt
+check "--cfg-audit ProCurve: community public" "community mặc định public / private" $T/o.txt
+grep -q "e2e-plain-secret" $T/o.txt && bad "--cfg-audit ProCurve lộ mật khẩu" || ok "--cfg-audit ProCurve che mật khẩu"
+$IC --cfg-audit tests/cfg/junos-set.conf --json > $T/o.json 2>&1
+python3 -c "import json,sys;a=json.load(open(sys.argv[1]));assert a['family'].startswith('Juniper') and 0<=a['score']<=74 and any(c['id']=='jn-telnet' and not c['pass'] for c in a['checks'])" $T/o.json && ok "--cfg-audit Juniper (set) --json" || bad "--cfg-audit Juniper --json"
+grep -q "e2e-jn-secret" $T/o.json && bad "--cfg-audit Juniper lộ community" || ok "--cfg-audit Juniper che community"
+$IC --cfg-audit tests/cfg/fortigate.conf > $T/o.txt 2>&1; rc=$?
+[ $rc -eq 2 ] && ok "--cfg-audit họ chưa hỗ trợ (2)" || bad "--cfg-audit FortiGate trả $rc"
+check "--cfg-audit báo chưa hỗ trợ" "chưa hỗ trợ" $T/o.txt
+$IC --cfg-import 10.9.9.9 tests/cfg/ios-weak.cfg --name sw-e2e > /dev/null 2>&1
+sleep 1
+$IC --cfg-import 10.9.9.9 tests/cfg/ios-hardened.cfg --name sw-e2e > /dev/null 2>&1
+$IC --cfg-audit sw-e2e > $T/o.txt 2>&1
+check "--cfg-audit theo thiết bị đã sao lưu: điểm theo phiên bản" "Điểm theo phiên bản (mới nhất trước): .* 100 (A) · .* (F)" $T/o.txt
+printf '%s\n' '{"jsonrpc":"2.0","id":1,"method":"tools/call","params":{"name":"config_audit","arguments":{"device":"10.9.9.9"}}}' | $IC --mcp > $T/o.txt 2>/dev/null
+check "MCP config_audit" "Điểm 100/100" $T/o.txt
+$IC --scan 127.0.0.1 --no-trace > /dev/null 2>&1
+$IC --handover $T/ho4.html > /dev/null 2>&1
+check "hồ sơ bàn giao có chấm điểm cấu hình" "Cấu hình thiết bị – chấm điểm theo chuẩn" $T/ho4.html
+check "hồ sơ bàn giao có sức khoẻ cổng" "Sức khoẻ cổng &amp; PoE" $T/ho4.html
+cp $I/swhealth.json $TNK_DATA/swhealth.json
+
 echo "== Extension trình duyệt (Native Messaging)"
 # trình duyệt chạy bản dòng lệnh với tham số chrome-extension://<id>/ – khung tin 4 byte độ dài + JSON
 python3 - "$CLI" > $T/o.txt 2>&1 <<'PY'
@@ -529,7 +599,9 @@ msgs = [{"id": 1, "method": "tkit.hello", "lang": "vi"},
         {"id": 7, "method": "tnk.scan", "params": {"value": "127.0.0.1/32"}, "lang": "vi"},
         {"id": 8, "method": "tnk.scan", "params": {"value": "8.8.8.0/24"}, "lang": "vi"},
         {"id": 9, "method": "tnk.scan", "params": {"value": "10.0.0.0/21"}, "lang": "vi"},
-        {"id": 10, "method": "tnk.device", "params": {"value": "https://192.168.77.5/@admin"}, "lang": "vi"}]
+        {"id": 10, "method": "tnk.device", "params": {"value": "https://192.168.77.5/@admin"}, "lang": "vi"},
+        {"id": 11, "method": "tnk.swhealth", "params": {"value": "http://127.0.0.1/"}, "lang": "vi"},
+        {"id": 12, "method": "tnk.swhealth", "params": {"value": "10.9.8.7"}, "lang": "vi"}]
 p = subprocess.run([sys.argv[1], 'chrome-extension://nijjajgpikhdjfnophlofihfamkgcmfd/'], input=b''.join(enc(m) for m in msgs),
                    capture_output=True, timeout=60)
 d = p.stdout; i = 0
@@ -551,6 +623,8 @@ check "native host: tnk.scan trả devices" '"devices" : \[{ "ip" : "127.0.0.1"'
 check "native host: tnk.scan dải công cộng bị chặn" '"id" : 8, "error" : { "code" : "scope"' $T/o.txt
 check "native host: tnk.scan quá /22 bị chặn" '"id" : 9, "error" : { "code" : "bad_params"' $T/o.txt
 check "native host: URL có /@ trong đường dẫn vẫn lấy đúng tên máy" '"id" : 10, "error" : { "code" : "not_found", "message" : "192.168.77.5 ' $T/o.txt
+check "native host: tnk.swhealth (sức khoẻ cổng đã lưu)" '"id" : 11, "result" : { "title" : "Sức khoẻ cổng' $T/o.txt
+check "native host: tnk.swhealth switch chưa đọc" '"id" : 12, "error" : { "code" : "not_found"' $T/o.txt
 check "native host: audit.log ghi extension-web-scan" "extension-web-scan" $TNK_DATA/audit.log
 grep -lsq '127.0.0.1/32' $TNK_DATA/history/*.json && bad "tnk.scan ghi lịch sử quét" || ok "tnk.scan không ghi lịch sử quét"
 grep -sq '127.0.0.1/32' $TNK_DATA/inventory.json && bad "tnk.scan ghi Kho thiết bị" || ok "tnk.scan không ghi Kho thiết bị"

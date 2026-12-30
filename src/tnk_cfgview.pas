@@ -1,6 +1,7 @@
 { tNetKit – Kho thiết bị › Sao lưu cấu hình (TCfgPanel): máy nhận TFTP / HTTP (lõi tnk_cfgbak), danh sách thiết bị đã gửi,
   phiên bản theo thời gian, xem thay đổi giữa 2 bản / nội dung (mặc định che mật khẩu), nhập tệp tay, lưu một bản ra tệp,
-  lệnh mẫu cho thiết bị tự gửi, mở cổng tường lửa. Cấu hình đổi → cảnh báo akConfig qua OnAlerts. }
+  lệnh mẫu cho thiết bị tự gửi, mở cổng tường lửa. Cấu hình đổi → cảnh báo akConfig qua OnAlerts.
+  Chấm điểm theo chuẩn (tnk_cfgaudit): cột Điểm ở danh sách thiết bị / phiên bản, chế độ xem "Chấm điểm theo chuẩn". }
 unit tnk_cfgview;
 
 {$mode objfpc}{$H+}
@@ -9,7 +10,7 @@ interface
 
 uses
   Classes, SysUtils, Forms, Controls, Graphics, StdCtrls, ExtCtrls, ComCtrls, Dialogs, Math, StrUtils,
-  tnk_types, tnk_ui, tnk_field, tnk_combo, tnk_admin, tnk_watch, tnk_panels, tnk_cfgbak;
+  tnk_types, tnk_ui, tnk_field, tnk_combo, tnk_admin, tnk_watch, tnk_panels, tnk_cfgbak, tnk_cfgaudit;
 
 type
   TCfgPanel = class(TPanel)
@@ -22,6 +23,8 @@ type
     FPick: Boolean;        // bản mẫu: chọn dòng đầu khi đã hiện
     FAdmin: TAdminJob;
     FTimer: TTimer;
+    FScores: TStringList;
+    FVerBox: TPanel;       // khung Phiên bản (cao theo chỗ trống – màn hình thấp)  // điểm đã tính theo tệp phiên bản (khoá = tệp / thiết bị + chỉ số)
     BtnOn: TTnkButton;
     LblInfo: TLabel;
     LvDev, LvVer: TListView;
@@ -50,7 +53,10 @@ type
     procedure ShowView;
     function CurDev: Integer;
     function CurVer: Integer;
+    function VerScore(var D: TCfgDev; V: Integer): string;
     procedure Say(const Msg: string);
+  protected
+    procedure Resize; override;
   public
     OnStatus: TEmitProc;
     OnAlerts: TAlertsEvent;
@@ -141,6 +147,7 @@ begin
   vb.Height := S(240);
   vb.BevelOuter := bvNone;
   vb.Color := ClrBg;
+  FVerBox := vb;
   l := TLabel.Create(Self);
   l.Parent := vb;
   l.Align := alTop;
@@ -149,10 +156,10 @@ begin
   l.BorderSpacing.Left := S(12);
   l.BorderSpacing.Top := S(6);
   l.ShowAccelChar := False;
-  LvVer := MkLv(Self, vb, [_('Lúc'), _('Nhận qua'), _('Kích thước'), _('Thay đổi')], [130, 70, 90, 120]);
+  LvVer := MkLv(Self, vb, [_('Lúc'), _('Nhận qua'), _('Kích thước'), _('Thay đổi'), _('Điểm')], [116, 76, 80, 90, 64]);
   LvVer.Parent.BorderSpacing.Around := S(8);
   LvVer.OnSelectItem := @VerSelect;
-  LvDev := MkLv(Self, lp, [_('Thiết bị'), _('IP'), _('Bản'), _('Đổi lần cuối'), _('Nhận lần cuối')], [120, 100, 40, 96, 96]);
+  LvDev := MkLv(Self, lp, [_('Thiết bị'), _('IP'), _('Bản'), _('Đổi lần cuối'), _('Nhận lần cuối'), _('Điểm')], [98, 90, 34, 86, 86, 64]);
   LvDev.Parent.BorderSpacing.Around := S(8);
   LvDev.OnSelectItem := @DevSelect;
   // phải: xem
@@ -171,6 +178,7 @@ begin
   CView.Parent := vb;
   CView.Items.Add(_('Thay đổi so với bản trước'));
   CView.Items.Add(_('Nội dung bản này'));
+  CView.Items.Add(_('Chấm điểm theo chuẩn'));
   CView.ItemIndex := 0;
   CView.SetBounds(S(8), S(6), S(240), S(30));
   CView.OnChange := @ViewChange;
@@ -191,6 +199,7 @@ begin
   MView.Font.Name := MonoName;
   MView.Font.Size := FS(9);
   MView.BorderSpacing.Around := S(8);
+  FScores := TStringList.Create;
   FTimer := TTimer.Create(Self);
   FTimer.Interval := 500;
   FTimer.OnTimer := @TimerTick;
@@ -200,10 +209,22 @@ begin
     StartServer;
   UpdateBtn;
   FPick := FDemo;
+  { chụp ảnh bản mẫu: TNK_CFGVIEW=0..2 (2 = Chấm điểm theo chuẩn) }
+  if FDemo and (StrToIntDef(GetEnvironmentVariable('TNK_CFGVIEW'), -1) in [0..2]) then  {noi18n}
+    CView.ItemIndex := StrToIntDef(GetEnvironmentVariable('TNK_CFGVIEW'), 0);  {noi18n}
+end;
+
+{ màn hình thấp (1280×620): chia đôi chỗ cho danh sách thiết bị và phiên bản }
+procedure TCfgPanel.Resize;
+begin
+  inherited Resize;
+  if FVerBox <> nil then
+    FVerBox.Height := EnsureRange((Height - S(50)) div 2, S(120), S(240));
 end;
 
 destructor TCfgPanel.Destroy;
 begin
+  FScores.Free;
   StopServer;
   if FAdmin <> nil then
   begin
@@ -237,6 +258,25 @@ begin
     Result := LvVer.Selected.Index;
 end;
 
+{ "75 · B" – điểm chấm cấu hình của bản V (nhớ theo tệp: bản đã lưu không đổi) }
+function TCfgPanel.VerScore(var D: TCfgDev; V: Integer): string;
+var
+  key: string;
+  a: TCfgAudit;
+begin
+  key := IfThen(D.Vers[V].FileName <> '', D.Vers[V].FileName, D.Key + '#' + IntToStr(V));
+  Result := FScores.Values[key];
+  if Result <> '' then
+    Exit;
+  LoadVer(D.Vers[V]);
+  a := AuditConfig(D.Vers[V].Data);
+  if a.Score < 0 then
+    Result := '–'
+  else
+    Result := IntToStr(a.Score) + ' · ' + a.Grade;
+  FScores.Values[key] := Result;
+end;
+
 procedure TCfgPanel.Reload;
 begin
   FDevs := LoadCfgDevs;
@@ -266,6 +306,10 @@ begin
       it.SubItems.Add(IntToStr(Length(FDevs[i].Vers)));
       it.SubItems.Add(FormatDateTime('dd"/"mm hh:nn', FDevs[i].LastChange));  {noi18n}
       it.SubItems.Add(FormatDateTime('dd"/"mm hh:nn', FDevs[i].LastSeen));  {noi18n}
+      if Length(FDevs[i].Vers) > 0 then
+        it.SubItems.Add(VerScore(FDevs[i], 0))
+      else
+        it.SubItems.Add('');
       it.Data := Pointer(PtrInt(i));
       if (key <> '') and (FDevs[i].Key = key) then
         keep := i;
@@ -306,6 +350,7 @@ begin
         end
         else
           it.SubItems.Add(_('bản đầu tiên'));
+        it.SubItems.Add(VerScore(FDevs[d], i));
       end;
   finally
     LvVer.Items.EndUpdate;
@@ -320,6 +365,7 @@ procedure TCfgPanel.ShowView;
 var
   d, v, ad, rm: Integer;
   txt: string;
+  pts: TCfgScorePoints;
 begin
   d := CurDev;
   if d < 0 then
@@ -333,6 +379,24 @@ begin
   if v > High(FDevs[d].Vers) then
     Exit;
   LoadVer(FDevs[d].Vers[v]);
+  { chấm điểm: chữ dài → xuống dòng; thay đổi / nội dung: giữ nguyên dòng cấu hình }
+  MView.WordWrap := CView.ItemIndex = 2;
+  if MView.WordWrap then
+    MView.ScrollBars := ssAutoVertical
+  else
+    MView.ScrollBars := ssAutoBoth;
+  if CView.ItemIndex = 2 then
+  begin
+    { chấm điểm theo chuẩn – chỉ phân tích bản đã lưu, bằng chứng luôn che mật khẩu }
+    txt := CfgAuditText(AuditConfig(FDevs[d].Vers[v].Data), Format(_('Chấm điểm cấu hình – %s · bản %s'),
+      [IfThen(FDevs[d].Name <> '', FDevs[d].Name, FDevs[d].Ip), FormatDateTime('dd"/"mm"/"yyyy hh:nn', FDevs[d].Vers[v].When)]), False);  {noi18n}
+    pts := CfgScoreHistory(FDevs[d], 20);
+    if Length(pts) > 1 then
+      txt := txt + LineEnding + _('Điểm theo phiên bản (mới nhất trước): ') + CfgScoreHistoryText(pts);
+    MView.Lines.Text := txt;
+    MView.SelStart := 0;
+    Exit;
+  end;
   if (CView.ItemIndex = 0) and (v < High(FDevs[d].Vers)) then
   begin
     LoadVer(FDevs[d].Vers[v + 1]);
