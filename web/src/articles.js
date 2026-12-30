@@ -6,8 +6,9 @@
 // Bài viết ở src/blog/*.js. Mỗi bài: id cố định (khoá nội bộ, liên kết `rel`), topic, icon (Lucide – có trong public/icons.js),
 // date (đăng) / upd (sửa), web = làm được ngay ở bản web, tool = công cụ web mở bằng nút (/?t=<tool>),
 // vi / en: slug riêng từng ngôn ngữ, name (tên ngắn – thẻ, breadcrumb), title (≤ ~75 ký tự), desc (≤ 165 ký tự), lead,
-// s = các phần: [tiêu đề, khối…] – khối: chuỗi = đoạn văn · mảng = danh sách · { ol: […] } = các bước · { code } · { tip },
-// faq = [[hỏi, đáp]] (JSON-LD FAQPage), cta = câu dẫn tới tính năng của app.
+// s = các phần: [tiêu đề, khối…] – khối: chuỗi = đoạn văn · mảng = danh sách · { ol: […] } = các bước · { code } · { tip } ·
+// { table: [[tiêu đề cột…], [ô…]…] } = bảng (hàng đầu là tiêu đề),
+// faq = [[hỏi, đáp]] (JSON-LD FAQPage), cta = câu dẫn tới tính năng của app. Phần đầu tiên có { ol } → JSON-LD HowTo (artpage.js).
 // Thêm bài: thêm vào src/blog/<nhóm>.js (id, slug vi / en chưa dùng) – test/worker.test.js kiểm tra đủ trường, slug, rel, độ dài, biểu tượng.
 
 import { ic } from './icons.js';
@@ -25,6 +26,12 @@ import OPERATIONS_3 from './blog/operations-3.js';
 // đợt 4 (25/12/2026) – ip / quét / Wi-Fi · chẩn đoán / bảo mật / vận hành
 import IP_SCAN_WIFI_4 from './blog/ip-scan-wifi-4.js';
 import DIAG_SECURITY_4 from './blog/diag-security-4.js';
+// đợt 5 (27/12/2026) – extension tKit tinsoftware + Mạng nội bộ (qua app) · câu hỏi IT hay gặp (SEO + AIO: lead trả lời thẳng, bảng, FAQ 3–5)
+import TKIT_EXT_5 from './blog/tkit-ext-5.js';
+import QUESTIONS_5 from './blog/questions-5.js';
+// đợt 6 (29/12/2026) – hiện trường mạng (subnet mask, camera RTSP, router cũ làm AP, cáp Cat, SNMP, vòng lặp) · chẩn đoán & bảo mật (máy in Offline, speedtest, chuyển hướng HTTPS, kết nối lạ, DoH, PTR)
+import FIELD_6 from './blog/field-6.js';
+import DIAG_WEB_6 from './blog/diag-web-6.js';
 
 export const ART_DATE = '2026-12-20';
 
@@ -61,7 +68,8 @@ export const ART_UI = {
 };
 
 // bài đợt 2, 3 đứng sau bài cùng chủ đề của đợt 1 (trang Blog / chuyên mục lọc theo topic)
-export const ARTICLES = [...IP_SCAN_WIFI, ...IP_SCAN_WIFI_2, ...IP_SCAN_WIFI_3, ...IP_SCAN_WIFI_4, ...DIAG_SECURITY, ...DIAG_SECURITY_2, ...DIAG_SECURITY_3, ...DIAG_SECURITY_4, ...OPERATIONS, ...OPERATIONS_2, ...OPERATIONS_3];
+export const ARTICLES = [...IP_SCAN_WIFI, ...IP_SCAN_WIFI_2, ...IP_SCAN_WIFI_3, ...IP_SCAN_WIFI_4, ...DIAG_SECURITY, ...DIAG_SECURITY_2, ...DIAG_SECURITY_3, ...DIAG_SECURITY_4, ...OPERATIONS, ...OPERATIONS_2, ...OPERATIONS_3,
+  ...TKIT_EXT_5, ...QUESTIONS_5, ...FIELD_6, ...DIAG_WEB_6];
 
 const BY_ID = new Map(ARTICLES.map((a) => [a.id, a]));
 export const articleById = (id) => BY_ID.get(id) || null;

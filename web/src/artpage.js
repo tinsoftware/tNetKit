@@ -9,19 +9,28 @@ const TAIL = '<script type="module" src="/nav.js"></script>';
 const ld = (g) => JSON.stringify({ '@context': 'https://schema.org', '@graph': g }).replace(/</g, '\\u003c');
 const fmtDate = (d, L) => { const [y, m, dd] = d.split('-'); return L === 'en' ? `${y}-${m}-${dd}` : `${dd}/${m}/${y}`; };
 
-/** một khối nội dung: chuỗi = đoạn · mảng = danh sách · { ol } · { code } · { tip } */
+/** một khối nội dung: chuỗi = đoạn · mảng = danh sách · { ol } · { code } · { tip } · { table } (hàng đầu = tiêu đề cột) */
 function block(b) {
   if (typeof b === 'string') return `<p>${esc(b)}</p>`;
   if (Array.isArray(b)) return `<ul>${b.map((x) => (typeof x === 'string' ? `<li>${esc(x)}</li>` : x.code ? `<li class="cl"><pre><code>${esc(x.code)}</code></pre></li>` : '')).join('')}</ul>`;
   if (b.ol) return `<ol class="steps">${b.ol.map((x) => `<li>${esc(x)}</li>`).join('')}</ol>`;
   if (b.code) return `<pre><code>${esc(b.code)}</code></pre>`;
   if (b.tip) return `<p class="tip">${ic('info')}<span>${esc(b.tip)}</span></p>`;
+  if (b.table) { const [hd, ...rows] = b.table; return `<div class="scroll atbl"><table><thead><tr>${hd.map((x) => `<th scope="col">${esc(x)}</th>`).join('')}</tr></thead><tbody>${rows.map((r) => `<tr>${r.map((x, i) => `<td${hd[i] ? ` data-l="${esc(hd[i])}"` : ''}>${esc(x)}</td>`).join('')}</tr>`).join('')}</tbody></table></div>`; }
   return '';
 }
 /** danh sách mảng có { code } bên trong: tách thành đoạn + khối mã (đọc dễ hơn danh sách) */
 function sectionHtml([h, ...blocks], i) {
   const body = blocks.map((b) => (Array.isArray(b) && b.some((x) => typeof x !== 'string') ? b.map((x) => block(x)).join('') : block(b))).join('');
   return `<section class="asec" id="m${i + 1}"><h2>${esc(h)}</h2>${body}</section>`;
+}
+/** JSON-LD HowTo: phần đầu tiên có các bước { ol } (bài hướng dẫn) – mỗi bài tối đa một HowTo, bước trỏ về đúng phần */
+export function howTo(c, canon, L) {
+  const i = c.s.findIndex(([, ...b]) => b.some((x) => x && Array.isArray(x.ol)));
+  if (i < 0) return null;
+  const [h, ...b] = c.s[i], ol = b.find((x) => x && Array.isArray(x.ol)).ol;
+  return { '@type': 'HowTo', '@id': canon + '#howto', name: h, inLanguage: L, url: canon + '#m' + (i + 1),
+    step: ol.map((x, k) => ({ '@type': 'HowToStep', position: k + 1, text: x, url: canon + '#m' + (i + 1) })) };
 }
 const card = (a, L) => `<a class="acard" href="${artPath(L, a)}"><h3>${ic(a.icon)}<span>${esc(a[L].name)}</span></h3><p>${esc(a[L].desc)}</p></a>`;
 const topicName = (id, L) => (topicById(id) || TOPICS[0])[L][0];
@@ -102,6 +111,8 @@ export function renderArticle(lang, a, basic = {}, zones = null) {
       { '@type': 'ListItem', position: 2, name: u.hub, item: SITE + artPath(L) },
       { '@type': 'ListItem', position: 3, name: c.name, item: canon }] },
   ];
+  const ht = howTo(c, canon, L);
+  if (ht) g.push(ht);
   const rel = (a.rel || []).map(articleById).filter(Boolean);
   const more = ARTICLES.filter((x) => x.topic === a.topic && x !== a && !rel.includes(x));
   const btns = `${a.web ? `<a class="btn pri" href="${toolPath(L, a)}">${ic('globe')}<span>${esc(u.tryWeb)}</span></a>` : ''}<a class="btn${a.web ? '' : ' pri'}" href="${intro}">${ic('download')}<span>${esc(u.desk)}</span></a>`;

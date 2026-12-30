@@ -313,8 +313,18 @@ test('blog: trang Blog, chuyên mục, từng bài – canonical, hreflang cặp
       assert.ok(h.includes(`hreflang="en" href="${O}${artPath('en', a)}"`));
       assert.ok(h.includes('<meta property="og:type" content="article">'));
       const ld = JSON.parse(h.match(/<script type="application\/ld\+json">([\s\S]*?)<\/script>/)[1]);
-      assert.deepEqual(ld['@graph'].map((x) => x['@type']), ['Organization', 'TechArticle', 'FAQPage', 'BreadcrumbList']);
+      // bài có các bước { ol } → thêm đúng một HowTo (bước = các bước của phần đầu tiên có { ol }, trỏ về #m<n>)
+      const ols = a[L].s.map(([, ...b]) => b.find((x) => x && Array.isArray(x.ol))), hi = ols.findIndex(Boolean);
+      assert.deepEqual(ld['@graph'].map((x) => x['@type']), ['Organization', 'TechArticle', 'FAQPage', 'BreadcrumbList', ...(hi >= 0 ? ['HowTo'] : [])]);
       assert.equal(ld['@graph'][2].mainEntity.length, a[L].faq.length);
+      if (hi >= 0) {
+        const ht = ld['@graph'][4];
+        assert.equal(ht.name, a[L].s[hi][0]); assert.equal(ht.step.length, ols[hi].ol.length);
+        assert.ok(ht.step.every((x, k) => x['@type'] === 'HowToStep' && x.position === k + 1 && x.text === ols[hi].ol[k] && x.url === O + artPath(L, a) + '#m' + (hi + 1)));
+        assert.ok(h.includes(`id="m${hi + 1}"`));
+      }
+      const tbs = a[L].s.flatMap(([, ...b]) => b).filter((x) => x && Array.isArray(x.table));
+      assert.equal((h.match(/<div class="scroll atbl"><table>/g) || []).length, tbs.length, a.id + ' bảng');
       assert.equal((h.match(/<section class="asec"/g) || []).length, a[L].s.length);
       if (a.web) assert.ok(h.includes(`href="${toolPath(L, a)}"`), a.id + ' nút công cụ');
       assert.ok(h.includes('tinsoftware.net/' + (L === 'en' ? 'en/' : '') + 'app/tnetkit'), a.id);
