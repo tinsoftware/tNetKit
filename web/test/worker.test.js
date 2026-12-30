@@ -86,6 +86,7 @@ test('định tuyến: status, chính sách, /en/…, 404 API, phương thức',
   assert.equal(s.ok, true); assert.equal(s.index, true);
   assert.equal((await get('/api/x')).status, 404);
   assert.equal((await get('/api/v1/nope', { headers: IP })).status, 404);
+  for (const n of ['toString', 'constructor', '__proto__', 'hasOwnProperty']) assert.equal((await get('/api/v1/' + n, { headers: IP })).status, 404, n);
   assert.equal((await get('/api/v1/dns?name=example.com', { method: 'POST', headers: IP })).status, 405);
   const pr = await get('/privacy');
   assert.equal(pr.status, 302); assert.equal(pr.headers.get('location'), 'https://tinsoftware.net/app/tnetkit/privacy');

@@ -1028,12 +1028,33 @@ begin
   Result := IncludeTrailingPathDelimiter(DataDir) + 'power-log.csv';  {noi18n}
 end;
 
+const
+  POWER_LOG_MAX = 512 * 1024;   // power-log.csv quá cỡ này thì chỉ giữ POWER_LOG_KEEP dòng mới nhất
+  POWER_LOG_KEEP = 2000;
+
 procedure PowerLog(const Event, Plan, Detail: string);
 var
   f: TextFile;
+  sl, keep: TStringList;
+  i: Integer;
 begin
   try
     ForceDirectories(DataDir);
+    // máy chạy lịch ngủ / dậy nhiều năm: không để nhật ký lớn mãi (Nguồn & đánh thức chỉ hiện các dòng cuối)
+    if FileSizeOf(PowerLogFile) > POWER_LOG_MAX then
+    begin
+      sl := TStringList.Create;
+      keep := TStringList.Create;
+      try
+        sl.LoadFromFile(PowerLogFile);
+        for i := Math.Max(0, sl.Count - POWER_LOG_KEEP) to sl.Count - 1 do
+          keep.Add(sl[i]);
+        SaveListAtomic(keep, PowerLogFile);
+      finally
+        keep.Free;
+        sl.Free;
+      end;
+    end;
     AssignFile(f, PowerLogFile);
     if FileExists(PowerLogFile) then
       Append(f)

@@ -408,6 +408,19 @@ begin
   end;
 end;
 
+{ Host của yêu cầu khi chỉ nghe 127.0.0.1: rỗng (HTTP/1.0) · 127.0.0.1 · localhost · [::1], có thể kèm :cổng }
+function LocalHostHeader(const AHost: string): Boolean;
+var
+  h: string;
+begin
+  h := LowerCase(Trim(AHost));
+  if (h <> '') and (h[1] = '[') then
+    h := Copy(h, 1, Pos(']', h))
+  else if Pos(':', h) > 0 then
+    h := Copy(h, 1, Pos(':', h) - 1);
+  Result := (h = '') or (h = '127.0.0.1') or (h = 'localhost') or (h = '[::1]');  {noi18n}
+end;
+
 procedure THandler.Handle(Sender: TObject; var ARequest: TFPHTTPConnectionRequest;
   var AResponse: TFPHTTPConnectionResponse);
 var
@@ -421,6 +434,14 @@ begin
   if Pos('?', path) > 0 then
     path := Copy(path, 1, Pos('?', path) - 1);
   local := (Bind = '127.0.0.1') or (Bind = 'localhost');
+  if local and not LocalHostHeader(ARequest.Host) then
+  begin
+    // chỉ nghe máy này nhưng tên trong Host lạ → trang web khác đổi DNS về 127.0.0.1 (DNS rebinding) để đọc kho thiết bị
+    AResponse.Code := 403;
+    AResponse.ContentType := 'text/plain; charset=utf-8';
+    AResponse.Content := 'Forbidden host';  {noi18n}
+    Exit;
+  end;
   if not local then
   begin
     tok := ServeToken;
@@ -429,7 +450,7 @@ begin
       given := ARequest.CookieFields.Values['tnk_token'];
     if (given = '') and AnsiStartsText('Bearer ', ARequest.Authorization) then
       given := Copy(ARequest.Authorization, 8, MaxInt);
-    if given <> tok then
+    if not SecretEq(given, tok) then
     begin
       AResponse.Code := 401;
       AResponse.ContentType := 'text/plain; charset=utf-8';
@@ -442,6 +463,7 @@ begin
       c.Name := 'tnk_token';
       c.Value := tok;
       c.HttpOnly := True;
+      c.SameSite := ssStrict;
       c.Path := '/';
     end;
   end;

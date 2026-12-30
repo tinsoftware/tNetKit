@@ -110,8 +110,10 @@ Không dùng màu logo làm màu chữ hay màu nút, vì không đủ tương p
 │ [Nút phụ] [Nút phụ]                kẻ 1px Line)  [ĐÓNG]  │
 └──────────────────────────────────────────────────────────┘
 ```
-- **Bề rộng hộp Giới thiệu: `S(640)`** (640px ở 100%, tự nhân theo DPI / cỡ chữ) – đủ cho dòng tác giả và dòng Ủng hộ nằm gọn một dòng.
 - Chiều cao: `ClientHeight := Min(đầu + nội dung + chân, Screen.WorkAreaHeight * 85 div 100 - S(40))`. Nội dung ngắn thì hộp vừa khít; màn hình thấp thì phần nội dung cuộn, chân vẫn thấy.
+- **Bề rộng hộp Giới thiệu: 640px** – `w := Min(S(640), Screen.WorkAreaWidth - S(40))` (mọi app tKit giống nhau; đủ cho dòng tác giả,
+  dòng Ủng hộ và hai link Hướng dẫn mà không xuống dòng ở 100 %; màn hình hẹp / phóng to thì co theo màn hình). Hộp thoại khác giữ bề rộng
+  riêng (520–600px).
 - Bề rộng nội dung = bề rộng hộp − lề 2×`S(24)` − `S(16)` chừa chỗ thanh cuộn.
 - **Đo trước khi đặt.** Nhãn chưa hiện thì `AutoSize` chưa tính được, nên bề rộng là 0 và các nhãn đè lên nhau. Vì vậy:
   - đo bằng `TBitmap.Canvas` cùng phông (`TextWidth`, chiều cao theo số dòng xuống);

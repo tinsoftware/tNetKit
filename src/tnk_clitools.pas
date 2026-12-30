@@ -270,17 +270,27 @@ end;
 function TSnmp(Args: TJSONObject; out IsError: Boolean): string;
 var
   c: TCollect;
-  blocked, h: string;
+  blocked, h, nm, pt: string;
+  ip: TIPv4;
 begin
-  h := ArgStr(Args, 'host');
+  h := Trim(ArgStr(Args, 'host'));
   IsError := h = '';
   if IsError then
     Exit('host?');
-  if not CheckScope(Copy(h, 1, IfThen(Pos(':', h) > 0, Pos(':', h) - 1, Length(h))), Store.Settings, blocked) then
+  nm := Copy(h, 1, IfThen(Pos(':', h) > 0, Pos(':', h) - 1, Length(h)));
+  pt := Copy(h, Length(nm) + 1, 7);
+  // CheckScope bỏ qua chuỗi không phải IP – phân giải tên trước rồi kiểm tra IP thật (tên trỏ ra Internet không lọt phạm vi)
+  if not ResolveHost(nm, ip) then
+  begin
+    IsError := True;
+    Exit(_('Không tìm thấy máy: ') + nm);
+  end;
+  if not CheckScope(IpToStr(ip), Store.Settings, blocked) then
   begin
     IsError := True;
     Exit(Format(_('%s là địa chỉ công cộng (ngoài mạng nội bộ).'), [blocked]));
   end;
+  h := IpToStr(ip) + pt;
   AuditLog('snmp', h + ' (mcp)');
   c := Collect;
   RunSnmp(h, ArgStr(Args, 'community', IfThen(Store.Settings.SnmpCommunity <> '', Store.Settings.SnmpCommunity,
