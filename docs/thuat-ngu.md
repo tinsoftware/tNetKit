@@ -123,3 +123,11 @@ trong tài liệu / chú thích.
 | DHCP & AP lạ | Rogue DHCP & AP | trang Bảo mật; AP = điểm phát Wi-Fi (access point) |
 | Chẩn đoán · Mạng nội bộ · Tính & tra | Diagnostics · Local network · Calculators & lookup | 3 nhóm trong cột trái thẻ Công cụ |
 | Trợ lý AI (MCP) | AI assistant (MCP) | trang Cài đặt – tên chung các app tKit |
+| Tốc độ Internet · Gói cước · Ngưỡng đạt | Internet speed · Plan · Threshold | trang Giám sát; ngưỡng mặc định 80% gói (FCC MBA) |
+| Tải xuống · Tải lên | Download · Upload | |
+| Trễ khi rảnh · Trễ khi có tải | Idle latency · Latency under load | bufferbloat; RPM = Responsiveness (IETF) |
+| Khung cao điểm 19–23h | Peak hours 19–23h | |
+| Lỗ hổng đã công bố | Published vulnerabilities | trang Bảo mật; CVE (NVD), CISA KEV |
+| Đối chiếu · Tra NVD | Match · Check NVD | không dùng "scan" – không quét lỗ hổng |
+| Đang bị khai thác (KEV) | Exploited (KEV) | CISA Known Exploited Vulnerabilities |
+| Nghiêm trọng · Cao · Trung bình · Thấp | Critical · High · Medium · Low | mức CVSS (thang FIRST) |

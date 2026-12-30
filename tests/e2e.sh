@@ -514,9 +514,86 @@ check "--wol-schedule ghi lần gửi cuối" "lần gửi cuối" $T/o.txt
 TNK_DEMO=1 $PC --power > $T/o.txt 2>&1
 check "--power bản mẫu: nguồn đánh thức" "UpdateOrchestrator" $T/o.txt
 
+echo "== Tốc độ Internet theo lịch · lỗ hổng đã công bố (máy chủ đo / NVD / KEV giả trên 127.0.0.1)"
+# không gọi mạng ngoài: tests/inet_fake.py giả speed.cloudflare.com (__down / __up, giới hạn 30 Mb/s mỗi kết nối),
+# NVD CVE API 2.0 (bắt buộc tiêu đề apiKey) và danh mục CISA KEV; dữ liệu mẫu CVE-2099-* (không có thật) ở tests/data/
+python3 tests/inet_fake.py --port 18091 --rate 30 --nvd tests/data/nvd_sample.json --kev tests/data/kev_sample.json --key e2eKEY --log $T/inet.log & PI=$!
+sleep 1
+SRV=http://127.0.0.1:18091/
+$FC --speedtest --server $SRV --plan 100/50 --streams 2 --seconds 3 > $T/o.txt 2>&1; rc=$?
+[ $rc -eq 6 ] && ok "--speedtest dưới 80% gói cước → mã 6" || bad "--speedtest gói 100/50 trả $rc"
+check "--speedtest đo tải xuống ~60 Mb/s (2 luồng × 30)" "Tải xuống: [5-6][0-9]\.[0-9] Mb/s" $T/o.txt
+check "--speedtest đo trễ khi có tải" "Trễ khi tải xuống / tải lên" $T/o.txt
+$FC --speedtest --server $SRV --plan 20/20 --streams 2 --seconds 3 --json > $T/o.txt 2>&1; rc=$?
+[ $rc -eq 0 ] && ok "--speedtest đạt gói 20/20 (0)" || bad "--speedtest gói 20/20 trả $rc"
+check "--speedtest --json" '"ok" : true' $T/o.txt
+check "--speedtest --json số gọn" '"planDown" : 20,' $T/o.txt
+grep -q '"via" : "cli"' $F/speed/*.jsonl 2>/dev/null && ok "lưu speed/YYYY-MM.jsonl" || bad "không lưu lịch sử đo tốc độ"
+check "audit.log ghi speedtest" "speedtest" $F/audit.log
+$FC --speed-history > $T/o.txt 2>&1
+check "--speed-history: % đạt theo khung giờ" "xuống TB" $T/o.txt
+$FC --speed-report $T/sp.html > /dev/null 2>&1
+check "--speed-report: mẫu gửi nhà mạng" "Nội dung gửi nhà mạng" $T/sp.html
+check "--speed-report: % đạt theo khung giờ" "Cao điểm 19–23h" $T/sp.html
+check "--speed-report: kèm trễ / jitter / mất gói 3 chặng" "đo đường truyền 3 chặng gần nhất" $T/sp.html
+TNK_PRO_TEST=locked $FC --speed-schedule --every 3 > $T/o.txt 2>&1; rc=$?
+[ $rc -eq 4 ] && ok "lịch đo tốc độ cần Pro (4)" || bad "--speed-schedule khi khoá trả $rc"
+$FC --speed-schedule --every 1 > /dev/null 2>&1
+python3 -c "import json,sys; d=json.load(open(sys.argv[1])); d['server']=sys.argv[2]; d['seconds']=3; d['streams']=1; json.dump(d,open(sys.argv[1],'w'))" $F/speed.json $SRV
+$FC --speed-run-due > $T/o.txt 2>&1
+check "--speed-run-due đo khi đến lịch" "Tải lên:" $T/o.txt
+grep -q '"via" : "schedule"' $F/speed/*.jsonl && ok "lần đo theo lịch ghi via=schedule" || bad "--speed-run-due không ghi lịch sử"
+$FC --speed-run-due > $T/o.txt 2>&1
+check "--speed-run-due chưa đến lịch thì bỏ qua" "Chưa đến lịch" $T/o.txt
+TNK_DEMO=1 $FC --speed-history > $T/o.txt 2>&1
+check "bản mẫu tốc độ Internet" "Cao điểm 19–23h" $T/o.txt
+
+export TNK_NVD_URL=http://127.0.0.1:18091/rest/json/cves/2.0 TNK_KEV_URL=http://127.0.0.1:18091/kev.json
+$FC --cve-set 127.0.0.5 --maker Example --model "GW100 firmware" --firmware 1.2.3 --part o --name "Router thu" > $T/o.txt 2>&1
+check "--cve-set dựng CPE 2.3" "cpe:2.3:o:example:gw100_firmware:1.2.3:\*:\*:\*:\*:\*:\*:\*" $T/o.txt
+$FC --cve 127.0.0.5 > $T/o.txt 2>&1; rc=$?
+[ $rc -eq 1 ] && ok "NVD từ chối khi thiếu khoá API (máy chủ giả bắt buộc khoá) → 1" || bad "--cve không khoá trả $rc"
+echo e2eKEY | $FC --nvd-key - > /dev/null 2>&1
+$FC --cve 127.0.0.5 > $T/o.txt 2>&1; rc=$?
+[ $rc -eq 6 ] && ok "--cve có CVE KEV → mã 6" || bad "--cve trả $rc"
+check "--cve: CVSS v3.1 nghiêm trọng" "CVE-2099-0001 .*9.8" $T/o.txt
+check "--cve: ưu tiên CVSS v4.0 khi có" "CVE-2099-0002 .*8.7" $T/o.txt
+check "--cve: đánh dấu CISA KEV" "KEV 2099-01-15" $T/o.txt
+check "--cve: khuyến nghị cập nhật firmware / thay thiết bị hết hỗ trợ" "EoL" $T/o.txt
+check "NVD nhận khoá qua tiêu đề apiKey" "apikey" $T/inet.log
+check "tra NVD bằng virtualMatchString + noRejected" "virtualMatchString=cpe%3A2.3%3Ao%3Aexample%3Agw100_firmware%3A1.2.3.*noRejected" $T/inet.log
+grep -q e2eKEY $F/cve.json $F/audit.log && bad "khoá API NVD lộ trong cve.json / audit.log" || ok "khoá API NVD không lưu dạng chữ, không ghi nhật ký"
+n1=$(grep -c "rest/json" $T/inet.log)
+$FC --cve 127.0.0.5 --json > $T/o.txt 2>&1
+n2=$(grep -c "rest/json" $T/inet.log)
+[ "$n1" = "$n2" ] && ok "nhớ đệm NVD theo CPE (không gọi lại)" || bad "--cve gọi lại NVD dù có nhớ đệm"
+check "--cve --json: đếm KEV" '"kev" : 1' $T/o.txt
+$FC --cve-list > $T/o.txt 2>&1
+check "--cve-list" "Router thu (127.0.0.5)" $T/o.txt
+TNK_NVD_FILE=tests/data/nvd_sample.json TNK_KEV_FILE=tests/data/kev_sample.json $FC --cve "cpe:2.3:a:example:web:2.0:*:*:*:*:*:*:*" > $T/o.txt 2>&1
+check "--cve <cpe> bằng tệp mẫu (TNK_NVD_FILE)" "CVE-2099-0003" $T/o.txt
+$FC --cve "cpe:2.3:x:bad" > $T/o.txt 2>&1; rc=$?
+[ $rc -eq 1 ] && ok "CPE sai dạng bị từ chối" || bad "--cve CPE sai trả $rc"
+TNK_PRO_TEST=locked $FC --cve-all > /dev/null 2>&1; rc=$?
+[ $rc -eq 4 ] && ok "đối chiếu mọi thiết bị cần Pro (4)" || bad "--cve-all khi khoá trả $rc"
+TNK_PRO_TEST=locked $FC --cve-auto on > /dev/null 2>&1; rc=$?
+[ $rc -eq 4 ] && ok "tự kiểm tra CVE hằng ngày cần Pro (4)" || bad "--cve-auto khi khoá trả $rc"
+$FC --cve-identify 8.8.8.8 > /dev/null 2>&1; rc=$?
+[ $rc -eq 3 ] && ok "--cve-identify ngoài phạm vi bị chặn (3)" || bad "--cve-identify 8.8.8.8 trả $rc"
+printf '%s\n' '{"jsonrpc":"2.0","id":1,"method":"initialize","params":{"protocolVersion":"2025-06-18","capabilities":{},"clientInfo":{"name":"t","version":"1"}}}' \
+  '{"jsonrpc":"2.0","id":2,"method":"tools/list"}' \
+  '{"jsonrpc":"2.0","id":3,"method":"tools/call","params":{"name":"known_vulnerabilities","arguments":{}}}' \
+  '{"jsonrpc":"2.0","id":4,"method":"tools/call","params":{"name":"internet_speed","arguments":{}}}' | $FC --mcp > $T/o.txt 2>/dev/null
+check "MCP tools/list có internet_speed" '"internet_speed"' $T/o.txt
+check "MCP tools/list có known_vulnerabilities" '"known_vulnerabilities"' $T/o.txt
+check "MCP known_vulnerabilities" 'Router thu (127.0.0.5)' $T/o.txt
+check "MCP internet_speed (chỉ đọc lịch sử)" 'Lần đo gần nhất' $T/o.txt
+unset TNK_NVD_URL TNK_KEV_URL
+kill $PI 2>/dev/null
+
 echo "== Extension trình duyệt (Native Messaging)"
 # trình duyệt chạy bản dòng lệnh với tham số chrome-extension://<id>/ – khung tin 4 byte độ dài + JSON
-python3 - "$CLI" > $T/o.txt 2>&1 <<'PY'
+TNK_KEV_FILE=tests/data/kev_sample.json python3 - "$CLI" > $T/o.txt 2>&1 <<'PY'
 import json, struct, subprocess, sys
 def enc(o):
     b = json.dumps(o).encode(); return struct.pack('<I', len(b)) + b
@@ -529,7 +606,8 @@ msgs = [{"id": 1, "method": "tkit.hello", "lang": "vi"},
         {"id": 7, "method": "tnk.scan", "params": {"value": "127.0.0.1/32"}, "lang": "vi"},
         {"id": 8, "method": "tnk.scan", "params": {"value": "8.8.8.0/24"}, "lang": "vi"},
         {"id": 9, "method": "tnk.scan", "params": {"value": "10.0.0.0/21"}, "lang": "vi"},
-        {"id": 10, "method": "tnk.device", "params": {"value": "https://192.168.77.5/@admin"}, "lang": "vi"}]
+        {"id": 10, "method": "tnk.device", "params": {"value": "https://192.168.77.5/@admin"}, "lang": "vi"},
+        {"id": 11, "method": "tnk.cve", "params": {"value": "CVE-2099-0001"}, "lang": "vi"}]
 p = subprocess.run([sys.argv[1], 'chrome-extension://nijjajgpikhdjfnophlofihfamkgcmfd/'], input=b''.join(enc(m) for m in msgs),
                    capture_output=True, timeout=60)
 d = p.stdout; i = 0
@@ -551,6 +629,8 @@ check "native host: tnk.scan trả devices" '"devices" : \[{ "ip" : "127.0.0.1"'
 check "native host: tnk.scan dải công cộng bị chặn" '"id" : 8, "error" : { "code" : "scope"' $T/o.txt
 check "native host: tnk.scan quá /22 bị chặn" '"id" : 9, "error" : { "code" : "bad_params"' $T/o.txt
 check "native host: URL có /@ trong đường dẫn vẫn lấy đúng tên máy" '"id" : 10, "error" : { "code" : "not_found", "message" : "192.168.77.5 ' $T/o.txt
+check "native host: hành động popup tnk.speed" '"tnk.speed"' $T/o.txt
+check "native host: tnk.cve tra CISA KEV" '"id" : 11, "result" : { "title" : "CVE-2099-0001", "summary" : "Đang bị khai thác thực tế (CISA KEV)"' $T/o.txt
 check "native host: audit.log ghi extension-web-scan" "extension-web-scan" $TNK_DATA/audit.log
 grep -lsq '127.0.0.1/32' $TNK_DATA/history/*.json && bad "tnk.scan ghi lịch sử quét" || ok "tnk.scan không ghi lịch sử quét"
 grep -sq '127.0.0.1/32' $TNK_DATA/inventory.json && bad "tnk.scan ghi Kho thiết bị" || ok "tnk.scan không ghi Kho thiết bị"

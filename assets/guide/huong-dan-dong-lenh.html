@@ -199,13 +199,29 @@ footer{margin-top:48px;padding-top:14px;border-top:1px solid var(--line);color:v
 <tr><td><code>--cfg-howto [ip máy nhận]</code></td><td>Lệnh mẫu cho Cisco, MikroTik, FortiGate, HPE / Aruba, curl</td></tr>
 </tbody></table></div>
 <p>Máy chủ MCP có thêm 5 công cụ chỉ đọc: <code>wifi_profiles</code> (không mật khẩu), <code>expiry_list</code>, <code>device_health</code>, <code>rogue_check</code>, <code>config_backups</code> (che mật khẩu). <code>--expiry --check</code>, <code>--device-health</code>, <code>--rogue</code> trả <strong>mã thoát 6</strong> khi có mục cần xử lý.</p>
+<p><strong>Tốc độ Internet theo lịch &amp; lỗ hổng đã công bố</strong> (Hướng dẫn sử dụng mục 36, 37):</p>
+<div class="tbl"><table><thead><tr><th>Lệnh</th><th>Việc làm</th></tr></thead><tbody>
+<tr><td><code>--speedtest [--server URL] [--plan 100/50] [--streams 4] [--seconds 10] [--json] [--no-save]</code></td><td>Đo tải xuống / tải lên (HTTP(S) nhiều luồng), trễ khi rảnh &amp; khi có tải (bufferbloat, RPM); <code>--plan</code> lưu gói cước Mb/s; lưu <code>speed/YYYY-MM.jsonl</code></td></tr>
+<tr><td><code>--speed-history [--days 30] [--json]</code></td><td>Lịch sử đo, % lần đạt ngưỡng (mặc định 80% gói) theo khung giờ: đêm · sáng · chiều · cao điểm 19–23h</td></tr>
+<tr><td><code>--speed-report &lt;tệp.html&gt; [--days 30] [--clean]</code></td><td>Báo cáo gửi nhà mạng: % đạt theo khung giờ, lần dưới ngưỡng, trễ / jitter / mất gói từ lần đo đường truyền 3 chặng gần nhất</td></tr>
+<tr><td><code>--speed-schedule [--every N] [--peak on\|off]</code></td><td>Lịch đo mỗi N giờ (0 = tắt) + mỗi giờ khung 19–23h (PRO)</td></tr>
+<tr><td><code>--speed-run-due</code></td><td>Đo nếu đến lịch – Task Scheduler / cron gọi mỗi giờ (PRO); 2 lần liên tiếp dưới ngưỡng → gửi cảnh báo</td></tr>
+<tr><td><code>--cve &lt;cpe:2.3:… \| ip \| khoá&gt; [--refresh] [--json]</code></td><td>Đối chiếu CVE (NVD CVE API 2.0) + danh mục CISA KEV cho thiết bị đã khai báo hoặc một CPE; nhớ đệm theo CPE 7 ngày (<code>--refresh</code> tra lại)</td></tr>
+<tr><td><code>--cve-set &lt;ip\|khoá&gt; (--cpe &lt;cpe&gt; \| --maker x --model y [--firmware z] [--part h\|o\|a]) [--name x]</code></td><td>Khai báo hãng / sản phẩm / firmware → CPE 2.3</td></tr>
+<tr><td><code>--cve-identify &lt;ip&gt;</code></td><td>Nhận diện chỉ đọc (SNMP sysDescr với community đã cấu hình, UPnP, SSH, HTTP Server) → CPE đề xuất; theo phạm vi (mã 3)</td></tr>
+<tr><td><code>--cve-list [--json]</code> · <code>--cve-remove &lt;ip\|khoá&gt;</code></td><td>Danh sách thiết bị đã khai báo / bỏ khỏi danh sách</td></tr>
+<tr><td><code>--cve-all [--refresh]</code></td><td>Đối chiếu mọi thiết bị một lượt (PRO)</td></tr>
+<tr><td><code>--cve-auto on\|off</code></td><td>Tự kiểm tra hằng ngày khi tNetKit đang mở / <code>--agent</code>, cảnh báo CVE KEV mới (PRO)</td></tr>
+<tr><td><code>--nvd-key - \| clear</code></td><td>Khoá API NVD (miễn phí, 50 yêu cầu / 30 giây) – đọc từ đầu vào chuẩn: <code>echo &lt;khoá&gt; \| tNetKit-cli --nvd-key -</code>; lưu cục bộ, không ghi nhật ký</td></tr>
+</tbody></table></div>
+<p>Máy chủ MCP có thêm <code>internet_speed</code> (lần đo gần nhất + % đạt theo khung giờ; <code>run=true</code> đo ngay) và <code>known_vulnerabilities</code> (CVE / KEV của thiết bị đã khai báo, <code>device=&lt;ip | cpe&gt;</code>). <code>--speedtest</code> trả <strong>mã thoát 6</strong> khi dưới ngưỡng gói cước, <code>--cve</code> / <code>--cve-all</code> khi có CVE KEV. Kiểm thử không gọi mạng ngoài: <code>TNK_NVD_FILE</code> / <code>TNK_KEV_FILE</code> (tệp JSON mẫu), <code>TNK_NVD_URL</code> / <code>TNK_KEV_URL</code> (máy chủ giả).</p>
 <p><strong>Bản quyền Pro</strong> (dùng thử 30 ngày từ lần chạy đầu – Hướng dẫn sử dụng mục 21):</p>
 <div class="tbl"><table><thead><tr><th>Lệnh</th><th>Việc làm</th></tr></thead><tbody>
 <tr><td><code>--license</code> \| <code>--machine-id</code></td><td>Tình trạng Pro, tổ chức, hạn, danh sách tính năng PRO, mã máy (mã thoát 2 khi đang khoá)</td></tr>
 <tr><td><code>--activate &lt;mã \| file.lic&gt;</code></td><td>Kích hoạt: mã ngắn <code>TNK-XXXX-XXXX-XXXX-XXXX</code> (online) hoặc mã dài <code>TNK1-…</code> / file <code>.lic</code> (không cần mạng)</td></tr>
 <tr><td><code>--deactivate</code></td><td>Gỡ mã khỏi máy này (mã online: trả lại một chỗ máy)</td></tr>
 </tbody></table></div>
-<p>Khi khoá: <code>--scan --alert</code> / <code>--test-alert</code> không gửi ra ngoài, <code>--agent --target</code> bỏ quét định kỳ, <code>--monitor add</code> mục thứ 6, <code>--serve --bind &lt;ip mạng&gt;</code> trả mã thoát 4; máy nhận từ chối máy trạm thứ 11 (HTTP 402).</p>
+<p>Khi khoá: <code>--scan --alert</code> / <code>--test-alert</code> không gửi ra ngoài, <code>--agent --target</code> bỏ quét định kỳ, <code>--monitor add</code> mục thứ 6, <code>--serve --bind &lt;ip mạng&gt;</code>, <code>--speed-schedule --every N</code>, <code>--cve-all</code>, <code>--cve-auto on</code> trả mã thoát 4; máy nhận từ chối máy trạm thứ 11 (HTTP 402).</p>
 <h2 id="2-tùy-chọn-khi-quét">2. Tùy chọn khi quét</h2>
 <div class="tbl"><table><thead><tr><th>Tùy chọn</th><th>Ý nghĩa</th></tr></thead><tbody>
 <tr><td><code>--port-list quick\|common\|all\|none\|&lt;danh sách&gt;</code></td><td>Cổng quét trên mỗi máy (mặc định <code>quick</code>)</td></tr>
@@ -239,7 +255,7 @@ tNetKit-cli --agent --serve --target 192.168.1.0/24 --every 60</code></pre>
 <tr><td>2</td><td>Tham số sai / không tìm thấy máy · <code>--doctor</code> có bước lỗi</td></tr>
 <tr><td>3</td><td>Bị chặn vì ngoài phạm vi được phép</td></tr>
 <tr><td>4</td><td>Cần tính năng PRO (hết dùng thử, chưa kích hoạt) – xem <code>--license</code></td></tr>
-<tr><td>6</td><td>Có mục cần xử lý: hạn dùng sắp / đã hết (<code>--expiry --check</code>), máy in / UPS lỗi (<code>--device-health</code>), DHCP / điểm phát lạ (<code>--rogue</code>)</td></tr>
+<tr><td>6</td><td>Có mục cần xử lý: hạn dùng sắp / đã hết (<code>--expiry --check</code>), máy in / UPS lỗi (<code>--device-health</code>), DHCP / điểm phát lạ (<code>--rogue</code>), tốc độ dưới ngưỡng gói cước (<code>--speedtest</code>), có CVE đang bị khai thác – KEV (<code>--cve</code>, <code>--cve-all</code>)</td></tr>
 </tbody></table></div>
 <h2 id="5-docker--nas--máy-nhận-chạy-nền">5. Docker / NAS – máy nhận chạy nền</h2>
 <p><code>Dockerfile</code> + <code>docker-compose.yml</code> ở thư mục gốc mã nguồn (cùng cách bản máy chủ tFolderAudit): chạy <code>tNetKit-cli --agent --with-collector --with-logs</code> = máy nhận kiểm kê máy trạm (TCP 8770) + bộ nhận syslog / SNMP trap + giám sát + cảnh báo, không cần mở giao diện. <code>--with-collector</code> / <code>--with-logs</code> chỉ bật cho lần chạy đó (không đổi Cài đặt); lần đầu tự tạo mã đăng ký.</p>

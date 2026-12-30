@@ -51,7 +51,7 @@ function DevServiceRows(D: TDevice): TDevServices;
 implementation
 
 uses
-  tnk_i18n, tnk_ports, tnk_panels, tnk_swports;
+  tnk_i18n, tnk_ports, tnk_panels, tnk_swports, tnk_cve;
 
 const
   ROW_SECTION = 1;
@@ -255,6 +255,13 @@ begin
       if k.LastSeen > 0 then
         Row(_('Lần cuối thấy'), FormatDateTime('dd/mm/yyyy hh:nn', k.LastSeen));
     end;
+    { lỗ hổng đã công bố (Bảo mật › Lỗ hổng đã công bố) – bấm đúp mở trang đó }
+    t := CveLineFor(CveShared, DevKey(D), D.IpText);
+    Section(_('Lỗ hổng đã công bố'));
+    if t <> '' then
+      Add(_('CVE / KEV'), t, ROW_ACT, 'cve')  {noi18n}
+    else
+      Add(_('Chưa đối chiếu'), _('Khai báo hãng / model / firmware để tra CVE'), ROW_ACT, 'cve');
     sv := DevServiceRows(D);
     if Length(sv) > 0 then
     begin

@@ -1,0 +1,16 @@
+{"resultsPerPage":3,"startIndex":0,"totalResults":3,"format":"NVD_CVE","version":"2.0","timestamp":"2099-01-01T00:00:00.000",
+ "vulnerabilities":[
+  {"cve":{"id":"CVE-2099-0001","sourceIdentifier":"test@example.invalid","published":"2099-01-10T10:00:00.000","lastModified":"2099-01-11T10:00:00.000","vulnStatus":"Analyzed",
+   "descriptions":[{"lang":"en","value":"SAMPLE DATA (not real): command injection in the web interface of Example GW100 firmware before 1.2.4."}],
+   "metrics":{"cvssMetricV31":[{"source":"nvd@nist.gov","type":"Primary","cvssData":{"version":"3.1","vectorString":"CVSS:3.1/AV:N/AC:L/PR:N/UI:N/S:U/C:H/I:H/A:H","baseScore":9.8,"baseSeverity":"CRITICAL"}}]},
+   "references":[{"url":"https://example.invalid/advisory/1","source":"test"}]}},
+  {"cve":{"id":"CVE-2099-0002","published":"2099-02-01T10:00:00.000","vulnStatus":"Analyzed",
+   "descriptions":[{"lang":"en","value":"SAMPLE DATA (not real): authentication bypass."}],
+   "metrics":{"cvssMetricV40":[{"source":"nvd@nist.gov","type":"Primary","cvssData":{"version":"4.0","vectorString":"CVSS:4.0/AV:N/AC:L/AT:N/PR:N/UI:N/VC:H/VI:L/VA:N/SC:N/SI:N/SA:N","baseScore":8.7,"baseSeverity":"HIGH"}}],
+              "cvssMetricV31":[{"source":"nvd@nist.gov","type":"Primary","cvssData":{"version":"3.1","baseScore":7.5,"baseSeverity":"HIGH"}}]},
+   "references":[]}},
+  {"cve":{"id":"CVE-2099-0003","published":"2099-03-05T10:00:00.000","vulnStatus":"Awaiting Analysis",
+   "descriptions":[{"lang":"en","value":"SAMPLE DATA (not real): information disclosure."}],
+   "metrics":{"cvssMetricV31":[{"source":"other","type":"Secondary","cvssData":{"version":"3.1","baseScore":5.3,"baseSeverity":"MEDIUM"}}]},
+   "references":[{"url":"https://example.invalid/advisory/3"}]}}
+ ]}

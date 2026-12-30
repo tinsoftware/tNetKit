@@ -15,7 +15,7 @@ implementation
 
 uses
   Classes, SysUtils, StrUtils, Math, fpjson, tnk_brand, tnk_i18n, tnk_types, tnk_net, tnk_sock, tnk_ports, tnk_scan,
-  tnk_model, tnk_oui, tnk_dns, tnk_webtools, tnk_swports, tnk_license, tkit_link, tkit_browser, tnk_kitlink;
+  tnk_model, tnk_oui, tnk_dns, tnk_webtools, tnk_swports, tnk_license, tkit_link, tkit_browser, tnk_kitlink, tnk_speed, tnk_cve;
 
 type
   { gom dòng chữ của các lệnh Run…(Emit) có sẵn }
@@ -522,6 +522,7 @@ function DoStatus: TJSONData;
 var
   lines: TJSONArray;
   h: THistArray;
+  sp: TSpeedResults;
 begin
   lines := TJSONArray.Create;
   h := ListHistory;
@@ -531,7 +532,135 @@ begin
   else
     lines.Add(TJSONObject.Create(['icon', 'radar', 'level', 'info', 'text', _('Chưa quét mạng lần nào.')]));
   lines.Add(TJSONObject.Create(['icon', 'server', 'level', 'info', 'text', Format(_('Kho thiết bị: %d'), [Store.KnownCount])]));
+  sp := SpeedLoad(7);
+  if Length(sp) > 0 then
+    lines.Add(TJSONObject.Create(['icon', 'gauge', 'level', 'info', 'text', Format(_('Tốc độ Internet (%s): %s / %s'),
+      [FormatDateTime('dd/mm hh:nn', sp[High(sp)].When), MbpsText(sp[High(sp)].DownMbps), MbpsText(sp[High(sp)].UpMbps)])]));  {noi18n}
   Result := TJSONObject.Create(['lines', lines, 'badge', '']);
+end;
+
+{ tnk.speed (popup): đo tốc độ Internet ngay (HTTP nhiều luồng, có tiến độ), so với gói cước đã nhập, lưu vào lịch sử }
+function DoSpeed: TJSONData;
+var
+  c: TSpeedCfg;
+  th: TSpeedThread;
+  pr: TSpeedProgress;
+  r: TSpeedResult;
+  res: TJSONObject;
+  pd, pu: Double;
+begin
+  c := TSpeedCfg.Create;
+  try
+    c.Load(SpeedCfgFile);
+    AuditLog('speedtest', c.ServerUrl + ' (extension)');  {noi18n}
+    th := TSpeedThread.Create(c.ServerUrl, c.Streams, Min(c.Seconds, 8));
+    try
+      while not th.Finished do
+      begin
+        Sleep(300);
+        pr := th.Meter.Progress;
+        case pr.Phase of
+          1: KitNativeProgress(5, 100, _('Đo độ trễ khi rảnh…'));
+          2: KitNativeProgress(10 + pr.Pct * 45 div 100, 100, Format(_('Tải xuống… %s'), [MbpsText(pr.Mbps)]));
+          3: KitNativeProgress(55 + pr.Pct * 45 div 100, 100, Format(_('Tải lên… %s'), [MbpsText(pr.Mbps)]));
+        end;
+      end;
+      r := th.Res;
+    finally
+      th.Free;
+    end;
+    r.DownPlan := c.DownPlan;
+    r.UpPlan := c.UpPlan;
+    r.Via := 'ext';  {noi18n}
+    if (r.DownMbps >= 0) or (r.UpMbps >= 0) then
+      SpeedAppend(r);
+    pd := PlanPct(r.DownMbps, r.DownPlan);
+    pu := PlanPct(r.UpMbps, r.UpPlan);
+    if r.Err <> '' then
+      res := KitResult(_('Tốc độ Internet'), r.Err, 'warn')
+    else if (r.DownPlan > 0) and not SpeedOk(r, c.OkPct) then
+      res := KitResult(_('Tốc độ Internet'), Format(_('Dưới %d%% gói cước'), [c.OkPct]), 'warn')
+    else
+      res := KitResult(_('Tốc độ Internet'), MbpsText(r.DownMbps) + ' / ' + MbpsText(r.UpMbps), 'ok');
+    KitResultRow(res, _('Tải xuống'), MbpsText(r.DownMbps) + IfThen(pd >= 0, Format(' (%.0f%%)', [pd]), ''));  {noi18n}
+    KitResultRow(res, _('Tải lên'), MbpsText(r.UpMbps) + IfThen(pu >= 0, Format(' (%.0f%%)', [pu]), ''));  {noi18n}
+    KitResultRow(res, _('Trễ khi rảnh'), MsText(r.IdleMs));
+    KitResultRow(res, _('Trễ khi có tải'), MsText(Max(r.LoadDownMs, r.LoadUpMs)) + ' · ' + BloatText(Min(BloatGrade(r), 1)));
+    if c.DownPlan <= 0 then
+      KitResultText(res, _('Nhập gói cước trong tNetKit (Giám sát › Tốc độ Internet) để so với tốc độ nhà mạng cam kết.'));
+    Result := res;
+  finally
+    c.Free;
+  end;
+end;
+
+{ tnk.cve (chữ chọn): CVE-…  → có trong danh mục CISA KEV không, thiết bị nào trong sổ bị ảnh hưởng; IP / cpe:2.3 → kết quả đã đối chiếu }
+function DoCve(P: TJSONObject; out ErrCode, ErrMsg: string): TJSONData;
+var
+  v, err: string;
+  b: TCveBook;
+  d: TCveDev;
+  kev: TStringList;
+  res: TJSONObject;
+  i, j, k: Integer;
+  hits: string;
+begin
+  Result := nil;
+  v := Trim(P.Get('value', ''));
+  b := TCveBook.Create;
+  kev := TStringList.Create;
+  try
+    b.Load(CveFile);
+    if StartsText('CVE-', v) then  {noi18n}
+    begin
+      v := UpperCase(Copy(v, 1, 20));
+      while (Length(v) > 4) and not (v[Length(v)] in ['0'..'9']) do
+        SetLength(v, Length(v) - 1);
+      LoadKev(kev, False, err);
+      k := kev.IndexOfName(v);
+      hits := '';
+      for i := 0 to b.Count - 1 do
+        for j := 0 to High(b.Dev(i).Items) do
+          if b.Dev(i).Items[j].Id = v then
+            hits := hits + IfThen(hits <> '', ', ') + b.Dev(i).Title;
+      if k >= 0 then
+        res := KitResult(v, _('Đang bị khai thác thực tế (CISA KEV)'), 'warn')
+      else
+        res := KitResult(v, IfThen(kev.Count > 0, _('Không có trong danh mục CISA KEV'), _('Chưa có danh mục CISA KEV')), 'info');
+      if k >= 0 then
+        KitResultRow(res, _('Đưa vào KEV'), Copy(kev.ValueFromIndex[k], 1, 10));
+      KitResultRow(res, _('Thiết bị của bạn'), IfThen(hits <> '', hits, _('không thiết bị nào đã đối chiếu')));
+      KitResultText(res, NVD_DETAIL + v);
+      KitResultButton(res, _('Mở trong tNetKit'), 'tkit.open', TJSONObject.Create(['page', 'security']));  {noi18n}
+      Exit(res);
+    end;
+    d := b.Find(HostOf(v));
+    if d = nil then
+      d := b.Find(v);
+    if d = nil then
+    begin
+      ErrCode := 'not_found';  {noi18n}
+      ErrMsg := Format(_('%s chưa khai báo hãng / model / firmware – mở tNetKit › Bảo mật › Lỗ hổng đã công bố.'), [v]);
+      Exit;
+    end;
+    if d.Checked = 0 then
+      res := KitResult(d.Title, _('chưa đối chiếu'), 'info')
+    else if d.KevCount > 0 then
+      res := KitResult(d.Title, Format(_('%d CVE đang bị khai thác (KEV)'), [d.KevCount]), 'warn')
+    else
+      res := KitResult(d.Title, Format(_('%d CVE'), [Length(d.Items)]), IfThen(d.MaxSev >= 3, 'warn', 'ok'));  {noi18n}
+    KitResultRow(res, 'CPE', d.EffCpe);  {noi18n}
+    if d.Checked > 0 then
+    begin
+      KitResultRow(res, _('Nghiêm trọng / cao'), Format('%d / %d', [d.CountSev(4), d.CountSev(3)]));  {noi18n}
+      for i := 0 to Min(4, High(d.Items)) do
+        KitResultRow(res, d.Items[i].Id, SevName(d.Items[i].Sev) + IfThen(d.Items[i].Kev, ' · KEV', ''));  {noi18n}
+    end;
+    Result := res;
+  finally
+    kev.Free;
+    b.Free;
+  end;
 end;
 
 procedure Hello(H: TJSONObject);
@@ -557,6 +686,8 @@ begin
   // nút trong popup (không cần giá trị) – cũng là lệnh bản web gọi qua cầu nối
   ac.Add(KitAction('tnk.local', _('Mạng của máy này'), 'network', 'popup', 'any', 'read'));
   ac.Add(KitAction('tnk.scan', _('Quét mạng của máy này'), 'radar', 'popup', 'any', 'action'));
+  ac.Add(KitAction('tnk.speed', _('Đo tốc độ Internet'), 'gauge', 'popup', 'any', 'action'));
+  ac.Add(KitAction('tnk.cve', _('Tra lỗ hổng đã công bố (CVE)'), 'shield-alert', 'selection', 'any', 'read'));
   H.Add('actions', ac);
   H.Add('pro', ProState in [psTrial, psLicensed]);
   H.Add('update', IfThen(KitCompareVersions(Store.Settings.UpdLatest, AppVersion) > 0, Store.Settings.UpdLatest, ''));
@@ -584,6 +715,10 @@ begin
     Result := DoLocal
   else if Method = 'tnk.scan' then
     Result := DoScan(Params, ErrCode, ErrMsg)
+  else if Method = 'tnk.speed' then
+    Result := DoSpeed
+  else if Method = 'tnk.cve' then
+    Result := DoCve(Params, ErrCode, ErrMsg)
   else if Method = 'tkit.status' then
     Result := DoStatus
   else
