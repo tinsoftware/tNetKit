@@ -808,6 +808,30 @@ and wiring by several switches is **PRO**.
 Command line: `--switch-ports <switch ip> [--community x]` · `--switch-ports --mac <MAC>` (which port a device is on) ·
 `--add <ip>` / `--del <ip>` · `--all` (PRO) · `--json`.
 
+**Port health & PoE.** Every **Read switch** also reads the error counters (still read-only SNMP) and compares them with the previous
+read (`swhealth.json`): a **Health** column (*Good* green · warning orange · critical red · *(i)* = info) and a **PoE** column
+(*On · class n* · *Fault* · *Off*) in the port table; the **Issues** pane below lists each issue with its **cause, fix and basis**.
+The page re-reads every **15 minutes** while the app is open (one switch free; every switch is PRO like *Read every switch*).
+
+| Check | Source (MIB) | Threshold / basis |
+|---|---|---|
+| CRC / FCS errors, input errors increasing between two reads | EtherLike-MIB (RFC 3635) `dot3StatsFCSErrors` + `AlignmentErrors`; otherwise IF-MIB (RFC 2863) `ifInErrors` | ≥ 10 errors **and** a rate ≥ 10⁻⁶ of frames = **warning** (IEEE 802.3 requires a bit error rate ≤ 10⁻¹⁰ ≈ 1 errored 1518-byte frame per 800,000); ≥ 0.1 % = **critical** (loss at this level clearly cuts TCP throughput – Mathis 1997) |
+| Late collisions increasing | `dot3StatsLateCollisions` | any increase = **critical** – impossible on a full-duplex link: duplex mismatch or an over-length cable |
+| Half duplex | `dot3StatsDuplexStatus` = half | **warning** – usually the other end forces speed (auto-negotiation can detect speed but not duplex → half) |
+| Abnormally low speed | `ifHighSpeed` ≤ 100 Mb/s on a gigabit port | was ≥ 1 Gb/s and dropped = **warning** (1000BASE-T needs all 4 pairs, 100BASE-TX only 2 → one broken / poorly contacting pair); always 100 Mb/s = info (100 Mb/s-only device?) |
+| Flapping | `ifLastChange` changed between two reads | 1–2 times / 24 h = **warning**, ≥ 3 = **critical** (several changes between two reads count as one) |
+| Output errors / discards | `ifOutErrors` · `ifInDiscards` | output errors ≥ 10 = warning; discards ≥ 0.1 % = info (congestion / VLAN / storm-control – not cabling) |
+| Per-port PoE | POWER-ETHERNET-MIB (RFC 3621) `pethPsePortDetectionStatus` · `PowerClassifications` | *fault* / *otherFault* = **critical** |
+| PoE budget | `pethMainPsePower` · `ConsumptionPower` · `UsageThreshold` | usage ≥ the device threshold (**90 %** if unset) = warning, ≥ 100 % = critical |
+
+The first read only has cumulative counters (info) – read again to see whether errors **are increasing**. Switches without EtherLike-MIB
+/ PoE simply hide that part. Issues at warning level or above raise a **Switch port health** alert (section 14 – sending outside is PRO
+like every alert), re-sent only when the set of issues changes. The network handover document lists the issues of the latest read. Browser
+extension: select a switch IP (or open the switch's admin page) → *Switch port health* (reads the saved result, never queries the switch).
+
+Command line: `--switch-health <switch ip> [--community x] [--interval seconds]` (read twice N seconds apart to see increases at once) ·
+`--switch-health` (saved results) · `--all` (PRO) · `--json` · `--alert`; exit code 6 = issues found. MCP: `switch_health`.
+
 ## 24. IP addresses
 
 **Inventory › IP addresses** is an IP address management (**IPAM**) grid per network: one cell per address, colored by state –
@@ -986,6 +1010,27 @@ allowed scope (section 9). The free edition keeps up to **3 devices**; more is P
 
 Command line: `--cfg-server [--tftp-port 69] [--http-port 8772] [--seconds N]` · `--cfg-list [--json] [--changes]` ·
 `--cfg-diff <ip|name> [--from n] [--to m]` · `--cfg-import <ip|name> <file> [--name x]` · `--send-cfg <ip[:port]> <file>` · `--cfg-howto [ip]`.
+
+**Standards score.** The **Standards score** view (and the **Score** column in the device / version lists) analyses **existing backups** –
+tNetKit never connects to the device. The configuration family is detected automatically: **Cisco IOS / IOS-XE** and IOS-like syntax,
+**MikroTik RouterOS** (`/export`), **HPE / Aruba ProCurve** (ArubaOS-Switch), **Juniper** in `set` form (`show configuration | display set`);
+other families (FortiOS, hierarchical `{ }` Junos…) report *not supported*. Each rule shows its **severity** (high · medium · low · info),
+**evidence** (line number + configuration line – passwords / communities always masked), a **sample fix** and **references**: the CIS
+Benchmark section group (group name only; RouterOS / ProCurve have no CIS Benchmark → the vendor's security guide) + NIST SP 800-53 Rev. 5
+controls (e.g. AC-17 remote access, AU-2 / AU-6 logging, IA-5 passwords, CM-7 least functionality, AU-8 / SC-45 time sync).
+
+Rules: Telnet / HTTP management enabled · SSH v1 · SNMP community *public* / *private*, write access, v1 / v2c without an ACL · no NTP ·
+no syslog · `enable password` / type 7 / clear-text / MD5 passwords · no banner · management sessions never time out · no AAA / RADIUS /
+TACACS+ · management IP restriction · unneeded services (small-servers, finger, FTP, proxy, UPnP…) · RouterOS without an *input* drop rule,
+open DNS · CDP / LLDP on external ports (info). Some vendor defaults **do not appear** in a backup (RouterOS `/export` only writes non-default
+values, ProCurve enables Telnet by default) – tNetKit relies on those defaults and says so in the evidence.
+
+**Score 0–100** = weighted share of rules passed (high 10 · medium 5 · low 2 · info 0); any failed high rule caps it at **74** – **grade**
+A ≥ 90 · B ≥ 75 · C ≥ 60 · D ≥ 40 · F (same scale as Security check). The score of each version shows whether the configuration improves or
+degrades over time; the network handover document has a score table for the latest version of each device.
+
+Command line: `--cfg-audit [<ip|name|file>] [--versions 10] [--pass] [--json]` (any file – no backup needed; exit code 6 = failed high
+rules, 2 = not supported). MCP: `config_audit`.
 
 ## 34. Email domain check
 

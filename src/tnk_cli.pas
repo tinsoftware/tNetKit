@@ -14,7 +14,7 @@ implementation
 uses
   {$IFDEF UNIX}BaseUnix,{$ENDIF} Classes, SysUtils, StrUtils, Math, tnk_brand, tnk_sys, tnk_i18n, tnk_types, tnk_net,
   tnk_sock, tnk_ports, tnk_scan, tnk_model, tnk_oui, tnk_update, tnk_watch, tnk_jobs, tnk_monitor, tnk_topo, tnk_mcp,
-  tnk_serve, tnk_clitools, tnk_hostcli, tnk_logcli, tnk_logrecv, tnk_invcli, tnk_invsrv, tnk_report, tnk_maplib, tnk_license, tnk_pro, tkit_link, tnk_kitlink, tnk_mcpclients, tkit_browser, tnk_fieldcli, tnk_opscli, tnk_powercli, tnk_power, tnk_diagcli, tnk_ntp;
+  tnk_serve, tnk_clitools, tnk_hostcli, tnk_logcli, tnk_logrecv, tnk_invcli, tnk_invsrv, tnk_report, tnk_maplib, tnk_license, tnk_pro, tkit_link, tnk_kitlink, tnk_mcpclients, tkit_browser, tnk_fieldcli, tnk_opscli, tnk_powercli, tnk_power, tnk_infracli, tnk_diagcli, tnk_ntp;
 
 function HasOpt(const Name: string): Boolean;
 var
@@ -46,7 +46,7 @@ begin
     HasOpt('--alerts') or HasOpt('--license') or HasOpt('--machine-id') or HasOpt('--activate') or HasOpt('--deactivate') or
     HasOpt('--capabilities') or HasOpt('--find-app') or HasOpt('--mcp-clients') or HasOpt('--mcp-install') or
     HasOpt('--mcp-uninstall') or HasOpt('--browser-status') or HasOpt('--browser-install') or HasOpt('--browser-uninstall') or
-    ExtraCliMode or HostCliMode or PowerCliMode or LogCliMode or InvCliMode or FieldCliMode or OpsCliMode or DiagCliMode;
+    ExtraCliMode or HostCliMode or PowerCliMode or LogCliMode or InvCliMode or FieldCliMode or OpsCliMode or InfraCliMode or DiagCliMode;
 end;
 
 procedure Help;
@@ -86,6 +86,7 @@ begin
   PowerHelp;
   FieldHelp;
   OpsHelp;
+  InfraHelp;
   LogHelp;
   InvHelp;
   WriteLn;
@@ -1186,6 +1187,8 @@ begin
     Result := RunLogCli
   else if InvCliMode then
     Result := RunInvCli
+  else if InfraCliMode then
+    Result := RunInfraCli
   else if FieldCliMode then
     Result := RunFieldCli
   else if OpsCliMode then

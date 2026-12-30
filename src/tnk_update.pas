@@ -3,7 +3,8 @@
      công khai) → UpdateRepo2 (kho mã nguồn – private thì bỏ qua) → UpdateJsonUrl (tNetKit-update.json trên tinsoftware.net).
      Bản "latest" của GitHub bỏ qua bản nháp / thử nghiệm.
   2. So số phiên bản (thẻ v1.2.3) với AppVersion; chọn file đúng hệ điều hành: *win64*.zip / *macos*.zip.
-  3. Tải bằng curl vào thư mục cạnh app, kiểm tra dung lượng + SHA-256 (trường "digest" GitHub ghi sẵn cho mỗi file).
+  3. Tải bằng curl vào thư mục cạnh app, kiểm tra dung lượng + SHA-256 BẮT BUỘC (trường "digest" GitHub ghi sẵn cho mỗi file / "sha256"
+     của tNetKit-update.json) – nguồn không ghi mã băm thì không cài.
   4. Áp dụng – Windows: đổi tên exe đang chạy thành *.old (Windows cho phép), chép file mới vào, mở lại app;
      lần mở sau tự xóa *.old. macOS: thay cả gói .app (giải nén bằng ditto để giữ quyền chạy).
      Linux / thư mục không ghi được: mở trang phát hành để tải tay.
@@ -176,6 +177,18 @@ begin
   Result := '';
   for i := 0 to 7 do
     Result := Result + LowerCase(IntToHex(C.H[i], 8));
+end;
+
+{ 64 ký tự hex thường – mã băm hợp lệ / 64 lowercase hex chars }
+function IsSha256Hex(const H: string): Boolean;
+var
+  i: Integer;
+begin
+  Result := Length(H) = 64;
+  if Result then
+    for i := 1 to 64 do
+      if not (H[i] in ['0'..'9', 'a'..'f']) then
+        Exit(False);
 end;
 
 function Sha256File(const FN: string): string;
@@ -474,15 +487,20 @@ begin
     Err := Format('size %d <> %d', [FileSizeOf(ZipFile), U.AssetSize]);
     Exit;
   end;
-  if U.Sha256 <> '' then
+  // bắt buộc có SHA-256 (cả 3 nguồn đều ghi: GitHub "digest", tNetKit-update.json "sha256") – thiếu thì KHÔNG cài
+  // SHA-256 is mandatory (all 3 sources publish it) – missing means do not install
+  if not IsSha256Hex(U.Sha256) then
   begin
-    got := Sha256File(ZipFile);
-    if got <> U.Sha256 then
-    begin
-      Err := 'SHA-256 ' + got + ' <> ' + U.Sha256;
-      DeleteFile(ZipFile);
-      Exit;
-    end;
+    Err := 'no SHA-256';   {noi18n}
+    DeleteFile(ZipFile);
+    Exit;
+  end;
+  got := Sha256File(ZipFile);
+  if got <> U.Sha256 then
+  begin
+    Err := 'SHA-256 ' + got + ' <> ' + U.Sha256;
+    DeleteFile(ZipFile);
+    Exit;
   end;
   Result := True;
 end;

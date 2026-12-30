@@ -19,7 +19,8 @@ function BuildHandover(const O: TReportOpts; const Target: string; When: TDateTi
 implementation
 
 uses
-  Math, StrUtils, tnk_i18n, tnk_net, tnk_netplan, tnk_ipam, tnk_swports, tnk_wifi, tnk_linequal;
+  Math, StrUtils, tnk_i18n, tnk_net, tnk_netplan, tnk_ipam, tnk_swports, tnk_wifi, tnk_linequal, tnk_swhealth, tnk_cfgbak,
+  tnk_cfgaudit, tnk_watch;
 
 function HandoverTitle: string;
 begin
@@ -173,6 +174,65 @@ begin
   end;
 end;
 
+{ sức khoẻ cổng switch lần đọc gần nhất – chỉ vấn đề mức chú ý trở lên }
+procedure SecSwHealth(var D: TReportDoc);
+var
+  h: TSwHealths;
+  b: TRBlock;
+  i, k: Integer;
+begin
+  h := LoadSwHealth;
+  if (Length(h) = 0) and (GetEnvironmentVariable('TNK_DEMO') <> '') then  {noi18n}
+    h := DemoSwHealth;
+  if Length(h) = 0 then
+    Exit;
+  b := NewTable([_('Switch'), _('Cổng'), _('Mức'), _('Vấn đề'), _('Cách xử lý')], [16, 12, 12, 30, 30]);
+  for i := 0 to High(h) do
+    for k := 0 to High(h[i].Issues) do
+      if h[i].Issues[k].Level >= 1 then
+        AddRow(b, [Cell(IfThen(h[i].Name <> '', h[i].Name, h[i].Ip)), Cell(h[i].Issues[k].Port, RS_MONO),
+          Cell(LevelName(h[i].Issues[k].Level), IfThen(h[i].Issues[k].Level >= 2, RS_DANGER, RS_WARN)), Cell(h[i].Issues[k].Title),
+          Cell(h[i].Issues[k].Fix)]);
+  if Length(b.Rows) = 0 then
+  begin
+    AddPara(D, _('Sức khoẻ cổng switch: không thấy vấn đề ở lần đọc gần nhất.'), RS_OK);
+    Exit;
+  end;
+  AddPara(D, _('Sức khoẻ cổng & PoE (lần đọc gần nhất):'), RS_BOLD);
+  AddBlock(D, b);
+end;
+
+{ chấm điểm cấu hình theo chuẩn – bản sao lưu mới nhất của từng thiết bị }
+procedure SecCfgAudit(var D: TReportDoc);
+var
+  devs: TCfgDevs;
+  b: TRBlock;
+  i: Integer;
+  a: TCfgAudit;
+begin
+  devs := LoadCfgDevs;
+  if (Length(devs) = 0) and (GetEnvironmentVariable('TNK_DEMO') <> '') then  {noi18n}
+    devs := DemoCfgDevs;
+  if Length(devs) = 0 then
+    Exit;
+  AddHeading(D, _('Cấu hình thiết bị – chấm điểm theo chuẩn'));
+  AddPara(D, _('Từ bản sao lưu mới nhất (Kho thiết bị › Sao lưu cấu hình), tham chiếu CIS Benchmark / NIST SP 800-53. Mật khẩu không có trong hồ sơ.'), RS_MUTED);
+  b := NewTable([_('Thiết bị'), _('Họ cấu hình'), _('Bản sao lưu'), _('Điểm'), _('Chưa đạt: cao · TB · thấp')], [20, 28, 18, 12, 22]);
+  for i := 0 to High(devs) do
+  begin
+    if Length(devs[i].Vers) = 0 then
+      Continue;
+    LoadVer(devs[i].Vers[0]);
+    a := AuditConfig(devs[i].Vers[0].Data);
+    AddRow(b, [Cell(IfThen(devs[i].Name <> '', devs[i].Name + ' · ', '') + devs[i].Ip), Cell(CfgFamilyName(a.Family)),
+      Cell(FormatDateTime('dd"/"mm"/"yyyy', devs[i].Vers[0].When)),
+      Cell(IfThen(a.Score >= 0, IntToStr(a.Score) + ' · ' + a.Grade, '–'),
+        IfThen(a.Score < 0, RS_MUTED, IfThen(a.Score >= 75, RS_OK, IfThen(a.Score >= 60, RS_WARN, RS_DANGER)))),
+      Cell(IfThen(a.Score >= 0, Format('%d · %d · %d', [a.Fails[csHigh], a.Fails[csMed], a.Fails[csLow]]), ''))]);  {noi18n}
+  end;
+  AddBlock(D, b);
+end;
+
 procedure SecWifi(var D: TReportDoc);
 var
   rooms: TWifiRooms;
@@ -324,6 +384,8 @@ begin
   SecTopology(Result, Devs, r);
   SecIpam(Result, Devs);
   SecSwitches(Result, Devs);
+  SecSwHealth(Result);
+  SecCfgAudit(Result);
   SecWifi(Result);
   SecLineQuality(Result);
   SecHistory(Result);
