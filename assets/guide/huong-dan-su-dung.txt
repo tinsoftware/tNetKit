@@ -73,7 +73,7 @@ LI	Cột **Trạng thái**: *Đang bật* (có trong lần quét gần nhất) �
 LI	**Xuất CSV** để mở bằng Excel; **Nhập CSV** để nạp tên / nhóm / ghi chú soạn sẵn (cùng cột với tệp xuất – chỉ cập nhật dòng có thay đổi, thêm thiết bị chưa có).
 Q	i	💡 Mẹo kiểm kê: sau lần quét đầu, duyệt hết thiết bị quen. Từ đó mỗi thiết bị **Chưa duyệt** mới xuất hiện là thứ cần kiểm tra.
 H2	6-công-cụ	6. Công cụ
-P	Cột trái chia 3 nhóm: **Chẩn đoán** (Ping · Traceroute / MTR · Tra DNS · Kiểm tra web (HTTP) · SSL/TLS · WHOIS) · **Mạng nội bộ** (Quét cổng · Nhận diện thiết bị · Wake-on-LAN · Đo tốc độ LAN) · **Tính & tra** (Máy tính subnet · Tra MAC · Tra cứu).
+P	Cột trái chia 3 nhóm: **Chẩn đoán** (Ping · Traceroute / MTR · Tra DNS · Email tên miền · Kiểm tra web (HTTP) · SSL/TLS · WHOIS) · **Mạng nội bộ** (Quét cổng · Nhận diện thiết bị · Wake-on-LAN · Đo tốc độ LAN · Lệch giờ & NTP) · **Tính & tra** (Máy tính subnet · Tra MAC · Tra cứu).
 LI	**Ping** – ping liên tục một máy, thống kê mất gói và độ trễ. Máy chặn ping: tự thử bằng cổng TCP.
 LI	**Quét cổng** – quét một máy với danh sách cổng tùy chọn: `common`, `quick`, `all`, hoặc `22,80,443,8000-8100`. Bật **Đọc banner** để xem phiên bản dịch vụ (SSH, máy chủ web…).
 LI	**Máy tính subnet** – nhập `192.168.1.10/24` hoặc `10.0.0.1 255.255.0.0`: địa chỉ mạng, broadcast, dải máy, số máy.
@@ -82,6 +82,8 @@ LI	**Tra MAC** – nhà sản xuất theo bảng OUI của IEEE nhúng sẵn (kh
 LI	**Card mạng** – đã chuyển sang thẻ **Máy này** (mục 18), kèm chẩn đoán, đặt IP / DNS, driver.
 LI	**Traceroute / MTR** – đường đi tới một máy qua từng router (chặng), MTR đo mất gói & độ trễ từng chặng qua nhiều vòng.
 LI	**Tra DNS** – bản ghi A, AAAA, MX, TXT, NS, CNAME, SOA, SRV, CAA (gõ IP để tra tên ngược); chọn máy chủ DNS riêng nếu cần.
+LI	**Email tên miền** – MX, SPF, DKIM, DMARC, MTA-STS, TLS-RPT, BIMI theo RFC, điểm & bản ghi gợi ý (mục 34).
+LI	**Lệch giờ & NTP** – máy này và thiết bị lệch giờ bao nhiêu (NTP), cảnh báo khi vượt ngưỡng (mục 35).
 LI	**SSL/TLS** – chứng chỉ (ai cấp, hết hạn ngày nào, tên miền khớp chưa), phiên bản TLS. Từ thẻ Quét mạng: nhấp phải › Kiểm tra SSL/TLS.
 LI	**Kiểm tra web (HTTP)** – mã trả lời, chuỗi chuyển hướng, tiêu đề bảo mật còn thiếu (HSTS, CSP, X-Frame-Options…).
 LI	**WHOIS · IP công cộng** – tra chủ sở hữu IP / tên miền / số AS (RDAP) và xem IP công cộng của mạng bạn. Cần Internet.
@@ -101,7 +103,7 @@ LI	**Phạm vi & nhật ký:** xem mục 9.
 LI	**Cảnh báo & lịch quét:** xem mục 14.
 LI	**Trợ lý AI (MCP):** MCP, thêm vào trợ lý AI trên máy, cổng bảng điều khiển web, mã truy cập – xem mục 16.
 LI	**Ứng dụng liên kết** (tKit Link): app tinsoftware khác trên máy này (tFolderAudit, tVideoAuto, tCleanKit) – trạng thái (phiên bản, nơi tìm thấy), **Mở**, **Cài / cài lại…** (Windows / macOS: tải bản mới nhất từ trang phát hành chính thức, kiểm tra SHA-256, cài **thẳng vào thư mục bạn chọn** – gợi ý cạnh các app tinsoftware đã có, VD `E:\SOFTWARE\tNetKit` → `E:\SOFTWARE\tFolderAudit`, không có thì `%LOCALAPPDATA%\tinsoftware\<app>`; thư mục đã có tệp khác thì hỏi cài vào thư mục con – không cần quyền quản trị; Linux: mở trang tải), **Chọn đường dẫn…** (khi cài ở chỗ lạ), **Di chuyển…** (khi app đã có: chuyển cả thư mục cài sang chỗ mới, giữ cấu hình, sửa lối tắt; app đó tự sửa phần của mình khi mở lần đầu ở chỗ mới), **Giới thiệu**. tNetKit tự tìm theo thứ tự: đường dẫn bạn chọn → app đã từng mở (mỗi app tinsoftware tự ghi chỗ của mình khi chạy) → thư mục bên cạnh → chỗ cài quen thuộc. Chỉ gọi app kia bằng tham số, không đọc dữ liệu của nhau, không gửi gì ra ngoài. App khác gọi sang tNetKit bằng `tNetKit --page <trang>` – VD tFolderAudit mở `--page shares --for tfa` (thẻ Quét mạng, kết quả gần nhất, mở sẵn các thư mục chia sẻ → chuột phải › Mở bằng tFolderAudit).
-LI	**Trình duyệt – extension tKit tinsoftware** (cuối trang Ứng dụng liên kết): **KẾT NỐI TRÌNH DUYỆT** đăng ký tNetKit cho Chrome, Edge, Chromium, Brave, Cốc Cốc, Firefox có trên máy (chỉ tài khoản đang dùng, không cần quyền quản trị) để extension **tKit tinsoftware** gọi được tNetKit: chuột phải lên IP / MAC / tên miền trên trang web › **Ping · Quét cổng · Tra MAC · WHOIS · Tra DNS · Tra trong Kho thiết bị**, kết quả hiện trong cửa sổ nhỏ của extension, nút **Mở trong tNetKit**. Extension nói chuyện với tNetKit qua Native Messaging của trình duyệt – **không mở cổng mạng**, không đọc lịch sử duyệt web; quét cổng vẫn theo **Phạm vi được phép quét** và ghi `audit.log`. **Gỡ kết nối** xoá đăng ký. Trong popup của extension, khung tNetKit có nút **Mạng của máy này** (dải nội bộ, IP, gateway, card) và **Quét mạng của máy này** (bảng IP · tên · MAC · nhà sản xuất · loại · cổng mở). **Bản web** tnetkit.tinsoftware.net (công cụ *Mạng nội bộ (qua app)*) cũng nhờ được tNetKit trên máy xem mạng, quét LAN, ping – lần đầu extension hỏi **CHO PHÉP / TỪ CHỐI** (thu hồi ở Tuỳ chọn của extension). Quét từ trình duyệt **chỉ dải nội bộ** (kể cả khi Cài đặt cho phép quét địa chỉ công cộng), tối đa /22 (1024 địa chỉ), ghi `audit.log`; **không** ghi Lịch sử, Kho thiết bị hay cảnh báo; kết quả chỉ hiện trong trình duyệt.
+LI	**Trình duyệt – extension tKit tinsoftware** (cuối trang Ứng dụng liên kết): **KẾT NỐI TRÌNH DUYỆT** đăng ký tNetKit cho Chrome, Edge, Chromium, Brave, Cốc Cốc, Firefox có trên máy (chỉ tài khoản đang dùng, không cần quyền quản trị) để extension **tKit tinsoftware** gọi được tNetKit: chuột phải lên IP / MAC / tên miền trên trang web › **Ping · Quét cổng · Tra MAC · WHOIS · Tra DNS · Kiểm tra email tên miền · Tra trong Kho thiết bị** (email: lấy phần sau `@`), kết quả hiện trong cửa sổ nhỏ của extension, nút **Mở trong tNetKit**. Extension nói chuyện với tNetKit qua Native Messaging của trình duyệt – **không mở cổng mạng**, không đọc lịch sử duyệt web; quét cổng vẫn theo **Phạm vi được phép quét** và ghi `audit.log`. **Gỡ kết nối** xoá đăng ký. Trong popup của extension, khung tNetKit có nút **Mạng của máy này** (dải nội bộ, IP, gateway, card) và **Quét mạng của máy này** (bảng IP · tên · MAC · nhà sản xuất · loại · cổng mở). **Bản web** tnetkit.tinsoftware.net (công cụ *Mạng nội bộ (qua app)*) cũng nhờ được tNetKit trên máy xem mạng, quét LAN, ping – lần đầu extension hỏi **CHO PHÉP / TỪ CHỐI** (thu hồi ở Tuỳ chọn của extension). Quét từ trình duyệt **chỉ dải nội bộ** (kể cả khi Cài đặt cho phép quét địa chỉ công cộng), tối đa /22 (1024 địa chỉ), ghi `audit.log`; **không** ghi Lịch sử, Kho thiết bị hay cảnh báo; kết quả chỉ hiện trong trình duyệt.
 LI	**Bản quyền & cập nhật** (trang cuối, giống tFolderAudit): trạng thái Pro, **Kích hoạt Pro…**, **Mua bản quyền** (xem mục 21); tự cập nhật, **Kiểm tra bản mới**, **Dọn dẹp bản cũ**, proxy, phiên bản đang dùng.
 P	Bấm **LƯU CÀI ĐẶT** để áp dụng. Đổi ngôn ngữ / cỡ chữ: app hỏi mở lại.
 P	**Tự cập nhật** (Cài đặt › Bản quyền & cập nhật › Cập nhật):
@@ -262,7 +264,7 @@ P	**Luôn miễn phí:** quét mạng, kho thiết bị, sơ đồ mạng, mọi
 P	**Tính năng PRO** (nhãn **· PRO** trên giao diện):
 TR	Tính năng	Bản miễn phí khi khoá
 TR	Gửi cảnh báo Telegram / email / webhook	Cảnh báo vẫn ghi `alerts.log` và hiện trong app, chỉ không gửi ra ngoài
-TR	Quét định kỳ tự động (trong app, `--agent --target`)	Quét tay; `--agent` vẫn chạy giám sát, nhận nhật ký, máy nhận
+TR	Quét định kỳ tự động (trong app, `--agent --target`) · tự đo lệch giờ định kỳ (mục 35)	Quét / đo tay; `--agent` vẫn chạy giám sát, nhận nhật ký, máy nhận
 TR	Uptime trên 5 mục	Chỉ kiểm tra 5 mục đầu; không thêm mục mới
 TR	Máy nhận kiểm kê trên 10 máy trạm	Máy đã có vẫn cập nhật; máy mới bị từ chối (agent báo *cần kích hoạt Pro trên máy nhận*)
 TR	Nhiều chi nhánh (chuyển tiếp lên máy nhận trung tâm)	Không chuyển tiếp; báo cáo vẫn lưu ở chi nhánh
@@ -379,3 +381,31 @@ OL	3.	Thiết bị chỉ có giao diện web (pfSense, router gia đình…): t�
 P	Mỗi thiết bị (theo IP) giữ một **phiên bản mới mỗi khi nội dung đổi** – dòng tự đổi theo giờ (Cisco *Last configuration change*, RouterOS *by RouterOS*…) không tính. Chọn phiên bản để xem **thay đổi so với bản trước** (dòng `-` bỏ, `+` thêm) hoặc toàn bộ nội dung; **Che mật khẩu / khoá** bật sẵn (che mật khẩu, community SNMP, khoá chia sẻ trước). **Lưu** ghi bản gốc ra tệp để khôi phục lên thiết bị. Cấu hình đổi tạo cảnh báo (mục 14). Tệp nằm trong `configs/<ip>/` của thư mục dữ liệu – giữ thư mục này như tài liệu mật.
 P	TFTP không mã hoá, không xác thực: chỉ bật trong mạng quản trị tin cậy. Máy nhận chỉ nhận địa chỉ trong phạm vi cho phép (mục 9). Bản miễn phí giữ tới **3 thiết bị**, nhiều hơn là PRO.
 P	Dòng lệnh: `--cfg-server [--tftp-port 69] [--http-port 8772] [--seconds N]` · `--cfg-list [--json] [--changes]` · `--cfg-diff <ip|tên> [--from n] [--to m]` · `--cfg-import <ip|tên> <tệp> [--name x]` · `--send-cfg <ip[:cổng]> <tệp>` · `--cfg-howto [ip]`.
+H2	34-kiểm-tra-email-tên-miền	34. Kiểm tra email tên miền
+P	**Công cụ › Email tên miền** (nhóm Chẩn đoán) kiểm tra cấu hình email của một tên miền theo chuẩn công khai – nhập **tên miền** hoặc **địa chỉ email** (lấy phần sau `@`), thêm **selector DKIM** nếu biết, bấm **Kiểm tra**. Kết quả: **điểm 0–100, hạng A–F**, một thẻ điểm cho từng mục, bảng phát hiện có mức (**Tốt · Thông tin · Nên sửa · Lỗi**) và khung chi tiết với **cách sửa / bản ghi gợi ý** – **Chép cách sửa** để dán vào trang quản lý DNS.
+TR	Mục	Kiểm tra	Chuẩn
+TR	MX	có MX, ưu tiên; không MX → MX ngầm = bản ghi A; **Null MX** `0 .`; MX trỏ **CNAME** (nên sửa); MX là **địa chỉ IP** (sai chuẩn); MX không phân giải được	RFC 5321 §5.1, RFC 7505, RFC 2181 §10.3, RFC 1035
+TR	SPF	đúng **một** bản ghi `v=spf1`; cú pháp (ip4 / ip6 / cơ chế lạ); **≤ 10 lần tra DNS** kể cả include lồng nhau; **≤ 2 lần tra rỗng** (void lookup); `+all` (lỗi) / `?all` / thiếu `all` (nên sửa); `ptr` không khuyến nghị; bản ghi > 450 byte	RFC 7208 §4.5, §4.6.4, §5.5, §3.4
+TR	DKIM	thử selector bạn nhập + danh sách phổ biến (google, selector1, selector2, default, k1, mail…); độ dài khoá **RSA < 1024 bit = lỗi**, < 2048 bit = nên sửa; Ed25519; khoá thu hồi; chế độ thử `t=y`	RFC 6376, RFC 8301 §3.2, RFC 8463
+TR	DMARC	`p=none` (chỉ theo dõi) / `quarantine` / `reject`; `pct`; `rua` / `ruf` (và bản ghi cho phép gửi báo cáo sang tên miền khác); `sp`; căn chỉnh `adkim` / `aspf`; tên miền con dùng DMARC của tên miền tổ chức	RFC 7489 §6.3, §6.6.3, §7.1
+TR	MTA-STS	TXT `_mta-sts` (`v=STSv1; id=…`) + tải chính sách `https://mta-sts.<tên miền>/.well-known/mta-sts.txt` (chỉ HTTPS, không theo chuyển hướng); `mode` enforce / testing / none; `max_age`; MX thật có trong `mx:` của chính sách	RFC 8461
+TR	TLS-RPT	TXT `_smtp._tls` (`v=TLSRPTv1; rua=…`) – cần khi dùng MTA-STS	RFC 8460
+TR	BIMI	`default._bimi` – chỉ thông tin (logo thương hiệu, cần DMARC quarantine / reject)	–
+/T
+P	Selector DKIM do dịch vụ gửi thư đặt và không liệt kê được qua DNS: mở một thư đã gửi → tiêu đề `DKIM-Signature` → thẻ `s=` là selector. Công cụ chỉ đọc bản ghi DNS công khai (qua máy chủ DNS của máy này) và tải chính sách MTA-STS qua HTTPS – không gửi thư, không dò hộp thư. Extension trình duyệt: chọn chữ / chuột phải trang › **Kiểm tra email tên miền** (mục 8 › Trình duyệt).
+P	Dòng lệnh: `--email-check <tên miền|email> [--dkim <selector,…>] [--server <ip[:cổng]>] [--json]` (mã thoát 6 = có mục cần sửa) · MCP `email_domain_check`.
+H2	35-lệch-giờ--ntp	35. Lệch giờ & NTP
+P	**Công cụ › Lệch giờ & NTP** (nhóm Mạng nội bộ) đo đồng hồ của **máy này** và của **thiết bị** bằng gói NTP client (RFC 5905, mode 3, UDP 123): **offset**, **độ trễ**, **stratum**, nguồn trên (**refid**), **leap indicator**, **root dispersion**.
+LI	**Máy này**: so với **nguồn tham chiếu** công cộng (mặc định `pool.ntp.org`, `time.cloudflare.com` – đổi được, VD máy chủ giờ nội bộ khi mạng chặn UDP 123 ra ngoài) → dòng *Máy này CHẬM / NHANH …*.
+LI	**Thiết bị**: nhập IP, tên hoặc dải (VD `192.168.1.1, 192.168.1.0/24`) rồi bấm **Đo**; cột **Lệch giờ chuẩn** = offset của thiết bị trừ offset của nguồn tham chiếu. **Thiết bị trong lần quét** gửi một gói NTP tới các máy của lần quét gần nhất và liệt kê máy nào trả lời.
+LI	Chỉ đo địa chỉ trong phạm vi cho phép (mục 9); mỗi lần đo ghi `audit.log`. Gói NTP là thăm dò nhẹ (48 byte / máy).
+TR	Mốc	Ý nghĩa	Nguồn
+TR	128 ms	NTP bắt đầu *nhảy* đồng hồ thay vì chỉnh dần – nên xem lại nguồn giờ (mức **Chú ý**)	RFC 5905 (STEPT)
+TR	30 giây	mã OTP / xác thực 2 lớp hay báo sai – **ngưỡng cảnh báo mặc định** (đổi ở ô **Ngưỡng**)	RFC 6238 §5.2
+TR	5 phút	Kerberos từ chối – đăng nhập domain, thư mục chia sẻ, Exchange lỗi	RFC 4120, mặc định Microsoft
+TR	1000 giây	ntpd mặc định không tự chỉnh – phải đặt giờ tay một lần	RFC 5905 (PANICT)
+TR	root distance > 1,5 s	nguồn giờ phía trên kém tin cậy	RFC 5905 (MAXDIST)
+TR	stratum 16 / leap 3	máy chủ **chưa đồng bộ** (mức **Nghiêm trọng**)	RFC 5905 §7.3
+/T
+P	**Tự đo mỗi … phút** (PRO – cùng luật quét định kỳ) đo lại các đích ở ô trên (bỏ trống = chỉ máy này) khi app đang mở, và `--agent` đọc cùng cấu hình (`ntp.json`); lệch ≥ ngưỡng hoặc chưa đồng bộ tạo cảnh báo **Lệch giờ & NTP** (mục 14, mỗi thiết bị tối đa 1 lần / ngày, báo lại khi đã đúng giờ). Cách sửa: đặt thiết bị lấy giờ từ một máy chủ NTP đáng tin (router / máy chủ domain / `pool.ntp.org`), mở UDP 123 ra ngoài cho máy chủ đó, kiểm tra múi giờ và pin CMOS / RTC.
+P	Dòng lệnh: `--ntp [<đích,…>] [--ntp-ref <nguồn,…>] [--ntp-port 123] [--threshold <giây>] [--ntp-devices] [--ntp-watch] [--alert] [--json]` (mã thoát 6 = có lệch / chưa đồng bộ, 3 = ngoài phạm vi) · MCP `ntp_check`.

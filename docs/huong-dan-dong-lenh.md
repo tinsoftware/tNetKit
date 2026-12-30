@@ -64,6 +64,8 @@ Scheduler), hoặc ghép vào script. Dữ liệu (kho thiết bị, lịch sử
 | `--discover [--wait 3000]` | Nhận diện thiết bị qua mDNS & SSDP/UPnP |
 | `--snmp <máy> [--community public]` | Đọc thông tin hệ thống SNMP v2c (theo phạm vi được phép) |
 | `--audit [--target <dải>]` | Kiểm tra bảo mật chỉ đọc trên lần quét gần nhất |
+| `--email-check <tên miền\|email> [--dkim <selector,…>] [--server <ip[:cổng]>] [--json]` | Kiểm tra email tên miền: MX, SPF (≤ 10 lần tra DNS, void ≤ 2), DKIM (độ dài khoá), DMARC, MTA-STS (tải chính sách HTTPS), TLS-RPT, BIMI – điểm, hạng, bản ghi gợi ý (Hướng dẫn mục 34). Mã 6 = có mục cần sửa, 1 = tên miền không tồn tại |
+| `--ntp [<đích,…>] [--ntp-ref <nguồn,…>] [--ntp-port 123] [--threshold <giây>] [--ntp-devices] [--ntp-watch] [--alert] [--json]` | Lệch giờ & NTP: máy này so với nguồn tham chiếu (mặc định `pool.ntp.org, time.cloudflare.com`) và thiết bị (IP / tên / dải theo phạm vi; `--ntp-devices` = thiết bị của lần quét gần nhất, `--ntp-watch` = thêm đích theo dõi trong `ntp.json`); `--alert` gửi cảnh báo (PRO). Lưu lần đo vào `ntp.json`. Mã 6 = lệch ≥ ngưỡng / chưa đồng bộ, 3 = ngoài phạm vi (Hướng dẫn mục 35) |
 
 **Máy này & tổng quan mạng** (chỉ đọc, không cần quyền quản trị)
 
@@ -92,6 +94,7 @@ Scheduler), hoặc ghép vào script. Dữ liệu (kho thiết bị, lịch sử
 | `tNetKit --page <trang> [--for <app>]` | (bản giao diện) mở thẳng: `scan` · `shares` · `inventory` · `endpoints` · `map` · `monitor` · `logs` · `security` · `host` · `host-shares` · `net-apps` · `connections` · `listening` · `net-usage` · `power` · `tools` · `history` · `settings` |
 
 Máy chủ MCP (`--mcp`) có thêm 8 công cụ chỉ đọc: `host_info`, `diagnose_network`, `connections`, `net_summary`, `net_structure`, `top_network_apps` (đo 1–15 giây), `listening_ports`, `net_usage` (PRO), `power_status`.
+Công cụ MCP chỉ đọc của 2 công cụ chẩn đoán: `email_domain_check` (domain, dkim_selector) · `ntp_check` (targets, references, from_last_scan, threshold_s – đích theo phạm vi cho phép).
 
 **Nhật ký thiết bị (syslog / SNMP trap)**
 
@@ -224,7 +227,7 @@ Quét định kỳ mỗi sáng 7:30 (Linux, cron):
 | 2 | Tham số sai / không tìm thấy máy · `--doctor` có bước lỗi |
 | 3 | Bị chặn vì ngoài phạm vi được phép |
 | 4 | Cần tính năng PRO (hết dùng thử, chưa kích hoạt) – xem `--license` |
-| 6 | Có mục cần xử lý: hạn dùng sắp / đã hết (`--expiry --check`), máy in / UPS lỗi (`--device-health`), DHCP / điểm phát lạ (`--rogue`) |
+| 6 | Có mục cần xử lý: hạn dùng sắp / đã hết (`--expiry --check`), máy in / UPS lỗi (`--device-health`), DHCP / điểm phát lạ (`--rogue`), email tên miền cần sửa (`--email-check`), lệch giờ / chưa đồng bộ (`--ntp`) |
 
 ## 5. Docker / NAS – máy nhận chạy nền
 

@@ -15,7 +15,7 @@ implementation
 
 uses
   Classes, SysUtils, StrUtils, Math, fpjson, tnk_brand, tnk_i18n, tnk_types, tnk_net, tnk_sock, tnk_ports, tnk_scan,
-  tnk_model, tnk_oui, tnk_dns, tnk_webtools, tnk_swports, tnk_license, tkit_link, tkit_browser, tnk_kitlink;
+  tnk_model, tnk_oui, tnk_dns, tnk_webtools, tnk_swports, tnk_license, tkit_link, tkit_browser, tnk_kitlink, tnk_mailcheck;
 
 type
   { gom dòng chữ của các lệnh Run…(Emit) có sẵn }
@@ -291,6 +291,55 @@ begin
   Result := RunText('DNS – ' + h, h, 1);
 end;
 
+{ kiểm tra email tên miền: chữ chọn / trang là tên miền, URL hoặc địa chỉ email (lấy phần sau @) – chỉ tra DNS công khai }
+function DoEmail(P: TJSONObject; out ErrCode, ErrMsg: string): TJSONData;
+var
+  d: string;
+  c: TMailCheck;
+  res: TJSONObject;
+  a: TMailArea;
+  i, lv: Integer;
+  lvl: string;
+begin
+  Result := nil;
+  d := MailDomainOf(Copy(P.Get('value', ''), 1, 2048));
+  if d = '' then
+  begin
+    ErrCode := 'bad_params';
+    ErrMsg := _('Chưa có tên miền / địa chỉ email hợp lệ.');
+    Exit;
+  end;
+  KitNativeProgress(0, 1, 'DNS…');
+  c := MailCheck(d, P.Get('dkim', ''), '');
+  if not c.Ok then
+  begin
+    ErrCode := 'not_found';
+    ErrMsg := c.Err;
+    Exit;
+  end;
+  lv := MailWorst(c);
+  case lv of
+    0: lvl := 'ok';
+    1: lvl := 'info';
+    2: lvl := 'warn';
+  else
+    lvl := 'err';
+  end;
+  res := KitResult(_('Email tên miền') + ' – ' + d, Format(_('%d/100 – hạng %s'), [c.Score, c.Grade]), lvl);
+  for a := Low(TMailArea) to High(TMailArea) do
+  begin
+    lv := -1;
+    for i := 0 to High(c.Findings) do
+      if c.Findings[i].Area = a then
+        lv := Max(lv, c.Findings[i].Level);
+    if lv >= 0 then
+      KitResultRow(res, MailAreaName(a), MailLevelName(lv) + IfThen(c.AreaScore[a] >= 0, Format(' · %d', [c.AreaScore[a]]), ''));
+  end;
+  KitResultText(res, MailText(c));
+  KitResultButton(res, _('Mở Công cụ'), 'tkit.open', TJSONObject.Create(['page', 'tools']));
+  Result := res;
+end;
+
 { thiết bị trong Kho thiết bị theo IP / MAC / URL trang quản trị }
 function DoDevice(P: TJSONObject; out ErrCode, ErrMsg: string): TJSONData;
 var
@@ -554,6 +603,7 @@ begin
   ac.Add(KitAction('tnk.vendor', _('Tra MAC (nhà sản xuất)'), 'fingerprint', 'selection', 'mac', 'read'));
   ac.Add(KitAction('tnk.whois', 'WHOIS', 'globe', 'selection,page', 'ipOrHost', 'read'));
   ac.Add(KitAction('tnk.dns', _('Tra DNS'), 'search', 'selection,page', 'host', 'read'));
+  ac.Add(KitAction('tnk.email', _('Kiểm tra email tên miền'), 'mail-check', 'selection,page', 'host', 'read'));
   // nút trong popup (không cần giá trị) – cũng là lệnh bản web gọi qua cầu nối
   ac.Add(KitAction('tnk.local', _('Mạng của máy này'), 'network', 'popup', 'any', 'read'));
   ac.Add(KitAction('tnk.scan', _('Quét mạng của máy này'), 'radar', 'popup', 'any', 'action'));
@@ -578,6 +628,8 @@ begin
     Result := DoWhois(Params, ErrCode, ErrMsg)
   else if Method = 'tnk.dns' then
     Result := DoDns(Params, ErrCode, ErrMsg)
+  else if Method = 'tnk.email' then
+    Result := DoEmail(Params, ErrCode, ErrMsg)
   else if Method = 'tnk.device' then
     Result := DoDevice(Params, ErrCode, ErrMsg)
   else if Method = 'tnk.local' then

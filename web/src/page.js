@@ -10,8 +10,8 @@ export const SITE = 'https://tnetkit.tinsoftware.net';
 export const VERSION = '0.1.0';
 // mọi gọi ra ngoài đi qua Worker (connect-src 'self'); ảnh blob: để xuất PNG sơ đồ; style nội tuyến cho thanh % / vị trí
 export const CSP = "default-src 'self'; img-src 'self' data: blob:; style-src 'self' 'unsafe-inline'; font-src 'self'; script-src 'self'; connect-src 'self'; frame-ancestors 'none'; base-uri 'none'; form-action 'self'; object-src 'none'";
-export const TOOLS = ['subnet', 'mac', 'map', 'ip', 'dns', 'web', 'whois', 'ports', 'lan'];
-export const TOOL_ICONS = { subnet: 'calculator', mac: 'fingerprint', map: 'network', ip: 'globe', dns: 'scan-search', web: 'shield-half', whois: 'landmark', ports: 'radar', lan: 'house-wifi' };
+export const TOOLS = ['subnet', 'mac', 'map', 'ip', 'dns', 'mail', 'web', 'whois', 'ports', 'lan'];
+export const TOOL_ICONS = { subnet: 'calculator', mac: 'fingerprint', map: 'network', ip: 'globe', dns: 'scan-search', mail: 'mail-check', web: 'shield-half', whois: 'landmark', ports: 'radar', lan: 'house-wifi' };
 
 export const T = {
   vi: {
@@ -32,6 +32,7 @@ export const T = {
       map: ['Sơ đồ mạng', 'Tự vẽ sơ đồ mạng kéo thả: router, switch, Wi-Fi, máy chủ, camera… Xuất PNG / SVG / JSON, in. Lưu trên trình duyệt này.'],
       ip: ['IP của tôi', 'Địa chỉ IP công cộng, IPv4 / IPv6, nhà mạng (ASN), quốc gia / thành phố (ước lượng). Không lưu lại.'],
       dns: ['Tra DNS', 'A, AAAA, MX, TXT, NS, CNAME, SOA, SRV, CAA, PTR – nhập IP để tra ngược. Tra qua DNS mã hoá (DNS-over-HTTPS).'],
+      mail: ['Email tên miền', 'Kiểm tra MX, SPF, DKIM, DMARC, MTA-STS, TLS-RPT, BIMI theo RFC – điểm A–F và bản ghi gợi ý để sửa. Nhập tên miền hoặc địa chỉ email.'],
       web: ['Kiểm tra web', 'Theo từng bước chuyển hướng, mã trả lời, thời gian, tiêu đề bảo mật còn thiếu và chấm điểm A–F.'],
       whois: ['WHOIS', 'Chủ sở hữu, nhà đăng ký, ngày đăng ký / hết hạn, máy chủ tên của tên miền; dải IP, số AS – qua RDAP.'],
       ports: ['Cổng mở', 'Kiểm tra từ Internet xem IP công cộng của chính bạn đang mở cổng nào (RDP, SMB, CSDL…). Chỉ kiểm tra IP của chính bạn.'],
@@ -46,7 +47,7 @@ export const T = {
     ],
     deskBtn: 'TẢI BẢN MÁY TÍNH',
     deskNote: 'Windows · portable, không cần cài đặt',
-    keywords: 'máy tính subnet, chia mạng con, tính subnet ipv4, ipv6, tra mac, tra nhà sản xuất mac, vẽ sơ đồ mạng, sơ đồ mạng lan, ip của tôi, tra dns, kiểm tra dns, whois tên miền, rdap, kiểm tra cổng mở, kiểm tra port, kiểm tra tiêu đề bảo mật, tNetKit',
+    keywords: 'máy tính subnet, chia mạng con, tính subnet ipv4, ipv6, tra mac, tra nhà sản xuất mac, vẽ sơ đồ mạng, sơ đồ mạng lan, ip của tôi, tra dns, kiểm tra dns, kiểm tra spf, kiểm tra dkim, kiểm tra dmarc, mta-sts, whois tên miền, rdap, kiểm tra cổng mở, kiểm tra port, kiểm tra tiêu đề bảo mật, tNetKit',
     plat: 'Có trên', platNote: 'Bản máy tính Windows · macOS · Linux và bản web',
     faqH: 'Hỏi đáp',
     faq: [
@@ -92,6 +93,9 @@ export const T = {
       iIp: 'IP công cộng', iVer: 'Phiên bản', iAsn: 'Nhà mạng (ASN)', iLoc: 'Vị trí (ước lượng)', iTz: 'Múi giờ', iProto: 'Giao thức',
       iNote: 'Vị trí ước lượng theo IP – có thể lệch tỉnh / thành. Trang không lưu IP của bạn.', iCheckPorts: 'Kiểm tra cổng mở của IP này', iWhois: 'WHOIS của IP này',
       // DNS
+      lIn: 'Tên miền hoặc địa chỉ email', lPh: 'VD: example.com hoặc ban@example.com', lSel: 'Selector DKIM (nếu biết)', lSelPh: 'VD: google, selector1',
+      lScore: 'Điểm', lGrade: 'Hạng', lArea: 'Mục', lLevel: 'Mức', lResult: 'Kết quả', lFix: 'Cách sửa', lRecords: 'Bản ghi đã đọc', lLookups: '{n} lần tra DNS',
+      lNote: 'Chỉ đọc bản ghi DNS công khai (DNS-over-HTTPS) và tải chính sách MTA-STS qua HTTPS – không gửi thư. Selector DKIM: tiêu đề DKIM-Signature (thẻ s=) của một thư đã gửi. Kiểm tra định kỳ, cảnh báo: dùng bản máy tính.',
       dIn: 'Tên miền hoặc IP', dPh: 'VD: example.com', dType: 'Loại', dStatus: 'Trạng thái', dAns: 'Kết quả', dAuth: 'Vùng quản lý (authority)', dNone: 'Không có bản ghi {t}.',
       dColName: 'Tên', dColType: 'Loại', dColTtl: 'TTL', dColData: 'Dữ liệu', dAd: 'DNSSEC đã xác thực', dRev: 'Tra ngược (PTR) cho IP',
       // web
@@ -166,6 +170,7 @@ export const T = {
       map: ['Network diagram', 'Draw a network diagram by drag and drop: routers, switches, Wi-Fi, servers, cameras… Export PNG / SVG / JSON, print. Saved in this browser.'],
       ip: ['My IP', 'Your public IP, IPv4 / IPv6, provider (ASN), country / city (estimate). Not stored.'],
       dns: ['DNS lookup', 'A, AAAA, MX, TXT, NS, CNAME, SOA, SRV, CAA, PTR – enter an IP for reverse lookup. Looked up over encrypted DNS (DNS-over-HTTPS).'],
+      mail: ['Email domain', 'Checks MX, SPF, DKIM, DMARC, MTA-STS, TLS-RPT and BIMI against the RFCs – an A–F grade and suggested records to fix. Enter a domain or an email address.'],
       web: ['Website check', 'Follows each redirect, status codes, timing, missing security headers and an A–F grade.'],
       whois: ['WHOIS', 'Owner, registrar, registration / expiry dates, name servers of a domain; IP ranges and AS numbers – via RDAP.'],
       ports: ['Open ports', 'Checks from the Internet which ports your own public IP exposes (RDP, SMB, databases…). Only your own IP.'],
@@ -180,7 +185,7 @@ export const T = {
     ],
     deskBtn: 'GET THE DESKTOP APP',
     deskNote: 'Windows · portable, no install needed',
-    keywords: 'subnet calculator, ipv4 subnetting, ipv6 calculator, mac lookup, mac vendor lookup, network diagram, draw network diagram, what is my ip, dns lookup, whois, rdap, open port check, port checker, security headers check, tNetKit',
+    keywords: 'subnet calculator, ipv4 subnetting, ipv6 calculator, mac lookup, mac vendor lookup, network diagram, draw network diagram, what is my ip, dns lookup, spf checker, dkim checker, dmarc checker, mta-sts, whois, rdap, open port check, port checker, security headers check, tNetKit',
     plat: 'Available on', platNote: 'Desktop app for Windows · macOS · Linux and the web version',
     faqH: 'FAQ',
     faq: [
@@ -222,6 +227,9 @@ export const T = {
       mColMac: 'MAC', mColVendor: 'Vendor', mColNote: 'Note', mFormats: 'Formats', mCount: '{n} addresses',
       iIp: 'Public IP', iVer: 'Version', iAsn: 'Provider (ASN)', iLoc: 'Location (estimate)', iTz: 'Time zone', iProto: 'Protocol',
       iNote: 'Location is an IP-based estimate and may be off by a region. Your IP is not stored.', iCheckPorts: 'Check open ports of this IP', iWhois: 'WHOIS of this IP',
+      lIn: 'Domain or email address', lPh: 'e.g. example.com or you@example.com', lSel: 'DKIM selector (if known)', lSelPh: 'e.g. google, selector1',
+      lScore: 'Score', lGrade: 'Grade', lArea: 'Area', lLevel: 'Level', lResult: 'Result', lFix: 'Fix', lRecords: 'Records read', lLookups: '{n} DNS lookups',
+      lNote: 'Only reads public DNS records (DNS-over-HTTPS) and fetches the MTA-STS policy over HTTPS – no mail is sent. DKIM selector: the s= tag in the DKIM-Signature header of a sent message. Scheduled checks & alerts: use the desktop app.',
       dIn: 'Domain or IP', dPh: 'e.g. example.com', dType: 'Type', dStatus: 'Status', dAns: 'Answer', dAuth: 'Authority', dNone: 'No {t} records.',
       dColName: 'Name', dColType: 'Type', dColTtl: 'TTL', dColData: 'Data', dAd: 'DNSSEC validated', dRev: 'Reverse lookup (PTR) for IP',
       wIn: 'Website address', wPh: 'e.g. https://example.com', wHops: 'Redirect chain', wFinal: 'Final page', wStatus: 'Status', wScore: 'Header security score', wHeaders: 'HTTP headers (final page)',

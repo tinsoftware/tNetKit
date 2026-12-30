@@ -3,6 +3,7 @@
 // trả JSON { ok, … } – lỗi { ok:false, code, msg }. Không lưu nhật ký truy vấn hay IP người dùng.
 // Kiểm thử: env.TNK_FETCH (fetch giả), env.TNK_CONNECT (connect giả thay cloudflare:sockets) – xem test/worker.test.js.
 import { parseIPv4, parseIPv6, ip4str, compress6, isBlockedIp, parsePorts, PORTS } from '../public/net.js';
+import { mailCheck, mailDomainOf, txtJoin } from './mail.js';
 
 export const UA = 'tNetKit-web/0.1 (+https://tnetkit.tinsoftware.net)';
 const DOH = 'https://cloudflare-dns.com/dns-query';
@@ -13,7 +14,7 @@ const RCODE = ['NOERROR', 'FORMERR', 'SERVFAIL', 'NXDOMAIN', 'NOTIMP', 'REFUSED'
 const TIMEOUT = 8000;
 
 // ── giới hạn lượt (theo IP, trong bộ nhớ isolate – mỗi máy chủ Cloudflare một bảng riêng, đủ để chặn lạm dụng đơn giản) ──
-export const LIMITS = { myip: [60, 60], dns: [60, 60], http: [20, 60], whois: [20, 60], ports: [5, 600] }; // [số lượt, giây]
+export const LIMITS = { myip: [60, 60], dns: [60, 60], http: [20, 60], whois: [20, 60], ports: [5, 600], mail: [10, 60] }; // [số lượt, giây]
 const hits = new Map();
 export function _resetRate() { hits.clear(); }
 function rate(kind, ip, now = Date.now()) {
@@ -276,7 +277,50 @@ async function ports(req, env, url) {
   return json({ ok: true, ip, v: ipVer(ip), results: out.map((r) => ({ ...r, svc: (PORTS.find((x) => x.p === r.port) || {}).n || '', risk: (PORTS.find((x) => x.p === r.port) || {}).r ?? null })), ms: Date.now() - t0 });
 }
 
-const ROUTES = { myip, dns, http, whois, ports };
+// ── 6. Kiểm tra email tên miền: MX, SPF, DKIM, DMARC, MTA-STS, TLS-RPT, BIMI (src/mail.js) qua DoH; chính sách MTA-STS chỉ tải
+// https://mta-sts.<tên miền>/.well-known/mta-sts.txt (không theo chuyển hướng – RFC 8461 §3.3, ≤ 64 KB, chặn tên trỏ về IP nội bộ) ──
+const RTYPE = { A: 1, NS: 2, CNAME: 5, MX: 15, TXT: 16, AAAA: 28 };
+async function readCapped(r, max) {
+  if (!r.body || !r.body.getReader) return (await r.text()).slice(0, max);
+  const rd = r.body.getReader(), dec = new TextDecoder();
+  let out = '', n = 0;
+  for (;;) {
+    const { done, value } = await rd.read();
+    if (done) break;
+    n += value.length;
+    if (n > max) { try { await rd.cancel(); } catch { /* đã đóng */ } throw Object.assign(new Error('too big'), { big: true }); }
+    out += dec.decode(value, { stream: true });
+  }
+  return out + dec.decode();
+}
+async function mail(req, env, url) {
+  const domain = mailDomainOf(url.searchParams.get('domain'));
+  if (!domain || !validHost(domain, true) || blockedName(domain)) return fail('input', 'domain');
+  const lang = url.searchParams.get('lang') === 'en' ? 'en' : 'vi';
+  const dkim = String(url.searchParams.get('dkim') || '').slice(0, 200);
+  const signal = timeoutSignal(TIMEOUT * 2), t0 = Date.now(), f = env.TNK_FETCH || fetch;
+  const q = async (name, type) => {
+    const j = await doh(env, name, type, signal);
+    if (j.Status === 3) return { st: 2, recs: [] };
+    if (j.Status !== 0) return { st: 3, recs: [] };
+    const ans = Array.isArray(j.Answer) ? j.Answer : [];
+    const recs = ans.filter((a) => a.type === RTYPE[type]).map((a) => (type === 'TXT' ? txtJoin(a.data) : String(a.data || '')));
+    const cn = ans.find((a) => a.type === 5 && String(a.name || '').replace(/\.$/, '').toLowerCase() === name.toLowerCase());
+    return { st: recs.length ? 0 : 1, recs, alias: cn ? String(cn.data || '').replace(/\.$/, '') : '' };
+  };
+  const fetchPolicy = async (d) => {
+    const host = 'mta-sts.' + d;
+    if (!validHost(host) || blockedName(host) || (await resolvesPrivate(env, host, signal))) return { ok: false, err: 'blocked' };
+    const r = await f('https://' + host + '/.well-known/mta-sts.txt', { method: 'GET', redirect: 'manual', headers: { 'user-agent': UA, accept: 'text/plain' }, signal });
+    if (r.status !== 200) { try { r.body && (await r.body.cancel()); } catch { /* đã đóng */ } return { ok: false, err: 'HTTP ' + r.status }; }
+    try { return { ok: true, body: await readCapped(r, 65536) }; } catch (e) { return { ok: false, err: e.big ? '> 64 KB' : 'read' }; }
+  };
+  const res = await mailCheck(domain, { q, fetchPolicy, dkim, lang });
+  if (!res.ok) return res.code === 'nxdomain' ? fail('nodata', 'nxdomain', 404) : fail('upstream', 'dns', 502);
+  return json({ ...res, ms: Date.now() - t0 });
+}
+
+const ROUTES = { myip, dns, http, whois, ports, mail };
 /** Điều phối /api/v1/<tên> (trừ status – ở worker.js) */
 export async function handleApi(req, env, url, name) {
   // chỉ khoá riêng của ROUTES – /api/v1/toString, /api/v1/constructor… trước đây lấy hàm của Object.prototype → lỗi 500

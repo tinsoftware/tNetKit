@@ -3,6 +3,7 @@
 # dựng 2 dịch vụ giả trên 127.0.0.1 (web 18080, "SSH" 12222) → quét dải 127.0.0.1-3 → quét cổng có banner →
 # xuất HTML / CSV / JSON → quét lần 2 so sánh → chặn địa chỉ công cộng (mã thoát 3) → subnet, MAC, Wake-on-LAN →
 # cảnh báo qua webhook giả · giám sát · nhập/xuất kho CSV · máy chủ MCP · bảng điều khiển web · tiêu đề HTTP · kiểm tra an toàn.
+# + kiểm tra email tên miền (DNS giả tests/dns_fake.py) · lệch giờ & NTP (máy chủ NTP giả tests/ntp_fake.py).
 # Chạy sau khi build: fpc -O2 -dTNK_CONSOLE -Fusrc -FUlib/cli -FEbin tnkcli.lpr
 set -uo pipefail
 cd "$(dirname "$0")/.."
@@ -529,7 +530,8 @@ msgs = [{"id": 1, "method": "tkit.hello", "lang": "vi"},
         {"id": 7, "method": "tnk.scan", "params": {"value": "127.0.0.1/32"}, "lang": "vi"},
         {"id": 8, "method": "tnk.scan", "params": {"value": "8.8.8.0/24"}, "lang": "vi"},
         {"id": 9, "method": "tnk.scan", "params": {"value": "10.0.0.0/21"}, "lang": "vi"},
-        {"id": 10, "method": "tnk.device", "params": {"value": "https://192.168.77.5/@admin"}, "lang": "vi"}]
+        {"id": 10, "method": "tnk.device", "params": {"value": "https://192.168.77.5/@admin"}, "lang": "vi"},
+        {"id": 11, "method": "tnk.email", "params": {"value": "khong-phai-ten-mien"}, "lang": "vi"}]
 p = subprocess.run([sys.argv[1], 'chrome-extension://nijjajgpikhdjfnophlofihfamkgcmfd/'], input=b''.join(enc(m) for m in msgs),
                    capture_output=True, timeout=60)
 d = p.stdout; i = 0
@@ -538,6 +540,8 @@ while i < len(d):
 PY
 check "native host: tkit.hello" '"key" : "tnk"' $T/o.txt
 check "native host: hành động tnk.ports" '"tnk.ports"' $T/o.txt
+check "native host: hành động tnk.email" '"tnk.email"' $T/o.txt
+check "native host: tnk.email chữ không phải tên miền" '"id" : 11, "error" : { "code" : "bad_params"' $T/o.txt
 check "native host: tra MAC" 'Hikvision' $T/o.txt
 check "native host: quét ngoài phạm vi bị chặn" '"code" : "scope"' $T/o.txt
 check "native host: trang lạ bị từ chối" '"code" : "bad_params"' $T/o.txt
@@ -560,6 +564,72 @@ check "--browser-install chromium" "net.tinsoftware.tnk.json" $T/o.txt
 check "tệp khai báo đúng ID extension" "nijjajgpikhdjfnophlofihfamkgcmfd" $T/home/.config/chromium/NativeMessagingHosts/net.tinsoftware.tnk.json
 HOME=$T/home $CLI --browser-uninstall chromium > /dev/null 2>&1
 [ ! -f $T/home/.config/chromium/NativeMessagingHosts/net.tinsoftware.tnk.json ] && ok "--browser-uninstall" || bad "--browser-uninstall còn tệp"
+
+echo "== Kiểm tra email tên miền (DNS giả 127.0.0.1:15353)"
+python3 tests/dns_fake.py 15353 & PDNS=$!
+sleep 0.5
+$CLI --email-check good.example --server 127.0.0.1:15353 > $T/o.txt; rc=$?
+check "email: tên miền tốt – hạng A" "hạng A\|grade A" $T/o.txt
+check "email: DKIM google 2048 bit" "DKIM google" $T/o.txt
+check "email: MTA-STS có TXT nhưng không tải được chính sách" "MTA-STS" $T/o.txt
+$CLI --email-check postmaster@bad.example --server 127.0.0.1:15353 --json > $T/o.json; rc=$?
+[ $rc -eq 6 ] && ok "email: có lỗi → mã thoát 6" || bad "email bad.example mã thoát $rc"
+python3 - $T/o.json <<'PY' && ok "email: JSON – MX là IP, 2 SPF, >10 lần tra, void > 2, +all, DKIM 1024, DMARC p=none không rua" || bad "email: JSON bad.example thiếu phát hiện"
+import json, sys
+d = json.load(open(sys.argv[1]))
+t = ' | '.join(f['title'] for f in d['findings'])
+assert d['domain'] == 'bad.example', d['domain']
+assert d['spf_dns_lookups'] > 10 and d['spf_void_lookups'] > 2, (d['spf_dns_lookups'], d['spf_void_lookups'])
+assert d['dkim'][0]['bits'] == 1024 and d['dkim'][0]['selector'] == 'default'
+for k in ('192.0.2.25', '2 ', '+all', 'ptr', 'p=none', 'rua'):
+    assert k in t, (k, t)
+assert d['grade'] in 'DF'
+PY
+$CLI --email-check nullmx.example --server 127.0.0.1:15353 > $T/o.txt; rc=$?
+check "email: Null MX (RFC 7505)" "Null MX" $T/o.txt
+[ $rc -eq 0 ] && ok "email: Null MX + SPF -all + DMARC reject → mã 0" || bad "email nullmx mã $rc"
+$CLI --email-check cname.example --server 127.0.0.1:15353 --dkim sel9 > $T/o.txt
+check "email: MX trỏ CNAME (RFC 2181)" "CNAME" $T/o.txt
+check "email: selector người nhập không có" "sel9" $T/o.txt
+$CLI --email-check nope.example --server 127.0.0.1:15353 > $T/o.txt; rc=$?
+[ $rc -eq 1 ] && ok "email: NXDOMAIN → mã 1" || bad "email NXDOMAIN mã $rc"
+$CLI --email-check "khong hop le" > /dev/null 2>&1; rc=$?
+[ $rc -eq 2 ] && ok "email: tên miền sai → mã 2" || bad "email tên sai mã $rc"
+TNK_DEMO=1 $CLI --email-check x.example > $T/o.txt; check "email: bản mẫu TNK_DEMO" "example.com" $T/o.txt
+kill $PDNS 2>/dev/null
+
+echo "== Lệch giờ & NTP (máy chủ NTP giả UDP 127.0.0.x:11123)"
+python3 tests/ntp_fake.py 11123 0.25 2 0 127.0.0.1 & PN1=$!
+python3 tests/ntp_fake.py 11123 400 3 0 127.0.0.2 & PN2=$!
+python3 tests/ntp_fake.py 11123 0 16 3 127.0.0.3 & PN3=$!
+sleep 0.5
+$CLI --ntp 127.0.0.2,127.0.0.3 --ntp-ref 127.0.0.1 --ntp-port 11123 --json > $T/o.json; rc=$?
+[ $rc -eq 6 ] && ok "ntp: thiết bị lệch / chưa đồng bộ → mã 6" || bad "ntp mã thoát $rc"
+python3 - $T/o.json <<'PY' && ok "ntp: máy này chậm ~0,25 s, 127.0.0.2 lệch ~400 s (Kerberos), 127.0.0.3 stratum 16" || bad "ntp: số đo sai"
+import json, sys
+d = json.load(open(sys.argv[1]))
+assert d['local_ok'] and abs(d['local_offset_s'] - 0.25) < 0.05, d['local_offset_s']
+t = {x['ip']: x for x in d['targets']}
+assert abs(t['127.0.0.2']['skew_s'] - 399.75) < 0.1 and t['127.0.0.2']['level'] == 2, t['127.0.0.2']
+assert t['127.0.0.3']['stratum'] == 16 and t['127.0.0.3']['leap'] == 3 and t['127.0.0.3']['level'] == 2
+assert t['127.0.0.3']['refid'] == 'INIT'
+PY
+$CLI --ntp 127.0.0.1-6 --ntp-ref 127.0.0.1 --ntp-port 11123 > $T/o.txt
+check "ntp: thăm dò dải – 3 máy trả lời" "(3 " $T/o.txt
+check "ntp: audit.log ghi lần đo" "ntp" $TNK_DATA/audit.log
+$CLI --ntp 8.8.8.8 --ntp-port 11123 > /dev/null 2>&1; rc=$?
+[ $rc -eq 3 ] && ok "ntp: địa chỉ công cộng ngoài phạm vi → mã 3" || bad "ntp 8.8.8.8 mã $rc"
+[ -f $TNK_DATA/ntp.json ] && ok "ntp: lưu ntp.json (lần đo gần nhất)" || bad "ntp: thiếu ntp.json"
+TNK_DEMO=1 $CLI --ntp > $T/o.txt; check "ntp: bản mẫu TNK_DEMO" "192.168.1.20" $T/o.txt
+printf '%s\n' '{"jsonrpc":"2.0","id":1,"method":"initialize","params":{"protocolVersion":"2025-06-18","capabilities":{},"clientInfo":{"name":"t","version":"1"}}}' \
+  '{"jsonrpc":"2.0","id":2,"method":"tools/list"}' \
+  '{"jsonrpc":"2.0","id":3,"method":"tools/call","params":{"name":"ntp_check","arguments":{"targets":"8.8.8.8","references":"127.0.0.1"}}}' \
+  '{"jsonrpc":"2.0","id":4,"method":"tools/call","params":{"name":"email_domain_check","arguments":{"domain":"khong hop le"}}}' | $CLI --mcp > $T/o.txt 2>/dev/null
+check "MCP tools/list có email_domain_check" '"email_domain_check"' $T/o.txt
+check "MCP tools/list có ntp_check" '"ntp_check"' $T/o.txt
+python3 -c "import json,sys;r=[json.loads(l) for l in open(sys.argv[1])];x={o.get('id'):o for o in r};sys.exit(0 if x[3]['result'].get('isError') and x[4]['result'].get('isError') else 1)" $T/o.txt \
+  && ok "MCP ntp_check chặn ngoài phạm vi · email_domain_check báo lỗi tên sai" || bad "MCP ntp_check / email_domain_check không báo lỗi"
+kill $PN1 $PN2 $PN3 2>/dev/null
 
 [ $fail -eq 0 ] && echo "== TẤT CẢ ĐẠT" || echo "== CÓ LỖI"
 exit $fail
