@@ -163,9 +163,13 @@ Máy chủ MCP có thêm 4 công cụ: `line_quality`, `switch_ports`, `ip_plan`
 | `--cfg-import <ip\|tên> <tệp> [--name x]` | Nhập tay một bản sao lưu (trên 3 thiết bị là PRO) |
 | `--send-cfg <ip[:cổng]> <tệp> [--name x]` | Gửi tệp cấu hình tới máy nhận bằng TFTP (thử) |
 | `--cfg-howto [ip máy nhận]` | Lệnh mẫu cho Cisco, MikroTik, FortiGate, HPE / Aruba, curl |
+| `--switch-health <ip switch> [--community x] [--interval giây] [--json] [--alert]` | **Sức khoẻ cổng & PoE** (mục 23): lỗi CRC / FCS, lỗi nhận / gửi tăng giữa 2 lần đọc (IF-MIB RFC 2863, EtherLike-MIB RFC 3635), va chạm muộn, bán song công, cổng nhảy (`ifLastChange`), cổng gigabit chạy 100 Mb/s, PoE từng cổng & ngân sách PoE (RFC 3621) – kèm nguyên nhân, cách xử lý, căn cứ. So với lần đọc trước (`swhealth.json`); `--interval N` đọc 2 lần cách N giây |
+| `--switch-health` · `--switch-health --all` | Kết quả đã lưu · đọc mọi switch đã thêm (PRO) |
+| `--cfg-audit [<ip\|tên\|tệp>] [--versions 10] [--pass] [--json]` | **Chấm điểm cấu hình theo chuẩn** (mục 33) từ bản sao lưu đã có / tệp bất kỳ – không kết nối thiết bị: Cisco IOS / IOS-like, MikroTik RouterOS, HPE / Aruba ProCurve, Juniper (`display set`); điểm 0–100 + hạng, mỗi quy tắc có mức, bằng chứng (đã che mật khẩu), cách sửa, tham chiếu CIS / NIST SP 800-53; `--versions` = điểm theo phiên bản, `--pass` = liệt kê cả mục đạt. Họ chưa hỗ trợ trả mã 2 |
 
-Máy chủ MCP có thêm 5 công cụ chỉ đọc: `wifi_profiles` (không mật khẩu), `expiry_list`, `device_health`, `rogue_check`, `config_backups`
-(che mật khẩu). `--expiry --check`, `--device-health`, `--rogue` trả **mã thoát 6** khi có mục cần xử lý.
+Máy chủ MCP có thêm 7 công cụ chỉ đọc: `wifi_profiles` (không mật khẩu), `expiry_list`, `device_health`, `rogue_check`, `config_backups`
+(che mật khẩu), `switch_health` (kết quả đã lưu – không hỏi switch), `config_audit` (từ bản sao lưu, che mật khẩu). `--expiry --check`,
+`--device-health`, `--rogue`, `--switch-health`, `--cfg-audit` trả **mã thoát 6** khi có mục cần xử lý.
 
 **Bản quyền Pro** (dùng thử 30 ngày từ lần chạy đầu – Hướng dẫn sử dụng mục 21):
 
@@ -224,7 +228,7 @@ Quét định kỳ mỗi sáng 7:30 (Linux, cron):
 | 2 | Tham số sai / không tìm thấy máy · `--doctor` có bước lỗi |
 | 3 | Bị chặn vì ngoài phạm vi được phép |
 | 4 | Cần tính năng PRO (hết dùng thử, chưa kích hoạt) – xem `--license` |
-| 6 | Có mục cần xử lý: hạn dùng sắp / đã hết (`--expiry --check`), máy in / UPS lỗi (`--device-health`), DHCP / điểm phát lạ (`--rogue`) |
+| 6 | Có mục cần xử lý: hạn dùng sắp / đã hết (`--expiry --check`), máy in / UPS lỗi (`--device-health`), DHCP / điểm phát lạ (`--rogue`), cổng switch / PoE có vấn đề (`--switch-health`), cấu hình còn mục mức cao (`--cfg-audit`) |
 
 ## 5. Docker / NAS – máy nhận chạy nền
 

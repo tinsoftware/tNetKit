@@ -1086,6 +1086,7 @@ begin
   SwPanel.OnStatus := @AuditStatus;
   SwPanel.OnApplyMap := @SwApplyMap;
   SwPanel.OnChanged := @SwChanged;
+  SwPanel.OnAlerts := @HandleAlerts;
   pg3 := DevNav.AddPage(_('Địa chỉ IP'), 'layout-grid');
   DevNav.SetHint(pg3, _('Bảng địa chỉ IP: đang dùng, offline, vùng DHCP, giữ chỗ, trống – tìm IP trống để đặt IP tĩnh.'));
   IpamPanel := TIpamPanel.CreatePanel(Self, pg3, EnvUtf8('TNK_DEMO') <> '');

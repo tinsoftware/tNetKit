@@ -1558,7 +1558,8 @@ const
     'snmp-server community congty-ro RO' + #10 + 'vlan 10' + #10 + ' name KETOAN' + #10 + 'vlan 20' + #10 + ' name KHACH' + #10 +  {noi18n}
     'interface GigabitEthernet1/0/1' + #10 + ' description Uplink router' + #10 + ' switchport mode trunk' + #10 +  {noi18n}
     'interface GigabitEthernet1/0/5' + #10 + ' description Phong ke toan' + #10 + ' switchport access vlan 10' + #10 +  {noi18n}
-    'interface GigabitEthernet1/0/12' + #10 + ' switchport access vlan 20' + #10 + 'ip default-gateway 192.168.1.1' + #10 + 'end' + #10;  {noi18n}
+    'interface GigabitEthernet1/0/12' + #10 + ' switchport access vlan 20' + #10 + 'ip default-gateway 192.168.1.1' + #10 +  {noi18n}
+    'ip http server' + #10 + 'line vty 0 4' + #10 + ' transport input telnet ssh' + #10 + 'end' + #10;  {noi18n}
 var
   b: string;
   t: TDateTime;
@@ -1567,6 +1568,9 @@ begin
   SetLength(Result, 3);
   b := StringReplace(BASE_A, ' switchport access vlan 20', ' switchport access vlan 10' + #10 + ' spanning-tree portfast', []);  {noi18n}
   b := StringReplace(b, 'congty-ro RO', 'congty-ro RO' + #10 + 'snmp-server host 192.168.1.10 version 2c congty-ro', []);  {noi18n}
+  { bản mới nhất: bỏ Telnet, thêm NTP – điểm chấm cấu hình tăng (Chấm điểm theo chuẩn) }
+  b := StringReplace(b, ' transport input telnet ssh', ' transport input ssh', []);  {noi18n}
+  b := StringReplace(b, 'ip http server', 'no ip http server' + #10 + 'ntp server 192.168.1.1' + #10 + 'logging host 192.168.1.10', []);  {noi18n}
   with Result[0] do
   begin
     Key := '192.168.1.2';  {noi18n}
