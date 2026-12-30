@@ -13,7 +13,7 @@ uses
   Clipbrd, Math, StrUtils, Process, tnk_expiry, tnk_field, tnk_ui, tnk_combo, tnk_menu, tnk_subnav, tnk_promo, tnk_brand,
   tnk_i18n, tnk_sys, tnk_net, tnk_sock, tnk_ports, tnk_scan, tnk_model, tnk_oui, tnk_update, tnk_guideform,
   tnk_dialogs, tnk_types, tnk_watch, tnk_monitor, tnk_jobs, tnk_topo, tnk_secaudit, tnk_panels, tnk_mcp, tnk_serve,
-  tnk_netmap, tnk_mapview, tnk_exportform, tnk_report, tnk_admin, tnk_hostview, tnk_powerview, tnk_netview, tnk_logview, tnk_lqview, tnk_expview, tnk_healthview, tnk_cfgview, tnk_rogueview, tnk_flowview, tnk_bwview, tnk_mailview, tnk_ntpview, tnk_swview, tnk_ipamview, tnk_labels, tnk_labelform, tnk_swports, tnk_invview,
+  tnk_netmap, tnk_mapview, tnk_exportform, tnk_report, tnk_admin, tnk_hostview, tnk_powerview, tnk_netview, tnk_logview, tnk_lqview, tnk_expview, tnk_healthview, tnk_cfgview, tnk_rogueview, tnk_flowview, tnk_bwview, tnk_mailview, tnk_ntpview, tnk_speedview, tnk_cveview, tnk_swview, tnk_ipamview, tnk_labels, tnk_labelform, tnk_swports, tnk_invview,
   tnk_license, tnk_pro, tnk_proform, tnk_devinfo, tnk_tfaui, tkit_link, tnk_kitlink, tnk_refview, tnk_mcpclients, tnk_power, tnk_startup, tkit_browser;
 
 type
@@ -86,6 +86,8 @@ type
     AuditPanel: TAuditPanel;
     AudNav: TTnkSubNav;
     RoguePanel: TRoguePanel;
+    SpeedPanel: TSpeedPanel;   // Giám sát › Tốc độ Internet
+    CvePanel: TCvePanel;       // Bảo mật › Lỗ hổng đã công bố
     HostPanel: THostPanel;
     NetSum: TNetSumPanel;
     BtnNetSum: TTnkButton;
@@ -2697,7 +2699,14 @@ begin
   else if Act = 'ssh' then
     OpenSshIp(D.IpText)
   else if Copy(Act, 1, 4) = 'smb:' then
-    OpenSmbPath(D.IpText, Copy(Act, 5, MaxInt));
+    OpenSmbPath(D.IpText, Copy(Act, 5, MaxInt))
+  else if Act = 'cve' then
+  begin
+    { Chi tiết thiết bị › Lỗ hổng đã công bố → Bảo mật › Lỗ hổng đã công bố }
+    Pages.ActivePage := TsAudit;
+    AudNav.ActivePage := AudNav.PageAt(2);
+    CvePanel.ShowDevice(DevKey(D), D.IpText, D.DisplayName, D.Vendor);
+  end;
 end;
 
 procedure TMainForm.DetailsToggle(Sender: TObject);
@@ -4998,6 +5007,10 @@ begin
       ShowGuide(gkUser, '35')   { Công cụ › Lệch giờ & NTP }
     else if (Pages.ActivePageIndex = 1) and (DevNav <> nil) and (DevNav.ActivePage = DevNav.PageAt(4)) then
       ShowGuide(gkUser, '33')   { Kho thiết bị › Sao lưu cấu hình }
+    else if (Pages.ActivePageIndex = 3) and (MonNav <> nil) and (MonNav.ActivePage = MonNav.PageAt(6)) then
+      ShowGuide(gkUser, '36')   { Giám sát › Tốc độ Internet }
+    else if (Pages.ActivePageIndex = 4) and (AudNav <> nil) and (AudNav.ActivePage = AudNav.PageAt(2)) then
+      ShowGuide(gkUser, '37')   { Bảo mật › Lỗ hổng đã công bố }
     else if Pages.ActivePageIndex in [0..8] then
       ShowGuide(gkUser, TabSec[Pages.ActivePageIndex])
     else
@@ -5142,7 +5155,7 @@ var
 begin
   TsMonitor := Pages.AddTabSheet;
   TsMonitor.Caption := _('Giám sát');
-  { 6 trang: Uptime · Nhật ký thiết bị · Đường truyền · Hạn dùng · Lưu lượng · Máy in & UPS }
+  { 7 trang: Uptime · Nhật ký thiết bị · Đường truyền · Hạn dùng · Lưu lượng · Máy in & UPS · Tốc độ Internet }
   MonNav := TTnkSubNav.CreateNav(Self, TsMonitor, True);
   pg1 := MonNav.AddPage(_('Uptime'), 'activity');
   pg2 := MonNav.AddPage(_('Nhật ký thiết bị'), 'scroll-text');
@@ -5180,6 +5193,12 @@ begin
   HealthPanel.OnStatus := @AuditStatus;
   HealthPanel.OnAlerts := @HandleAlerts;
   HealthPanel.GetDevs := @IpamDevs;
+  { Tốc độ Internet theo lịch + báo cáo gửi nhà mạng (trang 6) }
+  pg4 := MonNav.AddPage(_('Tốc độ Internet'), 'arrow-down-up');
+  MonNav.SetHint(pg4, _('Đo tải xuống / tải lên / trễ khi có tải theo lịch, so với gói cước – báo cáo % đạt theo khung giờ để gửi nhà mạng.'));
+  SpeedPanel := TSpeedPanel.CreatePanel(Self, pg4, EnvUtf8('TNK_DEMO') <> '');
+  SpeedPanel.OnStatus := @AuditStatus;
+  SpeedPanel.OnAlerts := @HandleAlerts;
 end;
 
 procedure TMainForm.LineQualOpen(Sender: TObject);
@@ -5239,6 +5258,11 @@ begin
   RoguePanel := TRoguePanel.CreatePanel(Self, pg2, EnvUtf8('TNK_DEMO') <> '');
   RoguePanel.OnStatus := @AuditStatus;
   RoguePanel.OnAlerts := @HandleAlerts;
+  pg2 := AudNav.AddPage(_('Lỗ hổng đã công bố'), 'bug');
+  AudNav.SetHint(pg2, _('Đối chiếu hãng / model / firmware thiết bị với CVE (NVD) và danh mục CISA KEV – chỉ dữ liệu công khai, không quét.'));
+  CvePanel := TCvePanel.CreatePanel(Self, pg2, EnvUtf8('TNK_DEMO') <> '');
+  CvePanel.OnStatus := @AuditStatus;
+  CvePanel.OnAlerts := @HandleAlerts;
   AuditPanel := TAuditPanel.CreatePanel(Self, pg1);
   AuditPanel.GetDevs := @DevsCopy;
   AuditPanel.OnStatus := @AuditStatus;

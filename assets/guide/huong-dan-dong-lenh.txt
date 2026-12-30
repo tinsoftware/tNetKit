@@ -141,13 +141,29 @@ TR	`--switch-health` · `--switch-health --all`	Kết quả đã lưu · đọc 
 TR	`--cfg-audit [<ip|tên|tệp>] [--versions 10] [--pass] [--json]`	**Chấm điểm cấu hình theo chuẩn** (mục 33) từ bản sao lưu đã có / tệp bất kỳ – không kết nối thiết bị: Cisco IOS / IOS-like, MikroTik RouterOS, HPE / Aruba ProCurve, Juniper (`display set`); điểm 0–100 + hạng, mỗi quy tắc có mức, bằng chứng (đã che mật khẩu), cách sửa, tham chiếu CIS / NIST SP 800-53; `--versions` = điểm theo phiên bản, `--pass` = liệt kê cả mục đạt. Họ chưa hỗ trợ trả mã 2
 /T
 P	Máy chủ MCP có thêm 7 công cụ chỉ đọc: `wifi_profiles` (không mật khẩu), `expiry_list`, `device_health`, `rogue_check`, `config_backups` (che mật khẩu), `switch_health` (kết quả đã lưu – không hỏi switch), `config_audit` (từ bản sao lưu, che mật khẩu). `--expiry --check`, `--device-health`, `--rogue`, `--switch-health`, `--cfg-audit` trả **mã thoát 6** khi có mục cần xử lý.
+P	**Tốc độ Internet theo lịch & lỗ hổng đã công bố** (Hướng dẫn sử dụng mục 36, 37):
+TR	Lệnh	Việc làm
+TR	`--speedtest [--server URL] [--plan 100/50] [--streams 4] [--seconds 10] [--json] [--no-save]`	Đo tải xuống / tải lên (HTTP(S) nhiều luồng), trễ khi rảnh & khi có tải (bufferbloat, RPM); `--plan` lưu gói cước Mb/s; lưu `speed/YYYY-MM.jsonl`
+TR	`--speed-history [--days 30] [--json]`	Lịch sử đo, % lần đạt ngưỡng (mặc định 80% gói) theo khung giờ: đêm · sáng · chiều · cao điểm 19–23h
+TR	`--speed-report <tệp.html> [--days 30] [--clean]`	Báo cáo gửi nhà mạng: % đạt theo khung giờ, lần dưới ngưỡng, trễ / jitter / mất gói từ lần đo đường truyền 3 chặng gần nhất
+TR	`--speed-schedule [--every N] [--peak on|off]`	Lịch đo mỗi N giờ (0 = tắt) + mỗi giờ khung 19–23h (PRO)
+TR	`--speed-run-due`	Đo nếu đến lịch – Task Scheduler / cron gọi mỗi giờ (PRO); 2 lần liên tiếp dưới ngưỡng → gửi cảnh báo
+TR	`--cve <cpe:2.3:… | ip | khoá> [--refresh] [--json]`	Đối chiếu CVE (NVD CVE API 2.0) + danh mục CISA KEV cho thiết bị đã khai báo hoặc một CPE; nhớ đệm theo CPE 7 ngày (`--refresh` tra lại)
+TR	`--cve-set <ip|khoá> (--cpe <cpe> | --maker x --model y [--firmware z] [--part h|o|a]) [--name x]`	Khai báo hãng / sản phẩm / firmware → CPE 2.3
+TR	`--cve-identify <ip>`	Nhận diện chỉ đọc (SNMP sysDescr với community đã cấu hình, UPnP, SSH, HTTP Server) → CPE đề xuất; theo phạm vi (mã 3)
+TR	`--cve-list [--json]` · `--cve-remove <ip|khoá>`	Danh sách thiết bị đã khai báo / bỏ khỏi danh sách
+TR	`--cve-all [--refresh]`	Đối chiếu mọi thiết bị một lượt (PRO)
+TR	`--cve-auto on|off`	Tự kiểm tra hằng ngày khi tNetKit đang mở / `--agent`, cảnh báo CVE KEV mới (PRO)
+TR	`--nvd-key - | clear`	Khoá API NVD (miễn phí, 50 yêu cầu / 30 giây) – đọc từ đầu vào chuẩn: `echo <khoá> | tNetKit-cli --nvd-key -`; lưu cục bộ, không ghi nhật ký
+/T
+P	Máy chủ MCP có thêm `internet_speed` (lần đo gần nhất + % đạt theo khung giờ; `run=true` đo ngay) và `known_vulnerabilities` (CVE / KEV của thiết bị đã khai báo, `device=<ip | cpe>`). `--speedtest` trả **mã thoát 6** khi dưới ngưỡng gói cước, `--cve` / `--cve-all` khi có CVE KEV. Kiểm thử không gọi mạng ngoài: `TNK_NVD_FILE` / `TNK_KEV_FILE` (tệp JSON mẫu), `TNK_NVD_URL` / `TNK_KEV_URL` (máy chủ giả).
 P	**Bản quyền Pro** (dùng thử 30 ngày từ lần chạy đầu – Hướng dẫn sử dụng mục 21):
 TR	Lệnh	Việc làm
 TR	`--license` | `--machine-id`	Tình trạng Pro, tổ chức, hạn, danh sách tính năng PRO, mã máy (mã thoát 2 khi đang khoá)
 TR	`--activate <mã | file.lic>`	Kích hoạt: mã ngắn `TNK-XXXX-XXXX-XXXX-XXXX` (online) hoặc mã dài `TNK1-…` / file `.lic` (không cần mạng)
 TR	`--deactivate`	Gỡ mã khỏi máy này (mã online: trả lại một chỗ máy)
 /T
-P	Khi khoá: `--scan --alert` / `--test-alert` không gửi ra ngoài, `--agent --target` bỏ quét định kỳ, `--monitor add` mục thứ 6, `--serve --bind <ip mạng>` trả mã thoát 4; máy nhận từ chối máy trạm thứ 11 (HTTP 402).
+P	Khi khoá: `--scan --alert` / `--test-alert` không gửi ra ngoài, `--agent --target` bỏ quét định kỳ, `--monitor add` mục thứ 6, `--serve --bind <ip mạng>`, `--speed-schedule --every N`, `--cve-all`, `--cve-auto on` trả mã thoát 4; máy nhận từ chối máy trạm thứ 11 (HTTP 402).
 H2	2-tùy-chọn-khi-quét	2. Tùy chọn khi quét
 TR	Tùy chọn	Ý nghĩa
 TR	`--port-list quick|common|all|none|<danh sách>`	Cổng quét trên mỗi máy (mặc định `quick`)
@@ -183,7 +199,7 @@ TR	1	Lỗi khác (không có trả lời, không kiểm tra được bản mới
 TR	2	Tham số sai / không tìm thấy máy · `--doctor` có bước lỗi
 TR	3	Bị chặn vì ngoài phạm vi được phép
 TR	4	Cần tính năng PRO (hết dùng thử, chưa kích hoạt) – xem `--license`
-TR	6	Có mục cần xử lý: hạn dùng sắp / đã hết (`--expiry --check`), máy in / UPS lỗi (`--device-health`), DHCP / điểm phát lạ (`--rogue`), cổng switch / PoE có vấn đề (`--switch-health`), cấu hình còn mục mức cao (`--cfg-audit`), email tên miền cần sửa (`--email-check`), lệch giờ / chưa đồng bộ (`--ntp`)
+TR	6	Có mục cần xử lý: hạn dùng sắp / đã hết (`--expiry --check`), máy in / UPS lỗi (`--device-health`), DHCP / điểm phát lạ (`--rogue`), cổng switch / PoE có vấn đề (`--switch-health`), cấu hình còn mục mức cao (`--cfg-audit`), email tên miền cần sửa (`--email-check`), lệch giờ / chưa đồng bộ (`--ntp`), tốc độ dưới ngưỡng gói cước (`--speedtest`), có CVE đang bị khai thác – KEV (`--cve`, `--cve-all`)
 /T
 H2	5-docker--nas--máy-nhận-chạy-nền	5. Docker / NAS – máy nhận chạy nền
 P	`Dockerfile` + `docker-compose.yml` ở thư mục gốc mã nguồn (cùng cách bản máy chủ tFolderAudit): chạy `tNetKit-cli --agent --with-collector --with-logs` = máy nhận kiểm kê máy trạm (TCP 8770) + bộ nhận syslog / SNMP trap + giám sát + cảnh báo, không cần mở giao diện. `--with-collector` / `--with-logs` chỉ bật cho lần chạy đó (không đổi Cài đặt); lần đầu tự tạo mã đăng ký.
