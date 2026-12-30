@@ -16,24 +16,28 @@ if [ -z "$prev" ]; then
   fi
 fi
 range="HEAD"; [ -n "$prev" ] && range="$prev..HEAD"
+# chỉ TÍNH NĂNG / SỬA LỖI (tGKIT mục 11): commit chạm mã app, mỗi dòng qua bộ lọc chung tKit (chép y nguyên từ tFolderAudit)
+NF="$(dirname "$0")/tkit-notes-filter.sh"
 
 TECH='^(web|i18n|ci|test|e2e|merge|sửa ci|docs?|lõi|core|ghi chú phát hành|chép ts-skill|skill )\b|\bt(nk|kit)_[a-z]+'
 echo "Có gì mới trong tNetKit $tag:"
 # Gom trước rồi mới in: một dòng "* …" có trong thân nhiều commit (PR gộp kéo theo dòng của PR trước)
 # chỉ in dưới commit CŨ NHẤT có nó → ghi chú không lặp.
-mapfile -t hs < <(git log --no-merges --format=%H "$range" -- . ':(exclude)web' ':(exclude).github' | head -40)
+mapfile -t hs < <(git log --no-merges --format=%H "$range" -- src lang '*.lpr' '*.lpi' | head -40)
 declare -A seen=()
 declare -a outs=()
 for (( i=${#hs[@]}-1; i>=0; i-- )); do
   h=${hs[$i]}
   subj=$(git log -1 --format=%s "$h" | sed -E 's/ \(#[0-9]+\)$//')
-  case "$subj" in Merge\ *|Revert\ \"Merge*) outs[$i]=""; continue ;; esac
+  subj=$(printf '%s\n' "$subj" | bash "$NF")   # bộ lọc chung tKit: bỏ dòng hạ tầng / tên tệp / thông tin cá nhân
+  case "$subj" in ""|Merge\ *|Revert\ \"Merge*) outs[$i]=""; continue ;; esac
   # commit kỹ thuật (tiêu đề như dòng con kỹ thuật bên dưới) – bỏ cả commit
   if echo "$subj" | grep -qiE "$TECH" || [ -n "${seen[$subj]:-}" ]; then outs[$i]=""; continue; fi
   seen[$subj]=1
   o="- $subj"
   # bỏ đuôi kỹ thuật "; hướng dẫn mục …" / ", i18n"
   while IFS= read -r l; do
+    l=$(printf '%s\n' "$l" | bash "$NF")
     [ -z "$l" ] && continue
     [ "$l" = "$subj" ] && continue
     [ -n "${seen[$l]:-}" ] && continue
