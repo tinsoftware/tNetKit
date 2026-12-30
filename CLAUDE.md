@@ -157,8 +157,8 @@
 - **Đổi ngôn ngữ / cỡ chữ áp dụng ngay, không mở lại app** (`LangPick` / `ZoomPick` / Lưu cài đặt → `QueueRelive` → `ReliveAsync`:
   `I18nInit` + `TranslateLclStrings` + `UiZoom` → `RebuildUI`). Dựng lại **trong cùng cửa sổ** (giữ vị trí / kích thước / phóng to,
   `Application.MainForm`, khay): chụp `TUiSnap` + dòng đang chọn / khung chi tiết / ô kết quả Ping · Quét cổng · Subnet · WoL · Tra MAC →
-  `DestroyUi` (huỷ mọi component trừ `Timer` / `MovedTimer` / `Tray` + menu khay, với `SvcRebuilding = True`; xong gán nil mọi trường của
-  `TMainForm` còn trỏ vào component đã huỷ – quét vùng trường từ `TForm.InstanceSize`) → `BuildUI` (lần sau không đặt lại vị trí / kích thước:
+  `DestroyUi` (huỷ mọi component trừ `Timer` / `MovedTimer` / `Tray` + menu khay, với `SvcRebuilding = True`; xong gán nil trường giao
+  diện còn trỏ vào component đã huỷ – **chỉ quét khối `FUiFirst` … `FUiLast`**) → `BuildUI` (lần sau không đặt lại vị trí / kích thước:
   `FBuilt`) → nạp lại từ trường của form (kết quả quét `FDevs` / `FOffline` / `FDiff`, lần quét đang chạy `FScanner`, ping `FTool`, lịch quét
   `FJob`, tải bản mới `FUpd`, `FSends`… nằm nguyên trong form) → khôi phục → `ReliveRepaint` (`SyncFieldFrames`: GTK2 để khung bo tròn của ô
   tạo khi cửa sổ đang hiện ở cỡ mặc định 150×90 và nằm trên ô). **Panel sở hữu dịch vụ** thì destructor `if SvcRebuilding` gói dịch vụ +
@@ -169,6 +169,10 @@
   việc đang chạy + kết quả trang Công cụ (`TToolPages`), lần kiểm tra bảo mật + kết quả (`TAuditPanel`), thông tin máy + cảnh báo Hoạt động mạng
   (`tnk_hostview`; `NaSampler` toàn cục không dừng khi `SvcRebuilding`). `Monitors` (giám sát) toàn cục – không đụng. Việc thoát app
   (`FormCloseQuery` / `FormDestroy`: dừng dịch vụ, lưu, `ApplyUpdate`, `RelaunchSelf`, nhả khoá một phiên) **không** chạy khi dựng lại.
+  **Quy tắc trường giao diện:** mọi trường của `TMainForm` trỏ tới component do `BuildUI` tạo khai báo **gom một khối giữa `FUiFirst` /
+  `FUiLast`**, trong khối chỉ kiểu lớp TComponent (hoặc mảng tĩnh của chúng) – không string / mảng động / số / record / interface / đối tượng
+  không phải component (`TStringList`, luồng…) – những thứ đó để ngoài khối. Chạy thử với `TNK_RELIVE_LOG` ghi `uifields=ok` (`CheckUiFields`:
+  mọi ô là nil hoặc component còn sống của form – mục menu tính theo cây Items) sau `BuildUI` lần đầu và sau mỗi lần dựng lại.
   Đang mở hộp thoại modal (`CanRebuild`) → cách cũ `AskRelaunch`; lỗi giữa chừng → báo rồi mở lại app (`FRelaunch`). `I18nInit` dựng bảng mới
   rồi mới thay, giữ bảng cũ một lượt (`GOldTbl`) – luồng nền đang gọi `_()` không đụng vùng đã giải phóng. **Thêm panel có luồng / cổng /
   dữ liệu chỉ ở bộ nhớ** → thêm `T…Park` như trên; chỉ là giao diện thì không cần. Việc ngắn đang chạy trong panel khác (tra DNS ở Máy này,

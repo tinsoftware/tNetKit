@@ -54,16 +54,17 @@ type
   { TMainForm }
   TMainForm = class(TForm)
   private
+    { ===== TRƯỜNG GIAO DIỆN: mọi trường trỏ tới component do BuildUI tạo – CHỈ khai báo ở giữa FUiFirst và FUiLast,
+      và CHỈ kiểu lớp TComponent (hoặc mảng tĩnh của chúng). Không string / mảng động / số / record / interface / đối tượng
+      không phải component ở đây. DestroyUi (đổi ngôn ngữ / cỡ chữ) chỉ quét từ @FUiFirst tới @FUiLast và gán nil ô
+      nào trỏ vào component vừa huỷ; CheckUiFields (chạy thử) kiểm tra mọi ô là nil hoặc TComponent hợp lệ. ===== }
+    FUiFirst: Pointer;
     Header: TTnkHeader;
     HdrBar: TPanel;
     BtnVer, BtnLang, BtnZoom, BtnHelp, BtnAbout, BtnSettings, BtnAdmin: TTnkButton;   // BtnVer = nút phiên bản cố định (tGKIT mục 5)
-    FVerFull, FVerShort, FDlCap: string;   // chữ nút phiên bản đầy đủ / màn hình hẹp; chữ khi đang tải bản mới
-    FVerCompact: Boolean;
     FKitMove, FKitAbout: array[0..High(KIT_APPS)] of TTnkButton;   // Ứng dụng liên kết: Di chuyển… (chỉ khi đã có) & Giới thiệu
     LblInstDir: TLabel;   // Cài đặt › Bản quyền & cập nhật › Thư mục cài
-    MovedTimer: TTimer;
     LangMenu, ZoomMenu, ScanMenu, NetsMenu: TTnkPopup;
-    FNetChoices: TStringList;   // dải ứng với từng mục của NetsMenu (theo Tag)
     ScanBar: TPanel;
     LblTarget, LblPorts, LblMode: TLabel;
     CTarget, CPorts, CMode: TTnkCombo;
@@ -93,20 +94,12 @@ type
     NetSum: TNetSumPanel;
     BtnNetSum: TTnkButton;
     SpNetSum: TSplitter;
-    FNetSumHidden: Boolean;
     ToolX: TToolPages;
     RefPanel: TRefPanel;   // Công cụ › Tra cứu
     BwPanel: TBwPanel;     // Công cụ › Đo tốc độ LAN
     MailPanel: TMailPanel; // Công cụ › Email tên miền
     NtpPanel: TNtpPanel;   // Công cụ › Lệch giờ & NTP
-    Tray: TTrayIcon;
-    FJob: TJobThread;
-    FNextSched: TDateTime;
-    FJobTarget: string;
-    FSends: TList;
-    FQuit: Boolean;
     // cài đặt cảnh báo, lịch quét, AI
-    LblMcpCli: array of TLabel;   // Cài đặt › Trợ lý AI: trạng thái từng trợ lý AI (tnk_mcpclients)
     XAlertOn, XAlertNew, XAlertArp, XAlertPorts, XAlertGone, XSchedOn, XTrayClose, XMcpScan, XDeep: TCheckBox;
     XNetRecord, XNetAlertNew: TCheckBox;
     SNetAlertMbps, SNetAlertMin: TTnkSpin;
@@ -123,15 +116,8 @@ type
     PgScanRes, PgScanFav: TPanel;
     LvFav: TListView;
     LblFavCount: TLabel;
-    FFavDevs: TDeviceArray;      // dòng trang Yêu thích (bản sao / dựng từ kho)
     DevInfo: TDevInfoPanel;
     BtnDetails, BtnExpand, BtnCollapse, BtnFavCheck: TTnkButton;
-    FSortCol: Integer;
-    FSortDesc: Boolean;
-    FExpanded: TStringList;      // IP thiết bị đang mở rộng (dòng con dịch vụ / chia sẻ)
-    FRowAct: TStringList;        // thao tác theo chỉ số dòng của LvScan (dòng con)
-    FRescan: TScanner;           // quét lại vài địa chỉ ở nền
-    FRescanIps: string;
     MiFav, MiExpand, MiRescan, MiOpenSmb, MiOpenTfa: TMenuItem;
     KindImages: TImageList;
     // Kho thiết bị
@@ -150,7 +136,6 @@ type
     // Lịch sử
     LvHist, LvDiff: TListView;
     LblHist: TLabel;
-    FHist: THistArray;
     // Cài đặt
     SetNav: TTnkSubNav;
     CLang, CZoom: TTnkCombo;
@@ -165,6 +150,28 @@ type
     LblStatus: TLabel;
     Prog: TTnkUsageBar;
     Promo: TPromoSlot;
+    FUiLast: Pointer;
+    // ===== hết khối trường giao diện – dưới đây là trạng thái (giữ nguyên khi dựng lại giao diện) =====
+    FVerFull, FVerShort, FDlCap: string;   // chữ nút phiên bản đầy đủ / màn hình hẹp; chữ khi đang tải bản mới
+    FVerCompact: Boolean;
+    MovedTimer: TTimer;
+    FNetChoices: TStringList;   // dải ứng với từng mục của NetsMenu (theo Tag)
+    FNetSumHidden: Boolean;
+    Tray: TTrayIcon;
+    FJob: TJobThread;
+    FNextSched: TDateTime;
+    FJobTarget: string;
+    FSends: TList;
+    FQuit: Boolean;
+    LblMcpCli: array of TLabel;   // Cài đặt › Trợ lý AI: trạng thái từng trợ lý AI (tnk_mcpclients)
+    FFavDevs: TDeviceArray;      // dòng trang Yêu thích (bản sao / dựng từ kho)
+    FSortCol: Integer;
+    FSortDesc: Boolean;
+    FExpanded: TStringList;      // IP thiết bị đang mở rộng (dòng con dịch vụ / chia sẻ)
+    FRowAct: TStringList;        // thao tác theo chỉ số dòng của LvScan (dòng con)
+    FRescan: TScanner;           // quét lại vài địa chỉ ở nền
+    FRescanIps: string;
+    FHist: THistArray;
     Timer: TTimer;
     // trạng thái
     FScanner: TScanner;
@@ -199,6 +206,7 @@ type
     function CanRebuild: Boolean;
     function RebuildUI: Integer;
     procedure DestroyUi;
+    function CheckUiFields: string;
     procedure SetTrayCaptions;
     procedure ReliveTestTick;
     procedure ReliveRepaint(Data: PtrInt);
@@ -4376,7 +4384,7 @@ end;
     2. huỷ mọi component của form trừ Timer / MovedTimer / Tray (+ menu khay) với SvcRebuilding = True – panel nào
        sở hữu dịch vụ nền (bộ nhận nhật ký, máy nhận kiểm kê / lưu lượng / cấu hình, máy chủ đo băng thông, lần đo
        đường truyền / tốc độ, luồng kiểm tra định kỳ, sơ đồ đang mở…) cất vào tnk_services thay vì dừng;
-    3. xoá con trỏ cũ trỏ tới component đã huỷ (quét vùng trường của TMainForm), I18nInit / UiZoom đã đổi,
+    3. xoá con trỏ cũ trỏ tới component đã huỷ (chỉ quét khối trường giao diện FUiFirst … FUiLast), I18nInit / UiZoom đã đổi,
        BuildUI lại – panel mới nhận lại dịch vụ (SvcTake);
     4. nạp lại dữ liệu từ các trường của form (kết quả quét FDevs / FOffline / FDiff…, lần quét đang chạy FScanner,
        ping FTool, lịch quét FJob, tải bản mới FUpd… vẫn nằm nguyên trong form) rồi khôi phục trạng thái.
@@ -4446,6 +4454,19 @@ begin
   end;
 end;
 
+{ mục menu tạo bằng NewItem (Owner = nil) không nằm trong cây sở hữu – chỉ nằm trong cây Items của menu }
+procedure AddMenuItems(L: TFPList; M: TMenuItem);
+var
+  j: Integer;
+begin
+  for j := 0 to M.Count - 1 do
+  begin
+    if L.IndexOf(M.Items[j]) < 0 then
+      L.Add(M.Items[j]);
+    AddMenuItems(L, M.Items[j]);
+  end;
+end;
+
 { huỷ mọi component của form trừ Timer / MovedTimer / khay; xong thì gán nil mọi trường của form còn trỏ vào cái đã huỷ }
 procedure TMainForm.DestroyUi;
 var
@@ -4459,6 +4480,8 @@ var
     freed.Add(C);
     for j := 0 to C.ComponentCount - 1 do
       Collect(C.Components[j]);
+    if C is TMenu then
+      AddMenuItems(freed, TMenu(C).Items);
     if C is TWinControl then
       for j := 0 to TWinControl(C).ControlCount - 1 do
         if freed.IndexOf(TWinControl(C).Controls[j]) < 0 then
@@ -4471,7 +4494,7 @@ var
   end;
 
 var
-  i, base, off: Integer;
+  i: Integer;
   p: PPointer;
   c: TComponent;
 begin
@@ -4509,21 +4532,63 @@ begin
     for i := ControlCount - 1 downto 0 do
       if not Kept(Controls[i]) then
         Controls[i].Free;
-    { xoá con trỏ cũ: trường nào của TMainForm còn trỏ vào component vừa huỷ thì gán nil – BuildUI gán lại cái nó
-      tạo; cái tạo có điều kiện (không tạo lần này) thành nil thay vì trỏ vào vùng nhớ đã giải phóng }
-    base := TForm.InstanceSize;
-    base := (base + SizeOf(Pointer) - 1) and not (SizeOf(Pointer) - 1);
-    off := base;
-    while off + SizeOf(Pointer) <= TMainForm.InstanceSize do
+    { xoá con trỏ cũ: trường giao diện (khối FUiFirst…FUiLast – chỉ trường kiểu component) còn trỏ vào component vừa
+      huỷ thì gán nil – BuildUI gán lại cái nó tạo; cái tạo có điều kiện thành nil thay vì trỏ vào vùng nhớ đã giải
+      phóng. Không quét ngoài khối: trường số / chuỗi / mảng động không bao giờ bị ghi đè }
+    p := PPointer(@FUiFirst);
+    Inc(p);
+    while PtrUInt(p) < PtrUInt(@FUiLast) do
     begin
-      p := PPointer(PByte(Self) + off);
       if (p^ <> nil) and (freed.IndexOf(p^) >= 0) then
         p^ := nil;
-      Inc(off, SizeOf(Pointer));
+      Inc(p);
     end;
   finally
     keep.Free;
     freed.Free;
+  end;
+end;
+
+{ kiểm tra khối trường giao diện (chạy thử – TNK_RELIVE_LOG): mọi ô giữa FUiFirst và FUiLast là nil hoặc trỏ tới một
+  component còn sống thuộc form (Owner nằm trong cây sở hữu của form) – phát hiện trường không phải component lọt vào
+  khối, hoặc con trỏ treo (mục menu tính theo cây Items). Trả về '' nếu ổn, không thì mô tả ô sai đầu tiên }
+function TMainForm.CheckUiFields: string;
+var
+  live: TFPList;
+  p: PPointer;
+  n: Integer;
+
+  procedure Collect(C: TComponent);
+  var
+    j: Integer;
+  begin
+    live.Add(C);
+    for j := 0 to C.ComponentCount - 1 do
+      Collect(C.Components[j]);
+    if C is TMenu then
+      AddMenuItems(live, TMenu(C).Items);
+  end;
+
+begin
+  Result := '';
+  if PtrUInt(@FUiLast) <= PtrUInt(@FUiFirst) then
+    Exit('FUiLast <= FUiFirst');  {noi18n}
+  live := TFPList.Create;
+  try
+    Collect(Self);
+    p := PPointer(@FUiFirst);
+    Inc(p);
+    n := 0;
+    while PtrUInt(p) < PtrUInt(@FUiLast) do
+    begin
+      if (p^ <> nil) and (live.IndexOf(p^) < 0) then
+        Exit(Format('slot %d (offset %d): %p không phải component sống của form', [n,  {noi18n}
+          PtrUInt(p) - PtrUInt(Self), p^]));
+      Inc(p);
+      Inc(n);
+    end;
+  finally
+    live.Free;
   end;
 end;
 
@@ -4710,6 +4775,14 @@ begin
       sl.Free;
     end;
     FReliveLog := EnvUtf8('TNK_RELIVE_LOG');
+    if FReliveLog <> '' then   // khối trường giao diện sau BuildUI lần đầu
+      with TStringList.Create do
+        try
+          Add('start uifields=' + IfThen(CheckUiFields = '', 'ok', CheckUiFields));  {noi18n}
+          SaveToFile(FReliveLog);
+        finally
+          Free;
+        end;
     FReliveAt := GetTickCount64 + QWord(StrToIntDef(EnvUtf8('TNK_RELIVE_EVERY'), 2000)) + 3000;
     Exit;
   end;
@@ -4758,8 +4831,9 @@ begin
         Append(f)
       else
         Rewrite(f);
-      WriteLn(f, Format('step lang=%s zoom=%d ms=%d rss=%s scanning=%s parked=%d comps=%d',  {noi18n}
-        [CurLang, UiZoom, GetTickCount64 - t0, rss, BoolToStr(FScanner <> nil, True), SvcParkedCount, ComponentCount]));
+      WriteLn(f, Format('step lang=%s zoom=%d ms=%d rss=%s scanning=%s parked=%d comps=%d uifields=%s',  {noi18n}
+        [CurLang, UiZoom, GetTickCount64 - t0, rss, BoolToStr(FScanner <> nil, True), SvcParkedCount, ComponentCount,
+        IfThen(CheckUiFields = '', 'ok', CheckUiFields)]));
       CloseFile(f);
     except
     end;
