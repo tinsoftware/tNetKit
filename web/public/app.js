@@ -6,8 +6,8 @@ import { fmtNum, fmtMs, subnet4, split4, subnet6, ip4str, parseMac, macInfo, ven
 
 const C = JSON.parse(document.getElementById('cfg').textContent);
 const L = C.lang === 'en' ? 'en' : 'vi';
-const TOOLS = ['subnet', 'mac', 'map', 'ip', 'dns', 'web', 'whois', 'ports', 'lan'];
-const TOOL_ICONS = { subnet: 'calculator', mac: 'fingerprint', map: 'network', ip: 'globe', dns: 'scan-search', web: 'shield-half', whois: 'landmark', ports: 'radar', lan: 'house-wifi' };
+const TOOLS = ['subnet', 'mac', 'map', 'ip', 'dns', 'mail', 'web', 'whois', 'ports', 'lan'];
+const TOOL_ICONS = { subnet: 'calculator', mac: 'fingerprint', map: 'network', ip: 'globe', dns: 'scan-search', mail: 'mail-check', web: 'shield-half', whois: 'landmark', ports: 'radar', lan: 'house-wifi' };
 const $ = (s, r = document) => r.querySelector(s), $$ = (s, r = document) => [...r.querySelectorAll(s)];
 const h = (s) => String(s == null ? '' : s).replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' })[c]);
 const N = (n, d = 0) => fmtNum(n, d, L);
@@ -218,6 +218,35 @@ function dnsTable(j, compact) {
 }
 const authTable = (list) => `<p class="small muted">${h(C.dAuth)}</p><div class="scroll"><table><tbody>${list.map((a) => `<tr><td class="mono fp">${h(a.name)}</td><td>${h(a.type)}</td><td class="mono fp">${h(a.data)}</td></tr>`).join('')}</tbody></table></div>`;
 
+// ── 5b. Email tên miền (MX, SPF, DKIM, DMARC, MTA-STS, TLS-RPT, BIMI – chữ kết quả do Worker trả theo ngôn ngữ) ──
+const LV_CLS = ['ok', 'muted', 'warn', 'bad'], LV_IC = ['circle-check', 'info', 'triangle-alert', 'circle-x'];
+function vMail(el, q) {
+  const sel0 = params.get('dkim') || '';
+  const { res } = form(el, { label: C.lIn, ph: C.lPh, btn: C.check, val: q, inputmode: 'email',
+    extra: `<label><span>${h(C.lSel)}</span><input id="ds" value="${h(sel0)}" placeholder="${h(C.lSelPh)}" spellcheck="false" autocapitalize="off"></label>` }, run);
+  const ds = $('#ds', el);
+  async function run(d) {
+    if (!d) return;
+    setUrl(d);
+    const sel = ds.value.trim();
+    if (sel) { const u = new URL(location.href); u.searchParams.set('dkim', sel); history.replaceState(null, '', u.pathname + u.search); }
+    res.innerHTML = busyBox();
+    const j = await api('mail', { domain: d, dkim: sel, lang: L });
+    if (!j.ok) { res.innerHTML = errBox(errText(j)); return; }
+    const cards = Object.entries(j.areas).map(([a, x]) => `<div><small>${h(a)}</small><b class="${LV_CLS[x.level]}">${x.score != null ? N(x.score) + ' · ' : ''}${h(j.findings.find((f) => f.area === a && f.level === x.level).levelName)}</b></div>`).join('');
+    const rows = j.findings.map((f) => `<tr><td class="nw"><b>${h(f.area)}</b></td><td class="nw ${LV_CLS[f.level]}">${ic(LV_IC[f.level])} ${h(f.levelName)}</td><td>${h(f.title)}${f.detail ? `<br><small class="muted">${h(f.detail)}</small>` : ''}${f.fix ? `<div class="mono small fp"><span class="muted">${h(C.lFix)}:</span> ${h(f.fix).replace(/\n/g, '<br>')} <button type="button" class="btn sm" data-copy="${h(f.fix)}">${ic('copy')}<span>${h(C.copy)}</span></button></div>` : ''}</td></tr>`).join('');
+    const r = j.records;
+    const recRows = [['MX', (r.mx || []).join(' · ')], ['SPF', r.spf], ['DKIM', (r.dkim || []).map((k) => `${k.sel} (${k.type}${k.bits ? ' ' + k.bits : ''})`).join(' · ')], ['DMARC', r.dmarc + (r.dmarcFrom && r.dmarcFrom !== j.domain ? ` (${r.dmarcFrom})` : '')],
+      ['MTA-STS', [r.mtaSts, r.mode].filter(Boolean).join(' · ')], ['TLS-RPT', r.tlsRpt], ['BIMI', r.bimi]].filter(([, v]) => v);
+    res.innerHTML = `<div class="grade-row"><div class="grade g${j.grade}">${j.grade}</div><div><b>${h(C.lScore)}: ${N(j.score)}/100</b><br><span class="small">${h(j.domain)} · ${h(tr(C.lLookups, { n: j.lookups }))} · ${fmtMs(j.ms, L)}</span></div></div>
+      ${j.partial ? errBox(j.partialNote) : ''}<div class="stats">${cards}</div>
+      <div class="card"><div class="scroll"><table><thead><tr><th>${h(C.lArea)}</th><th>${h(C.lLevel)}</th><th>${h(C.lResult)}</th></tr></thead><tbody>${rows}</tbody></table></div></div>
+      ${recRows.length ? `<details class="card"><summary>${h(C.lRecords)}</summary><div class="scroll"><table><tbody>${recRows.map(([k, v]) => `<tr><th>${h(k)}</th><td class="mono fp">${h(v)}</td></tr>`).join('')}</tbody></table></div></details>` : ''}
+      <p class="small muted">${h(C.lNote)}</p><div class="row">${shareBtn()}</div>`;
+  }
+  if (q) run(q);
+}
+
 // ── 6. Kiểm tra web ──
 function vWeb(el, q) {
   const { res } = form(el, { label: C.wIn, ph: C.wPh, btn: C.check, val: q, inputmode: 'url' }, run);
@@ -303,5 +332,5 @@ function vLan(el) {
   import('./lan.js').then((m) => { if (tool === 'lan') destroy = m.mount(el, C, () => tool === 'lan'); }).catch(() => { el.innerHTML = errBox(C.err.network); });
 }
 
-const VIEWS = { subnet: vSubnet, mac: vMac, map: vMap, ip: vIp, dns: vDns, web: vWeb, whois: vWhois, ports: vPorts, lan: vLan };
+const VIEWS = { subnet: vSubnet, mac: vMac, map: vMap, ip: vIp, dns: vDns, mail: vMail, web: vWeb, whois: vWhois, ports: vPorts, lan: vLan };
 open(tool, params.get('q') || '', false);

@@ -14,7 +14,7 @@ uses
 type
   TAlertKind = (akNewDevice, akGatewayMac, akArpSpoof, akMacMultiIp, akPortsChanged, akGone, akMonitorDown,
     akMonitorUp, akSecurity, akTest, akDeviceLog, akEndpoint, akExpiry, akDevHealth, akRogue, akConfig, akNetApp,
-    akSwitchPort);
+    akSwitchPort, akNtp);
   TAlert = record
     Kind: TAlertKind;
     Level: Integer;            // 0 thông tin · 1 chú ý · 2 nghiêm trọng
@@ -158,6 +158,7 @@ begin
     akConfig: Result := _('Cấu hình thiết bị');
     akNetApp: Result := _('Hoạt động mạng');
     akSwitchPort: Result := _('Sức khoẻ cổng switch');
+    akNtp: Result := _('Lệch giờ & NTP');
   else
     Result := '';
   end;

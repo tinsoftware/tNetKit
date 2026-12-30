@@ -48,6 +48,8 @@ Product page: https://tinsoftware.net/app/tnetkit · Support: tinsoftware89@gmai
 31. [Traffic](#31-traffic)
 32. [LAN speed test](#32-lan-speed-test)
 33. [Device config backup](#33-device-config-backup)
+34. [Email domain check](#34-email-domain-check)
+35. [Clock skew & NTP](#35-clock-skew--ntp)
 
 ## 1. Install & first run
 
@@ -189,8 +191,8 @@ The Inventory remembers **every device ever seen** (keyed by MAC; by IP for rout
 
 ## 6. Tools
 
-The left column has 3 groups: **Diagnostics** (Ping · Traceroute / MTR · DNS lookup · Website check (HTTP) · SSL/TLS · WHOIS) ·
-**Local network** (Port scan · Device discovery · Wake-on-LAN · LAN speed test) · **Calculators & lookup** (Subnet calculator · MAC lookup · Reference).
+The left column has 3 groups: **Diagnostics** (Ping · Traceroute / MTR · DNS lookup · Email domain · Website check (HTTP) · SSL/TLS · WHOIS) ·
+**Local network** (Port scan · Device discovery · Wake-on-LAN · LAN speed test · Clock skew & NTP) · **Calculators & lookup** (Subnet calculator · MAC lookup · Reference).
 
 - **Ping** – continuous ping with loss and latency statistics; falls back to TCP for hosts that block ping.
 - **Port scan** – one host with a custom list: `common`, `quick`, `all` or `22,80,443,8000-8100`. **Read banners** shows service
@@ -206,6 +208,8 @@ The left column has 3 groups: **Diagnostics** (Ping · Traceroute / MTR · DNS l
 - **Network adapters** – moved to the **This computer** tab (section 18), together with diagnosis, IP / DNS settings and drivers.
 - **Traceroute / MTR** – the path to a host router by router (hops); MTR measures loss and latency per hop over several rounds.
 - **DNS lookup** – A, AAAA, MX, TXT, NS, CNAME, SOA, SRV, CAA records (enter an IP for a reverse lookup); optional custom DNS server.
+- **Email domain** – MX, SPF, DKIM, DMARC, MTA-STS, TLS-RPT, BIMI per the RFCs, with a score and suggested records (section 34).
+- **Clock skew & NTP** – how far this computer and your devices are off (NTP), alerts above a threshold (section 35).
 - **SSL/TLS** – certificate (issuer, expiry, name match) and TLS version. From the Scan tab: right-click › Check SSL/TLS.
 - **Website check (HTTP)** – status code, redirect chain, missing security headers (HSTS, CSP, X-Frame-Options…).
 - **WHOIS · Public IP** – owner of an IP / domain / AS number (RDAP) and your network's public IP. Needs Internet.
@@ -253,7 +257,7 @@ range**:
   results, shared folders expanded → right-click › Open in tFolderAudit).
 - **Browser – tKit tinsoftware extension** (bottom of the Linked apps page): **CONNECT BROWSERS** registers tNetKit with Chrome, Edge,
   Chromium, Brave, Cốc Cốc and Firefox found on this computer (current account only, no admin rights) so the **tKit tinsoftware** extension can
-  use tNetKit: right-click an IP / MAC / domain on a web page › **Ping · Port scan · MAC lookup · WHOIS · DNS lookup · Look up in inventory**;
+  use tNetKit: right-click an IP / MAC / domain on a web page › **Ping · Port scan · MAC lookup · WHOIS · DNS lookup · Email domain check · Look up in inventory** (email: the part after `@`);
   results show in a small extension window with **Open in tNetKit**. The extension talks to tNetKit through the browser's Native Messaging –
   **no network port is opened** and your browsing history is not read; port scans still follow the **authorised scan scope** and are written to
   `audit.log`. **Disconnect** removes the registration.
@@ -712,7 +716,7 @@ collector for up to 10 endpoints, connection monitoring for up to 5 targets, age
 | Feature | Free edition when locked |
 |---|---|
 | Send alerts via Telegram / email / webhook | Alerts are still written to `alerts.log` and shown in the app, just not sent out |
-| Scheduled automatic scans (in the app, `--agent --target`) | Manual scans; `--agent` still runs monitoring, log receiver, collector |
+| Scheduled automatic scans (in the app, `--agent --target`) · periodic clock-skew checks (section 35) | Manual scans / checks; `--agent` still runs monitoring, log receiver, collector |
 | Uptime monitoring beyond 5 targets | Only the first 5 targets are checked; no new targets |
 | Inventory collector beyond 10 endpoints | Existing endpoints keep reporting; new ones are rejected (the agent says *activate Pro on the collector*) |
 | Multiple sites (relay to a central collector) | No relaying; reports stay at the site |
@@ -1027,3 +1031,57 @@ degrades over time; the network handover document has a score table for the late
 
 Command line: `--cfg-audit [<ip|name|file>] [--versions 10] [--pass] [--json]` (any file – no backup needed; exit code 6 = failed high
 rules, 2 = not supported). MCP: `config_audit`.
+
+## 34. Email domain check
+
+**Tools › Email domain** (Diagnostics group) checks a domain's email setup against public standards – enter a **domain** or an
+**email address** (the part after `@` is used), add the **DKIM selector** if you know it, click **Check**. The result: a **score 0–100,
+grade A–F**, one score card per area, a findings table with levels (**Good · Information · Should fix · Error**) and a detail pane with
+the **fix / suggested record** – **Copy fix** to paste it into your DNS management page.
+
+| Area | Checks | Standard |
+|---|---|---|
+| MX | MX present, preference; no MX → implicit MX = A record; **Null MX** `0 .`; MX pointing to a **CNAME** (should fix); MX that is an **IP address** (non-standard); MX that does not resolve | RFC 5321 §5.1, RFC 7505, RFC 2181 §10.3, RFC 1035 |
+| SPF | exactly **one** `v=spf1` record; syntax (ip4 / ip6 / unknown mechanisms); **≤ 10 DNS lookups** including nested includes; **≤ 2 void lookups**; `+all` (error) / `?all` / missing `all` (should fix); `ptr` not recommended; record > 450 bytes | RFC 7208 §4.5, §4.6.4, §5.5, §3.4 |
+| DKIM | tries your selector + a list of common ones (google, selector1, selector2, default, k1, mail…); key length **RSA < 1024 bits = error**, < 2048 bits = should fix; Ed25519; revoked keys; testing mode `t=y` | RFC 6376, RFC 8301 §3.2, RFC 8463 |
+| DMARC | `p=none` (monitoring only) / `quarantine` / `reject`; `pct`; `rua` / `ruf` (and the authorisation record for reports sent to another domain); `sp`; `adkim` / `aspf` alignment; subdomains using the organizational domain's DMARC | RFC 7489 §6.3, §6.6.3, §7.1 |
+| MTA-STS | `_mta-sts` TXT (`v=STSv1; id=…`) + fetches the policy `https://mta-sts.<domain>/.well-known/mta-sts.txt` (HTTPS only, no redirects); `mode` enforce / testing / none; `max_age`; your real MX hosts listed in the policy's `mx:` | RFC 8461 |
+| TLS-RPT | `_smtp._tls` TXT (`v=TLSRPTv1; rua=…`) – needed alongside MTA-STS | RFC 8460 |
+| BIMI | `default._bimi` – information only (brand logo, requires DMARC quarantine / reject) | – |
+
+DKIM selectors are chosen by the mail service and cannot be listed via DNS: open a sent message → `DKIM-Signature` header → the `s=`
+tag is the selector. The tool only reads public DNS records (via this computer's DNS server) and fetches the MTA-STS policy over HTTPS –
+it sends no mail and probes no mailboxes. Browser extension: select text / right-click a page › **Email domain check** (section 8 › Browser).
+
+Command line: `--email-check <domain|email> [--dkim <selector,…>] [--server <ip[:port]>] [--json]` (exit code 6 = something to fix) ·
+MCP `email_domain_check`.
+
+## 35. Clock skew & NTP
+
+**Tools › Clock skew & NTP** (Local network group) measures the clock of **this computer** and of your **devices** with an NTP client
+packet (RFC 5905, mode 3, UDP 123): **offset**, **delay**, **stratum**, upstream source (**refid**), **leap indicator**, **root dispersion**.
+
+- **This computer**: compared with public **reference servers** (default `pool.ntp.org`, `time.cloudflare.com` – editable, e.g. an
+  internal time server when outbound UDP 123 is blocked) → the line *This computer is … SLOW / FAST*.
+- **Devices**: enter IPs, names or ranges (e.g. `192.168.1.1, 192.168.1.0/24`) and click **Test**; the **Skew vs. UTC** column is the
+  device's offset minus the reference offset. **Devices from last scan** sends one NTP packet to the devices of the latest scan and
+  lists the ones that answer.
+- Only addresses within the allowed scope are measured (section 9); every measurement is written to `audit.log`. An NTP packet is a
+  light probe (48 bytes per host).
+
+| Threshold | Meaning | Source |
+|---|---|---|
+| 128 ms | NTP starts *stepping* the clock instead of slewing – check the time source (**Warning** level) | RFC 5905 (STEPT) |
+| 30 seconds | OTP / two-factor codes often fail – **default alert threshold** (change it in **Threshold**) | RFC 6238 §5.2 |
+| 5 minutes | Kerberos rejects it – domain logon, shared folders, Exchange fail | RFC 4120, Microsoft default |
+| 1000 seconds | ntpd will not correct it by default – set the time manually once | RFC 5905 (PANICT) |
+| root distance > 1.5 s | upstream time source is unreliable | RFC 5905 (MAXDIST) |
+| stratum 16 / leap 3 | server **not synchronized** (**Critical** level) | RFC 5905 §7.3 |
+
+**Auto-check every … min** (PRO – same rule as scheduled scans) re-measures the targets above (empty = this computer only) while the
+app is open, and `--agent` reads the same settings (`ntp.json`); skew ≥ threshold or an unsynchronized device raises a **Clock skew &
+NTP** alert (section 14, at most once a day per device, with a notice when it is back on time). Fix: point the device at a trusted NTP
+server (router / domain controller / `pool.ntp.org`), allow outbound UDP 123 for that server, check the time zone and the CMOS / RTC battery.
+
+Command line: `--ntp [<target,…>] [--ntp-ref <server,…>] [--ntp-port 123] [--threshold <seconds>] [--ntp-devices] [--ntp-watch] [--alert] [--json]`
+(exit code 6 = skew / unsynchronized, 3 = out of scope) · MCP `ntp_check`.
