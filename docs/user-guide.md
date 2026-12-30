@@ -269,7 +269,7 @@ range**:
 - **License & updates** (last page, same as tFolderAudit): Pro status, **Activate Pro…**, **Buy a license** (see section 21);
   auto-update, **Check for updates**, **Clean up old versions**, proxy, current version.
 
-Press **SAVE SETTINGS** to apply. Changing language or text size asks to restart the app.
+Press **SAVE SETTINGS** to apply. Changing language or text size (here or with the Language · Text size buttons in the header) applies **immediately**, no restart: the tab you are on, scan results and the open map stay; a running scan, the device log receiver, the inventory / flow / config receivers, monitoring and scheduled scans keep running. Only when a dialog is open (e.g. log receiver settings) does the app ask to restart as before.
 
 **Automatic updates** (Settings › License & updates › Updates):
 

@@ -150,8 +150,29 @@
 | `tnk_exportform` | hộp Xuất báo cáo (`ShowExportDialog`: tuỳ chọn trái · xem trước phải, cùng cách tFolderAudit) | có |
 | `tnk_dialogs` | Giới thiệu (`ShowAbout`), Đặt tên & ghi chú thiết bị (`EditDeviceInfo`), sửa thiết bị trên sơ đồ (`EditMapNode`), Có bản mới (`ShowUpdateDialog`), đếm ngược khởi động lại (`ShowRestartCountdown`) | có |
 | `tnk_main` | cửa sổ chính: thanh quét, thẻ Quét mạng (trang ngang Kết quả quét · Yêu thích; bảng sắp xếp theo cột, dòng con mở rộng `ImageIndex = -1` + `FRowAct`, quét lại vài địa chỉ ở nền `FRescan`; **chế độ quét** `Settings.ScanMode`: *Quét cập nhật* `SCAN_UPDATE` = thêm dòng **Offline** từ `FOffline` (chỉ để hiện – không ghi lịch sử / kho / cảnh báo; mờ + biểu tượng xám `KIND_OFF`, cột Lần cuối thấy; quét chưa xong / dừng giữa chừng ghi *Chưa rõ*) · *Quét mới* `SCAN_FRESH` = chỉ thiết bị trả lời; mở lần quét từ Lịch sử thì không thêm Offline) · Kho thiết bị (Thiết bị mạng · Máy trạm · Switch & cổng · Địa chỉ IP · Sao lưu cấu hình) · Sơ đồ mạng · Giám sát (Uptime · Nhật ký thiết bị · Đường truyền · Hạn dùng · Lưu lượng · Máy in & UPS · Tốc độ Internet) · Bảo mật (Kiểm tra bảo mật · DHCP & AP lạ · Lỗ hổng đã công bố) · Máy này · Công cụ · Lịch sử · Cài đặt, khay hệ thống, lịch quét | có |
+| `tnk_services` | **giữ dịch vụ nền khi dựng lại cửa sổ** (đổi ngôn ngữ / cỡ chữ ngay): `SvcRebuilding`, `SvcPark(khoá, đối tượng)` / `SvcTake` / `SvcDropAll`, gói chung `TSvcThreadPark` (luồng + mốc tự kiểm tra) | không |
+| `tnk_uistate` | `TUiSnap`: chụp / khôi phục trạng thái người dùng chọn / gõ theo **đường dẫn component** (`<lớp>#<thứ tự trong anh em cùng lớp>` từ form xuống): `TPageControl`, `TTnkSubNav`, `TTnkCombo` (cùng số mục), `TTnkSpin`, `TEdit` – không đụng chữ đã dịch | có |
 
 - Luồng nền (**`TScanner`**, `TToolTask`, `TBgTask`, `TJobThread`, `TMonitorThread`, `TUpdTask`) **không gọi ngược** vào giao diện: đồng hồ 300 ms hỏi `Version` / `Finished` rồi vẽ lại.
+- **Đổi ngôn ngữ / cỡ chữ áp dụng ngay, không mở lại app** (`LangPick` / `ZoomPick` / Lưu cài đặt → `QueueRelive` → `ReliveAsync`:
+  `I18nInit` + `TranslateLclStrings` + `UiZoom` → `RebuildUI`). Dựng lại **trong cùng cửa sổ** (giữ vị trí / kích thước / phóng to,
+  `Application.MainForm`, khay): chụp `TUiSnap` + dòng đang chọn / khung chi tiết / ô kết quả Ping · Quét cổng · Subnet · WoL · Tra MAC →
+  `DestroyUi` (huỷ mọi component trừ `Timer` / `MovedTimer` / `Tray` + menu khay, với `SvcRebuilding = True`; xong gán nil mọi trường của
+  `TMainForm` còn trỏ vào component đã huỷ – quét vùng trường từ `TForm.InstanceSize`) → `BuildUI` (lần sau không đặt lại vị trí / kích thước:
+  `FBuilt`) → nạp lại từ trường của form (kết quả quét `FDevs` / `FOffline` / `FDiff`, lần quét đang chạy `FScanner`, ping `FTool`, lịch quét
+  `FJob`, tải bản mới `FUpd`, `FSends`… nằm nguyên trong form) → khôi phục → `ReliveRepaint` (`SyncFieldFrames`: GTK2 để khung bo tròn của ô
+  tạo khi cửa sổ đang hiện ở cỡ mặc định 150×90 và nằm trên ô). **Panel sở hữu dịch vụ** thì destructor `if SvcRebuilding` gói dịch vụ +
+  trạng thái vào `T…Park` → `SvcPark`, constructor `SvcTake` nhận lại (không mở cổng / tạo luồng mới; `StartIfEnabled` bỏ qua): bộ nhận nhật ký
+  (`tnk_logview`, cả sự kiện đang hiện), máy nhận kiểm kê (`tnk_invview`), máy nhận cấu hình (`tnk_cfgview`), máy nhận lưu lượng (`tnk_flowview`),
+  máy chủ / lần đo băng thông (`tnk_bwview`), lần đo đường truyền (`tnk_lqview`), tốc độ Internet + lịch (`tnk_speedview`), luồng kiểm tra +
+  lịch tự kiểm tra của Hạn dùng / Máy in & UPS / DHCP & AP lạ / Lỗ hổng (`TSvcThreadPark`), sơ đồ đang mở + hoàn tác + khung nhìn (`tnk_mapview`),
+  việc đang chạy + kết quả trang Công cụ (`TToolPages`), lần kiểm tra bảo mật + kết quả (`TAuditPanel`), thông tin máy + cảnh báo Hoạt động mạng
+  (`tnk_hostview`; `NaSampler` toàn cục không dừng khi `SvcRebuilding`). `Monitors` (giám sát) toàn cục – không đụng. Việc thoát app
+  (`FormCloseQuery` / `FormDestroy`: dừng dịch vụ, lưu, `ApplyUpdate`, `RelaunchSelf`, nhả khoá một phiên) **không** chạy khi dựng lại.
+  Đang mở hộp thoại modal (`CanRebuild`) → cách cũ `AskRelaunch`; lỗi giữa chừng → báo rồi mở lại app (`FRelaunch`). `I18nInit` dựng bảng mới
+  rồi mới thay, giữ bảng cũ một lượt (`GOldTbl`) – luồng nền đang gọi `_()` không đụng vùng đã giải phóng. **Thêm panel có luồng / cổng /
+  dữ liệu chỉ ở bộ nhớ** → thêm `T…Park` như trên; chỉ là giao diện thì không cần. Việc ngắn đang chạy trong panel khác (tra DNS ở Máy này,
+  đọc switch, kiểm tra email / NTP…) bị dừng như khi đóng trang.
 - `Store.Lock` khi sửa `Settings` / kho thiết bị từ nhiều nơi; không giữ khóa trong lúc chờ mạng.
 - Không cần quyền quản trị: không dùng raw socket / pcap. Thêm kỹ thuật dò mới phải giữ điều này (hoặc tách thành tùy chọn rõ ràng).
 - **Agent kiểm kê** chỉ thu cấu hình máy (phần cứng, phần mềm, bản vá, bảo vệ, quản trị viên, chia sẻ) – **không** thêm thu phím gõ,
@@ -229,6 +250,11 @@
   2 Hoạt động mạng › Ứng dụng · 3 Chia sẻ · 4 Card mạng › Cấu hình IP · 5 Card mạng › Driver · 6 Wi-Fi › Xung quanh · 7 Wi-Fi › Đã lưu ·
   8 Hoạt động mạng › Kết nối · 9 › Cổng đang nghe · 10 › Mức dùng dữ liệu · 11 Nguồn & đánh thức › Hẹn giờ · 12 › Kiểm tra & Wake-on-LAN · 13 › Ai đánh thức máy?), `TNK_SETPAGE=0..6` (Chung · Quét · Phạm vi · Cảnh báo & lịch quét · Trợ lý AI (MCP) · Ứng dụng liên kết · Bản quyền & cập nhật), `TNK_MONPAGE=0..6` (thẻ Giám sát: Uptime · Nhật ký thiết bị · Đường truyền · Hạn dùng · Lưu lượng · Máy in & UPS · Tốc độ Internet), `TNK_DEVPAGE=0..4` (thẻ Kho thiết bị: Thiết bị mạng · Máy trạm (agent) · Switch & cổng · Địa chỉ IP · Sao lưu cấu hình), `TNK_AUDITPAGE=0..2` (thẻ Bảo mật: Kiểm tra bảo mật · DHCP & AP lạ · Lỗ hổng đã công bố), `TNK_SCANPAGE=0..1` (thẻ Quét mạng: Kết quả quét · Yêu thích), `TNK_SCANVIEW=details,expand` (khung chi tiết / mở rộng tất cả; `details,offline` = chi tiết thiết bị Offline – bản mẫu có 3 thiết bị Offline), `TNK_DLG=about|edit|update|restart|export|newmap|netplan|hostip|logcfg|invcfg|invkit|pro|labels|labels-cable` (`TNK_EXPORT=0..5` định dạng, 5 = Hồ sơ mạng bàn giao),
   `TNK_SCAN=<dải>` (tự quét khi mở). `TNK_DATA` cũng tắt tự kiểm tra cập nhật.
+- **Thử đổi ngôn ngữ / cỡ chữ ngay** (`ReliveTestTick`, chỉ khi đặt biến): `TNK_RELANG=en,vi,en` · `TNK_REZOOM=125,110` (lượt thứ i dùng mục
+  thứ i của mỗi danh sách) · `TNK_RELIVE_EVERY=<ms>` (mặc định 2000, lượt đầu sau ~5 giây) · `TNK_RELIVE_LOG=<tệp>` (mỗi lượt: thời gian dựng,
+  RSS, đang quét?, số dịch vụ còn cất) · `TNK_RELIVE_QUIT=<ms>` (đóng app sau lượt cuối – đo rò bằng bản build `UseHeaptrc`). Mở bằng `TNK_LANG=vi`
+  rồi đổi sang `en` để thấy chữ đổi; kèm `TNK_SCAN=…` để đổi khi đang quét; bật bộ nhận nhật ký ở cổng cao trong `settings.json` (`logOn`,
+  `logSyslogPort`) rồi gửi syslog có số thứ tự để kiểm tra không mất gói. Chuột thật: `xdotool` bấm nút Ngôn ngữ / Cỡ chữ trên thanh đầu.
 - `Application.Scaled := False` (tnk.lpr): kích thước đã nhân DPI qua `S()`.
 - Tự cập nhật: `UpdateRepo` (`tinsoftware/tNetKit-releases`) → `UpdateRepo2` (`tinsoftware/tNetKit`) → `UpdateJsonUrl` (tinsoftware.net).
   Cách làm như tFolderAudit / tVideoAuto: mở app ~5 giây thì kiểm tra nếu cách lần trước ≥ 6 giờ (`AutoUpdDue`, `LastUpdCheck`);

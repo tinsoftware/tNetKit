@@ -23,6 +23,7 @@ type
     FDirty: Boolean;
     FSelId: string;
     FAdmin: TAdminJob;
+    FAdopted: Boolean;   // nhận lại máy nhận đang chạy khi dựng lại cửa sổ (tnk_services)
     Dot: TPaintBox;
     LblState, LblStats: TLabel;
     BtnToggle, BtnCfg, BtnKit, BtnFw, BtnMore: TTnkButton;
@@ -83,7 +84,30 @@ implementation
 
 uses
   tnk_brand, tnk_i18n, tnk_sys, tnk_net, tnk_sock, tnk_model, tnk_watch, tnk_dialogs, tnk_panels, tnk_hostview, tnk_invkit, tnk_pro,
-  tnk_proform, tnk_tfaui;
+  tnk_proform, tnk_tfaui, tnk_services;
+
+type
+  { giữ máy nhận kiểm kê khi dựng lại cửa sổ chính (đổi ngôn ngữ / cỡ chữ) – tnk_services }
+  TInvPark = class
+    Srv: TInvServer;
+    Admin: TAdminJob;
+    SelId: string;
+    destructor Destroy; override;
+  end;
+
+const
+  PARK_INV = 'invview';  {noi18n}
+
+destructor TInvPark.Destroy;
+begin
+  if Admin <> nil then
+  begin
+    Admin.WaitFor;
+    Admin.Free;
+  end;
+  Srv.Free;
+  inherited Destroy;
+end;
 
 function EnsureInvToken: string;
 begin
@@ -544,6 +568,7 @@ end;
 
 constructor TEndpointPanel.CreatePanel(AOwner: TComponent; AParent: TWinControl);
 var
+  pk: TInvPark;
   bar, fb, bt: TPanel;
   sp: TSplitter;
   x: Integer;
@@ -673,11 +698,35 @@ begin
   Lv.PopupMenu := MoreMenu;
   Lv.OnCustomDrawSubItem := @LvDraw;
   Lv.OnCustomDrawItem := @LvDrawItem;
+  pk := TInvPark(SvcTake(PARK_INV));
+  if pk <> nil then
+  begin
+    FSrv := pk.Srv;
+    FAdmin := pk.Admin;
+    FSelId := pk.SelId;
+    pk.Srv := nil;
+    pk.Admin := nil;
+    pk.Free;
+    FAdopted := True;
+    FVer := -1;
+  end;
   UpdateState;
 end;
 
 destructor TEndpointPanel.Destroy;
+var
+  pk: TInvPark;
 begin
+  if SvcRebuilding then
+  begin
+    pk := TInvPark.Create;
+    pk.Srv := FSrv;
+    pk.Admin := FAdmin;
+    pk.SelId := FSelId;
+    FSrv := nil;
+    FAdmin := nil;
+    SvcPark(PARK_INV, pk);
+  end;
   StopServer;
   FreeEndpoints(FList);
   if FAdmin <> nil then
@@ -737,6 +786,12 @@ end;
 
 procedure TEndpointPanel.StartIfEnabled;
 begin
+  if FAdopted then
+  begin
+    FAdopted := False;   // máy nhận vẫn chạy từ cửa sổ trước – không mở lại cổng
+    Reload;
+    Exit;
+  end;
   if Demo or Store.Settings.InvOn then
     StartServer
   else

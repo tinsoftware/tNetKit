@@ -57,6 +57,9 @@ type
     CTraceMode: TTnkCombo;
     MTrace, MDns, MTls, MHttp, MWhois, MDisc: TMemo;
     BTrace, BDns, BTls, BHttp, BWhois, BPubIp, BDisc, BSnmp: TTnkButton;
+    FUsed: Integer;   // bit theo MemoAt: ô kết quả đã có kết quả công cụ (giữ khi dựng lại cửa sổ)
+    function MemoAt(I: Integer): TMemo;
+    function BtnAt(I: Integer): TTnkButton;
     function Bar(P: TWinControl): TPanel;
     function Ed(P: TWinControl; const AHint: string; X, W: Integer): TEdit;
     function Btn(P: TWinControl; const Cap, AIcon: string; X: Integer; Ev: TNotifyEvent; Primary: Boolean = True): TTnkButton;
@@ -153,7 +156,47 @@ function AiSummary(const Devs: TDeviceArray; const Diff: TDiffArray; const F: TF
 implementation
 
 uses
-  tnk_brand, tnk_i18n, tnk_net, tnk_dns, tnk_discover, tnk_trace, tnk_tls, tnk_webtools, tnk_report, tnk_pro, tnk_proform;
+  tnk_brand, tnk_i18n, tnk_net, tnk_dns, tnk_discover, tnk_trace, tnk_tls, tnk_webtools, tnk_report, tnk_pro, tnk_proform,
+  tnk_services;
+
+type
+  { giữ việc đang chạy + ô kết quả của trang Công cụ khi dựng lại cửa sổ chính (đổi ngôn ngữ / cỡ chữ) – tnk_services }
+  TToolPark = class
+    Task: TBgTask;
+    OutIdx, BtnIdx, Used: Integer;
+    Texts: array[0..5] of string;
+    destructor Destroy; override;
+  end;
+
+  { giữ lần kiểm tra bảo mật đang chạy + kết quả đang xem }
+  TAuditPark = class
+    Task: TBgTask;
+    Findings: TFindingArray;
+    Target: string;
+    When: TDateTime;
+    Active, Has: Boolean;
+    destructor Destroy; override;
+  end;
+
+const
+  PARK_TOOLS = 'toolpages';  {noi18n}
+  PARK_AUDIT = 'auditpanel';  {noi18n}
+
+destructor TAuditPark.Destroy;
+begin
+  Task.Free;
+  inherited Destroy;
+end;
+
+destructor TToolPark.Destroy;
+begin
+  if Task <> nil then
+  begin
+    Task.Stop := True;
+    Task.Free;
+  end;
+  inherited Destroy;
+end;
 
 { ---------- TBgTask ---------- }
 
@@ -300,7 +343,8 @@ end;
 constructor TToolPages.CreatePages(AOwner: TComponent; Nav: TTnkSubNav);
 var
   b: TPanel;
-  x: Integer;
+  x, i: Integer;
+  pk: TToolPark;
 begin
   inherited Create(AOwner);
   // Traceroute / MTR
@@ -373,10 +417,92 @@ begin
   MDisc := OutBox(PgDisc);
   MDisc.Lines.Text := _('Máy in, TV, camera, router, NAS… tự giới thiệu qua mDNS (Bonjour) và SSDP/UPnP: tên, hãng, model, dịch vụ.') +
     LineEnding + _('SNMP (chỉ đọc): tên, mô tả, thời gian chạy của switch / router / máy in đã bật SNMP v2c.');
+  pk := TToolPark(SvcTake(PARK_TOOLS));
+  if pk <> nil then
+  begin
+    // dựng lại cửa sổ: nhận việc đang chạy (traceroute, DNS…) và kết quả đã có
+    FUsed := pk.Used;
+    for i := 0 to 5 do
+      if (FUsed and (1 shl i)) <> 0 then
+        MemoAt(i).Text := pk.Texts[i];
+    FTask := pk.Task;
+    pk.Task := nil;
+    if pk.OutIdx >= 0 then
+      FOut := MemoAt(pk.OutIdx);
+    if (FTask <> nil) and (FOut = nil) then
+      FOut := MTrace;
+    if (FTask <> nil) and (pk.BtnIdx >= 0) then
+    begin
+      FBtn := BtnAt(pk.BtnIdx);
+      FBtnCap := FBtn.Caption;
+      FBtnIcon := FBtn.Icon;
+      if FTask.Kind in [tbTrace, tbMtr, tbDiscover] then
+      begin
+        FBtn.Caption := _('Dừng');
+        FBtn.Icon := 'square';
+        FBtn.Kind := bkWarn;
+      end;
+    end;
+    pk.Free;
+  end;
+end;
+
+function TToolPages.MemoAt(I: Integer): TMemo;
+begin
+  case I of
+    0: Result := MTrace;
+    1: Result := MDns;
+    2: Result := MTls;
+    3: Result := MHttp;
+    4: Result := MWhois;
+    5: Result := MDisc;
+  else
+    Result := nil;
+  end;
+end;
+
+function TToolPages.BtnAt(I: Integer): TTnkButton;
+begin
+  case I of
+    0: Result := BTrace;
+    1: Result := BDns;
+    2: Result := BTls;
+    3: Result := BHttp;
+    4: Result := BWhois;
+    5: Result := BPubIp;
+    6: Result := BDisc;
+    7: Result := BSnmp;
+  else
+    Result := nil;
+  end;
 end;
 
 destructor TToolPages.Destroy;
+var
+  pk: TToolPark;
+  i: Integer;
 begin
+  if SvcRebuilding then
+  begin
+    pk := TToolPark.Create;
+    pk.Task := FTask;
+    pk.OutIdx := -1;
+    pk.BtnIdx := -1;
+    pk.Used := FUsed;
+    for i := 0 to 5 do
+    begin
+      if MemoAt(i) = FOut then
+        pk.OutIdx := i;
+      if (FUsed and (1 shl i)) <> 0 then
+        pk.Texts[i] := MemoAt(i).Text;
+    end;
+    for i := 0 to 7 do
+      if (FBtn <> nil) and (BtnAt(i) = FBtn) then
+        pk.BtnIdx := i;
+    FTask := nil;
+    FBtn := nil;
+    SvcPark(PARK_TOOLS, pk);
+  end;
   StopAll;
   inherited Destroy;
 end;
@@ -403,6 +529,8 @@ begin
 end;
 
 procedure TToolPages.Run(K: TBgKind; Memo: TMemo; B: TTnkButton; const X1, X2, X3: string; AN: Integer);
+var
+  i: Integer;
 begin
   if (FTask <> nil) and (FBtn = B) and not FTask.Finished then
   begin
@@ -412,6 +540,9 @@ begin
   StopAll;
   FOut := Memo;
   Memo.Clear;
+  for i := 0 to 5 do
+    if MemoAt(i) = Memo then
+      FUsed := FUsed or (1 shl i);
   FBtn := B;
   FBtnCap := B.Caption;
   FBtnIcon := B.Icon;
@@ -887,6 +1018,7 @@ var
   bar, bottom: TPanel;
   b: TTnkButton;
   sp: TSplitter;
+  pk: TAuditPark;
 begin
   inherited Create(AOwner);
   Parent := AParent;
@@ -943,10 +1075,47 @@ begin
     [110, 120, 60, 320, 110, 420]);
   Lv.OnSelectItem := @LvSelect;
   Lv.OnCustomDrawSubItem := @LvDraw;
+  pk := TAuditPark(SvcTake(PARK_AUDIT));
+  if pk <> nil then
+  begin
+    // dựng lại cửa sổ: nhận lần kiểm tra đang chạy / kết quả đang xem
+    FTask := pk.Task;
+    pk.Task := nil;
+    Findings := pk.Findings;
+    FTarget := pk.Target;
+    FWhen := pk.When;
+    XActive.Checked := pk.Active;
+    if FTask <> nil then
+    begin
+      BtnRun.Caption := _('Dừng');
+      BtnRun.Icon := 'square';
+      BtnRun.Kind := bkWarn;
+      LblSum.Font.Style := [];
+      LblSum.Font.Color := ClrMuted;
+      LblSum.Caption := _('Đang kiểm tra…');
+    end
+    else if pk.Has then
+      Fill;
+    pk.Free;
+  end;
 end;
 
 destructor TAuditPanel.Destroy;
+var
+  pk: TAuditPark;
 begin
+  if SvcRebuilding then
+  begin
+    pk := TAuditPark.Create;
+    pk.Task := FTask;
+    pk.Findings := Findings;
+    pk.Target := FTarget;
+    pk.When := FWhen;
+    pk.Active := XActive.Checked;
+    pk.Has := (Length(Findings) > 0) or (FWhen > 0);
+    FTask := nil;
+    SvcPark(PARK_AUDIT, pk);
+  end;
   FreeAndNil(FTask);
   inherited Destroy;
 end;

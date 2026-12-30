@@ -63,7 +63,7 @@ type
 implementation
 
 uses
-  Clipbrd, tnk_i18n, tnk_sys, tnk_net, tnk_model, tnk_formkit;
+  Clipbrd, tnk_i18n, tnk_sys, tnk_net, tnk_model, tnk_formkit, tnk_services;
 
 const
   UPS_VENDORS: array[0..11] of string = ('APC', 'American Power', 'Schneider', 'Eaton', 'Vertiv', 'Liebert',  {noi18n}
@@ -97,6 +97,7 @@ end;
 constructor THealthPanel.CreatePanel(AOwner: TComponent; AParent: TWinControl; ADemo: Boolean);
 var
   bar, rp: TPanel;
+  pk: TSvcThreadPark;
   x: Integer;
   b: TTnkButton;
 begin
@@ -184,11 +185,34 @@ begin
   FTimer.OnTimer := @TimerTick;
   FTimer.Enabled := True;
   FNextAuto := GetTickCount64 + 25000;   // đọc tự động lần đầu sau khi mở app 25 giây
+  pk := TSvcThreadPark(SvcTake('healthview'));  {noi18n}
+  if pk <> nil then
+  begin
+    FThread := THealthThread(pk.Th);   // luồng kiểm tra vẫn chạy từ cửa sổ trước (tnk_services)
+    FNextAuto := pk.NextAuto;
+    pk.Th := nil;
+    pk.Free;
+    if FThread <> nil then
+    begin
+      BtnRead.Enabled := False;
+      LblInfo.Caption := _('Đang đọc SNMP…');
+    end;
+  end;
   Fill;
 end;
 
 destructor THealthPanel.Destroy;
+var
+  pk: TSvcThreadPark;
 begin
+  if SvcRebuilding then
+  begin
+    pk := TSvcThreadPark.Create;   // dựng lại cửa sổ: giữ luồng & lịch tự kiểm tra cho panel mới
+    pk.Th := FThread;
+    pk.NextAuto := FNextAuto;
+    FThread := nil;
+    SvcPark('healthview', pk);  {noi18n}
+  end;
   if FThread <> nil then
   begin
     FThread.Terminate;

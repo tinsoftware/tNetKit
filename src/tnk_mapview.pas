@@ -152,7 +152,28 @@ type
 implementation
 
 uses
-  StrUtils, Clipbrd, tnk_i18n, tnk_model, tnk_dialogs, tnk_brand, tnk_reportview, tnk_net, tnk_netplan, tnk_netplanview, tnk_labels, tnk_labelform, tnk_pro;
+  StrUtils, Clipbrd, tnk_i18n, tnk_model, tnk_dialogs, tnk_brand, tnk_reportview, tnk_net, tnk_netplan, tnk_netplanview, tnk_labels, tnk_labelform, tnk_pro,
+  tnk_services;
+
+type
+  { giữ sơ đồ đang mở (kể cả bước hoàn tác, khung nhìn) khi dựng lại cửa sổ chính (đổi ngôn ngữ / cỡ chữ) – tnk_services }
+  TMapPark = class
+    Map: TNetMap;
+    Undo: TStringList;
+    FileName, Sel: string;
+    Zoom, PanX, PanY: Double;
+    destructor Destroy; override;
+  end;
+
+const
+  PARK_MAP = 'mapview';  {noi18n}
+
+destructor TMapPark.Destroy;
+begin
+  Map.Free;
+  Undo.Free;
+  inherited Destroy;
+end;
 
 const
   AUTO_FILE = 'netmap-auto.txt';   {noi18n}
@@ -392,6 +413,7 @@ var
   caps, icons: array of string;
   i: Integer;
   mi: TMenuItem;
+  pk: TMapPark;
   err: string;
 
   function Btn(const Cap, AIcon: string; K: TBtnKind; Ev: TNotifyEvent; IconOnly: Boolean = False): TTnkButton;
@@ -429,10 +451,31 @@ begin
   FPanY := 0;
   FSelLink := -1;
   FFile := MapFile;
-  if FileExists(FFile) then
-    FMap.LoadFromFile(FFile, err);
-  FMap.Modified := False;
-  Snapshot;
+  pk := TMapPark(SvcTake(PARK_MAP));
+  if pk <> nil then
+  begin
+    // dựng lại cửa sổ: nhận sơ đồ đang mở từ panel cũ (không đọc lại tệp, giữ hoàn tác & khung nhìn)
+    FMap.Free;
+    FUndo.Free;
+    FMap := pk.Map;
+    FUndo := pk.Undo;
+    FFile := pk.FileName;
+    FSelNode := pk.Sel;
+    FZoom := pk.Zoom;
+    FPanX := pk.PanX;
+    FPanY := pk.PanY;
+    FFitDone := True;
+    pk.Map := nil;
+    pk.Undo := nil;
+    pk.Free;
+  end
+  else
+  begin
+    if FileExists(FFile) then
+      FMap.LoadFromFile(FFile, err);
+    FMap.Modified := False;
+    Snapshot;
+  end;
 
   // cột trái: danh sách sơ đồ
   FSide := TPanel.Create(Self);
@@ -595,12 +638,28 @@ begin
 end;
 
 destructor TMapPanel.Destroy;
+var
+  pk: TMapPark;
 begin
   if FMap <> nil then
     try
       SaveNow;
     except
     end;
+  if SvcRebuilding and (FMap <> nil) then
+  begin
+    pk := TMapPark.Create;
+    pk.Map := FMap;
+    pk.Undo := FUndo;
+    pk.FileName := FFile;
+    pk.Sel := FSelNode;
+    pk.Zoom := FZoom;
+    pk.PanX := FPanX;
+    pk.PanY := FPanY;
+    FMap := nil;
+    FUndo := nil;
+    SvcPark(PARK_MAP, pk);
+  end;
   FMap.Free;
   FUndo.Free;
   inherited Destroy;

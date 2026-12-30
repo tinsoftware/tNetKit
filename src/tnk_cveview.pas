@@ -82,7 +82,7 @@ type
 implementation
 
 uses
-  tnk_i18n, tnk_sys, tnk_model, tnk_pro, tnk_proform, tnk_formkit, tnk_combo, tnk_field;
+  tnk_i18n, tnk_sys, tnk_model, tnk_pro, tnk_proform, tnk_formkit, tnk_combo, tnk_field, tnk_services;
 
 function CloneDev(D: TCveDev): TCveDev;
 begin
@@ -176,6 +176,7 @@ end;
 constructor TCvePanel.CreatePanel(AOwner: TComponent; AParent: TWinControl; ADemo: Boolean);
 var
   bar, rp, tp: TPanel;
+  pk: TSvcThreadPark;
   x: Integer;
   b: TTnkButton;
   sp: TSplitter;
@@ -289,6 +290,21 @@ begin
   FTimer.OnTimer := @TimerTick;
   FTimer.Enabled := True;
   FNextAuto := GetTickCount64 + 90000;   // tự kiểm tra hằng ngày: xét lần đầu sau khi mở app 1,5 phút
+  pk := TSvcThreadPark(SvcTake('cveview'));  {noi18n}
+  if pk <> nil then
+  begin
+    FTh := TCveThread(pk.Th);   // luồng kiểm tra vẫn chạy từ cửa sổ trước (tnk_services)
+    FNextAuto := pk.NextAuto;
+    pk.Th := nil;
+    pk.Free;
+    if FTh <> nil then
+    begin
+      BtnCheck.Enabled := False;
+      BtnAll.Enabled := False;
+      BtnIdent.Enabled := False;
+      LblInfo.Caption := _('Đang tra NVD…');
+    end;
+  end;
   FillDevs;
   if FBook.Count > 0 then
     FSel := FBook.Dev(0);
@@ -296,7 +312,17 @@ begin
 end;
 
 destructor TCvePanel.Destroy;
+var
+  pk: TSvcThreadPark;
 begin
+  if SvcRebuilding then
+  begin
+    pk := TSvcThreadPark.Create;   // dựng lại cửa sổ: giữ luồng & lịch tự kiểm tra cho panel mới
+    pk.Th := FTh;
+    pk.NextAuto := FNextAuto;
+    FTh := nil;
+    SvcPark('cveview', pk);  {noi18n}
+  end;
   if FTh <> nil then
   begin
     FTh.Terminate;

@@ -75,7 +75,7 @@ type
 implementation
 
 uses
-  LCLIntf, Clipbrd, tnk_i18n, tnk_sys, tnk_net, tnk_model, tnk_pro, tnk_proform, tnk_formkit;
+  LCLIntf, Clipbrd, tnk_i18n, tnk_sys, tnk_net, tnk_model, tnk_pro, tnk_proform, tnk_formkit, tnk_services;
 
 procedure TExpThread.Execute;
 var
@@ -101,6 +101,7 @@ end;
 constructor TExpiryPanel.CreatePanel(AOwner: TComponent; AParent: TWinControl; ADemo: Boolean);
 var
   bar, rp: TPanel;
+  pk: TSvcThreadPark;
   x: Integer;
   b: TTnkButton;
   l: TLabel;
@@ -209,11 +210,34 @@ begin
   FTimer.OnTimer := @TimerTick;
   FTimer.Enabled := True;
   FNextAuto := GetTickCount64 + 20000;   // kiểm tra tự động lần đầu sau khi mở app 20 giây
+  pk := TSvcThreadPark(SvcTake('expview'));  {noi18n}
+  if pk <> nil then
+  begin
+    FThread := TExpThread(pk.Th);   // luồng kiểm tra vẫn chạy từ cửa sổ trước (tnk_services)
+    FNextAuto := pk.NextAuto;
+    pk.Th := nil;
+    pk.Free;
+    if FThread <> nil then
+    begin
+      BtnCheck.Enabled := False;
+      LblInfo.Caption := _('Đang kiểm tra chứng chỉ / tên miền…');
+    end;
+  end;
   Fill;
 end;
 
 destructor TExpiryPanel.Destroy;
+var
+  pk: TSvcThreadPark;
 begin
+  if SvcRebuilding then
+  begin
+    pk := TSvcThreadPark.Create;   // dựng lại cửa sổ: giữ luồng & lịch tự kiểm tra cho panel mới
+    pk.Th := FThread;
+    pk.NextAuto := FNextAuto;
+    FThread := nil;
+    SvcPark('expview', pk);  {noi18n}
+  end;
   if FThread <> nil then
   begin
     FThread.Terminate;

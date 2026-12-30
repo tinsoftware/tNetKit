@@ -3,7 +3,7 @@
 const
   EMB_LANGS = 'en';
 
-  EMB_EN: array[0..9157] of string = (
+  EMB_EN: array[0..9165] of string = (
     '       … và %d dòng khác',
     '       … and %d more lines',
     '  (portable – cạnh file exe)',
@@ -3315,6 +3315,8 @@ const
     'No to all',
     'Không xóa được file mã kích hoạt.',
     'Could not delete the activation file.',
+    'Không áp dụng ngay được ngôn ngữ / cỡ chữ mới: ',
+    'Could not apply the new language / text size right away: ',
     'Không đo',
     'Not measured',
     'Không đoán được hãng / sản phẩm từ dữ liệu thu được – nhập tay (dữ liệu nhận diện ở dưới).',
@@ -7994,6 +7996,8 @@ const
     'tNetKit classifies events (link down, restart, failed login, loop, power / fan, DHCP exhausted…), suggests fixes and sends alerts.',
     'tNetKit sẽ mở lại bản đang dùng. Bạn có thể tải bản mới từ trang phát hành.',
     'tNetKit will reopen the current version. You can download the new version from the release page.',
+    'tNetKit sẽ mở lại để áp dụng.',
+    'tNetKit will restart to apply it.',
     'tNetKit tự ghi đúng tệp cấu hình (cả Claude Desktop bản Microsoft Store): sao lưu tệp cũ, giữ nguyên mục khác,',
     'tNetKit writes the right config file (including Claude Desktop from the Microsoft Store): backs up the old file, keeps other entries,',
     'tNetKit vẫn chạy dưới khay (lịch quét, giám sát). Chuột phải biểu tượng › Thoát để đóng hẳn.',
@@ -8240,6 +8244,8 @@ const
     'Scanning %d ports on %s…',
     'Đang quét %d địa chỉ (%s)…',
     'Scanning %d addresses (%s)…',
+    'Đang quét %s…',
+    'Scanning %s…',
     'Đang quét Wi-Fi…',
     'Scanning Wi-Fi…',
     'Đang quét lại %s…',
@@ -8678,6 +8684,8 @@ const
     'Deleted.',
     'Đã áp dụng cấu hình mới. Kiểm tra mạng (mở một trang web, máy in, ổ chia sẻ). Còn %d giây – không bấm GIỮ THAY ĐỔI thì cấu hình cũ tự được khôi phục.',
     'The new settings are applied. Check the network (open a website, a printer, a shared drive). %d seconds left – if you do not click KEEP CHANGES the old settings are restored.',
+    'Đã áp dụng ngôn ngữ và cỡ chữ mới.',
+    'New language and text size applied.',
     'Đã đúng giờ lại: %s',
     'Back on time: %s',
     'Đã đặt hẹn giờ: ',
@@ -8944,8 +8952,8 @@ const
     'Switch network profile Public ↔ Private',
     'Đổi lần cuối',
     'Last changed',
-    'Đổi nhanh bằng nút trên thanh đầu. App tự mở lại để áp dụng.',
-    'Quick switch in the top bar. The app restarts to apply.',
+    'Đổi nhanh bằng nút trên thanh đầu. Áp dụng ngay, không cần mở lại app.',
+    'Quick switch in the top bar. Applies right away, no restart needed.',
     'Đổi sang IP tự động (DHCP) hoặc chọn IP tĩnh khác (dùng nút "Kiểm tra IP trùng" trong hộp Đặt IP).',
     'Switch to automatic IP (DHCP) or choose another static IP (use the "Check for IP conflict" button in the Set IP dialog).',
     'Đổi sang WPA2-AES hoặc WPA3 trên bộ phát; không dùng mạng mở cho dữ liệu công ty.',

@@ -209,7 +209,34 @@ function ConfirmAction(AOwner: TComponent; const A: TAdminAction): Boolean;
 implementation
 
 uses
-  tnk_brand, tnk_i18n, tnk_sys, tnk_model, tnk_oui, tnk_report, tnk_dialogs, tnk_netinfo, tnk_tfaui, tnk_ipamview, tnk_pro;
+  tnk_brand, tnk_i18n, tnk_sys, tnk_model, tnk_oui, tnk_report, tnk_dialogs, tnk_netinfo, tnk_tfaui, tnk_ipamview, tnk_pro,
+  tnk_services;
+
+type
+  { giữ thông tin máy đã đọc / đang đọc + trạng thái cảnh báo Hoạt động mạng khi dựng lại cửa sổ chính – tnk_services.
+    Bộ đo Hoạt động mạng (NaSampler) là toàn cục, không dừng khi SvcRebuilding. }
+  THostPark = class
+    Host: THostInfo;
+    Task: THostTask;
+    NaAlert: TNaAlertState;
+    destructor Destroy; override;
+  end;
+
+const
+  PARK_HOST = 'hostview';  {noi18n}
+
+destructor THostPark.Destroy;
+begin
+  if Task <> nil then
+  begin
+    Task.WaitFor;
+    Task.Host.Free;
+    Task.Free;
+  end;
+  Host.Free;
+  NaAlertFree(NaAlert);
+  inherited Destroy;
+end;
 
 { ---------- luồng đọc thông tin máy ---------- }
 
@@ -951,6 +978,8 @@ begin
 end;
 
 constructor THostPanel.CreatePanel(AOwner: TComponent; AParent: TWinControl);
+var
+  pk: THostPark;
 begin
   inherited Create(AOwner);
   Parent := AParent;
@@ -1026,16 +1055,44 @@ begin
   FNaVer := -1;
   WifiPanel := TWifiPanel.CreatePanel(Self, PgWifi, GetEnvironmentVariable('TNK_DEMO') <> '');  {noi18n}
   WifiProfPanel := TWifiProfPanel.CreatePanel(Self, PgWifiProf, GetEnvironmentVariable('TNK_DEMO') <> '');  {noi18n}
+  pk := THostPark(SvcTake(PARK_HOST));
+  if pk <> nil then
+  begin
+    NaAlertFree(FNaAlert);
+    FNaAlert := pk.NaAlert;
+    NaAlertInit(pk.NaAlert);
+    FHostTask := pk.Task;
+    pk.Task := nil;
+    FHost := pk.Host;
+    pk.Host := nil;
+    pk.Free;
+    if FHost <> nil then
+      FillAll;
+  end;
 end;
 
 destructor THostPanel.Destroy;
+var
+  pk: THostPark;
 begin
+  if SvcRebuilding then
+  begin
+    pk := THostPark.Create;
+    pk.Host := FHost;
+    pk.Task := FHostTask;
+    pk.NaAlert := FNaAlert;
+    NaAlertInit(FNaAlert);   // bản ghi đã chuyển sang pk – panel cũ giữ bản rỗng để NaAlertFree bên dưới không đụng
+    FHost := nil;
+    FHostTask := nil;
+    SvcPark(PARK_HOST, pk);
+  end;
   if FPwRead <> nil then
   begin
     FPwRead.WaitFor;
     FreeAndNil(FPwRead);
   end;
-  NaStopSampler;
+  if not SvcRebuilding then
+    NaStopSampler;
   NaAlertFree(FNaAlert);
   if FDoc <> nil then
   begin

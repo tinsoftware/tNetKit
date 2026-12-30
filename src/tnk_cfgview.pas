@@ -67,7 +67,35 @@ type
 implementation
 
 uses
-  Clipbrd, tnk_i18n, tnk_sys, tnk_net, tnk_model, tnk_pro, tnk_proform, tnk_formkit, tnk_hostview;
+  Clipbrd, tnk_i18n, tnk_sys, tnk_net, tnk_model, tnk_pro, tnk_proform, tnk_formkit, tnk_hostview, tnk_services;
+
+type
+  { giữ máy nhận sao lưu cấu hình khi dựng lại cửa sổ chính (đổi ngôn ngữ / cỡ chữ) – tnk_services }
+  TCfgPark = class
+    Srv: TCfgServer;
+    Admin: TAdminJob;
+    Ver: Integer;
+    destructor Destroy; override;
+  end;
+
+const
+  PARK_CFG = 'cfgview';  {noi18n}
+
+destructor TCfgPark.Destroy;
+begin
+  if Admin <> nil then
+  begin
+    Admin.WaitFor;
+    Admin.Free;
+  end;
+  if Srv <> nil then
+  begin
+    Srv.Terminate;
+    Srv.WaitFor;
+    Srv.Free;
+  end;
+  inherited Destroy;
+end;
 
 function MonoName: string;
 begin
@@ -90,6 +118,7 @@ end;
 constructor TCfgPanel.CreatePanel(AOwner: TComponent; AParent: TWinControl; ADemo: Boolean);
 var
   bar, lp, vb, rp: TPanel;
+  pk: TCfgPark;
   x: Integer;
   b: TTnkButton;
   l: TLabel;
@@ -205,6 +234,16 @@ begin
   FTimer.OnTimer := @TimerTick;
   FTimer.Enabled := True;
   Reload;
+  pk := TCfgPark(SvcTake(PARK_CFG));
+  if pk <> nil then
+  begin
+    FSrv := pk.Srv;   // máy nhận vẫn chạy từ cửa sổ trước – StartServer bên dưới bỏ qua
+    FAdmin := pk.Admin;
+    FVer := pk.Ver;
+    pk.Srv := nil;
+    pk.Admin := nil;
+    pk.Free;
+  end;
   if FCfg.On and not FDemo then
     StartServer;
   UpdateBtn;
@@ -223,7 +262,19 @@ begin
 end;
 
 destructor TCfgPanel.Destroy;
+var
+  pk: TCfgPark;
 begin
+  if SvcRebuilding then
+  begin
+    pk := TCfgPark.Create;
+    pk.Srv := FSrv;
+    pk.Admin := FAdmin;
+    pk.Ver := FVer;
+    FSrv := nil;
+    FAdmin := nil;
+    SvcPark(PARK_CFG, pk);
+  end;
   FScores.Free;
   StopServer;
   if FAdmin <> nil then
