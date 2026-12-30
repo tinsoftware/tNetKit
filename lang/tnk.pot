@@ -46,11 +46,11 @@ msgstr ""
 msgid "Không thấy trình duyệt hỗ trợ trên máy này."
 msgstr ""
 
-#: src/tkit_browser.pas:692
+#: src/tkit_browser.pas:695
 msgid "Không thấy app trên máy này."
 msgstr ""
 
-#: src/tkit_browser.pas:701
+#: src/tkit_browser.pas:704
 msgid "Không mở được app."
 msgstr ""
 
@@ -102,199 +102,199 @@ msgstr ""
 msgid "mọi app tKit (tFolderAudit, tNetKit, tCleanKit, tVideoAuto, tMediaKit…), cả app ra sau"
 msgstr ""
 
-#: src/tkit_link.pas:575
+#: src/tkit_link.pas:593
 msgid "Ứng dụng liên kết"
 msgstr ""
 
-#: src/tkit_link.pas:581
+#: src/tkit_link.pas:599
 msgid "Các app máy tính của tinsoftware tự tìm thấy nhau trên máy này (mỗi app tự ghi danh khi mở – không cần cài đặt, không cần quyền quản trị) để gửi việc qua lại."
 msgstr ""
 
-#: src/tkit_link.pas:582
+#: src/tkit_link.pas:600
 msgid "App chưa có thì cài tự động từ trang phát hành chính thức (kiểm tra SHA-256)."
 msgstr ""
 
-#: src/tkit_link.pas:588
+#: src/tkit_link.pas:606
 msgid "Kiểm kê dung lượng & phân quyền thư mục, file trùng lặp, báo cáo cho IT."
 msgstr ""
 
-#: src/tkit_link.pas:590
+#: src/tkit_link.pas:608
 msgid "Quét mạng nội bộ, kho thiết bị, giám sát – tìm thư mục chia sẻ rồi gửi sang tFolderAudit kiểm kê."
 msgstr ""
 
-#: src/tkit_link.pas:592
+#: src/tkit_link.pas:610
 msgid "Tải video / playlist theo quy tắc, quản lý thư viện video và xử lý hàng loạt (cắt, đổi khung, tốc độ…)."
 msgstr ""
 
-#: src/tkit_link.pas:594
+#: src/tkit_link.pas:612
 msgid "Dọn rác hệ thống, trình duyệt, Zalo, cache AI & lập trình an toàn – xem trước, cách ly, hoàn tác."
 msgstr ""
 
-#: src/tkit_link.pas:596
+#: src/tkit_link.pas:614
 msgid "Dựng video, làm karaoke, sửa audio và ảnh trong một app – xử lý hết trên máy."
 msgstr ""
 
-#: src/tkit_link.pas:598
+#: src/tkit_link.pas:616
 msgid "Điều khiển máy tính từ xa trong mạng nội bộ / VPN (mã hóa đầu cuối, không tài khoản), truyền tệp, trình chiếu và quay màn hình."
 msgstr ""
 
-#: src/tkit_link.pas:600
+#: src/tkit_link.pas:618
 msgid "Xem, tìm, ghi hình camera mọi hãng trên một màn hình (ONVIF / RTSP), sức khoẻ camera & đầu ghi."
 msgstr ""
 
-#: src/tkit_link.pas:612
+#: src/tkit_link.pas:630
 msgid "Chưa có trên máy này."
 msgstr ""
 
-#: src/tkit_link.pas:617
+#: src/tkit_link.pas:635
 msgid "Đã có · phiên bản %s · %s"
 msgstr ""
 
-#: src/tkit_link.pas:619
+#: src/tkit_link.pas:637
 msgid "Đã có · %s"
 msgstr ""
 
-#: src/tkit_link.pas:621
+#: src/tkit_link.pas:639
 msgid "(đường dẫn tự chọn)"
 msgstr ""
 
-#: src/tkit_link.pas:627 src/tnk_doctor.pas:482
+#: src/tkit_link.pas:645 src/tnk_doctor.pas:482
 msgid "Mở"
 msgstr ""
 
-#: src/tkit_link.pas:628
+#: src/tkit_link.pas:646
 msgid "Cài / cài lại…"
 msgstr ""
 
-#: src/tkit_link.pas:629 src/tkit_link.pas:680
+#: src/tkit_link.pas:647 src/tkit_link.pas:698
 msgid "Chọn đường dẫn…"
 msgstr ""
 
-#: src/tkit_link.pas:630 src/tnk_main.pas:1760
+#: src/tkit_link.pas:648 src/tnk_main.pas:1760
 msgid "Di chuyển…"
 msgstr ""
 
-#: src/tkit_link.pas:632
+#: src/tkit_link.pas:650
 msgid "Giới thiệu"
 msgstr ""
 
-#: src/tkit_link.pas:653
+#: src/tkit_link.pas:671
 msgid "%s đã có trên máy này (phiên bản %s)."
 msgstr ""
 
-#: src/tkit_link.pas:655
+#: src/tkit_link.pas:673
 msgid "%s đã có trên máy này."
 msgstr ""
 
-#: src/tkit_link.pas:658
+#: src/tkit_link.pas:676
 msgid "Tải & cài lại: tải bản mới nhất từ trang phát hành chính thức (kiểm tra SHA-256) và cài đè vào %s – giữ nguyên cấu hình, không cần quyền quản trị. Đóng %s trước khi cài lại."
 msgstr ""
 
-#: src/tkit_link.pas:661 src/tkit_link.pas:669
+#: src/tkit_link.pas:679 src/tkit_link.pas:687
 msgid "Linux: cài gói .deb hoặc .tar.gz ở trang tải, rồi mở lại."
 msgstr ""
 
-#: src/tkit_link.pas:665 src/tkit_link.pas:1091 src/tnk_kitlink.pas:89 src/tnk_kitlink.pas:237
+#: src/tkit_link.pas:683 src/tkit_link.pas:1122 src/tnk_kitlink.pas:89 src/tnk_kitlink.pas:237
 msgid "%s chưa có trên máy này."
 msgstr ""
 
-#: src/tkit_link.pas:671
+#: src/tkit_link.pas:689
 msgid "Tải & cài tự động: tải bản mới nhất từ trang phát hành chính thức (kiểm tra SHA-256), giải nén vào %s – không cần quyền quản trị."
 msgstr ""
 
-#: src/tkit_link.pas:672
+#: src/tkit_link.pas:690
 msgid "Bấm Tải & cài tự động để chọn thư mục khác."
 msgstr ""
 
-#: src/tkit_link.pas:679
+#: src/tkit_link.pas:697
 msgid "Tải & cài tự động"
 msgstr ""
 
-#: src/tkit_link.pas:681 src/tnk_dialogs.pas:773
+#: src/tkit_link.pas:699 src/tnk_dialogs.pas:773
 msgid "Mở trang tải"
 msgstr ""
 
-#: src/tkit_link.pas:682
+#: src/tkit_link.pas:700
 msgid "Tải & cài lại"
 msgstr ""
 
-#: src/tkit_link.pas:684 src/tnk_cfgview.pas:534 src/tnk_dialogs.pas:276 src/tnk_invview.pas:530
+#: src/tkit_link.pas:702 src/tnk_cfgview.pas:534 src/tnk_dialogs.pas:276 src/tnk_invview.pas:530
 msgid "Đóng"
 msgstr ""
 
-#: src/tkit_link.pas:942
+#: src/tkit_link.pas:960
 msgid "Không chép được %s: %s"
 msgstr ""
 
-#: src/tkit_link.pas:953 src/tkit_link.pas:1391
+#: src/tkit_link.pas:971 src/tkit_link.pas:1422
 msgid "Không tạo được thư mục %s (cần quyền quản trị?)"
 msgstr ""
 
-#: src/tkit_link.pas:1097 src/tkit_link.pas:1155
+#: src/tkit_link.pas:1128 src/tkit_link.pas:1186
 msgid "Thư mục mới trùng hoặc nằm trong thư mục đang cài."
 msgstr ""
 
-#: src/tkit_link.pas:1102 src/tkit_link.pas:1160
+#: src/tkit_link.pas:1133 src/tkit_link.pas:1191
 msgid "Thư mục %s không trống – chọn thư mục trống hoặc chưa có."
 msgstr ""
 
-#: src/tkit_link.pas:1107
+#: src/tkit_link.pas:1138
 msgid "%s đang chạy – đóng app rồi thử lại."
 msgstr ""
 
-#: src/tkit_link.pas:1110 src/tkit_link.pas:1164
+#: src/tkit_link.pas:1141 src/tkit_link.pas:1195
 msgid "Đang chép %s → %s…"
 msgstr ""
 
-#: src/tkit_link.pas:1121 src/tkit_link.pas:1172
+#: src/tkit_link.pas:1152 src/tkit_link.pas:1203
 msgid "Bản chép không đủ tệp – giữ nguyên chỗ cũ."
 msgstr ""
 
-#: src/tkit_link.pas:1125
+#: src/tkit_link.pas:1156
 msgid "Đang xoá thư mục cũ…"
 msgstr ""
 
-#: src/tkit_link.pas:1127
+#: src/tkit_link.pas:1158
 msgid "Đã chuyển nhưng còn sót tệp ở %s – xoá tay giúp."
 msgstr ""
 
-#: src/tkit_link.pas:1264
+#: src/tkit_link.pas:1295
 msgid "Linux: cài bằng gói .deb / .tar.gz ở trang tải (%s)"
 msgstr ""
 
-#: src/tkit_link.pas:1268
+#: src/tkit_link.pas:1299
 msgid "Đang hỏi bản phát hành mới nhất…"
 msgstr ""
 
-#: src/tkit_link.pas:1314
+#: src/tkit_link.pas:1345
 msgid "Bản phát hành %s không có %s"
 msgstr ""
 
-#: src/tkit_link.pas:1337
+#: src/tkit_link.pas:1368
 msgid "Bản phát hành %s không có mã SHA-256 – không cài"
 msgstr ""
 
-#: src/tkit_link.pas:1343
+#: src/tkit_link.pas:1374
 msgid "Đang tải %s %s…"
 msgstr ""
 
-#: src/tkit_link.pas:1353
+#: src/tkit_link.pas:1384
 msgid "SHA-256 không khớp – gói tải về bị hỏng hoặc bị sửa, đã huỷ"
 msgstr ""
 
-#: src/tkit_link.pas:1358
+#: src/tkit_link.pas:1389
 msgid "Đang giải nén vào %s…"
 msgstr ""
 
-#: src/tkit_link.pas:1370
+#: src/tkit_link.pas:1401
 msgid "Giải nén: "
 msgstr ""
 
-#: src/tkit_link.pas:1408
+#: src/tkit_link.pas:1439
 msgid "Gói %s không có %s"
 msgstr ""
 
-#: src/tkit_link.pas:1440
+#: src/tkit_link.pas:1471
 msgid "Ứng dụng khác của tinsoftware – đã có trên máy thì bấm để mở, chưa có thì mở trang giới thiệu"
 msgstr ""
 
@@ -834,7 +834,7 @@ msgstr ""
 msgid "Lệnh: "
 msgstr ""
 
-#: src/tnk_admin.pas:862 src/tnk_doctor.pas:313 src/tnk_expview.pas:365 src/tnk_flow.pas:1015
+#: src/tnk_admin.pas:862 src/tnk_doctor.pas:313 src/tnk_expview.pas:369 src/tnk_flow.pas:1015
 msgid "Lỗi: "
 msgstr ""
 
@@ -1138,67 +1138,67 @@ msgstr ""
 msgid "từ chối"
 msgstr ""
 
-#: src/tnk_cfgbak.pas:1019
+#: src/tnk_cfgbak.pas:1022
 msgid "Cấu hình %s đã thay đổi"
 msgstr ""
 
-#: src/tnk_cfgbak.pas:1020
+#: src/tnk_cfgbak.pas:1023
 msgid "+%d / −%d dòng so với bản trước (nhận qua %s)."
 msgstr ""
 
-#: src/tnk_cfgbak.pas:1399
+#: src/tnk_cfgbak.pas:1408
 msgid "máy nhận không trả lời"
 msgstr ""
 
-#: src/tnk_cfgbak.pas:1445
+#: src/tnk_cfgbak.pas:1454
 msgid "mất kết nối giữa chừng"
 msgstr ""
 
-#: src/tnk_cfgbak.pas:1467
+#: src/tnk_cfgbak.pas:1476
 msgid "Thiết bị tự gửi cấu hình về máy này – tNetKit không đăng nhập vào thiết bị, không cần lưu mật khẩu thiết bị."
 msgstr ""
 
-#: src/tnk_cfgbak.pas:1468
+#: src/tnk_cfgbak.pas:1477
 msgid "Lệnh dưới đây là mẫu thường gặp – kiểm tra lại theo phiên bản phần mềm của thiết bị."
 msgstr ""
 
-#: src/tnk_cfgbak.pas:1469
+#: src/tnk_cfgbak.pas:1478
 msgid "tự gửi mỗi lần lưu cấu hình (write memory)"
 msgstr ""
 
-#: src/tnk_cfgbak.pas:1473
+#: src/tnk_cfgbak.pas:1482
 msgid "gửi ngay:"
 msgstr ""
 
-#: src/tnk_cfgbak.pas:1474
+#: src/tnk_cfgbak.pas:1483
 msgid "chạy theo lịch (System › Scheduler)"
 msgstr ""
 
-#: src/tnk_cfgbak.pas:1481
+#: src/tnk_cfgbak.pas:1490
 msgid "Linux, NAS, OpenWrt, script (HTTP)"
 msgstr ""
 
-#: src/tnk_cfgbak.pas:1483
+#: src/tnk_cfgbak.pas:1492
 msgid "TFTP cổng UDP %s (chỉ nhận ghi – không phát tệp ra), HTTP cổng TCP %d. Chỉ nhận từ địa chỉ trong phạm vi cho phép."
 msgstr ""
 
-#: src/tnk_cfgbak.pas:1485
+#: src/tnk_cfgbak.pas:1494
 msgid "Thiết bị có giao diện web (pfSense, OpenWrt, router gia đình…): tải bản sao lưu về rồi bấm Nhập tệp…."
 msgstr ""
 
-#: src/tnk_cfgbak.pas:1493
+#: src/tnk_cfgbak.pas:1502
 msgid "Chưa có bản sao lưu cấu hình nào."
 msgstr ""
 
-#: src/tnk_cfgbak.pas:1497
+#: src/tnk_cfgbak.pas:1506
 msgid "bản"
 msgstr ""
 
-#: src/tnk_cfgbak.pas:1497
+#: src/tnk_cfgbak.pas:1506
 msgid "đổi lần cuối"
 msgstr ""
 
-#: src/tnk_cfgbak.pas:1498
+#: src/tnk_cfgbak.pas:1507
 msgid "nhận lần cuối"
 msgstr ""
 
@@ -1258,7 +1258,7 @@ msgstr ""
 msgid "Thiết bị"
 msgstr ""
 
-#: src/tnk_cfgview.pas:155 src/tnk_healthview.pas:173
+#: src/tnk_cfgview.pas:155 src/tnk_healthview.pas:177
 msgid "IP"
 msgstr ""
 
@@ -1362,7 +1362,7 @@ msgstr ""
 msgid "TFTP không mã hoá, không xác thực – chỉ bật trong mạng quản trị tin cậy. Máy nhận chỉ nhận ghi, không bao giờ phát tệp ra, và chỉ nhận từ địa chỉ trong phạm vi cho phép."
 msgstr ""
 
-#: src/tnk_cfgview.pas:468 src/tnk_dialogs.pas:496 src/tnk_dialogs.pas:627 src/tnk_expview.pas:429
+#: src/tnk_cfgview.pas:468 src/tnk_dialogs.pas:496 src/tnk_dialogs.pas:627 src/tnk_expview.pas:433
 msgid "Lưu"
 msgstr ""
 
@@ -1598,7 +1598,7 @@ msgstr ""
 msgid "Nhà sản xuất"
 msgstr ""
 
-#: src/tnk_cli.pas:130 src/tnk_main.pas:970 src/tnk_nativehost.pas:143 src/tnk_panels.pas:663
+#: src/tnk_cli.pas:130 src/tnk_main.pas:970 src/tnk_nativehost.pas:157 src/tnk_panels.pas:663
 msgid "Độ trễ"
 msgstr ""
 
@@ -1622,7 +1622,7 @@ msgstr ""
 msgid "dải quét"
 msgstr ""
 
-#: src/tnk_cli.pas:170 src/tnk_nativehost.pas:366 src/tnk_nativehost.pas:544
+#: src/tnk_cli.pas:170 src/tnk_nativehost.pas:380 src/tnk_nativehost.pas:558
 msgid "Mạng của máy này"
 msgstr ""
 
@@ -1654,7 +1654,7 @@ msgstr ""
 msgid "Chưa có cảnh báo nào."
 msgstr ""
 
-#: src/tnk_cli.pas:259 src/tnk_cli.pas:922 src/tnk_clitools.pas:153 src/tnk_clitools.pas:303
+#: src/tnk_cli.pas:259 src/tnk_cli.pas:922 src/tnk_clitools.pas:153 src/tnk_clitools.pas:313
 msgid "Chưa có lần quét nào được lưu."
 msgstr ""
 
@@ -1790,7 +1790,7 @@ msgstr ""
 msgid "Máy nhận kiểm kê đang nghe: "
 msgstr ""
 
-#: src/tnk_cli.pas:645 src/tnk_main.pas:5127 src/tnk_main.pas:6064 src/tnk_nativehost.pas:532
+#: src/tnk_cli.pas:645 src/tnk_main.pas:5127 src/tnk_main.pas:6064 src/tnk_nativehost.pas:546
 msgid "Giám sát"
 msgstr ""
 
@@ -1818,7 +1818,7 @@ msgstr ""
 msgid "Đã gửi cảnh báo."
 msgstr ""
 
-#: src/tnk_cli.pas:773 src/tnk_cli.pas:806 src/tnk_logcli.pas:223 src/tnk_main.pas:513
+#: src/tnk_cli.pas:773 src/tnk_cli.pas:806 src/tnk_clitools.pas:286 src/tnk_logcli.pas:223
 msgid "Không tìm thấy máy: "
 msgstr ""
 
@@ -1826,7 +1826,7 @@ msgstr ""
 msgid "Không hiểu dải / cổng: "
 msgstr ""
 
-#: src/tnk_cli.pas:783 src/tnk_clitools.pas:282 src/tnk_jobs.pas:133 src/tnk_main.pas:1986
+#: src/tnk_cli.pas:783 src/tnk_clitools.pas:291 src/tnk_jobs.pas:133 src/tnk_main.pas:1986
 msgid "%s là địa chỉ công cộng (ngoài mạng nội bộ)."
 msgstr ""
 
@@ -1862,7 +1862,7 @@ msgstr ""
 msgid "Không hiểu địa chỉ / mặt nạ: "
 msgstr ""
 
-#: src/tnk_cli.pas:849 src/tnk_flowview.pas:160 src/tnk_main.pas:3861 src/tnk_nativehost.pas:138
+#: src/tnk_cli.pas:849 src/tnk_flowview.pas:160 src/tnk_main.pas:3861 src/tnk_nativehost.pas:152
 msgid "Địa chỉ"
 msgstr ""
 
@@ -1930,7 +1930,7 @@ msgstr ""
 msgid "không thấy trên máy"
 msgstr ""
 
-#: src/tnk_cli.pas:998 src/tnk_swview.pas:238 src/tnk_wifiprofview.pas:591
+#: src/tnk_cli.pas:998 src/tnk_swview.pas:243 src/tnk_wifiprofview.pas:591
 msgid "lỗi"
 msgstr ""
 
@@ -1998,11 +1998,11 @@ msgstr ""
 msgid "kiểm tra bảo mật (chỉ đọc) trên lần quét gần nhất"
 msgstr ""
 
-#: src/tnk_clitools.pas:158 src/tnk_clitools.pas:307
+#: src/tnk_clitools.pas:158 src/tnk_clitools.pas:317
 msgid "Kiểm tra bảo mật lần quét %s (%s)…"
 msgstr ""
 
-#: src/tnk_devhealth.pas:95 src/tnk_healthview.pas:423 src/tnk_maplib.pas:358 src/tnk_maplib.pas:377
+#: src/tnk_devhealth.pas:95 src/tnk_healthview.pas:427 src/tnk_maplib.pas:358 src/tnk_maplib.pas:377
 msgid "Máy in"
 msgstr ""
 
@@ -2126,7 +2126,7 @@ msgstr ""
 msgid "Bypass (không qua UPS)"
 msgstr ""
 
-#: src/tnk_devhealth.pas:304 src/tnk_devhealth.pas:371 src/tnk_healthview.pas:343
+#: src/tnk_devhealth.pas:304 src/tnk_devhealth.pas:371 src/tnk_healthview.pas:347
 msgid "Pin"
 msgstr ""
 
@@ -2234,11 +2234,11 @@ msgstr ""
 msgid "Trạng thái: "
 msgstr ""
 
-#: src/tnk_devhealth.pas:478 src/tnk_healthview.pas:339
+#: src/tnk_devhealth.pas:478 src/tnk_healthview.pas:343
 msgid "còn"
 msgstr ""
 
-#: src/tnk_devhealth.pas:482 src/tnk_healthview.pas:348
+#: src/tnk_devhealth.pas:482 src/tnk_healthview.pas:352
 msgid "Nguồn cấp: "
 msgstr ""
 
@@ -2246,7 +2246,7 @@ msgstr ""
 msgid "Pin: %d%%"
 msgstr ""
 
-#: src/tnk_devhealth.pas:486 src/tnk_healthview.pas:353
+#: src/tnk_devhealth.pas:486 src/tnk_healthview.pas:357
 msgid "Thời gian pin còn lại: %d phút"
 msgstr ""
 
@@ -2306,7 +2306,7 @@ msgstr ""
 msgid "lần cuối thấy"
 msgstr ""
 
-#: src/tnk_devinfo.pas:223 src/tnk_doctor.pas:1175 src/tnk_expview.pas:198 src/tnk_hostcli.pas:184
+#: src/tnk_devinfo.pas:223 src/tnk_doctor.pas:1175 src/tnk_expview.pas:202 src/tnk_hostcli.pas:184
 msgid "Trạng thái"
 msgstr ""
 
@@ -2350,15 +2350,15 @@ msgstr ""
 msgid "Người dùng (NetBIOS)"
 msgstr ""
 
-#: src/tnk_devinfo.pas:247 src/tnk_main.pas:1049 src/tnk_nativehost.pas:530
+#: src/tnk_devinfo.pas:247 src/tnk_main.pas:1049 src/tnk_nativehost.pas:544
 msgid "Kho thiết bị"
 msgstr ""
 
-#: src/tnk_devinfo.pas:249 src/tnk_dialogs.pas:536 src/tnk_expview.pas:424 src/tnk_main.pas:989
+#: src/tnk_devinfo.pas:249 src/tnk_dialogs.pas:536 src/tnk_expview.pas:428 src/tnk_main.pas:989
 msgid "Nhóm"
 msgstr ""
 
-#: src/tnk_devinfo.pas:250 src/tnk_dialogs.pas:545 src/tnk_dialogs.pas:676 src/tnk_expview.pas:426
+#: src/tnk_devinfo.pas:250 src/tnk_dialogs.pas:545 src/tnk_dialogs.pas:676 src/tnk_expview.pas:430
 msgid "Ghi chú"
 msgstr ""
 
@@ -2518,7 +2518,7 @@ msgstr ""
 msgid "VD Switch tầng 2, Wi-Fi phòng họp"
 msgstr ""
 
-#: src/tnk_dialogs.pas:645 src/tnk_dns.pas:965 src/tnk_expview.pas:198 src/tnk_expview.pas:421
+#: src/tnk_dialogs.pas:645 src/tnk_dns.pas:965 src/tnk_expview.pas:202 src/tnk_expview.pas:425
 msgid "Loại"
 msgstr ""
 
@@ -3650,271 +3650,271 @@ msgstr ""
 msgid "Mở sau khi xuất"
 msgstr ""
 
-#: src/tnk_expview.pas:120 src/tnk_expview.pas:429 src/tnk_expview.pas:531 src/tnk_healthview.pas:114
+#: src/tnk_expview.pas:124 src/tnk_expview.pas:433 src/tnk_expview.pas:535 src/tnk_healthview.pas:118
 msgid "Thêm"
 msgstr ""
 
-#: src/tnk_expview.pas:123
+#: src/tnk_expview.pas:127
 msgid "Nhập tên miền hoặc địa chỉ – tNetKit tự đọc ngày hết hạn chứng chỉ và tên miền."
 msgstr ""
 
-#: src/tnk_expview.pas:126
+#: src/tnk_expview.pas:130
 msgid "Nhập tay…"
 msgstr ""
 
-#: src/tnk_expview.pas:127
+#: src/tnk_expview.pas:131
 msgid "Bảo hành, giấy phép, thuê bao, tên miền .vn – tự nhập ngày hết hạn."
 msgstr ""
 
-#: src/tnk_expview.pas:130 src/tnk_healthview.pas:118
+#: src/tnk_expview.pas:134 src/tnk_healthview.pas:122
 msgid "Từ lần quét"
 msgstr ""
 
-#: src/tnk_expview.pas:131
+#: src/tnk_expview.pas:135
 msgid "Thêm chứng chỉ TLS của mọi thiết bị mở cổng HTTPS (443 / 8443) trong lần quét gần nhất."
 msgstr ""
 
-#: src/tnk_expview.pas:134 src/tnk_panels.pas:652
+#: src/tnk_expview.pas:138 src/tnk_panels.pas:652
 msgid "Kiểm tra ngay"
 msgstr ""
 
-#: src/tnk_expview.pas:139
+#: src/tnk_expview.pas:143
 msgid "Xem chi tiết (Công cụ › SSL/TLS hoặc WHOIS)"
 msgstr ""
 
-#: src/tnk_expview.pas:145 src/tnk_healthview.pas:127 src/tnk_powerview.pas:507
+#: src/tnk_expview.pas:149 src/tnk_healthview.pas:131 src/tnk_powerview.pas:507
 msgid "Sửa"
 msgstr ""
 
-#: src/tnk_expview.pas:151 src/tnk_healthview.pas:133 src/tnk_powerview.pas:187 src/tnk_powerview.pas:731
+#: src/tnk_expview.pas:155 src/tnk_healthview.pas:137 src/tnk_powerview.pas:187 src/tnk_powerview.pas:731
 msgid "Xoá"
 msgstr ""
 
-#: src/tnk_expview.pas:154
+#: src/tnk_expview.pas:158
 msgid "Xuất lịch .ics"
 msgstr ""
 
-#: src/tnk_expview.pas:155
+#: src/tnk_expview.pas:159
 msgid "Lịch iCalendar (RFC 5545): mở bằng tVietCalendar, Google Calendar, Outlook – có nhắc trước."
 msgstr ""
 
-#: src/tnk_expview.pas:161 src/tnk_healthview.pas:139
+#: src/tnk_expview.pas:165 src/tnk_healthview.pas:143
 msgid "Sao chép danh sách"
 msgstr ""
 
-#: src/tnk_expview.pas:166
+#: src/tnk_expview.pas:170
 msgid "Cảnh báo trước (ngày)"
 msgstr ""
 
-#: src/tnk_expview.pas:198 src/tnk_expview.pas:422
+#: src/tnk_expview.pas:202 src/tnk_expview.pas:426
 msgid "Đối tượng"
 msgstr ""
 
-#: src/tnk_expview.pas:198 src/tnk_tls.pas:931 src/tnk_tls.pas:934
+#: src/tnk_expview.pas:202 src/tnk_tls.pas:931 src/tnk_tls.pas:934
 msgid "Hết hạn"
 msgstr ""
 
-#: src/tnk_expview.pas:198
+#: src/tnk_expview.pas:202
 msgid "Còn"
 msgstr ""
 
-#: src/tnk_expview.pas:198
+#: src/tnk_expview.pas:202
 msgid "Nơi cấp / nhà đăng ký"
 msgstr ""
 
-#: src/tnk_expview.pas:297
+#: src/tnk_expview.pas:301
 msgid "%d ngày"
 msgstr ""
 
-#: src/tnk_expview.pas:299
+#: src/tnk_expview.pas:303
 msgid "-%d ngày"
 msgstr ""
 
-#: src/tnk_expview.pas:300
+#: src/tnk_expview.pas:304
 msgid "Lỗi kiểm tra"
 msgstr ""
 
-#: src/tnk_expview.pas:310
+#: src/tnk_expview.pas:314
 msgid "%d mục · %d sắp / đã hết hạn"
 msgstr ""
 
-#: src/tnk_expview.pas:311
+#: src/tnk_expview.pas:315
 msgid "miễn phí %d mục"
 msgstr ""
 
-#: src/tnk_expview.pas:346
+#: src/tnk_expview.pas:350
 msgid "Theo dõi ngày hết hạn của chứng chỉ TLS (web, VPN, NAS, camera…), tên miền, bảo hành thiết bị, giấy phép phần mềm, thuê bao đường truyền."
 msgstr ""
 
-#: src/tnk_expview.pas:347
+#: src/tnk_expview.pas:351
 msgid "Chứng chỉ TLS và tên miền (RDAP) được kiểm tra lại tự động mỗi 12 giờ khi app đang mở; mục nhập tay chỉ nhắc theo ngày bạn nhập."
 msgstr ""
 
-#: src/tnk_expview.pas:348
+#: src/tnk_expview.pas:352
 msgid "Xuất lịch .ics để có nhắc việc trong lịch điện thoại / máy tính."
 msgstr ""
 
-#: src/tnk_expview.pas:356 src/tnk_oui.pas:283 src/tnk_oui.pas:285
+#: src/tnk_expview.pas:360 src/tnk_oui.pas:283 src/tnk_oui.pas:285
 msgid "Loại: "
 msgstr ""
 
-#: src/tnk_expview.pas:358
+#: src/tnk_expview.pas:362
 msgid "Đối tượng: "
 msgstr ""
 
-#: src/tnk_expview.pas:359
+#: src/tnk_expview.pas:363
 msgid "Hết hạn: "
 msgstr ""
 
-#: src/tnk_expview.pas:361
+#: src/tnk_expview.pas:365
 msgid "Nhà đăng ký: "
 msgstr ""
 
-#: src/tnk_expview.pas:361
+#: src/tnk_expview.pas:365
 msgid "Nơi cấp: "
 msgstr ""
 
-#: src/tnk_expview.pas:363
+#: src/tnk_expview.pas:367
 msgid "Kiểm tra lúc: "
 msgstr ""
 
-#: src/tnk_expview.pas:373
+#: src/tnk_expview.pas:377
 msgid "Gia hạn: Let's Encrypt / ACME thường tự gia hạn trước 30 ngày – còn dưới 30 ngày nghĩa là tự gia hạn đang lỗi. Chứng chỉ mua: đặt lại với nơi cấp rồi cài lên thiết bị."
 msgstr ""
 
-#: src/tnk_expview.pas:374
+#: src/tnk_expview.pas:378
 msgid "Gia hạn tại nhà đăng ký. Tên miền hết hạn thường có 30–45 ngày chuộc lại (redemption) với phí cao – đừng để quá hạn."
 msgstr ""
 
-#: src/tnk_expview.pas:376
+#: src/tnk_expview.pas:380
 msgid "Mục nhập tay: tNetKit chỉ nhắc theo ngày bạn nhập."
 msgstr ""
 
-#: src/tnk_expview.pas:406
+#: src/tnk_expview.pas:410
 msgid "Nhập máy / địa chỉ (TLS) hoặc tên miền."
 msgstr ""
 
-#: src/tnk_expview.pas:408 src/tnk_opscli.pas:270
+#: src/tnk_expview.pas:412 src/tnk_opscli.pas:270
 msgid "Nhập ngày hết hạn dạng ngày/tháng/năm, VD 31/12/2027."
 msgstr ""
 
-#: src/tnk_expview.pas:419
+#: src/tnk_expview.pas:423
 msgid "Thêm mục hạn dùng"
 msgstr ""
 
-#: src/tnk_expview.pas:419
+#: src/tnk_expview.pas:423
 msgid "Sửa mục hạn dùng"
 msgstr ""
 
-#: src/tnk_expview.pas:422
+#: src/tnk_expview.pas:426
 msgid "TLS: máy[:cổng], VD vpn.congty.vn:443 · tên miền: congty.vn · nhập tay: mã tài sản / số hợp đồng"
 msgstr ""
 
-#: src/tnk_expview.pas:423 src/tnk_expview.pas:525 src/tnk_healthview.pas:422
+#: src/tnk_expview.pas:427 src/tnk_expview.pas:529 src/tnk_healthview.pas:426
 msgid "Tên gợi nhớ"
 msgstr ""
 
-#: src/tnk_expview.pas:423
+#: src/tnk_expview.pas:427
 msgid "VD Cổng VPN, Switch lõi – bảo hành"
 msgstr ""
 
-#: src/tnk_expview.pas:424
+#: src/tnk_expview.pas:428
 msgid "Bảo hành / Giấy phép / Thuê bao / Khác"
 msgstr ""
 
-#: src/tnk_expview.pas:425
+#: src/tnk_expview.pas:429
 msgid "Ngày hết hạn"
 msgstr ""
 
-#: src/tnk_expview.pas:425
+#: src/tnk_expview.pas:429
 msgid "ngày/tháng/năm – chỉ cần cho mục nhập tay"
 msgstr ""
 
-#: src/tnk_expview.pas:426
+#: src/tnk_expview.pas:430
 msgid "VD liên hệ nhà cung cấp, số hợp đồng"
 msgstr ""
 
-#: src/tnk_expview.pas:427
+#: src/tnk_expview.pas:431
 msgid "Chứng chỉ TLS: tNetKit bắt tay TLS và đọc ngày hết hạn (không đăng nhập). Tên miền: tra RDAP (.vn chưa có RDAP công khai – chọn Nhập tay). Nhập tay: chỉ nhắc theo ngày."
 msgstr ""
 
-#: src/tnk_expview.pas:460
+#: src/tnk_expview.pas:464
 msgid "Đã có: %s"
 msgstr ""
 
-#: src/tnk_expview.pas:506
+#: src/tnk_expview.pas:510
 msgid "Nhập tên miền hoặc địa chỉ, VD congty.com, vpn.congty.vn, 192.168.1.1:8443."
 msgstr ""
 
-#: src/tnk_expview.pas:522
+#: src/tnk_expview.pas:526
 msgid "Thêm theo dõi hạn dùng"
 msgstr ""
 
-#: src/tnk_expview.pas:524
+#: src/tnk_expview.pas:528
 msgid "Tên miền / địa chỉ"
 msgstr ""
 
-#: src/tnk_expview.pas:524
+#: src/tnk_expview.pas:528
 msgid "VD congty.com, vpn.congty.vn:443, https://192.168.1.1"
 msgstr ""
 
-#: src/tnk_expview.pas:525
+#: src/tnk_expview.pas:529
 msgid "VD Web công ty, Cổng VPN"
 msgstr ""
 
-#: src/tnk_expview.pas:526
+#: src/tnk_expview.pas:530
 msgid "Chứng chỉ TLS (trang web, VPN, thiết bị HTTPS) – tự đọc ngày hết hạn"
 msgstr ""
 
-#: src/tnk_expview.pas:527
+#: src/tnk_expview.pas:531
 msgid "Đăng ký tên miền (tra RDAP) – tự đọc ngày hết hạn"
 msgstr ""
 
-#: src/tnk_expview.pas:528
+#: src/tnk_expview.pas:532
 msgid "Ví dụ nhập vpn.congty.com → theo dõi chứng chỉ của vpn.congty.com và tên miền congty.com. Địa chỉ IP chỉ có chứng chỉ."
 msgstr ""
 
-#: src/tnk_expview.pas:529
+#: src/tnk_expview.pas:533
 msgid "Bảo hành, giấy phép, thuê bao, tên miền .vn: bấm Nhập tay…"
 msgstr ""
 
-#: src/tnk_expview.pas:537
+#: src/tnk_expview.pas:541
 msgid "Đã thêm %d mục – đang đọc ngày hết hạn…"
 msgstr ""
 
-#: src/tnk_expview.pas:613
+#: src/tnk_expview.pas:617
 msgid "Lần quét gần nhất không có thiết bị mới mở cổng HTTPS (443 / 8443)."
 msgstr ""
 
-#: src/tnk_expview.pas:618
+#: src/tnk_expview.pas:622
 msgid "Đã thêm %d chứng chỉ từ lần quét – đang kiểm tra…"
 msgstr ""
 
-#: src/tnk_expview.pas:659
+#: src/tnk_expview.pas:663
 msgid "Xoá \"%s\" khỏi danh sách hạn dùng?"
 msgstr ""
 
-#: src/tnk_expview.pas:672
+#: src/tnk_expview.pas:676
 msgid "Bản mẫu: không kiểm tra qua mạng."
 msgstr ""
 
-#: src/tnk_expview.pas:680
+#: src/tnk_expview.pas:684
 msgid "Đang kiểm tra chứng chỉ / tên miền…"
 msgstr ""
 
-#: src/tnk_expview.pas:716 src/tnk_expview.pas:735 src/tnk_main.pas:5136 src/tnk_opscli.pas:315
+#: src/tnk_expview.pas:720 src/tnk_expview.pas:739 src/tnk_main.pas:5136 src/tnk_opscli.pas:315
 msgid "Hạn dùng"
 msgstr ""
 
-#: src/tnk_expview.pas:756
+#: src/tnk_expview.pas:760
 msgid "han-dung"
 msgstr ""
 
-#: src/tnk_expview.pas:762 src/tnk_opscli.pas:323
+#: src/tnk_expview.pas:766 src/tnk_opscli.pas:323
 msgid "Đã xuất lịch: "
 msgstr ""
 
-#: src/tnk_expview.pas:771
+#: src/tnk_expview.pas:775
 msgid "Đã sao chép danh sách hạn dùng."
 msgstr ""
 
@@ -4326,7 +4326,7 @@ msgstr ""
 msgid "Switch & cổng"
 msgstr ""
 
-#: src/tnk_handover.pas:131 src/tnk_netmap.pas:145 src/tnk_swview.pas:175
+#: src/tnk_handover.pas:131 src/tnk_netmap.pas:145 src/tnk_swview.pas:180
 msgid "Switch"
 msgstr ""
 
@@ -4334,7 +4334,7 @@ msgstr ""
 msgid "Cổng"
 msgstr ""
 
-#: src/tnk_handover.pas:131 src/tnk_swview.pas:182
+#: src/tnk_handover.pas:131 src/tnk_swview.pas:187
 msgid "Mô tả cổng"
 msgstr ""
 
@@ -4442,131 +4442,131 @@ msgstr ""
 msgid "Tài liệu bàn giao hiện trạng mạng: cấu trúc, địa chỉ, thiết bị, cổng, Wi-Fi, rủi ro và việc cần làm. Không chứa mật khẩu."
 msgstr ""
 
-#: src/tnk_healthview.pas:119
+#: src/tnk_healthview.pas:123
 msgid "Thêm máy in và UPS (APC, Eaton, Vertiv, CyberPower…) tìm thấy trong lần quét gần nhất."
 msgstr ""
 
-#: src/tnk_healthview.pas:122
+#: src/tnk_healthview.pas:126
 msgid "Đọc ngay"
 msgstr ""
 
-#: src/tnk_healthview.pas:173 src/tnk_hostview.pas:1324 src/tnk_inv.pas:1760
+#: src/tnk_healthview.pas:177 src/tnk_hostview.pas:1324 src/tnk_inv.pas:1760
 msgid "Model"
 msgstr ""
 
-#: src/tnk_healthview.pas:173 src/tnk_hostview.pas:1329 src/tnk_invcli.pas:338 src/tnk_invsrv.pas:295
+#: src/tnk_healthview.pas:177 src/tnk_hostview.pas:1329 src/tnk_invcli.pas:338 src/tnk_invsrv.pas:295
 msgid "Tình trạng"
 msgstr ""
 
-#: src/tnk_healthview.pas:173
+#: src/tnk_healthview.pas:177
 msgid "Lần đọc"
 msgstr ""
 
-#: src/tnk_healthview.pas:238
+#: src/tnk_healthview.pas:242
 msgid "Chưa đọc"
 msgstr ""
 
-#: src/tnk_healthview.pas:250
+#: src/tnk_healthview.pas:254
 msgid "%d thiết bị · %d cần chú ý"
 msgstr ""
 
-#: src/tnk_healthview.pas:331 src/tnk_healthview.pas:373
+#: src/tnk_healthview.pas:335 src/tnk_healthview.pas:377
 msgid "Chưa đọc – bấm Đọc ngay."
 msgstr ""
 
-#: src/tnk_healthview.pas:331
+#: src/tnk_healthview.pas:335
 msgid "Không đọc được – xem bên dưới."
 msgstr ""
 
-#: src/tnk_healthview.pas:345
+#: src/tnk_healthview.pas:349
 msgid "Tải"
 msgstr ""
 
-#: src/tnk_healthview.pas:366
+#: src/tnk_healthview.pas:370
 msgid "Theo dõi máy in (mực, trống, kẹt / hết giấy, số trang) và UPS (đang chạy pin, % pin, phút còn lại, tải) qua SNMP chỉ đọc."
 msgstr ""
 
-#: src/tnk_healthview.pas:367
+#: src/tnk_healthview.pas:371
 msgid "Bật SNMP v2c trên thiết bị (chỉ đọc), nhập community của thiết bị hoặc dùng community chung ở Cài đặt › Quét. tNetKit không đoán community."
 msgstr ""
 
-#: src/tnk_healthview.pas:368
+#: src/tnk_healthview.pas:372
 msgid "Khi app đang mở, tNetKit đọc lại mỗi 10 phút và cảnh báo khi mực sắp hết, máy in lỗi hoặc UPS chuyển sang pin."
 msgstr ""
 
-#: src/tnk_healthview.pas:377
+#: src/tnk_healthview.pas:381
 msgid "UPS chạy pin: kiểm tra điện lưới / CB; còn dưới 10 phút thì tắt máy chủ đúng cách. Cần thay pin: pin UPS thường 3–5 năm."
 msgstr ""
 
-#: src/tnk_healthview.pas:378
+#: src/tnk_healthview.pas:382
 msgid "Mực / trống sắp hết: đặt hàng trước khi dưới 5%. Kẹt giấy / mở nắp: xử lý tại máy; lỗi lặp lại nhiều lần thì gọi bảo trì."
 msgstr ""
 
-#: src/tnk_healthview.pas:404
+#: src/tnk_healthview.pas:408
 msgid "Nhập địa chỉ IPv4 của máy in / UPS, VD 192.168.1.50."
 msgstr ""
 
-#: src/tnk_healthview.pas:419
+#: src/tnk_healthview.pas:423
 msgid "Thêm máy in / UPS"
 msgstr ""
 
-#: src/tnk_healthview.pas:419
+#: src/tnk_healthview.pas:423
 msgid "Sửa máy in / UPS"
 msgstr ""
 
-#: src/tnk_healthview.pas:421
+#: src/tnk_healthview.pas:425
 msgid "VD 192.168.1.50"
 msgstr ""
 
-#: src/tnk_healthview.pas:422
+#: src/tnk_healthview.pas:426
 msgid "VD Máy in tầng 2, UPS tủ mạng"
 msgstr ""
 
-#: src/tnk_healthview.pas:423 src/tnk_netplan.pas:164 src/tnk_netplan.pas:179 src/tnk_netplanview.pas:132
+#: src/tnk_healthview.pas:427 src/tnk_netplan.pas:164 src/tnk_netplan.pas:179 src/tnk_netplanview.pas:132
 msgid "Tự nhận"
 msgstr ""
 
-#: src/tnk_healthview.pas:424
+#: src/tnk_healthview.pas:428
 msgid "Community"
 msgstr ""
 
-#: src/tnk_healthview.pas:424
+#: src/tnk_healthview.pas:428
 msgid "để trống = community chung ở Cài đặt › Quét"
 msgstr ""
 
-#: src/tnk_healthview.pas:425
+#: src/tnk_healthview.pas:429
 msgid "Cổng SNMP"
 msgstr ""
 
-#: src/tnk_healthview.pas:426
+#: src/tnk_healthview.pas:430
 msgid "Chỉ đọc (SNMP v2c GET / GETNEXT) – không thay đổi gì trên thiết bị. Community được lưu mã hoá trên máy này."
 msgstr ""
 
-#: src/tnk_healthview.pas:496
+#: src/tnk_healthview.pas:500
 msgid "Lần quét gần nhất không có máy in / UPS mới."
 msgstr ""
 
-#: src/tnk_healthview.pas:501
+#: src/tnk_healthview.pas:505
 msgid "Đã thêm %d thiết bị từ lần quét – đang đọc SNMP…"
 msgstr ""
 
-#: src/tnk_healthview.pas:530
+#: src/tnk_healthview.pas:534
 msgid "Bỏ theo dõi \"%s\"?"
 msgstr ""
 
-#: src/tnk_healthview.pas:545
+#: src/tnk_healthview.pas:549
 msgid "Bản mẫu: không đọc SNMP qua mạng."
 msgstr ""
 
-#: src/tnk_healthview.pas:556
+#: src/tnk_healthview.pas:560
 msgid "Đang đọc SNMP…"
 msgstr ""
 
-#: src/tnk_healthview.pas:590 src/tnk_main.pas:5160 src/tnk_opscli.pas:473 src/tnk_watch.pas:155
+#: src/tnk_healthview.pas:594 src/tnk_main.pas:5160 src/tnk_opscli.pas:473 src/tnk_watch.pas:155
 msgid "Máy in & UPS"
 msgstr ""
 
-#: src/tnk_healthview.pas:616
+#: src/tnk_healthview.pas:620
 msgid "Đã sao chép tình trạng máy in & UPS."
 msgstr ""
 
@@ -4826,7 +4826,7 @@ msgstr ""
 msgid "Phần cứng"
 msgstr ""
 
-#: src/tnk_hostcli.pas:113 src/tnk_hostview.pas:1180 src/tnk_main.pas:1483 src/tnk_swview.pas:182
+#: src/tnk_hostcli.pas:113 src/tnk_hostview.pas:1180 src/tnk_main.pas:1483 src/tnk_swview.pas:187
 msgid "Tốc độ"
 msgstr ""
 
@@ -5426,7 +5426,7 @@ msgstr ""
 msgid "Đã sao chép kết quả chẩn đoán."
 msgstr ""
 
-#: src/tnk_hostview.pas:1794 src/tnk_main.pas:5202 src/tnk_nativehost.pas:533 src/tnk_netinfo.pas:458
+#: src/tnk_hostview.pas:1794 src/tnk_main.pas:5202 src/tnk_nativehost.pas:547 src/tnk_netinfo.pas:458
 msgid "Máy này"
 msgstr ""
 
@@ -5702,7 +5702,7 @@ msgstr ""
 msgid "Địa chỉ máy nhận không hợp lệ"
 msgstr ""
 
-#: src/tnk_inv.pas:1321 src/tnk_nativehost.pas:102 src/tnk_nativehost.pas:171 src/tnk_tls.pas:902
+#: src/tnk_inv.pas:1321 src/tnk_nativehost.pas:116 src/tnk_nativehost.pas:185 src/tnk_tls.pas:902
 msgid "Không phân giải được tên %s"
 msgstr ""
 
@@ -6710,11 +6710,11 @@ msgstr ""
 msgid "Dùng %s?"
 msgstr ""
 
-#: src/tnk_jobs.pas:119 src/tnk_jobs.pas:127 src/tnk_main.pas:1977 src/tnk_nativehost.pas:415
+#: src/tnk_jobs.pas:119 src/tnk_jobs.pas:127 src/tnk_main.pas:1977 src/tnk_nativehost.pas:429
 msgid "Dải quá lớn – tối đa %d địa chỉ mỗi lần quét."
 msgstr ""
 
-#: src/tnk_jobs.pas:138 src/tnk_main.pas:2023 src/tnk_nativehost.pas:450
+#: src/tnk_jobs.pas:138 src/tnk_main.pas:2023 src/tnk_nativehost.pas:464
 msgid "Đang quét %d địa chỉ (%s)…"
 msgstr ""
 
@@ -7270,7 +7270,7 @@ msgstr ""
 msgid "Nhỏ nhất – lớn nhất"
 msgstr ""
 
-#: src/tnk_linequal.pas:1138 src/tnk_nativehost.pas:149
+#: src/tnk_linequal.pas:1138 src/tnk_nativehost.pas:163
 msgid "Mất gói"
 msgstr ""
 
@@ -8026,7 +8026,7 @@ msgstr ""
 msgid "Sẵn sàng. Chọn dải mạng rồi bấm QUÉT (F5)."
 msgstr ""
 
-#: src/tnk_main.pas:919 src/tnk_nativehost.pas:529
+#: src/tnk_main.pas:919 src/tnk_nativehost.pas:543
 msgid "Quét mạng"
 msgstr ""
 
@@ -8062,7 +8062,7 @@ msgstr ""
 msgid "Thu gọn tất cả (Ctrl + −)"
 msgstr ""
 
-#: src/tnk_main.pas:971 src/tnk_nativehost.pas:333
+#: src/tnk_main.pas:971 src/tnk_nativehost.pas:347
 msgid "Cổng switch"
 msgstr ""
 
@@ -8222,7 +8222,7 @@ msgstr ""
 msgid "Sơ đồ mạng: nối %d dây theo cổng switch."
 msgstr ""
 
-#: src/tnk_main.pas:1164 src/tnk_nativehost.pas:534
+#: src/tnk_main.pas:1164 src/tnk_nativehost.pas:548
 msgid "Công cụ"
 msgstr ""
 
@@ -8234,7 +8234,7 @@ msgstr ""
 msgid "Máy hoặc địa chỉ IP, VD 192.168.1.1, google.com"
 msgstr ""
 
-#: src/tnk_main.pas:1178 src/tnk_nativehost.pas:150 src/tnk_nativehost.pas:538
+#: src/tnk_main.pas:1178 src/tnk_nativehost.pas:164 src/tnk_nativehost.pas:552
 msgid "Quét cổng"
 msgstr ""
 
@@ -8286,7 +8286,7 @@ msgstr ""
 msgid "Máy này đã sẵn sàng nhận Wake-on-LAN chưa: Máy này › Nguồn & đánh thức › Kiểm tra & Wake-on-LAN."
 msgstr ""
 
-#: src/tnk_main.pas:1222 src/tnk_nativehost.pas:225
+#: src/tnk_main.pas:1222 src/tnk_nativehost.pas:239
 msgid "Tra MAC"
 msgstr ""
 
@@ -8986,7 +8986,7 @@ msgstr ""
 msgid "@local – tự theo mạng đang dùng (lịch quét, đổi Wi-Fi / DHCP)"
 msgstr ""
 
-#: src/tnk_main.pas:3562 src/tnk_nativehost.pas:379
+#: src/tnk_main.pas:3562 src/tnk_nativehost.pas:393
 msgid "card ảo / VPN"
 msgstr ""
 
@@ -9242,7 +9242,7 @@ msgstr ""
 msgid "Ngày hết hạn chứng chỉ TLS, tên miền, bảo hành, giấy phép, thuê bao – nhắc trước, xuất lịch .ics."
 msgstr ""
 
-#: src/tnk_main.pas:5155 src/tnk_swview.pas:149 src/tnk_swview.pas:470
+#: src/tnk_main.pas:5155 src/tnk_swview.pas:154 src/tnk_swview.pas:475
 msgid "Lưu lượng"
 msgstr ""
 
@@ -10330,119 +10330,123 @@ msgstr ""
 msgid "giám sát đang chạy · kiểm tra gần nhất %s"
 msgstr ""
 
-#: src/tnk_nativehost.pas:82
+#: src/tnk_nativehost.pas:84
 msgid "Chưa có địa chỉ / tên máy."
 msgstr ""
 
-#: src/tnk_nativehost.pas:135
+#: src/tnk_nativehost.pas:95
+msgid "Địa chỉ / tên máy không hợp lệ."
+msgstr ""
+
+#: src/tnk_nativehost.pas:149
 msgid "%d/%d trả lời · trung bình %d ms"
 msgstr ""
 
-#: src/tnk_nativehost.pas:137
+#: src/tnk_nativehost.pas:151
 msgid "Không trả lời (%d lần)"
 msgstr ""
 
-#: src/tnk_nativehost.pas:140
+#: src/tnk_nativehost.pas:154
 msgid "Cách đo"
 msgstr ""
 
-#: src/tnk_nativehost.pas:140
+#: src/tnk_nativehost.pas:154
 msgid "bắt tay TCP (máy này không cho gửi ICMP)"
 msgstr ""
 
-#: src/tnk_nativehost.pas:148
+#: src/tnk_nativehost.pas:162
 msgid "Thiết bị có thể đang tắt, chặn ping (tường lửa) hoặc ở mạng khác. Thử Quét cổng – nhiều máy chặn ping nhưng vẫn mở cổng dịch vụ."
 msgstr ""
 
-#: src/tnk_nativehost.pas:151 src/tnk_nativehost.pas:205 src/tnk_nativehost.pas:500
+#: src/tnk_nativehost.pas:165 src/tnk_nativehost.pas:219 src/tnk_nativehost.pas:514
 msgid "Mở trong tNetKit"
 msgstr ""
 
-#: src/tnk_nativehost.pas:178 src/tnk_nativehost.pas:431
+#: src/tnk_nativehost.pas:192 src/tnk_nativehost.pas:445
 msgid "%s nằm ngoài phạm vi được phép quét (Cài đặt › Phạm vi). Chỉ quét mạng bạn quản lý hoặc được cho phép."
 msgstr ""
 
-#: src/tnk_nativehost.pas:191
+#: src/tnk_nativehost.pas:205
 msgid "Đang quét %d cổng của %s…"
 msgstr ""
 
-#: src/tnk_nativehost.pas:193
+#: src/tnk_nativehost.pas:207
 msgid "Cổng mở – %s"
 msgstr ""
 
-#: src/tnk_nativehost.pas:200
+#: src/tnk_nativehost.pas:214
 msgid "giao thức cũ, không mã hóa"
 msgstr ""
 
-#: src/tnk_nativehost.pas:202
+#: src/tnk_nativehost.pas:216
 msgid "%d / %d cổng nhanh đang mở"
 msgstr ""
 
-#: src/tnk_nativehost.pas:204
+#: src/tnk_nativehost.pas:218
 msgid "Không thấy cổng nào trong bộ cổng nhanh đang mở (hoặc tường lửa chặn)."
 msgstr ""
 
-#: src/tnk_nativehost.pas:222
+#: src/tnk_nativehost.pas:236
 msgid "Không thấy địa chỉ MAC trong chữ đã chọn."
 msgstr ""
 
-#: src/tnk_nativehost.pas:232
+#: src/tnk_nativehost.pas:246
 msgid "Không rõ nhà sản xuất"
 msgstr ""
 
-#: src/tnk_nativehost.pas:316
+#: src/tnk_nativehost.pas:330
 msgid "%s chưa có trong Kho thiết bị – quét mạng bằng tNetKit trước."
 msgstr ""
 
-#: src/tnk_nativehost.pas:337
+#: src/tnk_nativehost.pas:351
 msgid "Mở Kho thiết bị"
 msgstr ""
 
-#: src/tnk_nativehost.pas:366
+#: src/tnk_nativehost.pas:380
 msgid "Không thấy mạng nào"
 msgstr ""
 
-#: src/tnk_nativehost.pas:383 src/tnk_nativehost.pas:545
+#: src/tnk_nativehost.pas:397 src/tnk_nativehost.pas:559
 msgid "Quét mạng của máy này"
 msgstr ""
 
-#: src/tnk_nativehost.pas:424
+#: src/tnk_nativehost.pas:438
 msgid "%s không thuộc mạng nội bộ – quét qua trình duyệt chỉ cho dải riêng (192.168.x.x, 10.x.x.x, 172.16–31.x.x)."
 msgstr ""
 
-#: src/tnk_nativehost.pas:476
+#: src/tnk_nativehost.pas:490
 msgid "Quét mạng %s"
 msgstr ""
 
-#: src/tnk_nativehost.pas:477
+#: src/tnk_nativehost.pas:491
 msgid "%d thiết bị đang bật / %d địa chỉ · %d giây"
 msgstr ""
 
-#: src/tnk_nativehost.pas:499
+#: src/tnk_nativehost.pas:513
 msgid "Không thấy thiết bị nào trả lời – thử lại, hoặc mở tNetKit để quét đầy đủ."
 msgstr ""
 
-#: src/tnk_nativehost.pas:516
+#: src/tnk_nativehost.pas:530
 msgid "Lần quét gần nhất: %s · %d thiết bị"
 msgstr ""
 
-#: src/tnk_nativehost.pas:518
+#: src/tnk_nativehost.pas:532
 msgid "Chưa quét mạng lần nào."
 msgstr ""
 
-#: src/tnk_nativehost.pas:519
+#: src/tnk_nativehost.pas:533
 msgid "Kho thiết bị: %d"
 msgstr ""
 
-#: src/tnk_nativehost.pas:539
+#: src/tnk_nativehost.pas:553
 msgid "Tra trong Kho thiết bị"
 msgstr ""
 
-#: src/tnk_nativehost.pas:540
+#: src/tnk_nativehost.pas:554
 msgid "Tra MAC (nhà sản xuất)"
 msgstr ""
 
-#: src/tnk_nativehost.pas:542 src/tnk_panels.pas:322
+#: src/tnk_nativehost.pas:556 src/tnk_panels.pas:322
 msgid "Tra DNS"
 msgstr ""
 
@@ -11990,7 +11994,7 @@ msgstr ""
 msgid " – %d giây"
 msgstr ""
 
-#: src/tnk_opscli.pas:615 src/tnk_opscli.pas:688 src/tnk_webtools.pas:110
+#: src/tnk_opscli.pas:615 src/tnk_opscli.pas:689 src/tnk_webtools.pas:110
 msgid "Địa chỉ không hợp lệ."
 msgstr ""
 
@@ -12002,43 +12006,43 @@ msgstr ""
 msgid "Máy chủ đo băng thông đang nghe TCP %d – Ctrl+C để dừng."
 msgstr ""
 
-#: src/tnk_opscli.pas:665
+#: src/tnk_opscli.pas:666
 msgid "%d phiên đo."
 msgstr ""
 
-#: src/tnk_opscli.pas:767
+#: src/tnk_opscli.pas:768
 msgid "Máy nhận sao lưu cấu hình: TFTP UDP %d · HTTP TCP %d – Ctrl+C để dừng."
 msgstr ""
 
-#: src/tnk_opscli.pas:812 src/tnk_opscli.pas:1025
+#: src/tnk_opscli.pas:813 src/tnk_opscli.pas:1026
 msgid "Không thấy thiết bị này trong bản sao lưu cấu hình."
 msgstr ""
 
-#: src/tnk_opscli.pas:820
+#: src/tnk_opscli.pas:821
 msgid "Thiết bị có %d phiên bản – chọn --from / --to trong khoảng 1..%d (1 = mới nhất)."
 msgstr ""
 
-#: src/tnk_opscli.pas:843
+#: src/tnk_opscli.pas:844
 msgid "Cần: --cfg-import <ip|tên> <tệp>"
 msgstr ""
 
-#: src/tnk_opscli.pas:871
+#: src/tnk_opscli.pas:872
 msgid "Cần: --send-cfg <ip[:cổng]> <tệp>"
 msgstr ""
 
-#: src/tnk_opscli.pas:876
+#: src/tnk_opscli.pas:877
 msgid "Gửi TFTP lỗi: "
 msgstr ""
 
-#: src/tnk_opscli.pas:880
+#: src/tnk_opscli.pas:881
 msgid "Đã gửi cấu hình qua TFTP."
 msgstr ""
 
-#: src/tnk_opscli.pas:972
+#: src/tnk_opscli.pas:973
 msgid "Chưa thêm máy in / UPS nào (Giám sát › Máy in & UPS)."
 msgstr ""
 
-#: src/tnk_opscli.pas:1028
+#: src/tnk_opscli.pas:1029
 msgid "Thiết bị mới có một phiên bản – chưa có gì để so sánh."
 msgstr ""
 
@@ -12722,35 +12726,35 @@ msgstr ""
 msgid "Linux / macOS: dùng nút \"Ngủ ngay, dậy lúc…\" (cần quyền quản trị)."
 msgstr ""
 
-#: src/tnk_power.pas:1182
+#: src/tnk_power.pas:1203
 msgid "Đã gửi Wake-on-LAN tới %s (%s) theo lịch."
 msgstr ""
 
-#: src/tnk_power.pas:1185
+#: src/tnk_power.pas:1206
 msgid "Không gửi được Wake-on-LAN tới %s (%s)."
 msgstr ""
 
-#: src/tnk_power.pas:1246
+#: src/tnk_power.pas:1267
 msgid "ĐIỀU KIỆN HẸN GIỜ ĐÁNH THỨC"
 msgstr ""
 
-#: src/tnk_power.pas:1250
+#: src/tnk_power.pas:1271
 msgid "LẦN DẬY GẦN ĐÂY"
 msgstr ""
 
-#: src/tnk_power.pas:1254
+#: src/tnk_power.pas:1275
 msgid "(chưa có / không đọc được)"
 msgstr ""
 
-#: src/tnk_power.pas:1256
+#: src/tnk_power.pas:1277
 msgid "THIẾT BỊ ĐƯỢC PHÉP ĐÁNH THỨC MÁY"
 msgstr ""
 
-#: src/tnk_power.pas:1260
+#: src/tnk_power.pas:1281
 msgid "(không có / không đọc được)"
 msgstr ""
 
-#: src/tnk_power.pas:1264
+#: src/tnk_power.pas:1285
 msgid "HẸN GIỜ ĐÁNH THỨC ĐANG CÓ"
 msgstr ""
 
@@ -13934,7 +13938,7 @@ msgstr ""
 msgid "Lần quét gần nhất"
 msgstr ""
 
-#: src/tnk_serve.pas:436
+#: src/tnk_serve.pas:457
 msgid "Cần mã truy cập: mở /?token=<mã> (xem mã trong tNetKit › Cài đặt hoặc lệnh --serve-token)."
 msgstr ""
 
@@ -13974,7 +13978,7 @@ msgstr ""
 msgid "%d lỗi nhận"
 msgstr ""
 
-#: src/tnk_swports.pas:496 src/tnk_swview.pas:305
+#: src/tnk_swports.pas:496 src/tnk_swview.pas:310
 msgid "%d MAC (thiết bị phía sau)"
 msgstr ""
 
@@ -13982,7 +13986,7 @@ msgstr ""
 msgid "Chưa nhập community SNMP (Cài đặt › Quét) – tNetKit không đoán community."
 msgstr ""
 
-#: src/tnk_swports.pas:529 src/tnk_swports.pas:698 src/tnk_swview.pas:352
+#: src/tnk_swports.pas:529 src/tnk_swports.pas:698 src/tnk_swview.pas:357
 msgid "Không hiểu địa chỉ switch."
 msgstr ""
 
@@ -14006,99 +14010,99 @@ msgstr ""
 msgid "Switch không quản lý (hoặc chưa đọc SNMP) cắm ở cổng %s của %s – tNetKit thấy %d MAC phía sau cổng này."
 msgstr ""
 
-#: src/tnk_swview.pas:134
+#: src/tnk_swview.pas:139
 msgid "Thêm switch…"
 msgstr ""
 
-#: src/tnk_swview.pas:136
+#: src/tnk_swview.pas:141
 msgid "Đọc switch"
 msgstr ""
 
-#: src/tnk_swview.pas:139
+#: src/tnk_swview.pas:144
 msgid "Đọc switch đang chọn qua SNMP (chỉ đọc): cổng, MAC thấy trên từng cổng, hàng xóm LLDP."
 msgstr ""
 
-#: src/tnk_swview.pas:142
+#: src/tnk_swview.pas:147
 msgid "Đọc mọi switch"
 msgstr ""
 
-#: src/tnk_swview.pas:144
+#: src/tnk_swview.pas:149
 msgid "Nối dây trên sơ đồ"
 msgstr ""
 
-#: src/tnk_swview.pas:145
+#: src/tnk_swview.pas:150
 msgid "Sơ đồ mạng: nối từng thiết bị vào đúng cổng switch (nhãn dây = tên cổng), nối switch với nhau theo LLDP."
 msgstr ""
 
-#: src/tnk_swview.pas:146
+#: src/tnk_swview.pas:151
 msgid "Cổng có nhiều MAC → switch không quản lý. Tự làm khi cập nhật sơ đồ từ lần quét. Miễn phí 1 switch."
 msgstr ""
 
-#: src/tnk_swview.pas:150
+#: src/tnk_swview.pas:155
 msgid "Theo dõi lưu lượng vào / ra từng cổng của switch đang chọn (đọc bộ đếm IF-MIB mỗi 10 giây). Bấm lần nữa để dừng."
 msgstr ""
 
-#: src/tnk_swview.pas:156
+#: src/tnk_swview.pas:161
 msgid "Bỏ switch khỏi danh sách"
 msgstr ""
 
-#: src/tnk_swview.pas:167
+#: src/tnk_swview.pas:172
 msgid "Cần bật SNMP v2c (chỉ đọc) trên switch và nhập community ở Cài đặt › Quét (hoặc riêng từng switch). "
 msgstr ""
 
-#: src/tnk_swview.pas:168
+#: src/tnk_swview.pas:173
 msgid "Cổng truy nhập = thiết bị cắm trực tiếp; cổng nối lên = thấy nhiều MAC / có switch hàng xóm (LLDP) – thiết bị phía sau nằm ở switch khác."
 msgstr ""
 
-#: src/tnk_swview.pas:175
+#: src/tnk_swview.pas:180
 msgid "Đọc lúc"
 msgstr ""
 
-#: src/tnk_swview.pas:182
+#: src/tnk_swview.pas:187
 msgid "Vào / ra"
 msgstr ""
 
-#: src/tnk_swview.pas:242
+#: src/tnk_swview.pas:247
 msgid "chưa đọc"
 msgstr ""
 
-#: src/tnk_swview.pas:347 src/tnk_swview.pas:356
+#: src/tnk_swview.pas:352 src/tnk_swview.pas:361
 msgid "Thêm switch"
 msgstr ""
 
-#: src/tnk_swview.pas:347
+#: src/tnk_swview.pas:352
 msgid "Địa chỉ IP quản trị của switch (VD 192.168.1.3):"
 msgstr ""
 
-#: src/tnk_swview.pas:356
+#: src/tnk_swview.pas:361
 msgid "Community SNMP chỉ đọc (để trống = dùng community chung ở Cài đặt › Quét):"
 msgstr ""
 
-#: src/tnk_swview.pas:373
+#: src/tnk_swview.pas:378
 msgid "Bỏ switch %s khỏi danh sách?"
 msgstr ""
 
-#: src/tnk_swview.pas:394
+#: src/tnk_swview.pas:399
 msgid "Bản mẫu: không đọc switch thật."
 msgstr ""
 
-#: src/tnk_swview.pas:416
+#: src/tnk_swview.pas:421
 msgid "Đang đọc %d switch qua SNMP…"
 msgstr ""
 
-#: src/tnk_swview.pas:455
+#: src/tnk_swview.pas:460
 msgid "Bản mẫu: số liệu lưu lượng minh hoạ."
 msgstr ""
 
-#: src/tnk_swview.pas:461
+#: src/tnk_swview.pas:466
 msgid "Chọn một switch đã đọc trước."
 msgstr ""
 
-#: src/tnk_swview.pas:470
+#: src/tnk_swview.pas:475
 msgid "Dừng theo dõi"
 msgstr ""
 
-#: src/tnk_swview.pas:531
+#: src/tnk_swview.pas:536
 msgid "Đọc switch xong: %d được, %d lỗi."
 msgstr ""
 

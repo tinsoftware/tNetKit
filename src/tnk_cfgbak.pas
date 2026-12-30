@@ -1014,6 +1014,9 @@ begin
     FEvents[0] := E;
     if Length(FEvents) > 200 then
       SetLength(FEvents, 200);
+    // bản dòng lệnh (--cfg-server) không lấy cảnh báo – giữ tối đa 200 cái mới nhất để chạy lâu không phình bộ nhớ
+    if Length(FAlerts) >= 200 then
+      Delete(FAlerts, 0, Length(FAlerts) - 199);
     if E.Res = csChanged then
       AddAlert(FAlerts, akConfig, 1, 'cfg:' + E.Ip + ':' + IsoStr(E.When), E.Ip,  {noi18n}
         Format(_('Cấu hình %s đã thay đổi'), [IfThen(E.Name <> '', E.Name + ' (' + E.Ip + ')', E.Ip)]),
@@ -1246,8 +1249,14 @@ begin
     Exit;
   end;
   if (Pos('?token=', path) > 0) and (tok = '') then  {noi18n}
+  begin
+    // giữ cho thiết bị cũ chỉ gửi được qua URL – mã trong URL dễ lộ (nhật ký proxy / lịch sử lệnh): ghi cảnh báo
     tok := Copy(path, Pos('?token=', path) + 7, 200);  {noi18n}
-  if (FCfg.Token = '') or (tok <> FCfg.Token) then
+    if Pos('&', tok) > 0 then
+      tok := Copy(tok, 1, Pos('&', tok) - 1);
+    AuditLog('cfg-backup', 'token in URL ' + IpToStr(Peer) + ' – use header X-Tnk-Token');  {noi18n}
+  end;
+  if not SecretEq(tok, FCfg.Token) then
   begin
     Reply(401, 'Unauthorized', 'X-Tnk-Token' + #10);  {noi18n}
     AuditLog('cfg-backup', 'bad token ' + IpToStr(Peer));  {noi18n}

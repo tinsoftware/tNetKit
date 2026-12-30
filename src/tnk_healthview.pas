@@ -84,9 +84,13 @@ begin
     if not StrToIp(Devs[i].Ip, ip) then
       Continue;
     comm := IfThen(Devs[i].Community <> '', Devs[i].Community, DefComm);
-    ReadDevHealth(ip, comm, Devs[i].Kind, 3000, Devs[i].Last, IfThen(Devs[i].Port > 0, Devs[i].Port, 161));
-    if Devs[i].Last.Ok then
-      Devs[i].Kind := Devs[i].Last.Kind;
+    // một thiết bị trả gói SNMP lạ không dừng cả lượt đọc
+    try
+      ReadDevHealth(ip, comm, Devs[i].Kind, 3000, Devs[i].Last, IfThen(Devs[i].Port > 0, Devs[i].Port, 161));
+      if Devs[i].Last.Ok then
+        Devs[i].Kind := Devs[i].Last.Kind;
+    except
+    end;
   end;
 end;
 

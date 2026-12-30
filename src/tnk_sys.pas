@@ -60,6 +60,8 @@ function SafeFileName(const S: string; MaxLen: Integer = 120): string;
 function HumanBytes(B: Int64): string;
 function HumanDuration(Sec: Int64): string;
 function FileSizeOf(const FN: string): Int64;
+{ so sánh mã bí mật (token) theo thời gian hằng – không lộ độ dài phần khớp qua thời gian trả lời; chuỗi rỗng không khớp gì }
+function SecretEq(const A, B: string): Boolean;
 { ghi danh sách dòng (UTF-8, không BOM) an toàn: ghi FN.tmp rồi mới thay tệp cũ – mất điện / ổ đầy giữa chừng không mất tệp cũ }
 procedure SaveListAtomic(L: TStrings; const FN: string);
 procedure OpenInShell(const PathOrUrl: string);
@@ -580,6 +582,19 @@ begin
     SysUtils.DeleteFile(FN);
   if not RenameFile(tmp, FN) then
     raise EInOutError.CreateFmt('Cannot write %s', [FN]);  {noi18n}
+end;
+
+function SecretEq(const A, B: string): Boolean;
+var
+  i: Integer;
+  x: Integer;
+begin
+  if (A = '') or (B = '') then
+    Exit(False);
+  x := Length(A) xor Length(B);
+  for i := 1 to Length(A) do
+    x := x or (Ord(A[i]) xor Ord(B[1 + (i - 1) mod Length(B)]));
+  Result := x = 0;
 end;
 
 function FileSizeOf(const FN: string): Int64;

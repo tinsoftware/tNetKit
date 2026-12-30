@@ -93,11 +93,16 @@ begin
   begin
     if Terminated then
       Break;
-    if (CountersOnly and ReadSwitchCounters(Items[i], Comm, 1500)) or
-      (not CountersOnly and ReadSwitch(Items[i], Comm, 1500)) then
-      Inc(Ok)
-    else
+    // một switch trả gói SNMP lạ không dừng cả lượt đọc (Ok + Bad vẫn đủ số switch)
+    try
+      if (CountersOnly and ReadSwitchCounters(Items[i], Comm, 1500)) or
+        (not CountersOnly and ReadSwitch(Items[i], Comm, 1500)) then
+        Inc(Ok)
+      else
+        Inc(Bad);
+    except
       Inc(Bad);
+    end;
   end;
 end;
 

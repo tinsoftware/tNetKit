@@ -686,6 +686,9 @@ begin
             else
             begin
               f := KitFind(Key);
+              // máy chỉ có bản dòng lệnh: KitFind có thể trả chính exe đang chạy (chương trình nhận) – mở lại nó vô ích
+              if f.Ok and SameText(ExpandFileName(f.Path), ExpandFileName(ParamStr(0))) then
+                f.Ok := False;
               if not f.Ok then
               begin
                 code := 'not_found';

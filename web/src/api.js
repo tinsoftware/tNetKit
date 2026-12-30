@@ -279,7 +279,8 @@ async function ports(req, env, url) {
 const ROUTES = { myip, dns, http, whois, ports };
 /** Điều phối /api/v1/<tên> (trừ status – ở worker.js) */
 export async function handleApi(req, env, url, name) {
-  const fn = ROUTES[name];
+  // chỉ khoá riêng của ROUTES – /api/v1/toString, /api/v1/constructor… trước đây lấy hàm của Object.prototype → lỗi 500
+  const fn = Object.hasOwn(ROUTES, name) ? ROUTES[name] : null;
   if (!fn) return fail('notfound', 'not found', 404);
   if (req.method !== 'GET' && req.method !== 'HEAD') return fail('method', 'GET only', 405, { Allow: 'GET' });
   const wait = rate(name, clientIp(req) || 'none');

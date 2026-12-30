@@ -89,7 +89,11 @@ begin
       Continue;
     if (Only <> '') and (Items[i].Id <> Only) then
       Continue;
-    CheckExpItem(Items[i]);
+    // một tên miền / máy chủ lỗi lạ không dừng cả lượt (luồng chết im – các mục sau không được kiểm tra)
+    try
+      CheckExpItem(Items[i]);
+    except
+    end;
     Inc(Done);
   end;
 end;
