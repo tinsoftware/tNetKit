@@ -263,7 +263,7 @@ Nút **Mở kết quả** đưa lần quét đó về thẻ Quét mạng; **Báo
 - **Bản quyền & cập nhật** (trang cuối, giống tFolderAudit): trạng thái Pro, **Kích hoạt Pro…**, **Mua bản quyền**
   (xem mục 21); tự cập nhật, **Kiểm tra bản mới**, **Dọn dẹp bản cũ**, proxy, phiên bản đang dùng.
 
-Bấm **LƯU CÀI ĐẶT** để áp dụng. Đổi ngôn ngữ / cỡ chữ: app hỏi mở lại.
+Bấm **LƯU CÀI ĐẶT** để áp dụng. Đổi ngôn ngữ / cỡ chữ (ở đây hoặc nút Ngôn ngữ · Cỡ chữ trên thanh đầu) áp dụng **ngay**, không cần mở lại app: thẻ đang xem, kết quả quét, sơ đồ đang mở giữ nguyên; lần quét đang chạy, bộ nhận nhật ký, máy nhận kiểm kê / lưu lượng / cấu hình, giám sát, lịch quét chạy tiếp. Riêng khi đang mở một hộp thoại (VD Cài đặt nhận nhật ký), app hỏi mở lại như trước.
 
 **Tự cập nhật** (Cài đặt › Bản quyền & cập nhật › Cập nhật):
 

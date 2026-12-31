@@ -49,11 +49,51 @@ type
 implementation
 
 uses
-  Clipbrd, tnk_i18n, tnk_sys, tnk_net, tnk_model, tnk_panels, tnk_hostview;
+  Clipbrd, tnk_i18n, tnk_sys, tnk_net, tnk_model, tnk_panels, tnk_hostview, tnk_services;
+
+type
+  { giữ máy chủ đo / lần đo đang chạy + kết quả khi dựng lại cửa sổ chính (đổi ngôn ngữ / cỡ chữ) – tnk_services }
+  TBwPark = class
+    Srv: TBwServer;
+    Cl: TBwClient;
+    Admin: TAdminJob;
+    Queue: array of TBwMode;
+    Hist: TBwResults;
+    Live: array of Double;
+    LiveMode: TBwMode;
+    Res: string;
+    destructor Destroy; override;
+  end;
+
+const
+  PARK_BW = 'bwview';  {noi18n}
+
+destructor TBwPark.Destroy;
+begin
+  if Cl <> nil then
+  begin
+    Cl.Terminate;
+    Cl.WaitFor;
+    Cl.Free;
+  end;
+  if Srv <> nil then
+  begin
+    Srv.Terminate;
+    Srv.WaitFor;
+    Srv.Free;
+  end;
+  if Admin <> nil then
+  begin
+    Admin.WaitFor;
+    Admin.Free;
+  end;
+  inherited Destroy;
+end;
 
 constructor TBwPanel.CreatePanel(AOwner: TComponent; AParent: TWinControl; ADemo: Boolean);
 var
   bar, bar2: TPanel;
+  pk: TBwPark;
   x: Integer;
   b: TTnkButton;
   l: TLabel;
@@ -162,12 +202,47 @@ begin
     LblRes.Caption := Format('↑ %.0f Mb/s   ↓ %.0f Mb/s', [FHist[0].Mbps, FHist[1].Mbps]);  {noi18n}
     EPeer.Text := '192.168.1.10';  {noi18n}
   end;
+  pk := TBwPark(SvcTake(PARK_BW));
+  if pk <> nil then
+  begin
+    FSrv := pk.Srv;   // máy chủ đo / lần đo vẫn chạy từ cửa sổ trước
+    FCl := pk.Cl;
+    FAdmin := pk.Admin;
+    FQueue := pk.Queue;
+    FHist := pk.Hist;
+    FLive := pk.Live;
+    FLiveMode := pk.LiveMode;
+    LblRes.Caption := pk.Res;
+    BtnRun.Enabled := FCl = nil;
+    pk.Srv := nil;
+    pk.Cl := nil;
+    pk.Admin := nil;
+    pk.Free;
+  end;
   UpdateSrv;
   FillHist;
 end;
 
 destructor TBwPanel.Destroy;
+var
+  pk: TBwPark;
 begin
+  if SvcRebuilding then
+  begin
+    pk := TBwPark.Create;
+    pk.Srv := FSrv;
+    pk.Cl := FCl;
+    pk.Admin := FAdmin;
+    pk.Queue := FQueue;
+    pk.Hist := FHist;
+    pk.Live := FLive;
+    pk.LiveMode := FLiveMode;
+    pk.Res := LblRes.Caption;
+    FSrv := nil;
+    FCl := nil;
+    FAdmin := nil;
+    SvcPark(PARK_BW, pk);
+  end;
   if FCl <> nil then
   begin
     FCl.Terminate;

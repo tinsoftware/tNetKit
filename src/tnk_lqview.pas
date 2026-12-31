@@ -52,7 +52,31 @@ type
 implementation
 
 uses
-  DateUtils, tnk_i18n, tnk_sys, tnk_model, tnk_report, tnk_pro, tnk_proform, tnk_panels;
+  DateUtils, tnk_i18n, tnk_sys, tnk_model, tnk_report, tnk_pro, tnk_proform, tnk_panels, tnk_services;
+
+type
+  { giữ lần đo đang chạy + kết quả đang xem khi dựng lại cửa sổ chính (đổi ngôn ngữ / cỡ chữ) – tnk_services }
+  TLqPark = class
+    Th: TLqThread;
+    Q: TLineQual;
+    Dur: Integer;
+    destructor Destroy; override;
+  end;
+
+const
+  PARK_LQ = 'lqview';  {noi18n}
+
+destructor TLqPark.Destroy;
+begin
+  if Th <> nil then
+  begin
+    Th.RequestStop;
+    Th.WaitFor;
+    Th.Free;
+  end;
+  Q.Free;
+  inherited Destroy;
+end;
 
 const
   DUR_SECS: array[0..5] of Integer = (60, 300, 900, 3600, 86400, 0);
@@ -60,6 +84,7 @@ const
 constructor TLineQualPanel.CreatePanel(AOwner: TComponent; AParent: TWinControl);
 var
   bar, tb, body, cards: TPanel;
+  pk: TLqPark;
   x: Integer;
   sg: TLqSeg;
   l: TLabel;
@@ -185,11 +210,41 @@ begin
   LblVerdict.Font.Color := ClrInk;
   Lv := MkLv(Self, Self, [_('Lúc'), _('Kéo dài'), _('Vấn đề'), _('Khoanh vùng – nên làm')], [140, 110, 300, 640]);
   OnResize := @PanelResize;
+  pk := TLqPark(SvcTake(PARK_LQ));
+  if pk <> nil then
+  begin
+    FTh := pk.Th;   // lần đo vẫn chạy từ cửa sổ trước
+    FQ := pk.Q;
+    CDur.ItemIndex := pk.Dur;
+    pk.Th := nil;
+    pk.Q := nil;
+    pk.Free;
+    FVer := -1;
+    if FTh <> nil then
+    begin
+      BtnStart.Caption := _('Dừng');
+      BtnStart.Icon := 'square';
+      BtnStart.Kind := bkWarn;
+      CDur.Enabled := False;
+    end;
+  end;
   ShowQ;
 end;
 
 destructor TLineQualPanel.Destroy;
+var
+  pk: TLqPark;
 begin
+  if SvcRebuilding then
+  begin
+    pk := TLqPark.Create;
+    pk.Th := FTh;
+    pk.Q := FQ;
+    pk.Dur := CDur.ItemIndex;
+    FTh := nil;
+    FQ := nil;
+    SvcPark(PARK_LQ, pk);
+  end;
   StopTh;
   FQ.Free;
   inherited Destroy;

@@ -38,14 +38,19 @@ uses
 var
   GLang: string = 'vi';
   GTbl: TFPStringHashTable = nil;
+  { bảng của lần I18nInit trước – đổi ngôn ngữ ngay khi app đang chạy (TMainForm.RebuildUI) mà luồng nền vẫn gọi _():
+    luồng có thể vừa đọc con trỏ bảng cũ nên giữ lại một lượt, lần đổi sau mới giải phóng }
+  GOldTbl: TFPStringHashTable = nil;
 
 function _(const S: string): string;
 var
   p: Integer;
+  t: TFPStringHashTable;
 begin
   Result := '';
-  if (GTbl <> nil) and (S <> '') then
-    Result := GTbl.Items[S];
+  t := GTbl;   // đọc một lần – I18nInit có thể thay bảng giữa chừng
+  if (t <> nil) and (S <> '') then
+    Result := t.Items[S];
   if Result <> '' then
     Exit;
   Result := S;
@@ -238,6 +243,7 @@ end;
 procedure I18nInit(const Pref: string);
 var
   code, po: string;
+  nt: TFPStringHashTable;
 begin
   code := LowerCase(Trim(Pref));
   if (code = '') or (code = 'auto') then
@@ -255,14 +261,24 @@ begin
     if po = '' then
       po := ExternalPo(code);
   end;
-  FreeAndNil(GTbl);
-  GLang := code;
-  if code = 'vi' then
-    Exit;
-  GTbl := TFPStringHashTable.Create;
-  LoadEmbedded(code, GTbl);
-  if po <> '' then
-    LoadPo(po, GTbl, nil);   // file .po cạnh exe ghi đè / bổ sung bản nhúng
+  // dựng bảng mới xong mới thay (luồng nền đang gọi _() không thấy bảng dở dang)
+  nt := nil;
+  if code <> 'vi' then
+  begin
+    nt := TFPStringHashTable.Create;
+    LoadEmbedded(code, nt);
+    if po <> '' then
+      LoadPo(po, nt, nil);   // file .po cạnh exe ghi đè / bổ sung bản nhúng
+  end;
+  FreeAndNil(GOldTbl);
+  GOldTbl := GTbl;
+  case code of   // hằng chuỗi (không đếm tham chiếu) – luồng khác đọc IsVi cùng lúc không đụng chuỗi đã giải phóng
+    'vi': GLang := 'vi';
+    'en': GLang := 'en';
+  else
+    GLang := code;
+  end;
+  GTbl := nt;
 end;
 
 function AvailableLangs: TStringArray;
@@ -335,4 +351,5 @@ end;
 
 finalization
   FreeAndNil(GTbl);
+  FreeAndNil(GOldTbl);
 end.

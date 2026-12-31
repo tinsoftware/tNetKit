@@ -50,11 +50,35 @@ type
 implementation
 
 uses
-  DateUtils, tnk_i18n, tnk_sys, tnk_model, tnk_report, tnk_pro, tnk_proform, tnk_formkit, tnk_combo, tnk_field;
+  DateUtils, tnk_i18n, tnk_sys, tnk_model, tnk_report, tnk_pro, tnk_proform, tnk_formkit, tnk_combo, tnk_field, tnk_services;
+
+type
+  { giữ lần đo đang chạy + lịch đo khi dựng lại cửa sổ chính (đổi ngôn ngữ / cỡ chữ) – tnk_services }
+  TSpeedPark = class
+    Th: TSpeedThread;
+    Via: string;
+    NextCheck: QWord;
+    destructor Destroy; override;
+  end;
+
+const
+  PARK_SPEED = 'speedview';  {noi18n}
+
+destructor TSpeedPark.Destroy;
+begin
+  if Th <> nil then
+  begin
+    Th.Meter.Stop := True;
+    Th.WaitFor;
+    Th.Free;
+  end;
+  inherited Destroy;
+end;
 
 constructor TSpeedPanel.CreatePanel(AOwner: TComponent; AParent: TWinControl; ADemo: Boolean);
 var
   bar, cards, chart: TPanel;
+  pk: TSpeedPark;
   x: Integer;
   b: TTnkButton;
 begin
@@ -144,11 +168,32 @@ begin
   FTimer.OnTimer := @TimerTick;
   FTimer.Enabled := True;
   FNextCheck := GetTickCount64 + 60000;   // lịch: kiểm tra lần đầu sau khi mở app 1 phút
+  pk := TSpeedPark(SvcTake(PARK_SPEED));
+  if pk <> nil then
+  begin
+    FTh := pk.Th;   // lần đo vẫn chạy từ cửa sổ trước
+    FVia := pk.Via;
+    FNextCheck := pk.NextCheck;
+    pk.Th := nil;
+    pk.Free;
+    BtnRun.Enabled := FTh = nil;
+  end;
   Fill;
 end;
 
 destructor TSpeedPanel.Destroy;
+var
+  pk: TSpeedPark;
 begin
+  if SvcRebuilding then
+  begin
+    pk := TSpeedPark.Create;
+    pk.Th := FTh;
+    pk.Via := FVia;
+    pk.NextCheck := FNextCheck;
+    FTh := nil;
+    SvcPark(PARK_SPEED, pk);
+  end;
   if FTh <> nil then
   begin
     FTh.Meter.Stop := True;

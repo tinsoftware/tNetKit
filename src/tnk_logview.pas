@@ -22,6 +22,7 @@ type
     FVer: Integer;
     FDirty: Boolean;
     FAdmin: TAdminJob;
+    FAdopted: Boolean;            // nhận lại bộ nhận đang chạy khi dựng lại cửa sổ (tnk_services)
     Dot: TPaintBox;
     LblState, LblStats: TLabel;
     BtnToggle, BtnCfg, BtnFw, BtnTest, BtnMore: TTnkButton;
@@ -68,7 +69,31 @@ type
 implementation
 
 uses
-  tnk_brand, tnk_i18n, tnk_sys, tnk_net, tnk_model, tnk_watch, tnk_dialogs, tnk_panels, tnk_hostview;
+  tnk_brand, tnk_i18n, tnk_sys, tnk_net, tnk_model, tnk_watch, tnk_dialogs, tnk_panels, tnk_hostview, tnk_services;
+
+type
+  { giữ bộ nhận + sự kiện đang hiện khi dựng lại cửa sổ chính (đổi ngôn ngữ / cỡ chữ) – tnk_services }
+  TLogPark = class
+    Srv: TLogServer;
+    Admin: TAdminJob;
+    All: TLogEventArray;
+    LastId: Int64;
+    destructor Destroy; override;
+  end;
+
+const
+  PARK_LOG = 'logview';  {noi18n}
+
+destructor TLogPark.Destroy;
+begin
+  if Admin <> nil then
+  begin
+    Admin.WaitFor;
+    Admin.Free;
+  end;
+  Srv.Free;
+  inherited Destroy;
+end;
 
 { ---------- hộp Cài đặt nhận nhật ký ---------- }
 
@@ -340,6 +365,7 @@ const
 
 constructor TDevLogPanel.CreatePanel(AOwner: TComponent; AParent: TWinControl);
 var
+  pk: TLogPark;
   bar, fb, bt: TPanel;
   sp: TSplitter;
   x: Integer;
@@ -467,11 +493,38 @@ begin
   Lv.OnCustomDrawItem := @LvDrawItem;
   l := nil;
   if l = nil then;
+  pk := TLogPark(SvcTake(PARK_LOG));
+  if pk <> nil then
+  begin
+    FSrv := pk.Srv;
+    FAdmin := pk.Admin;
+    FAll := pk.All;
+    FLastId := pk.LastId;
+    pk.Srv := nil;
+    pk.Admin := nil;
+    pk.Free;
+    FAdopted := True;
+    FVer := -1;
+    FDirty := True;
+  end;
   UpdateState;
 end;
 
 destructor TDevLogPanel.Destroy;
+var
+  pk: TLogPark;
 begin
+  if SvcRebuilding then
+  begin
+    pk := TLogPark.Create;
+    pk.Srv := FSrv;
+    pk.Admin := FAdmin;
+    pk.All := FAll;
+    pk.LastId := FLastId;
+    FSrv := nil;
+    FAdmin := nil;
+    SvcPark(PARK_LOG, pk);
+  end;
   StopServer;
   if FAdmin <> nil then
   begin
@@ -550,6 +603,12 @@ end;
 
 procedure TDevLogPanel.StartIfEnabled;
 begin
+  if FAdopted then
+  begin
+    FAdopted := False;   // bộ nhận vẫn chạy từ cửa sổ trước – không mở lại cổng, không đọc lại tệp
+    Fill;
+    Exit;
+  end;
   LoadHistory;
   if Demo or Store.Settings.LogOn then
     StartServer

@@ -46,11 +46,39 @@ type
 implementation
 
 uses
-  Clipbrd, tnk_i18n, tnk_sys, tnk_net, tnk_model, tnk_pro, tnk_proform, tnk_panels, tnk_hostview, tnk_formkit;
+  Clipbrd, tnk_i18n, tnk_sys, tnk_net, tnk_model, tnk_pro, tnk_proform, tnk_panels, tnk_hostview, tnk_formkit, tnk_services;
+
+type
+  { giữ máy nhận lưu lượng khi dựng lại cửa sổ chính (đổi ngôn ngữ / cỡ chữ) – tnk_services }
+  TFlowPark = class
+    Col: TFlowCollector;
+    Admin: TAdminJob;
+    destructor Destroy; override;
+  end;
+
+const
+  PARK_FLOW = 'flowview';  {noi18n}
+
+destructor TFlowPark.Destroy;
+begin
+  if Col <> nil then
+  begin
+    Col.Terminate;
+    Col.WaitFor;
+    Col.Free;
+  end;
+  if Admin <> nil then
+  begin
+    Admin.WaitFor;
+    Admin.Free;
+  end;
+  inherited Destroy;
+end;
 
 constructor TFlowPanel.CreatePanel(AOwner: TComponent; AParent: TWinControl; ADemo: Boolean);
 var
   bar, rp, tp, grid, cell, main: TPanel;
+  pk: TFlowPark;
   x, i: Integer;
   b: TTnkButton;
   lvs: array[0..3] of TListView;
@@ -167,6 +195,17 @@ begin
   FTimer.Interval := 2000;
   FTimer.OnTimer := @TimerTick;
   FTimer.Enabled := True;
+  pk := TFlowPark(SvcTake(PARK_FLOW));
+  if pk <> nil then
+  begin
+    FCol := pk.Col;   // máy nhận vẫn chạy từ cửa sổ trước – StartCollector bỏ qua
+    FAdmin := pk.Admin;
+    pk.Col := nil;
+    pk.Admin := nil;
+    pk.Free;
+    if FCol <> nil then
+      FSnap := FCol.Snapshot;
+  end;
   if FDemo then
     FSnap := DemoFlow
   else if FCfg.On then
@@ -176,7 +215,18 @@ begin
 end;
 
 destructor TFlowPanel.Destroy;
+var
+  pk: TFlowPark;
 begin
+  if SvcRebuilding then
+  begin
+    pk := TFlowPark.Create;
+    pk.Col := FCol;
+    pk.Admin := FAdmin;
+    FCol := nil;
+    FAdmin := nil;
+    SvcPark(PARK_FLOW, pk);
+  end;
   StopCollector;
   if FAdmin <> nil then
   begin

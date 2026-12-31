@@ -188,6 +188,9 @@ type
 
 { bọc C (đã đặt Parent + Align / tọa độ) trong khung bo tròn; TListView thì thêm tiêu đề cột tự vẽ. Trả về khung. }
 function WrapBox(C: TWinControl): TFieldBox;
+{ đặt lại khung (TFieldFrame) của mọi ô dưới Root: cùng chỗ với ô, nằm dưới ô. Ô tạo khi cửa sổ đang hiện (dựng lại
+  giao diện – đổi ngôn ngữ / cỡ chữ) thì GTK2 có thể để khung ở cỡ mặc định và nằm TRÊN ô (che góc trái ô) }
+procedure SyncFieldFrames(Root: TWinControl);
 
 implementation
 
@@ -258,6 +261,39 @@ begin
   Result.Visible := AField.Visible;
   Result.Parent := AParent;
   Result.SendToBack;
+end;
+
+procedure SyncFieldFrames(Root: TWinControl);
+var
+  i: Integer;
+  c: TControl;
+  f: TFieldFrame;
+  r: TRect;
+begin
+  for i := Root.ControlCount - 1 downto 0 do
+  begin
+    c := Root.Controls[i];
+    if c is TFieldFrame then
+    begin
+      f := TFieldFrame(c);
+      if f.FField = nil then
+        Continue;
+      if f.FField.Align <> alNone then
+        r := f.FField.BoundsRect   // ô canh lề (alClient…): LCL đặt chỗ không qua SetBounds của lớp chèn
+      else if f.FField is TMemo then
+        r := TMemo(f.FField).OuterRect
+      else if f.FField is TEdit then
+        r := TEdit(f.FField).OuterRect
+      else
+        r := f.FField.BoundsRect;
+      if not EqualRect(f.BoundsRect, r) then
+        f.BoundsRect := r;
+      f.Visible := f.FField.Visible;
+      f.SendToBack;
+    end
+    else if c is TWinControl then
+      SyncFieldFrames(TWinControl(c));
+  end;
 end;
 
 { ===== TEdit ===== }

@@ -63,7 +63,7 @@ type
 implementation
 
 uses
-  Clipbrd, tnk_i18n, tnk_sys, tnk_model, tnk_host, tnk_formkit;
+  Clipbrd, tnk_i18n, tnk_sys, tnk_model, tnk_host, tnk_formkit, tnk_services;
 
 procedure TRogueThread.Execute;
 var
@@ -84,6 +84,7 @@ end;
 constructor TRoguePanel.CreatePanel(AOwner: TComponent; AParent: TWinControl; ADemo: Boolean);
 var
   bar, rp, mid: TPanel;
+  pk: TSvcThreadPark;
   x: Integer;
   b: TTnkButton;
   l: TLabel;
@@ -168,6 +169,19 @@ begin
   FTimer.OnTimer := @TimerTick;
   FTimer.Enabled := True;
   FNextAuto := GetTickCount64 + 40000;   // kiểm tra tự động lần đầu sau khi mở app 40 giây
+  pk := TSvcThreadPark(SvcTake('rogueview'));  {noi18n}
+  if pk <> nil then
+  begin
+    FThread := TRogueThread(pk.Th);   // luồng kiểm tra vẫn chạy từ cửa sổ trước (tnk_services)
+    FNextAuto := pk.NextAuto;
+    pk.Th := nil;
+    pk.Free;
+    if FThread <> nil then
+    begin
+      BtnCheck.Enabled := False;
+      LblInfo.Caption := _('Đang đọc DHCP của máy này và khảo sát Wi-Fi…');
+    end;
+  end;
   if FDemo then
   begin
     DemoRogue(FCfg, FObs, FAps);
@@ -178,7 +192,17 @@ begin
 end;
 
 destructor TRoguePanel.Destroy;
+var
+  pk: TSvcThreadPark;
 begin
+  if SvcRebuilding then
+  begin
+    pk := TSvcThreadPark.Create;   // dựng lại cửa sổ: giữ luồng & lịch tự kiểm tra cho panel mới
+    pk.Th := FThread;
+    pk.NextAuto := FNextAuto;
+    FThread := nil;
+    SvcPark('rogueview', pk);  {noi18n}
+  end;
   if FThread <> nil then
   begin
     FThread.Terminate;
