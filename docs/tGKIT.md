@@ -196,8 +196,9 @@ Không dùng màu logo làm màu chữ hay màu nút, vì không đủ tương p
     hàm gọi & đổi chữ nút (mẫu tDesKit #7).
   - **`I18nInit`** dựng bảng dịch mới xong mới thay, giữ bảng cũ một lượt (luồng nền đang gọi `_()`); `_()` đọc con trỏ bảng một lần.
   - **Dự phòng**: có việc không được ngắt trên luồng giao diện (vòng `ProcessMessages` – xử lý bản trùng, xoá hàng loạt…) →
-    **hoãn tới khi hết vướng** (thanh trạng thái báo lý do, tự áp dụng khi xong – không hỏi); đang mở **hộp thoại modal** → hỏi mở
-    lại app như cũ; lỗi giữa chừng → báo rồi mở lại app.
+    **hoãn tới khi hết vướng** (thanh trạng thái báo lý do, tự áp dụng khi xong – không hỏi); đang mở **hộp thoại modal** → cũng
+    **hoãn**: đặt cờ chờ, thanh trạng thái báo, đồng hồ tự áp dụng khi không còn hộp modal (đổi trong Cài đặt dạng hộp modal thì hộp
+    tự đóng, dựng lại rồi mở lại Cài đặt đúng trang) – không hỏi mở lại app; lỗi giữa chừng → báo rồi mở lại app.
   - **GTK2**: control tạo khi cửa sổ đang hiện có thể giữ cỡ mặc định – sau bố cục đồng bộ lại khung / control tự vẽ / thanh
     (`SyncFieldFrames`, gọi lại các hàm bố cục thanh đầu, thanh công cụ, thanh trạng thái qua `QueueAsyncCall`).
   - **Biến thử** (tiền tố theo app – `TNK_`, `TFA_`, `TVA_`, `TCK_`, `TMK_`, `TDK_`, `TCC_`): `<APP>_RELANG=en,vi,…` ·
