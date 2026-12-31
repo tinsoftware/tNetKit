@@ -36,6 +36,7 @@ Không dùng màu logo làm màu chữ hay màu nút, vì không đủ tương p
   - `FS(pt)` cho cỡ chữ.
 
   **Không viết số pixel trần.**
+- Đổi cỡ **áp dụng ngay** như đổi ngôn ngữ (mục 10) – không hỏi mở lại app.
 - Phông chữ đơn cách (mã, dòng lệnh): Windows `Consolas`, các hệ khác `DejaVu Sans Mono`.
 
 ## 4. Ký hiệu & biểu tượng – tránh ô vuông
@@ -167,7 +168,43 @@ Không dùng màu logo làm màu chữ hay màu nút, vì không đủ tương p
 ## 10. Ngôn ngữ (i18n)
 - Chữ hiển thị viết tiếng Việt trong `_('…')`. Sau khi sửa, chạy `python3 scripts/i18n.py`, dịch các mục mới trong `lang/en.po` theo `docs/thuat-ngu.md`, rồi chạy `--check` (CI cũng chạy).
 - Chuỗi kỹ thuật (tên phông, mã, mẫu định dạng) thì thêm `{noi18n}` cuối dòng.
-- Đổi ngôn ngữ ngay ở thanh đầu, không cần khởi động lại.
+- **Đổi ngôn ngữ và cỡ chữ áp dụng ngay, không mở lại app** (Chuẩn tKit 12/2026 – quy tắc chung mọi app tKit; mẫu tham chiếu
+  **tNetKit** PR #61 – `RebuildUI`, `tnk_uistate`, `tnk_services` – và **tFolderAudit** – `tfa_main.RebuildUI`, `tfa_uistate`,
+  `tfa_services`; thêm **tDesKit** PR #7 cho cửa sổ nổi). Giao diện dựng bằng mã nên đổi = **dựng lại toàn bộ giao diện**:
+  - **Trong CÙNG cửa sổ chính** – không tạo form mới (giữ vị trí / kích thước / phóng to, `Application.MainForm`, khay hệ thống,
+    khoá một cửa sổ). Trình tự: chụp trạng thái người dùng chọn / gõ (`TUiSnap`: duyệt cây component theo Owner, khoá =
+    đường dẫn `<lớp>#<thứ tự trong anh em cùng lớp>`; giữ thẻ, thẻ con, ô chọn cùng số mục, ô nhập, ô số, ô đánh dấu, danh sách
+    chọn một – không đụng chữ đã dịch) → huỷ mọi component **trừ các đồng hồ giữ việc & khay** (`DestroyUi`) → `BuildUI`
+    (lần sau **không đặt lại vị trí / kích thước** – cờ `FBuilt`) → nạp lại dữ liệu từ trường của form → khôi phục. Không hộp hỏi.
+    Gọi qua `QueueAsyncCall` (không huỷ menu / nút đang xử lý click của chính nó). Windows: `WM_SETREDRAW` tắt vẽ trong lúc dựng.
+  - **Trường giao diện gom MỘT khối giữa `FUiFirst: Pointer` … `FUiLast: Pointer`**: chỉ trường kiểu lớp TComponent (hoặc mảng
+    tĩnh của chúng) do `BuildUI` tạo; KHÔNG string / mảng động / số / record / interface / đối tượng không phải component (mảng
+    động component để ngoài khối, bước dựng lại tự xoá). `DestroyUi` chỉ xoá con trỏ treo trong khối này; mục menu tạo bằng
+    `NewItem` (không Owner) tính theo cây `Items`. Chạy thử `CheckUiFields` phải ra `uifields=ok` (mọi ô là nil hoặc component
+    còn sống của form) sau lần dựng đầu và mỗi lần dựng lại.
+  - **Việc dài / dịch vụ nền KHÔNG được dừng**: rà mọi `TThread`, socket, tiến trình ngoài (ffmpeg, yt-dlp…), dữ liệu chỉ có trong
+    bộ nhớ do panel sở hữu. Cái nằm trong trường của form chính (lần quét, tải bản mới…) thì không cần làm gì. Panel sở hữu thì
+    **dịch vụ Park**: destructor `if SvcRebuilding` → gói luồng + dữ liệu vào đối tượng kho (`SvcPark(khoá, gói)`), constructor
+    `SvcTake(khoá)` nhận lại – không tạo luồng / mở cổng mới, hiện lại kết quả; gói không ai nhận → `SvcDropAll` cuối lượt dừng
+    đúng cách. `OnTerminate` của luồng trỏ vào panel cũ → khi cất đổi sang hàm "đã xong" của gói, khi nhận trỏ lại panel mới
+    (luồng xong trong lúc dựng lại thì panel tự gọi hàm xong). Không gán `OnTerminate := nil` khi luồng còn chạy (`CallOnTerminate`
+    không kiểm tra nil). Việc thoát app (dừng việc, lưu, cài bản mới, nhả khoá một phiên, khởi động lại) chỉ ở `FormCloseQuery` /
+    `FormDestroy` – không chạy khi dựng lại. Sự kiện của form bị gọi trong lúc huỷ (đổi thẻ, đổi dòng chọn…) thoát sớm khi
+    `SvcRebuilding`. Kết quả đã tính giữ chữ của ngôn ngữ lúc tính – tên nhóm / nhãn suy ra được thì tính lại khi nhận.
+  - **Cửa sổ nổi** (không modal, đang hiện): GTK2 thôi vẽ lại một form / cửa sổ nổi ĐANG HIỆN nếu đổi chủ sở hữu
+    (`RemoveComponent` / `InsertComponent`) → tạo cửa sổ nổi với **Owner = Application** (tự giải phóng), khi dựng lại chỉ gắn lại
+    hàm gọi & đổi chữ nút (mẫu tDesKit #7).
+  - **`I18nInit`** dựng bảng dịch mới xong mới thay, giữ bảng cũ một lượt (luồng nền đang gọi `_()`); `_()` đọc con trỏ bảng một lần.
+  - **Dự phòng**: có việc không được ngắt trên luồng giao diện (vòng `ProcessMessages` – xử lý bản trùng, xoá hàng loạt…) →
+    **hoãn tới khi hết vướng** (thanh trạng thái báo lý do, tự áp dụng khi xong – không hỏi); đang mở **hộp thoại modal** → hỏi mở
+    lại app như cũ; lỗi giữa chừng → báo rồi mở lại app.
+  - **GTK2**: control tạo khi cửa sổ đang hiện có thể giữ cỡ mặc định – sau bố cục đồng bộ lại khung / control tự vẽ / thanh
+    (`SyncFieldFrames`, gọi lại các hàm bố cục thanh đầu, thanh công cụ, thanh trạng thái qua `QueueAsyncCall`).
+  - **Biến thử** (tiền tố theo app – `TNK_`, `TFA_`, `TVA_`, `TCK_`, `TMK_`, `TDK_`, `TCC_`): `<APP>_RELANG=en,vi,…` ·
+    `<APP>_REZOOM=125,110,…` (tự đổi lần lượt) · `<APP>_RELIVE_EVERY=<ms>` · `<APP>_RELIVE_LOG=<tệp>` (mỗi lượt: thời gian dựng,
+    RSS, việc đang chạy, số gói đang cất, `uifields`) · `<APP>_RELIVE_QUIT=<ms>` (đóng app sau lượt cuối – đo rò bằng bản `-gh`).
+    Thử trước khi gộp: 20 lần xen ngôn ngữ / cỡ chữ (`uifields=ok` mỗi lần, RSS phẳng), đổi khi đang chạy từng việc dài của app →
+    việc chạy tiếp & xong, ảnh 1400×1000 và 1280×620 sau khi đổi sang en + cỡ lớn giống mở mới.
 - Ghép câu bằng `Format('%d …')`, không cắt chữ ra từng mảnh, để bản tiếng Anh đúng ngữ pháp.
 - Chừa chỗ cho chữ tiếng Anh dài hơn: nút dùng `FitWidth`, nhãn tự xuống dòng.
 
