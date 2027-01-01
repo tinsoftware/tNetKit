@@ -386,7 +386,8 @@ def pas_lit(s):
         if len(line) + len(p) > 220 and line:
             out.append(line)
             line = ''
-        line += p
+        # luôn nối bằng + : hai hằng 'a''b' viết liền nhau là dấu nháy thoát (a'b) – chuỗi dài > 200 ký tự bị chèn "'"
+        line += (' + ' if line else '') + p
     out.append(line)
     return ' +\n    '.join(out)
 
